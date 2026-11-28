@@ -22,6 +22,16 @@ public record DadosTransferenciaFabrica(IReadOnlyDictionary<string, int> Grade, 
 
 public record ResultadoTransferenciaFabrica(int ProdutoId, string ProdutoNome, int TotalPecas, bool ProdutoNovo);
 
+/// <summary>Como está o prazo de uma ordem aberta, na ordem em que a agenda mostra.</summary>
+public enum SituacaoPrazo
+{
+    Atrasada = 1,
+    Hoje = 2,
+    ProximosSeteDias = 3,
+    MaisAdiante = 4,
+    SemData = 5
+}
+
 /// <summary>
 /// Fábrica: matéria-prima, ordens de produção, perdas e a transferência da produção pronta para o estoque da loja.
 /// Tudo localmente no SQLite; nada aqui mexe em vendas.
@@ -37,6 +47,19 @@ public class ProducaoService
         _fabrica = fabrica;
         _produtos = produtos;
         _agora = agora ?? (() => DateTime.Now);
+    }
+
+    /// <summary>O dia de hoje, pelo mesmo relógio que grava as ordens.</summary>
+    public DateTime Hoje => _agora().Date;
+
+    public static SituacaoPrazo SituacaoDoPrazo(DateTime? previsao, DateTime hoje)
+    {
+        if (previsao is not DateTime data) return SituacaoPrazo.SemData;
+        var dias = (data.Date - hoje.Date).Days;
+        return dias < 0 ? SituacaoPrazo.Atrasada
+            : dias == 0 ? SituacaoPrazo.Hoje
+            : dias <= 7 ? SituacaoPrazo.ProximosSeteDias
+            : SituacaoPrazo.MaisAdiante;
     }
 
     // ================= matéria-prima =================
@@ -199,6 +222,21 @@ public class ProducaoService
     }
 
     public Task<OrdemProducao> CancelarOrdemAsync(int ordemId) => MudarEtapaAsync(ordemId, StatusOrdemProducao.Cancelada);
+
+    /// <summary>Muda o prazo e o responsável de uma ordem aberta. A etapa e a grade não mudam.</summary>
+    public async Task<OrdemProducao> ReprogramarAsync(int ordemId, DateTime? previsao, string? responsavel)
+    {
+        await using var db = await _fabrica.CreateDbContextAsync();
+        var ordem = await db.OrdensProducao.Include(o => o.Grade).FirstOrDefaultAsync(o => o.Id == ordemId)
+            ?? throw new RegraDeNegocioException("Ordem de produção não encontrada.");
+        if (ordem.Status is StatusOrdemProducao.Concluida or StatusOrdemProducao.Cancelada)
+            throw new RegraDeNegocioException("Ordem concluída ou cancelada não muda de prazo.");
+        ordem.PrevisaoTermino = previsao?.Date;
+        ordem.Responsavel = Limpar(responsavel) ?? "Fábrica";
+        ordem.AtualizadoEm = _agora();
+        await db.SaveChangesAsync();
+        return ordem;
+    }
 
     // ================= perdas =================
 

@@ -195,6 +195,7 @@ public partial class FabricaViewModel : ViewModelBase
 
         OrdemSelecionada = Ordens.FirstOrDefault(o => o.Ordem.Id == selOrdem);
         MateriaSelecionada = Materias.FirstOrDefault(m => m.Materia.Id == selMateria);
+        PreencherAgenda(ordens);
         PdMotivo ??= Motivos[0];
 
         var baixas = materias.Where(m => m.AbaixoDoMinimo).Select(m => m.Nome).ToList();

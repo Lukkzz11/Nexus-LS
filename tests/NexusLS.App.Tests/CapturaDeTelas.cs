@@ -336,6 +336,10 @@ internal static class Capturador
     public static void SalvarFabrica(FabricaViewModel vm, string caminho, int largura = 1400, int altura = 820) =>
         Desenhar(() => new FabricaView { DataContext = vm }, caminho, largura, altura);
 
+    public static void SalvarAgendaDeProducao(FabricaViewModel vm, string caminho, int largura = 1400, int altura = 820) =>
+        Desenhar(() => new FabricaView { DataContext = vm }, caminho, largura, altura,
+            tela => ((System.Windows.Controls.Grid)((FabricaView)tela).Content).Children.OfType<System.Windows.Controls.TabControl>().Single().SelectedIndex = 1);
+
     public static void SalvarAgenda(AgendaViewModel vm, string caminho, int largura = 1400, int altura = 820) =>
         Desenhar(() => new AgendaView { DataContext = vm }, caminho, largura, altura);
 
