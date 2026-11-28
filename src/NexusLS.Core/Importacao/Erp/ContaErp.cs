@@ -25,7 +25,7 @@ public sealed class ContaErp
     }
 
     public static string CaminhoSessaoPadrao() => Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "NexusLS", "sessao_erp.json");
+        NexusLS.Core.Data.PastasDoUsuario.LocalAppData, "NexusLS", "sessao_erp.json");
 
     public bool Configurada => _config.Carregar().EstaCompleta;
     public bool Conectada => _login?.Atual is not null;

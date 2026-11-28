@@ -45,7 +45,7 @@ public class ConfiguracaoErpStore
     public ConfiguracaoErpStore(string caminho) => _caminho = caminho;
 
     public static string CaminhoPadrao() => Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "NexusLS", "erp.json");
+        NexusLS.Core.Data.PastasDoUsuario.LocalAppData, "NexusLS", "erp.json");
 
     public ConfiguracaoErp Carregar()
     {

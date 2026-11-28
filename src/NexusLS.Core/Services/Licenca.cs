@@ -60,7 +60,7 @@ public class LicencaService
     }
 
     public static string CaminhoPadrao() => Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "NexusLS", "licenca.json");
+        NexusLS.Core.Data.PastasDoUsuario.LocalAppData, "NexusLS", "licenca.json");
 
     /// <summary>Código curto deste computador (o cliente passa ao fornecedor para pedir uma licença presa a ele).</summary>
     public static string CodigoDaMaquina()

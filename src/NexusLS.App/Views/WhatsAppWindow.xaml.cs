@@ -76,7 +76,7 @@ public partial class WhatsAppWindow : Window
         try
         {
             var dados = System.IO.Path.Combine(
-                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "NexusLS", "whatsapp-web");
+                NexusLS.Core.Data.PastasDoUsuario.LocalAppData, "NexusLS", "whatsapp-web");
             var ambiente = await CoreWebView2Environment.CreateAsync(userDataFolder: dados);
             await Navegador.EnsureCoreWebView2Async(ambiente);
             Navegador.CoreWebView2.Settings.AreDevToolsEnabled = false;

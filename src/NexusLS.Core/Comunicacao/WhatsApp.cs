@@ -33,7 +33,7 @@ public class ConfiguracaoWhatsAppStore
     public ConfiguracaoWhatsAppStore(string caminho) => _caminho = caminho;
 
     public static string CaminhoPadrao() => Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "NexusLS", "whatsapp.json");
+        NexusLS.Core.Data.PastasDoUsuario.LocalAppData, "NexusLS", "whatsapp.json");
 
     public ConfiguracaoWhatsApp Carregar()
     {

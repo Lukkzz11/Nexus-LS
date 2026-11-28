@@ -8,7 +8,7 @@ public partial class App : Application
 {
     /// <summary>Pasta de log do usuário; nunca dentro da pasta do código-fonte.</summary>
     public static string PastaLogs => Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+        NexusLS.Core.Data.PastasDoUsuario.LocalAppData,
         "NexusLS",
         "logs");
 

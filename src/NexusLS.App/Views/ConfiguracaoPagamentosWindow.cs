@@ -165,7 +165,7 @@ public sealed class ConfiguracaoPagamentosWindow : Window
         {
             var todas = await _repo.HistoricoAsync(5000);
             var r = ConferenciaPix.Resumir(todas, DateTime.Now);
-            var pasta = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
+            var pasta = NexusLS.Core.Data.PastasDoUsuario.Documentos;
             var arquivo = System.IO.Path.Combine(pasta, $"Conferencia-Pix-{DateTime.Now:yyyy-MM-dd-HHmm}.csv");
             await System.IO.File.WriteAllTextAsync(arquivo, ConferenciaPix.Csv(todas), new System.Text.UTF8Encoding(true));
             _mensagem.Text = $"{r.Aprovados} pagos ({Dinheiro.Formatar(r.AprovadosCentavos)}), {r.Estornados} estornados ({Dinheiro.Formatar(r.EstornadosCentavos)}), {r.Pendentes} pendentes, {r.Expirados} expirados. "

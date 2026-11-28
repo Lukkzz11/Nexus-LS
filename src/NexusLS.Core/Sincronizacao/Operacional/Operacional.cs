@@ -41,7 +41,7 @@ public class ConfiguracaoOperacionalStore
     public ConfiguracaoOperacionalStore(string caminho) => _caminho = caminho;
 
     public static string CaminhoPadrao() => Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "NexusLS", "operacional.json");
+        NexusLS.Core.Data.PastasDoUsuario.LocalAppData, "NexusLS", "operacional.json");
 
     public ConfiguracaoOperacional Carregar()
     {

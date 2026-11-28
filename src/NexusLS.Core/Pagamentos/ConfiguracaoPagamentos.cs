@@ -43,7 +43,7 @@ public class ConfiguracaoPagamentosStore
     }
 
     public static string CaminhoPadrao() => Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "NexusLS", "pagamentos.json");
+        NexusLS.Core.Data.PastasDoUsuario.LocalAppData, "NexusLS", "pagamentos.json");
 
     public ConfiguracaoPagamentos Ler()
     {

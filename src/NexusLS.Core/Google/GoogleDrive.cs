@@ -49,7 +49,7 @@ public class GoogleStore
     }
 
     public static string CaminhoPadrao() => Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "NexusLS", "google.json");
+        NexusLS.Core.Data.PastasDoUsuario.LocalAppData, "NexusLS", "google.json");
 
     public ConfiguracaoGoogle Carregar()
     {
@@ -454,7 +454,7 @@ public class GoogleDriveBackup
     {
         try
         {
-            var pasta = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "NexusLS");
+            var pasta = Path.Combine(NexusLS.Core.Data.PastasDoUsuario.LocalAppData, "NexusLS");
             Directory.CreateDirectory(pasta);
             File.AppendAllText(Path.Combine(pasta, "limpeza-drive.log"), $"{DateTime.Now:yyyy-MM-dd HH:mm:ss} {linha}{Environment.NewLine}");
         }

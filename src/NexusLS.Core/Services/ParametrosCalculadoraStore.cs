@@ -13,7 +13,7 @@ public class ParametrosCalculadoraStore
     public ParametrosCalculadoraStore(string caminho) => _caminho = caminho;
 
     public static string CaminhoPadrao() => Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "NexusLS", "calculadora-parametros.json");
+        NexusLS.Core.Data.PastasDoUsuario.LocalAppData, "NexusLS", "calculadora-parametros.json");
 
     public Dictionary<string, string> Carregar()
     {

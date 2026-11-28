@@ -22,7 +22,7 @@ public sealed class DispensasConsultorStore
     public DispensasConsultorStore(string caminho) => _caminho = caminho;
 
     public static string CaminhoPadrao() => Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "NexusLS", "consultor.json");
+        NexusLS.Core.Data.PastasDoUsuario.LocalAppData, "NexusLS", "consultor.json");
 
     /// <summary>Esconde o cartão por 7 dias a partir de <paramref name="agora"/>.</summary>
     public void Dispensar(string id, DateTime agora)

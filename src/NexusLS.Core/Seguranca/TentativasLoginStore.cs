@@ -54,7 +54,7 @@ public sealed class TentativasLoginStore : ITentativasLoginStore
         _caminho = string.IsNullOrWhiteSpace(caminho) ? CaminhoPadrao() : caminho;
 
     public static string CaminhoPadrao() => Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+        NexusLS.Core.Data.PastasDoUsuario.LocalAppData,
         "NexusLS", "seguranca", "tentativas.json");
 
     public bool EstaBloqueado(int funcionarioId, DateTime agora, out DateTime bloqueadoAte)

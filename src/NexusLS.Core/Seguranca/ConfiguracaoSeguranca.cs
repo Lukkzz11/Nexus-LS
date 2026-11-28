@@ -169,7 +169,7 @@ public class ConfiguracaoSegurancaStore
     public ConfiguracaoSegurancaStore(string caminho) => _caminho = caminho;
 
     public static string CaminhoPadrao() => Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "NexusLS", "seguranca", "config.json");
+        NexusLS.Core.Data.PastasDoUsuario.LocalAppData, "NexusLS", "seguranca", "config.json");
 
     public ConfiguracaoSeguranca Carregar()
     {

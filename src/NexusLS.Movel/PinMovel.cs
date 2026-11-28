@@ -18,7 +18,7 @@ public sealed class PreferenciasMovel
 public static class PinMovel
 {
     public static string CaminhoPadrao() => Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+        NexusLS.Core.Data.PastasDoUsuario.LocalAppData,
         "NexusLS",
         "movel.json");
 

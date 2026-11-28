@@ -122,8 +122,8 @@ public partial class MainViewModel
             @"C:\Nexus\atualizador.exe",
             @"C:\NexusLS\atualizador.exe",
             @"C:\NexusLS\publicar\atualizador.exe",
-            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs", "NexusLS", "atualizador.exe"),
-            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "NexusLS", "atualizador.exe")
+            Path.Combine(NexusLS.Core.Data.PastasDoUsuario.LocalAppData, "Programs", "NexusLS", "atualizador.exe"),
+            Path.Combine(NexusLS.Core.Data.PastasDoUsuario.LocalAppData, "NexusLS", "atualizador.exe")
         };
         var exe = caminhos.FirstOrDefault(File.Exists);
         if (exe != null)

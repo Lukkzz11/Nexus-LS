@@ -277,7 +277,7 @@ public class BancoDadosService
         if (!BancoExiste()) return null;
 
         var pastaBanco = Path.GetDirectoryName(CaminhoAtual)
-            ?? Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+            ?? NexusLS.Core.Data.PastasDoUsuario.LocalAppData;
         var pastaBackup = Path.Combine(pastaBanco, "Backups");
         Directory.CreateDirectory(pastaBackup);
 

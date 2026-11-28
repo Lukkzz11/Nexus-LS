@@ -36,7 +36,7 @@ public sealed class RegistroDeLogEmArquivo
 
     /// <summary>%LOCALAPPDATA%\NexusLS\logs — fora da pasta do programa (que pode exigir administrador).</summary>
     public static string PastaPadrao() => Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "NexusLS", "logs");
+        NexusLS.Core.Data.PastasDoUsuario.LocalAppData, "NexusLS", "logs");
 
     public void Info(string mensagem) => Escrever("INFO", mensagem, null);
 

@@ -183,8 +183,8 @@ public partial class MainViewModel : ObservableObject
             @"C:\Nexus\atualizador.exe",
             @"C:\NexusLS\atualizador.exe",
             @"C:\NexusLS\publicar\atualizador.exe",
-            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs", "NexusLS", "atualizador.exe"),
-            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "NexusLS", "atualizador.exe")
+            Path.Combine(NexusLS.Core.Data.PastasDoUsuario.LocalAppData, "Programs", "NexusLS", "atualizador.exe"),
+            Path.Combine(NexusLS.Core.Data.PastasDoUsuario.LocalAppData, "NexusLS", "atualizador.exe")
         };
         var exe = caminhos.FirstOrDefault(File.Exists);
         if (exe != null)
@@ -459,7 +459,7 @@ public partial class MainViewModel : ObservableObject
         {
             Title = "Selecionar Banco de Dados do Nexus LS (SQLite)",
             Filter = "Banco SQLite (*.db;*.sqlite)|*.db;*.sqlite|Todos os arquivos (*.*)|*.*",
-            InitialDirectory = Path.GetDirectoryName(CaminhoBanco) ?? Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData)
+            InitialDirectory = Path.GetDirectoryName(CaminhoBanco) ?? NexusLS.Core.Data.PastasDoUsuario.LocalAppData
         };
 
         if (dialog.ShowDialog() == true)

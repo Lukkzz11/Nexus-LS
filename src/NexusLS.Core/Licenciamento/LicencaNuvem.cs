@@ -446,7 +446,7 @@ public class ServicoLicencaNuvem
     }
 
     public static string CaminhoPadrao() => Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "NexusLS", "licenca-nuvem.json");
+        NexusLS.Core.Data.PastasDoUsuario.LocalAppData, "NexusLS", "licenca-nuvem.json");
 
     public string CodigoDestaMaquina => _maquina();
 

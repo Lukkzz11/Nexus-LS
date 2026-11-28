@@ -17,7 +17,7 @@ public static class GerenciadorEtiquetasProdutoService
     public sealed record InfoEtiqueta(string Nome, double LarguraMm, double AlturaMm);
 
     private static readonly string PastaEtiquetas = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+        NexusLS.Core.Data.PastasDoUsuario.LocalAppData,
         "NexusLS",
         "EtiquetasProdutos");
 

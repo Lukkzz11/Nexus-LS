@@ -70,7 +70,7 @@ public class ConfiguracaoFirebaseStore
     }
 
     public static string CaminhoPadrao() => Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "NexusLS", "firebase.json");
+        NexusLS.Core.Data.PastasDoUsuario.LocalAppData, "NexusLS", "firebase.json");
 
     /// <summary>A configuração salva. Arquivo ausente ou estragado vira uma configuração vazia.</summary>
     public ConfiguracaoFirebase Carregar()

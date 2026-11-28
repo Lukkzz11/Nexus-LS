@@ -3,7 +3,7 @@ namespace NexusLS.Core.Data;
 public static class CaminhoBanco
 {
     private static string RaizLocal =>
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+        NexusLS.Core.Data.PastasDoUsuario.LocalAppData;
 
     /// <summary>
     /// String de conexão padrão do Nexus: espera até 30 s se o banco estiver ocupado, liga as chaves

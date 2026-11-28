@@ -12,7 +12,7 @@ public static class ConfiguracaoAtualizacao
     public const string RepositorioPadrao = "Lukkzz11/Nexus-LS---Update";
 
     public static string CaminhoPadrao() => Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "NexusLS", "atualizacao.json");
+        NexusLS.Core.Data.PastasDoUsuario.LocalAppData, "NexusLS", "atualizacao.json");
 
     public static string Repositorio(string? caminho = null)
     {

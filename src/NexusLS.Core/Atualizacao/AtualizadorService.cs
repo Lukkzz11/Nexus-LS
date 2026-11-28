@@ -30,7 +30,7 @@ public class AtualizadorService
     public VersaoPrograma Atual => _atual;
 
     public static string PastaPadrao() => Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "NexusLS", "atualizacao");
+        NexusLS.Core.Data.PastasDoUsuario.LocalAppData, "NexusLS", "atualizacao");
 
     public Task<ResultadoVerificacao> VerificarAsync(CancellationToken ct = default)
         => VerificarAsync(caminhoArquivoInstalado: null, ct);

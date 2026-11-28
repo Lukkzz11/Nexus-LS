@@ -26,7 +26,7 @@ public partial class CatalogoWebView : UserControl
         {
             var pasta = PacoteWeb.Preparar();
             var dados = System.IO.Path.Combine(
-                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "NexusLS", "webview2");
+                NexusLS.Core.Data.PastasDoUsuario.LocalAppData, "NexusLS", "webview2");
             var ambiente = await CoreWebView2Environment.CreateAsync(userDataFolder: dados);
             await Navegador.EnsureCoreWebView2Async(ambiente);
 

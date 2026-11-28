@@ -45,7 +45,7 @@ public class FotoProdutoService
     }
 
     public static string PastaPadrao() => Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "NexusLS", "fotos");
+        NexusLS.Core.Data.PastasDoUsuario.LocalAppData, "NexusLS", "fotos");
 
     /// <summary>Caminho completo do arquivo da foto, ou nulo se o produto não tem foto (ou o arquivo sumiu).</summary>
     public string? CaminhoDe(string? fotoArquivo)

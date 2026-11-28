@@ -29,7 +29,7 @@ public class SessaoStore
     public SessaoStore(string caminho) => _caminho = caminho;
 
     public static string CaminhoPadrao() => Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "NexusLS", "sessao.json");
+        NexusLS.Core.Data.PastasDoUsuario.LocalAppData, "NexusLS", "sessao.json");
 
     public SessaoUsuario? Carregar()
     {

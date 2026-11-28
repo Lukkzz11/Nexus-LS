@@ -15,7 +15,7 @@ public static class PacoteWeb
     private const string NomeRecurso = "catalogo.zip";
 
     public static string PastaBase() => Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "NexusLS", "web");
+        NexusLS.Core.Data.PastasDoUsuario.LocalAppData, "NexusLS", "web");
 
     /// <summary>Extrai (se ainda não foi) e devolve a pasta com o index.html. Lança <see cref="InvalidOperationException"/> se o pacote não estiver no programa.</summary>
     public static string Preparar(Assembly? assembly = null)

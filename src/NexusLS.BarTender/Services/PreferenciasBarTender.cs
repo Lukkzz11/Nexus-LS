@@ -24,7 +24,7 @@ public sealed class PreferenciasBarTender
     public PredefinicaoImpressao? Impressao { get; set; }
 
     public static string CaminhoPadrao() => Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+        NexusLS.Core.Data.PastasDoUsuario.LocalAppData,
         "NexusLS",
         "bartender-preferencias.json");
 

@@ -16,7 +16,7 @@ public class ModeloEtiquetaStore
     public ModeloEtiquetaStore(string caminho) => _caminho = caminho;
 
     public static string CaminhoPadrao() => Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "NexusLS", "etiquetas.json");
+        NexusLS.Core.Data.PastasDoUsuario.LocalAppData, "NexusLS", "etiquetas.json");
 
     /// <summary>Os modelos salvos. Arquivo ausente ou estragado vira lista vazia (nunca derruba o programa).</summary>
     public List<FormatoEtiqueta> Carregar()

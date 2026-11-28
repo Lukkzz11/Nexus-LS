@@ -179,7 +179,7 @@ public class VitrineStore
     public VitrineStore(string caminho) => _caminho = caminho;
 
     public static string CaminhoPadrao() => Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "NexusLS", "vitrine.json");
+        NexusLS.Core.Data.PastasDoUsuario.LocalAppData, "NexusLS", "vitrine.json");
 
     public ConfiguracaoVitrine Carregar()
     {

@@ -15,7 +15,7 @@ public class AjustesProdutoStore
     public AjustesProdutoStore(string caminho) => _caminho = caminho;
 
     public static string CaminhoPadrao() => Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "NexusLS", "catalogo-produtos.json");
+        NexusLS.Core.Data.PastasDoUsuario.LocalAppData, "NexusLS", "catalogo-produtos.json");
 
     public Dictionary<string, AjusteProdutoCatalogo> Carregar()
     {

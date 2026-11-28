@@ -37,7 +37,7 @@ public class RascunhoStore
 
     /// <summary>%LOCALAPPDATA%\NexusLS\rascunho.json</summary>
     public static string CaminhoPadrao() => Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "NexusLS", "rascunho.json");
+        NexusLS.Core.Data.PastasDoUsuario.LocalAppData, "NexusLS", "rascunho.json");
 
     /// <summary>
     /// Grava num arquivo temporário e só depois troca pelo definitivo: se o programa ou o Windows

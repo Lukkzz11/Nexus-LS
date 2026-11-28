@@ -29,7 +29,7 @@ public class ConfiguracaoBackup
     public DateTime? UltimoBackup { get; set; }
 
     public static string PastaPadrao() => Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "Nexus LS", "Backups");
+        NexusLS.Core.Data.PastasDoUsuario.Documentos, "Nexus LS", "Backups");
 
     public void Validar()
     {
@@ -50,7 +50,7 @@ public class ConfiguracaoBackupStore
     public ConfiguracaoBackupStore(string caminho) => _caminho = caminho;
 
     public static string CaminhoPadrao() => Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "NexusLS", "backup.json");
+        NexusLS.Core.Data.PastasDoUsuario.LocalAppData, "NexusLS", "backup.json");
 
     public ConfiguracaoBackup Carregar()
     {

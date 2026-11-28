@@ -30,7 +30,7 @@ public class PreferenciasStore
     public PreferenciasStore(string caminho) => _caminho = caminho;
 
     public static string CaminhoPadrao() => Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "NexusLS", "preferencias.json");
+        NexusLS.Core.Data.PastasDoUsuario.LocalAppData, "NexusLS", "preferencias.json");
 
     public Preferencias Carregar()
     {

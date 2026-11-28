@@ -45,7 +45,7 @@ public static class PedidoBarTender
     public static string? LocalizarExe(string? pastaDoPrograma = null, string? pastaLocalAppData = null)
     {
         var baseDir = pastaDoPrograma ?? AppContext.BaseDirectory;
-        var local = pastaLocalAppData ?? Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+        var local = pastaLocalAppData ?? NexusLS.Core.Data.PastasDoUsuario.LocalAppData;
 
         var candidatos = new List<string>
         {

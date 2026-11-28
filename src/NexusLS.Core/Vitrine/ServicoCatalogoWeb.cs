@@ -14,7 +14,7 @@ public class VitrineCompletaStore
     public VitrineCompletaStore(string caminho) => _caminho = caminho;
 
     public static string CaminhoPadrao() => Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "NexusLS", "vitrine-completa.json");
+        NexusLS.Core.Data.PastasDoUsuario.LocalAppData, "NexusLS", "vitrine-completa.json");
 
     public string? Carregar()
     {
@@ -69,7 +69,7 @@ public class ServicoCatalogoWeb
     }
 
     public static string PastaImagensPadrao() => Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "NexusLS", "vitrine-imagens");
+        NexusLS.Core.Data.PastasDoUsuario.LocalAppData, "NexusLS", "vitrine-imagens");
 
     public static string UrlImagemLocal(string arquivo) => $"https://{HostImagensVitrine}/{arquivo}";
 
