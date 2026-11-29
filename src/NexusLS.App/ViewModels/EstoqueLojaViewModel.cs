@@ -86,6 +86,48 @@ public partial class EstoqueLojaViewModel : ViewModelBase
         MostrarSucesso($"Estoque exportado: {lista.Count} produto(s). Arquivo salvo: {caminho}");
     });
 
+    /// <summary>Gera a planilha dos produtos ativos para preencher o preço de custo; ela volta pelo botão "Importar CSV".</summary>
+    [RelayCommand]
+    private Task ExportarPlanilhaDeCustoAsync() => ExecutarAsync(async () =>
+    {
+        var lista = await _produtos.ListarComTamanhosAsync();
+        if (lista.Count == 0)
+            throw new RegraDeNegocioException("Não há produtos no estoque para a planilha de custo.");
+
+        var caminho = EscolherArquivoParaSalvar($"custos-{_hoje():yyyy-MM-dd}.csv");
+        if (caminho is null) return;
+
+        ExportadorCsv.Salvar(caminho, ExportadorCsv.Custos(lista));
+        MostrarSucesso($"Planilha salva: {caminho}. Preencha a coluna \"{PlanilhaDeCusto.ColunaCusto}\", salve como CSV e use \"Importar CSV\".");
+    });
+
+    private async Task ImportarCustosAsync(AnaliseDeCustos analise)
+    {
+        if (analise.Custos.Count == 0)
+        {
+            MostrarErro($"Nenhum custo preenchido na planilha." + Detalhes(analise.Problemas));
+            return;
+        }
+
+        var resumo = $"{analise.Custos.Count} produto(s) com custo preenchido; {analise.EmBranco} em branco ficam como estão." +
+                     $"{Environment.NewLine}Só o preço de custo muda." +
+                     (analise.Problemas.Count > 0 ? $"{Environment.NewLine}{Environment.NewLine}{analise.Problemas.Count} linha(s) com problema NÃO serão gravadas:{Detalhes(analise.Problemas)}" : "") +
+                     $"{Environment.NewLine}{Environment.NewLine}Gravar agora?";
+        if (!ConfirmarImportacao(resumo)) { MostrarSucesso("Importação cancelada. Nada foi alterado."); return; }
+
+        await NexusLS.Core.Backup.CopiaAntesDeImportar.ExecutarAsync();
+        var (alterados, semMudanca, ignorados) = await _produtos.DefinirCustosAsync(analise.Custos);
+        await BuscarAsync();
+        if (IdEditando is int id && await _produtos.ObterAsync(id) is { } aberto)
+            PrecoCusto = Dinheiro.FormatarParaEdicao(aberto.PrecoCustoCentavos);
+
+        var linhas = analise.Problemas.Concat(ignorados).ToList();
+        var final = $"Custo gravado em {alterados} produto(s); {semMudanca} já estavam iguais";
+        MostrarSucesso(final + (linhas.Count > 0 ? $"; {linhas.Count} linha(s) não entraram." : "."));
+        if (linhas.Count > 0)
+            InformarImportacao($"{final}.{Environment.NewLine}Não entraram:{Detalhes(linhas)}");
+    }
+
     // ----- Importar produtos de um arquivo CSV -----
     /// <summary>Abre a caixa "Abrir arquivo" do Windows (a View preenche). Devolve o caminho ou nulo se cancelou.</summary>
     public Func<string?> EscolherArquivoParaAbrir { get; set; } = () => null;
@@ -112,6 +154,7 @@ public partial class EstoqueLojaViewModel : ViewModelBase
         try
         {
             var texto = ImportadorProdutos.Decodificar(await File.ReadAllBytesAsync(caminho));
+            if (PlanilhaDeCusto.Analisar(texto) is { } custos) { await ImportarCustosAsync(custos); return; }
             var analise = ImportadorProdutos.Analisar(texto);
             if (analise.ErroDoArquivo is not null) { MostrarErro(analise.ErroDoArquivo); return; }
             if (!analise.PodeImportar)

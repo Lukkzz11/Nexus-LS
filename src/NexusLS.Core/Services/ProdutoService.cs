@@ -108,6 +108,37 @@ public class ProdutoService
         await db.SaveChangesAsync();
     }
 
+    /// <summary>
+    /// Muda só o preço de custo dos produtos da planilha de custo. Linha cujo número não existe, ou cujo nome não bate
+    /// (planilha de outro computador, linha trocada), não é gravada.
+    /// </summary>
+    public async Task<(int Alterados, int SemMudanca, IReadOnlyList<ProblemaImportacao> Ignorados)> DefinirCustosAsync(
+        IReadOnlyList<CustoInformado> custos)
+    {
+        static string N(string t) => t.Replace(" ", "").ToUpperInvariant();
+
+        await using var db = await _fabrica.CreateDbContextAsync();
+        var ids = custos.Select(c => c.ProdutoId).ToList();
+        var produtos = await db.Produtos.Where(p => ids.Contains(p.Id)).ToDictionaryAsync(p => p.Id);
+
+        var ignorados = new List<ProblemaImportacao>();
+        int alterados = 0, semMudanca = 0;
+        foreach (var c in custos)
+        {
+            if (!produtos.TryGetValue(c.ProdutoId, out var produto) || N(produto.Nome) != N(c.Nome))
+                ignorados.Add(new(c.Linha, $"{c.Nome}: não confere com o produto nº {c.ProdutoId} do estoque. Gere a planilha de novo."));
+            else if (produto.PrecoCustoCentavos == c.CustoCentavos)
+                semMudanca++;
+            else
+            {
+                produto.PrecoCustoCentavos = c.CustoCentavos;
+                alterados++;
+            }
+        }
+        if (alterados > 0) await db.SaveChangesAsync();
+        return (alterados, semMudanca, ignorados);
+    }
+
     /// <summary>Marca ou desmarca a opção 'Vender sem baixa' de todos os produtos ativos de uma só vez.</summary>
     public async Task<int> MarcarTodosVenderSemBaixaAsync(bool venderSemBaixa = true)
     {

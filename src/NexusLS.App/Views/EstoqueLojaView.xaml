@@ -50,6 +50,9 @@
                     <Button Content="Exportar CSV" Style="{StaticResource BotaoSecundario}" Margin="0,0,8,8"
                             AutomationProperties.Name="Exportar CSV" ToolTip="Salva o estoque inteiro (uma linha por tamanho) numa planilha CSV para o Excel."
                             Command="{Binding ExportarCsvCommand}" />
+                    <Button Content="Planilha de custo" Style="{StaticResource BotaoSecundario}" Margin="0,0,8,8"
+                            AutomationProperties.Name="Planilha de custo" ToolTip="Salva a lista de produtos para você preencher o preço de custo no Excel. Depois, traga de volta em Importar CSV: só o custo muda."
+                            Command="{Binding ExportarPlanilhaDeCustoCommand}" />
                     <Button Content="Mesclar duplicados" Style="{StaticResource BotaoSecundario}" Margin="0,0,8,8"
                             AutomationProperties.Name="Mesclar produtos duplicados" ToolTip="Procura produtos com o mesmo nome e junta o estoque num só. O repetido fica desativado, e o histórico de vendas é mantido."
                             Click="MesclarDuplicados_Click" />

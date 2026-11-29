@@ -176,6 +176,18 @@ public static class ExportadorCsv
         return csv.ToString();
     }
 
+    /// <summary>Planilha para preencher o custo: uma linha por produto; o custo que já existe vem preenchido.</summary>
+    public static string Custos(IEnumerable<Produto> produtos)
+    {
+        var csv = new StringBuilder();
+        Linha(csv, PlanilhaDeCusto.ColunaCodigo, PlanilhaDeCusto.ColunaNome, "Referência", "Preço de varejo", PlanilhaDeCusto.ColunaCusto);
+
+        foreach (var p in produtos.OrderBy(p => p.Nome, StringComparer.CurrentCultureIgnoreCase).ThenBy(p => p.Id))
+            Linha(csv, p.Id.ToString(CultureInfo.InvariantCulture), p.Nome, p.Referencia ?? "", Valor(p.PrecoVendaCentavos),
+                p.PrecoCustoCentavos > 0 ? Valor(p.PrecoCustoCentavos) : "");
+        return csv.ToString();
+    }
+
     /// <summary>
     /// Funcionários: uma linha por pessoa (inclusive desativados, marcados em "Situação"). Nunca leva PIN, hash, código de
     /// recuperação nem foto. O salário só sai se <paramref name="incluirSalario"/> (quem tem esse direito decide).
