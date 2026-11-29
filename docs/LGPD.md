@@ -42,7 +42,7 @@ Arquivo SQLite único, sem criptografia, acessível a qualquer processo do mesmo
 - Pasta escolhida em Configurações > Backup (padrão `Documentos\Nexus LS\Backups`).
 - Cada backup é uma **cópia integral** do `nexus.db`, com nome `nexus_AAAA-MM-DD_HHMMSS_motivo.db`.
 - Podem ficar em pen drive, HD externo ou pasta sincronizada com a nuvem (OneDrive, Google Drive etc.).
-- **Sem criptografia.** Quem tiver o arquivo abre o banco e lê tudo. Os backups de segurança (`pre-atualizacao`, `pre-restauracao`, `pre-limpeza`) não são apagados sozinhos.
+- **Senha opcional** (Configurações > Backup > Senha dos backups; AES-256-GCM, vale também para o envio ao Drive). Sem ela ligada, quem tiver o arquivo abre o banco e lê tudo. Os backups de segurança (`pre-atualizacao`, `pre-restauracao`, `pre-limpeza`) não são apagados sozinhos.
 
 ### 2.4 Backup no Google Drive (opcional)
 
@@ -170,7 +170,7 @@ Cenários para ensaiar: notebook/Pen drive perdido, conta Google comprometida, u
 - Restauração compatível com backups antigos (sem criptografia) e mensagem clara quando a chave não confere.
 - Aplicar também ao envio para o Google Drive; nunca enviar o arquivo em claro "só para testar".
 - Testes no `Core`: ida e volta, senha/chave errada, arquivo truncado, backup antigo e restauração.
-- **Ainda não implementado.**
+- **Implementado em 29/11/2026**, como opção desligada por padrão. A recuperação é a própria senha, guardada pelo dono.
 
 ### Fase B (médio prazo) — avaliar SQLCipher no banco
 
@@ -205,7 +205,7 @@ Cenários para ensaiar: notebook/Pen drive perdido, conta Google comprometida, u
 ## 9. O que **não** está implementado (resumo honesto)
 
 - Criptografia do banco local (`nexus.db`).
-- Criptografia dos backups locais e do backup enviado ao Google Drive.
+- Criptografia dos backups anteriores à senha (e dos feitos com ela desligada).
 - Expurgo/anonimização automática e política de retenção aplicada pelo programa.
 - Fluxo de registro de solicitações LGPD.
 - App Check, permissões por loja, auditoria de leituras e retenção no Firebase operacional.

@@ -13,7 +13,8 @@ public record OpcaoIntervaloBackup(string Texto, int Horas);
 public record ItemBackup(InfoBackup Info)
 {
     public string Texto =>
-        $"{Info.Data:dd/MM/yyyy HH:mm}  ·  {Descricao(Info.Motivo)}  ·  {TamanhoTexto(Info.Bytes)}";
+        $"{Info.Data:dd/MM/yyyy HH:mm}  ·  {Descricao(Info.Motivo)}  ·  {TamanhoTexto(Info.Bytes)}" +
+        (BackupService.ProtegidoPorSenha(Info.Caminho) ? "  ·  com senha" : "");
 
     private static string Descricao(MotivoBackup m) => m switch
     {
@@ -68,6 +69,60 @@ public partial class ConfiguracoesViewModel
     [ObservableProperty] private bool _mensagemBackupEhErro;
 
     [ObservableProperty] private bool _enviarAoDrive = true;
+
+    // ----- Senha dos backups -----
+    private SenhaDosBackups? _senhaBackups;
+
+    /// <summary>A janela de Configurações entrega o cofre da senha; sem ele a opção não aparece.</summary>
+    public SenhaDosBackups? SenhaBackups
+    {
+        get => _senhaBackups;
+        set
+        {
+            _senhaBackups = value;
+            OnPropertyChanged(nameof(TemSenhaBackups));
+            AtualizarTextoSenha();
+        }
+    }
+
+    public bool TemSenhaBackups => _senhaBackups is not null;
+    public bool SenhaBackupsLigada => _senhaBackups?.Ligada ?? false;
+
+    [ObservableProperty] private string _textoSenhaBackups = "";
+
+    private void AtualizarTextoSenha()
+    {
+        TextoSenhaBackups = SenhaBackupsLigada
+            ? "Ligada: os próximos backups saem protegidos. Guarde a senha fora deste computador."
+            : "Desligada: quem pegar o arquivo de backup consegue ler os dados.";
+        OnPropertyChanged(nameof(SenhaBackupsLigada));
+    }
+
+    [RelayCommand]
+    private Task DefinirSenhaBackupsAsync() => ExecutarBackupAsync(() =>
+    {
+        var senha = _dialogos?.PedirSenha("Senha dos backups",
+            "Os próximos backups (e os enviados ao Google Drive) só abrem com esta senha. Anote em um lugar seguro, fora " +
+            "deste computador: se o computador quebrar e você não lembrar dela, os backups não abrem e ninguém consegue recuperar.",
+            confirmar: true);
+        if (senha is null || _senhaBackups is null) return Task.CompletedTask;
+        _senhaBackups.Definir(senha);
+        AtualizarTextoSenha();
+        MostrarBackup("Senha definida. Os backups antigos continuam como estavam.", false);
+        return Task.CompletedTask;
+    });
+
+    [RelayCommand]
+    private Task DesligarSenhaBackupsAsync() => ExecutarBackupAsync(() =>
+    {
+        if (_senhaBackups is null || _dialogos is null) return Task.CompletedTask;
+        if (!_dialogos.Confirmar("Desligar a senha? Os próximos backups poderão ser lidos por quem pegar o arquivo. " +
+                                 "Os que já têm senha continuam pedindo a senha.")) return Task.CompletedTask;
+        _senhaBackups.Desligar();
+        AtualizarTextoSenha();
+        MostrarBackup("Senha dos backups desligada.", false);
+        return Task.CompletedTask;
+    });
 
     private void CarregarBackup()
     {
@@ -152,7 +207,14 @@ public partial class ConfiguracoesViewModel
                       ?? _dialogos?.EscolherArquivoBackup(_backup!.Configuracao.Pasta);
         if (string.IsNullOrWhiteSpace(arquivo)) return;
 
-        var (ok, detalhe) = BackupService.Conferir(arquivo);
+        string? senha = null;
+        if (_backup!.Servico.PrecisaDeSenha(arquivo))
+        {
+            senha = _dialogos?.PedirSenha("Senha do backup", "Digite a senha com que este backup foi feito.", confirmar: false);
+            if (senha is null) return;
+        }
+
+        var (ok, detalhe) = _backup.Servico.ConferirBackup(arquivo, senha);
         if (!ok) throw new RegraDeNegocioException("Esse backup não pode ser restaurado: " + detalhe);
 
         var pergunta = "Restaurar este backup vai trocar TODOS os dados atuais (produtos, vendas, clientes, caixa) " +
@@ -160,7 +222,7 @@ public partial class ConfiguracoesViewModel
                        "\n\nO programa será reiniciado. Continuar?";
         if (_dialogos is null || !_dialogos.Confirmar(pergunta)) return;
 
-        var seguranca = await _backup!.Servico.RestaurarAsync(arquivo, _backup.Configuracao.Pasta);
+        var seguranca = await _backup!.Servico.RestaurarAsync(arquivo, _backup.Configuracao.Pasta, senha);
         MostrarBackup("Backup restaurado." + (seguranca is null ? "" : $" Cópia dos dados anteriores: {seguranca.Nome}"), false);
         _dialogos.Reiniciar();
     });

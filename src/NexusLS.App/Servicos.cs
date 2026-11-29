@@ -61,6 +61,7 @@ public sealed class ContainerDeServicos
     public PosicaoFinanceiraService Posicao { get; }
     public CupomService Cupons { get; }
     public NexusLS.Core.Backup.GestorBackup Backup { get; }
+    public NexusLS.Core.Backup.SenhaDosBackups SenhaDosBackups { get; }
     public NexusLS.Core.Seguranca.ConfiguracaoSegurancaStore Seguranca { get; }
     public ComissaoService Comissoes { get; }
     public PacoteContador Contador { get; }
@@ -157,8 +158,9 @@ public sealed class ContainerDeServicos
         Posicao = new(fabrica);
         Cupons = new(fabrica, Configuracao, new ImpressoraWindows(), Gaveta);
         Seguranca = new(NexusLS.Core.Seguranca.ConfiguracaoSegurancaStore.CaminhoPadrao());
+        SenhaDosBackups = new(NexusLS.Core.Backup.SenhaDosBackups.CaminhoPadrao(), new NexusLS.App.Seguranca.ProtetorDpapi());
         Backup = new(
-            new NexusLS.Core.Backup.BackupService(CaminhoBanco.Padrao()),
+            new NexusLS.Core.Backup.BackupService(CaminhoBanco.Padrao()) { Senha = SenhaDosBackups.Obter },
             new NexusLS.Core.Backup.ConfiguracaoBackupStore(NexusLS.Core.Backup.ConfiguracaoBackupStore.CaminhoPadrao()));
         Atualizador = new(
             new NexusLS.Core.Atualizacao.FonteGitHub(_httpAtualizacao, NexusLS.Core.Atualizacao.ConfiguracaoAtualizacao.Repositorio()),

@@ -830,6 +830,18 @@
                                     Command="{Binding SalvarBackupCommand}" />
                         </StackPanel>
 
+                        <StackPanel Visibility="{Binding TemSenhaBackups, Converter={StaticResource BoolVis}}">
+                            <TextBlock Text="Senha dos backups" Style="{StaticResource Rotulo}" />
+                            <TextBlock Text="{Binding TextoSenhaBackups}" Foreground="{DynamicResource CorTextoSuave}" FontSize="13" TextWrapping="Wrap" />
+                            <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                                <Button Content="Definir senha..." Style="{StaticResource BotaoSecundario}"
+                                        Command="{Binding DefinirSenhaBackupsCommand}" />
+                                <Button Content="Desligar a senha" Style="{StaticResource BotaoSecundario}" Margin="8,0,0,0"
+                                        Command="{Binding DesligarSenhaBackupsCommand}"
+                                        Visibility="{Binding SenhaBackupsLigada, Converter={StaticResource BoolVis}}" />
+                            </StackPanel>
+                        </StackPanel>
+
                         <TextBlock Text="Backups guardados" Style="{StaticResource Rotulo}" />
                         <ListBox ItemsSource="{Binding Backups}" SelectedItem="{Binding BackupSelecionado}"
                                  DisplayMemberPath="Texto" MaxHeight="180" />

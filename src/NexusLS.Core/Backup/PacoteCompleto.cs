@@ -89,7 +89,7 @@ public class PacoteCompleto
 
             using (var entrada = File.OpenRead(zipTmp))
             using (var saida = new FileStream(finalTmp, FileMode.Create, FileAccess.Write, FileShare.None))
-                Criptografar(entrada, saida, senha);
+                Criptografar(entrada, saida, senha, Magia);
 
             // Confere de verdade: abre de volta com a senha e lê o manifesto.
             LerResumo(finalTmp, senha);
@@ -117,7 +117,7 @@ public class PacoteCompleto
         var zipTmp = Path.Combine(Path.GetTempPath(), "nexus-leitura-" + Guid.NewGuid().ToString("N") + ".zip");
         try
         {
-            Descriptografar(arquivo, zipTmp, senha);
+            Descriptografar(arquivo, zipTmp, senha, Magia);
             using var zip = ZipFile.OpenRead(zipTmp);
             var m = LerManifesto(zip);
             var bytes = zip.Entries.Sum(e => e.Length);
@@ -138,7 +138,7 @@ public class PacoteCompleto
         var bancoNovo = _caminhoBanco + ".restaurando";
         try
         {
-            Descriptografar(arquivo, zipTmp, senha);
+            Descriptografar(arquivo, zipTmp, senha, Magia);
             using var zip = ZipFile.OpenRead(zipTmp);
             LerManifesto(zip);
 
@@ -280,11 +280,11 @@ public class PacoteCompleto
     private static byte[] Chave(string senha, byte[] sal) =>
         Rfc2898DeriveBytes.Pbkdf2(Encoding.UTF8.GetBytes(senha), sal, Iteracoes, HashAlgorithmName.SHA256, 32);
 
-    private static void Criptografar(Stream entrada, Stream saida, string senha)
+    internal static void Criptografar(Stream entrada, Stream saida, string senha, byte[] magia)
     {
         var sal = RandomNumberGenerator.GetBytes(16);
         var prefixo = RandomNumberGenerator.GetBytes(8);
-        saida.Write(Magia);
+        saida.Write(magia);
         saida.Write(sal);
         saida.Write(prefixo);
         using var aes = new AesGcm(Chave(senha, sal), 16);
@@ -309,17 +309,17 @@ public class PacoteCompleto
         }
     }
 
-    private static void Descriptografar(string arquivo, string destinoZip, string senha)
+    internal static void Descriptografar(string arquivo, string destinoZip, string senha, byte[] magia)
     {
         if (!File.Exists(arquivo)) throw new RegraDeNegocioException("Arquivo de backup não encontrado.");
         try
         {
             using var entrada = File.OpenRead(arquivo);
-            var cab = new byte[Magia.Length + 16 + 8];
-            if (LerCheio(entrada, cab) != cab.Length || !cab.AsSpan(0, Magia.Length).SequenceEqual(Magia))
+            var cab = new byte[magia.Length + 16 + 8];
+            if (LerCheio(entrada, cab) != cab.Length || !cab.AsSpan(0, magia.Length).SequenceEqual(magia))
                 throw new RegraDeNegocioException("Esse arquivo não é um backup completo do Nexus LS.");
-            var sal = cab[Magia.Length..(Magia.Length + 16)];
-            var prefixo = cab[(Magia.Length + 16)..];
+            var sal = cab[magia.Length..(magia.Length + 16)];
+            var prefixo = cab[(magia.Length + 16)..];
             using var aes = new AesGcm(Chave(senha, sal), 16);
             using var saida = new FileStream(destinoZip, FileMode.Create, FileAccess.Write, FileShare.None);
             var tam = new byte[4];

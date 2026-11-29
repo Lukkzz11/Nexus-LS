@@ -17,6 +17,12 @@ public class BackupService
     /// <summary>Sufixo do arquivo com os anexos de um backup: "nexus_..._manual.db" ganha "nexus_..._manual.db.anexos.zip".</summary>
     public const string SufixoAnexos = ".anexos.zip";
 
+    /// <summary>Começo dos arquivos de backup protegidos por senha (o banco e o zip de anexos).</summary>
+    private static readonly byte[] MagiaComSenha = "NXBD1"u8.ToArray();
+
+    /// <summary>Senha dos backups; nulo (ou devolvendo nulo) = gravar sem senha.</summary>
+    public Func<string?>? Senha { get; set; }
+
     /// <param name="pastaAnexos">Pasta dos anexos dos lançamentos. Nulo = a pasta "anexos" ao lado do banco.</param>
     public BackupService(string caminhoBanco, string? pastaAnexos = null)
     {
@@ -42,16 +48,33 @@ public class BackupService
         if (string.IsNullOrWhiteSpace(pasta))
             throw new RegraDeNegocioException("Escolha a pasta dos backups.");
 
+        var senha = Senha?.Invoke();
+        return Fazer(pasta, motivo, manter, momento, senha);
+    }
+
+    private InfoBackup Fazer(string pasta, MotivoBackup motivo, int manter, DateTime momento, string? senha)
+    {
         var destino = ProximoNomeLivre(pasta, momento, motivo);
         var tmp = destino + ".tmp";
         var zipTmp = CaminhoAnexosDoBackup(destino) + ".tmp";
+        // Com senha, a cópia aberta nunca passa pela pasta dos backups (que pode ser um pen drive ou uma pasta na nuvem).
+        var base_ = senha is null ? destino : Path.Combine(Path.GetTempPath(), "nexus-bkp-" + Guid.NewGuid().ToString("N"));
+        var copia = base_ + ".tmp";
+        var anexos = CaminhoAnexosDoBackup(base_) + ".tmp";
         try
         {
             Directory.CreateDirectory(pasta);
-            CopiarComApiDoSqlite(_caminhoBanco, tmp);
-            var (ok, detalhe) = Conferir(tmp);
+            CopiarComApiDoSqlite(_caminhoBanco, copia);
+            var (ok, detalhe) = Conferir(copia);
             if (!ok) throw new RegraDeNegocioException("A cópia não passou na conferência: " + detalhe);
-            CompactarAnexos(zipTmp);
+            CompactarAnexos(anexos);
+            if (senha is not null)
+            {
+                Proteger(copia, tmp, senha);
+                if (File.Exists(anexos)) Proteger(anexos, zipTmp, senha);
+                var conferencia = ConferirBackup(tmp, senha);
+                if (!conferencia.Ok) throw new RegraDeNegocioException("O backup com senha não abriu de volta: " + conferencia.Detalhe);
+            }
             File.Move(tmp, destino);
             if (File.Exists(zipTmp)) File.Move(zipTmp, CaminhoAnexosDoBackup(destino), overwrite: true);
         }
@@ -61,6 +84,14 @@ public class BackupService
             ApagarSeExistir(zipTmp);
             if (ex is RegraDeNegocioException) throw;
             throw new RegraDeNegocioException("Não foi possível fazer o backup: " + ex.Message);
+        }
+        finally
+        {
+            if (senha is not null)
+            {
+                ApagarSeExistir(copia);
+                ApagarSeExistir(anexos);
+            }
         }
 
         var info = new InfoBackup(destino, momento, motivo, new FileInfo(destino).Length);
@@ -125,26 +156,108 @@ public class BackupService
         }
     }
 
+    /// <summary>O arquivo está protegido por senha?</summary>
+    public static bool ProtegidoPorSenha(string arquivo)
+    {
+        try
+        {
+            using var s = File.OpenRead(arquivo);
+            var inicio = new byte[MagiaComSenha.Length];
+            return s.Read(inicio, 0, inicio.Length) == inicio.Length && inicio.AsSpan().SequenceEqual(MagiaComSenha);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return false; }
+    }
+
+    /// <summary>A pessoa precisa digitar a senha? Sim se o arquivo tem senha e a guardada neste computador não o abre.</summary>
+    public bool PrecisaDeSenha(string arquivo)
+    {
+        if (!ProtegidoPorSenha(arquivo)) return false;
+        var guardada = SenhaGuardada();
+        return guardada is null || !ConferirBackup(arquivo, guardada).Ok;
+    }
+
+    private string? SenhaGuardada()
+    {
+        try { return Senha?.Invoke(); }
+        catch (RegraDeNegocioException) { return null; }
+    }
+
+    /// <summary>Como <see cref="Conferir"/>, abrindo antes o arquivo com senha (a digitada ou a guardada).</summary>
+    public (bool Ok, string Detalhe) ConferirBackup(string arquivo, string? senha = null)
+    {
+        if (!ProtegidoPorSenha(arquivo)) return Conferir(arquivo);
+        senha ??= SenhaGuardada();
+        if (senha is null) return (false, "o backup tem senha");
+        var aberto = Path.Combine(Path.GetTempPath(), "nexus-conf-" + Guid.NewGuid().ToString("N") + ".db");
+        try
+        {
+            PacoteCompleto.Descriptografar(arquivo, aberto, senha, MagiaComSenha);
+            return Conferir(aberto);
+        }
+        catch (RegraDeNegocioException ex) { return (false, ex.Message); }
+        finally { ApagarSeExistir(aberto); }
+    }
+
+    private static void Proteger(string claro, string protegido, string senha)
+    {
+        using var entrada = File.OpenRead(claro);
+        using var saida = new FileStream(protegido, FileMode.Create, FileAccess.Write, FileShare.None);
+        PacoteCompleto.Criptografar(entrada, saida, senha, MagiaComSenha);
+    }
+
     /// <summary>
     /// Troca o banco atual pelo backup. Antes: confere o backup e guarda uma cópia do banco atual
     /// (motivo "pre-restauracao"), para a restauração poder ser desfeita. O programa precisa ser reiniciado depois.
     /// Devolve o backup de segurança (ou null se não havia banco atual).
     /// </summary>
-    public Task<InfoBackup?> RestaurarAsync(string arquivoBackup, string pastaBackups) =>
-        Task.Run(() => Restaurar(arquivoBackup, pastaBackups));
+    public Task<InfoBackup?> RestaurarAsync(string arquivoBackup, string pastaBackups, string? senha = null) =>
+        Task.Run(() => Restaurar(arquivoBackup, pastaBackups, senha));
 
-    public InfoBackup? Restaurar(string arquivoBackup, string pastaBackups)
+    public InfoBackup? Restaurar(string arquivoBackup, string pastaBackups, string? senha = null)
+    {
+        var abertos = new List<string>();
+        try
+        {
+            var zip = CaminhoAnexosDoBackup(arquivoBackup);
+            var senhaDoArquivo = senha ?? SenhaGuardada();
+
+            // Arquivo com senha é aberto numa cópia temporária antes de qualquer mudança.
+            string Abrir(string arquivo)
+            {
+                if (!ProtegidoPorSenha(arquivo)) return arquivo;
+                if (senhaDoArquivo is null) throw new RegraDeNegocioException("Esse backup tem senha. Digite a senha para restaurar.");
+                var aberto = Path.Combine(Path.GetTempPath(), "nexus-rest-" + Guid.NewGuid().ToString("N"));
+                abertos.Add(aberto);
+                PacoteCompleto.Descriptografar(arquivo, aberto, senhaDoArquivo, MagiaComSenha);
+                return aberto;
+            }
+
+            var banco = Abrir(arquivoBackup);
+            return RestaurarAberto(banco, File.Exists(zip) ? Abrir(zip) : zip, pastaBackups, senhaDoArquivo);
+        }
+        finally
+        {
+            foreach (var a in abertos) ApagarSeExistir(a);
+        }
+    }
+
+    private InfoBackup? RestaurarAberto(string arquivoBackup, string zipAnexos, string pastaBackups, string? senhaDoArquivo)
     {
         var (ok, detalhe) = Conferir(arquivoBackup);
         if (!ok) throw new RegraDeNegocioException("Esse backup não pode ser restaurado: " + detalhe);
 
-        InfoBackup? seguranca = File.Exists(_caminhoBanco)
-            ? Fazer(pastaBackups, MotivoBackup.PreRestauracao)
-            : null;
+        InfoBackup? seguranca = null;
+        if (File.Exists(_caminhoBanco))
+        {
+            // A cópia de segurança sai com a senha guardada; se o Windows não a abre mais, com a que foi digitada.
+            string? atual;
+            try { atual = Senha?.Invoke(); }
+            catch (RegraDeNegocioException) { atual = senhaDoArquivo; }
+            seguranca = Fazer(pastaBackups, MotivoBackup.PreRestauracao, 0, DateTime.Now, atual);
+        }
 
         var novo = _caminhoBanco + ".restaurando";
         var antigo = _caminhoBanco + ".antes";
-        var zipAnexos = CaminhoAnexosDoBackup(arquivoBackup);
         var temAnexos = File.Exists(zipAnexos);
         var anexosNovos = _pastaAnexos.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar) + ".restaurando";
         try
