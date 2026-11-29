@@ -126,16 +126,16 @@ Não há expurgo automático hoje. Os prazos abaixo são uma **sugestão** a ser
 
 | Direito | Como atender hoje | Lacuna |
 |---|---|---|
-| Confirmação e acesso | Consultar o cliente na tela Clientes; exportar vendas/financeiro/estoque em CSV | Não existe um "pacote do titular" com todos os dados dele em um clique |
+| Confirmação e acesso | Consultar o cliente na tela Clientes; exportar vendas/financeiro/estoque em CSV | Em Clientes, **Salvar os dados do cliente** (administrador) gera o arquivo com cadastro, compras, pagamentos, crédito, orçamentos e pedidos |
 | Correção | Editar o cadastro na tela Clientes | O histórico de vendas guarda o nome/preço da época; corrigir o cadastro não reescreve o passado |
 | Portabilidade | CSV das telas de relatórios e financeiro | Formatos não são padronizados para outro sistema |
-| Eliminação | Desativar o cliente e, se não houver obrigação legal, avaliar expurgo administrativo no banco | O fluxo normal **não apaga** vendas/financeiro; só a tela **Apagar dados** (administrador, com backup e digitação de `APAGAR`) remove o movimento, e isso não é uma exclusão por titular. A guarda fiscal também limita o prazo |
+| Eliminação | Desativar o cliente e, se não houver obrigação legal, avaliar expurgo administrativo no banco | Em Clientes, **Anonimizar** (administrador) retira os dados pessoais e mantém as vendas, pela guarda fiscal. Não alcança backups antigos, a trilha de atividades nem textos livres (cheques, lançamentos) |
 | Revogação de consentimento | Despublicar produto/vitrine; retirar contato de marketing | Não há tela de consentimento nem histórico de opt-in/opt-out |
 | Informação sobre compartilhamento | Este documento e as telas de configuração | Falta um aviso de privacidade curto no programa/site |
 
 **Procedimento sugerido:** o lojista define um canal (e-mail/WhatsApp), registra o pedido, confirma a identidade do titular, responde em até **15 dias** (art. 19) e documenta a decisão. Se o dado não puder ser apagado por obrigação legal, informe o motivo e ofereça bloqueio/anonimização quando tecnicamente possível.
 
-**Não implementado:** formulário/tela de direitos, exportação completa por titular, anonimização assistida e registro de solicitações.
+**Não implementado:** formulário/tela de direitos e registro de solicitações.
 
 ## 6. Resposta a incidente
 
@@ -183,7 +183,7 @@ Cenários para ensaiar: notebook/Pen drive perdido, conta Google comprometida, u
 
 - Definir os prazos da seção 4 com o contador/advogado.
 - Criar rotina de expurgo/anonimização com trilha de atividades, "legal hold" e confirmação antes de apagar.
-- Criar exportação completa por titular e tela de solicitações (LGPD).
+- Criar tela de registro de solicitações (a exportação e a anonimização por cliente já existem).
 - Publicar aviso de privacidade curto no programa e no catálogo.
 - **Ainda não implementado.**
 
@@ -207,7 +207,7 @@ Cenários para ensaiar: notebook/Pen drive perdido, conta Google comprometida, u
 - Criptografia do banco local (`nexus.db`).
 - Criptografia dos backups locais e do backup enviado ao Google Drive.
 - Expurgo/anonimização automática e política de retenção aplicada pelo programa.
-- Exportação completa por titular e fluxo de solicitações LGPD.
+- Fluxo de registro de solicitações LGPD.
 - App Check, permissões por loja, auditoria de leituras e retenção no Firebase operacional.
 - Assinatura de código obrigatória (o script suporta, mas falta o certificado e a decisão de exigir).
 - Aviso de privacidade dentro do produto e registro de consentimento de marketing.

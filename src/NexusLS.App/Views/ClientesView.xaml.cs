@@ -24,6 +24,8 @@ public partial class ClientesView : UserControl
         DataContextChanged += (_, e) =>
         {
             if (e.NewValue is not ClientesViewModel vm) return;
+            vm.Confirmar = texto => MessageBox.Show(Window.GetWindow(this), texto, "Clientes", MessageBoxButton.YesNo,
+                MessageBoxImage.Warning, MessageBoxResult.No) == MessageBoxResult.Yes;
             vm.EscolherArquivoParaAbrir = () =>
             {
                 var dialogo = new Microsoft.Win32.OpenFileDialog

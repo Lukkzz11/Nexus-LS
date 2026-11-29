@@ -59,6 +59,7 @@ public class AtividadeService
         TipoAtividade.ChequeEmitidoCancelado => "Cheque emitido cancelado",
         TipoAtividade.CreditoClienteAjustado => "Crédito de cliente ajustado",
         TipoAtividade.ClientesImportados => "Clientes importados",
+        TipoAtividade.ClienteAnonimizado => "Cliente anonimizado",
         _ => tipo.ToString()
     };
 

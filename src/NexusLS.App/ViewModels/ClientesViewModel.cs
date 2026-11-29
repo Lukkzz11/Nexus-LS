@@ -254,6 +254,40 @@ public partial class ClientesViewModel : ViewModelBase
         MostrarSucesso(estavaAtivo ? "Cliente desativado." : "Cliente reativado.");
     });
 
+    // ----- Direitos do titular (LGPD) -----
+    /// <summary>Só o administrador entrega ou retira dados pessoais (com o login desligado, todos).</summary>
+    public bool PodeTratarDados => NexusLS.App.Seguranca.Sessao.EhAdministrador;
+
+    /// <summary>A tela pergunta antes de anonimizar (não tem volta).</summary>
+    public Func<string, bool> Confirmar { get; set; } = _ => false;
+
+    [RelayCommand]
+    private Task ExportarDadosDoClienteAsync() => ExecutarAsync(async () =>
+    {
+        if (IdEditando is not int id || !PodeTratarDados) return;
+        var dados = await _clientes.DadosDoTitularAsync(id);
+        var caminho = EscolherArquivoParaSalvar($"dados-cliente-{id}-{_hoje():yyyy-MM-dd}.csv");
+        if (caminho is null) return;
+        ExportadorCsv.Salvar(caminho, ExportadorCsv.DadosDoTitular(dados));
+        MostrarSucesso($"Dados do cliente salvos: {caminho}");
+    });
+
+    [RelayCommand]
+    private Task AnonimizarClienteAsync() => ExecutarAsync(async () =>
+    {
+        if (IdEditando is not int id || !PodeTratarDados) return;
+        if (!Confirmar($"Retirar os dados pessoais de {Nome}?{Environment.NewLine}{Environment.NewLine}" +
+                       "Nome, CPF/CNPJ, telefone, e-mail, endereço, nascimento e observação são apagados, e o cliente fica desativado. " +
+                       "As vendas e os pagamentos continuam. Cópias de segurança antigas e o histórico de atividades ainda guardam os dados." +
+                       $"{Environment.NewLine}{Environment.NewLine}Não tem volta."))
+            return;
+
+        var novo = await _clientes.AnonimizarAsync(id);
+        Novo();
+        await BuscarAsync();
+        MostrarSucesso($"Dados pessoais retirados. O cadastro agora é \"{novo}\".");
+    });
+
     // ----- Cobrança por WhatsApp -----
     private long _devidoCentavos, _vencidoCentavos;
     private DateTime? _vencimentoMaisAntigo;

@@ -33,7 +33,8 @@ public enum TipoAtividade
     DevolucaoCancelada = 28,
     LoginEfetuado = 29,
     LoginFalhou = 30,
-    AutorizacaoGerente = 31
+    AutorizacaoGerente = 31,
+    ClienteAnonimizado = 32
 }
 
 /// <summary>

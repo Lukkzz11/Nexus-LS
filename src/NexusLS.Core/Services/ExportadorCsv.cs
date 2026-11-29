@@ -176,6 +176,15 @@ public static class ExportadorCsv
         return csv.ToString();
     }
 
+    /// <summary>Cópia dos dados de um cliente, para entregar à própria pessoa (LGPD).</summary>
+    public static string DadosDoTitular(IEnumerable<DadoDoTitular> dados)
+    {
+        var csv = new StringBuilder();
+        Linha(csv, "Seção", "Campo", "Valor");
+        foreach (var d in dados) Linha(csv, d.Secao, d.Campo, d.Valor);
+        return csv.ToString();
+    }
+
     /// <summary>Planilha para preencher o custo: uma linha por produto; o custo que já existe vem preenchido.</summary>
     public static string Custos(IEnumerable<Produto> produtos)
     {

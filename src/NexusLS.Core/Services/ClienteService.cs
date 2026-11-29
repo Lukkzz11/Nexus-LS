@@ -25,7 +25,7 @@ public record AjusteDeCredito(long SaldoAnteriorCentavos, long SaldoNovoCentavos
 public record HistoricoCliente(
     IReadOnlyList<Venda> Vendas, int Compras, long TotalCompradoCentavos, long TotalAPrazoCentavos, DateTime? UltimaCompra);
 
-public class ClienteService
+public partial class ClienteService
 {
     private readonly IDbContextFactory<PdvDbContext> _fabrica;
     private readonly Func<DateTime> _agora;

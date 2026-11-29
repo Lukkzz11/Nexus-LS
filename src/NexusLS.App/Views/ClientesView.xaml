@@ -302,6 +302,16 @@
                                             Visibility="{Binding EstaEditando, Converter={StaticResource BoolVis}}" />
                                 </StackPanel>
 
+                                <WrapPanel Margin="0,10,0,0" IsEnabled="{Binding PodeTratarDados}"
+                                           Visibility="{Binding EstaEditando, Converter={StaticResource BoolVis}}">
+                                    <Button Content="Salvar os dados do cliente" Style="{StaticResource BotaoSecundario}" Margin="0,0,8,8"
+                                            ToolTip="Cópia de tudo que a loja guarda sobre esta pessoa, para entregar a ela (LGPD). Só o administrador."
+                                            Command="{Binding ExportarDadosDoClienteCommand}" />
+                                    <Button Content="Anonimizar" Style="{StaticResource BotaoSecundario}" Margin="0,0,0,8"
+                                            ToolTip="Apaga os dados pessoais e mantém as vendas (LGPD). Não tem volta. Só o administrador."
+                                            Command="{Binding AnonimizarClienteCommand}" />
+                                </WrapPanel>
+
                                 <TextBlock Text="{Binding Mensagem}" Style="{StaticResource TextoMensagem}" />
                             </StackPanel>
                         </Border>
