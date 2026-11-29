@@ -268,6 +268,14 @@ public static class ExportadorCsv
         File.WriteAllText(caminho, conteudo, new UTF8Encoding(encoderShouldEmitUTF8Identifier: true));
     }
 
+    /// <summary>Linhas soltas para CSV, com o mesmo cuidado das outras exportações. Linha sem campos fica em branco.</summary>
+    public static string Tabela(IEnumerable<string[]> linhas)
+    {
+        var csv = new StringBuilder();
+        foreach (var l in linhas) Linha(csv, l);
+        return csv.ToString();
+    }
+
     private static void Linha(StringBuilder csv, params string[] campos)
     {
         csv.Append(string.Join(Separador, campos.Select(Campo))).Append("\r\n");

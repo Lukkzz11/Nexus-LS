@@ -52,6 +52,9 @@
     <DataTemplate DataType="{x:Type vm:SecretariaViewModel}">
         <views:SecretariaView />
     </DataTemplate>
+    <DataTemplate DataType="{x:Type vm:PlanilhasViewModel}">
+        <views:PlanilhasView />
+    </DataTemplate>
     <DataTemplate DataType="{x:Type vm:AgendaViewModel}">
         <views:AgendaView />
     </DataTemplate>

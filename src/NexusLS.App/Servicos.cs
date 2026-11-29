@@ -37,6 +37,7 @@ public sealed class ContainerDeServicos
     public DesempenhoService Desempenho { get; }
     public ResumoVendasService ResumoVendas { get; }
     public ProducaoService Producao { get; }
+    public PlanilhasService Planilhas { get; }
     public AgendaService Agenda { get; }
     public SecretariaService Secretaria { get; }
     public FinanceiroService Financeiro { get; }
@@ -103,6 +104,7 @@ public sealed class ContainerDeServicos
         Produtos = new(fabrica);
         Mescla = new(fabrica);
         Estoque = new(fabrica);
+        Planilhas = new(fabrica, Produtos, Estoque);
         Vendas = new(fabrica);
         Trocas = new(fabrica);
         ModelosEtiqueta = new(NexusLS.Core.Etiquetas.ModeloEtiquetaStore.CaminhoPadrao());

@@ -1,0 +1,68 @@
+<UserControl x:Class="NexusLS.App.Views.PlanilhasView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel MaxWidth="760" HorizontalAlignment="Left">
+            <TextBlock Text="Planilhas" Style="{StaticResource TituloTela}" />
+            <TextBlock Text="Arquivos CSV que o Excel abre direto." Style="{StaticResource TextoApoio}" Margin="0,4,0,10" />
+            <TextBlock Text="{Binding Mensagem}" Style="{StaticResource TextoMensagem}" TextWrapping="Wrap" Margin="0,0,0,8" />
+
+            <Border Style="{StaticResource Painel}" Padding="16" Margin="0,0,0,12"
+                    Visibility="{Binding PodeEstoque, Converter={StaticResource BoolVis}}">
+                <StackPanel>
+                    <TextBlock Text="Estoque para contar" Style="{StaticResource TituloSecao}" />
+                    <TextBlock Text="Uma linha por produto e tamanho. Preencha a quantidade contada (e custo ou preço, se quiser) e importe de volta. Célula vazia não muda nada." Style="{StaticResource TextoApoio}" TextWrapping="Wrap" Margin="0,4,0,10" />
+                    <WrapPanel>
+                        <Button Content="Gerar planilha" Style="{StaticResource BotaoPrimario}" Padding="16,8" Margin="0,0,8,0"
+                                Command="{Binding GerarContagemCommand}" AutomationProperties.Name="Gerar planilha: Estoque para contar" />
+                        <Button Content="Importar contagem" Style="{StaticResource BotaoSecundario}" Padding="16,8" Margin="0,0,8,0"
+                                Command="{Binding ImportarContagemCommand}" AutomationProperties.Name="Importar contagem: Estoque para contar" />
+                    </WrapPanel>
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource Painel}" Padding="16" Margin="0,0,0,12"
+                    Visibility="{Binding PodeVendas, Converter={StaticResource BoolVis}}">
+                <StackPanel>
+                    <TextBlock Text="Vendas e lucro" Style="{StaticResource TituloSecao}" />
+                    <TextBlock Text="Por mês e por dia, formas de pagamento e produtos. O lucro conta só os itens com preço de custo; devoluções não são descontadas." Style="{StaticResource TextoApoio}" TextWrapping="Wrap" Margin="0,4,0,10" />
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
+                        <TextBlock Text="De" Foreground="{DynamicResource CorTexto}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                        <DatePicker SelectedDate="{Binding De}" SelectedDateFormat="Short" Width="160" AutomationProperties.Name="Data inicial" />
+                        <TextBlock Text="até" Foreground="{DynamicResource CorTexto}" VerticalAlignment="Center" Margin="12,0,8,0" />
+                        <DatePicker SelectedDate="{Binding Ate}" SelectedDateFormat="Short" Width="160" AutomationProperties.Name="Data final" />
+                    </StackPanel>
+                    <WrapPanel>
+                        <Button Content="Gerar planilha" Style="{StaticResource BotaoPrimario}" Padding="16,8" Margin="0,0,8,0"
+                                Command="{Binding GerarVendasCommand}" AutomationProperties.Name="Gerar planilha: Vendas e lucro" />
+                    </WrapPanel>
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource Painel}" Padding="16" Margin="0,0,0,12"
+                    Visibility="{Binding PodeFinanceiro, Converter={StaticResource BoolVis}}">
+                <StackPanel>
+                    <TextBlock Text="Contas e fluxo de caixa" Style="{StaticResource TituloSecao}" />
+                    <TextBlock Text="O que está em aberto para pagar e receber (com o fiado) e a previsão dos próximos 6 meses. Não inclui cartões a liquidar nem cheques." Style="{StaticResource TextoApoio}" TextWrapping="Wrap" Margin="0,4,0,10" />
+                    <WrapPanel>
+                        <Button Content="Gerar planilha" Style="{StaticResource BotaoPrimario}" Padding="16,8" Margin="0,0,8,0"
+                                Command="{Binding GerarFluxoCommand}" AutomationProperties.Name="Gerar planilha: Contas e fluxo de caixa" />
+                    </WrapPanel>
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource Painel}" Padding="16" Margin="0,0,0,12"
+                    Visibility="{Binding PodeClientes, Converter={StaticResource BoolVis}}">
+                <StackPanel>
+                    <TextBlock Text="Clientes e fiado" Style="{StaticResource TituloSecao}" />
+                    <TextBlock Text="Quem deve, há quantos dias, e há quanto tempo cada cliente não compra." Style="{StaticResource TextoApoio}" TextWrapping="Wrap" Margin="0,4,0,10" />
+                    <WrapPanel>
+                        <Button Content="Gerar planilha" Style="{StaticResource BotaoPrimario}" Padding="16,8" Margin="0,0,8,0"
+                                Command="{Binding GerarClientesCommand}" AutomationProperties.Name="Gerar planilha: Clientes e fiado" />
+                    </WrapPanel>
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

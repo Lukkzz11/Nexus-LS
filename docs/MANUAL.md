@@ -44,6 +44,15 @@ Lista completa de atalhos: Configurações > Atalhos do teclado.
 - **Atividades**: trilha de ações (autorizações de gerente, cancelamentos etc.). Não é apagada.
 - **Configurações**: veja abaixo.
 
+## Planilhas
+
+Em **Gestão > Planilhas**. São arquivos CSV, que o Excel abre direto.
+
+- **Estoque para contar:** preencha "Contado" (e custo ou preço, se quiser), salve como CSV e use **Importar contagem**. O programa mostra o que vai mudar e pede confirmação. Se o estoque de um item mudou depois de gerar a planilha (uma venda, por exemplo), aquela quantidade não é gravada.
+- **Vendas e lucro:** por mês e por dia, formas de pagamento e produtos. O lucro conta só itens com preço de custo.
+- **Contas e fluxo de caixa:** contas em aberto, fiado e previsão de 6 meses (sem cartões a liquidar e cheques).
+- **Clientes e fiado:** quem deve, há quantos dias, e há quanto tempo cada cliente não compra.
+
 ## Configurações
 
 O menu lateral é dividido por assunto. Ctrl+S salva.

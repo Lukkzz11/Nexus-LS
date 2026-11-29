@@ -77,6 +77,12 @@
                                 <TextBlock Text="Gaveta" VerticalAlignment="Center" />
                             </StackPanel>
                         </Button>
+                        <Button Tag="Planilhas" Visibility="{Binding VerPlanilhas, Converter={StaticResource BoolVis}}" AutomationProperties.Name="Planilhas" ToolTip="Contagem de estoque, vendas e lucro, contas e fiado em planilha" Style="{StaticResource ItemDoMenu}" Command="{Binding IrParaPlanilhasCommand}">
+                            <StackPanel Orientation="Horizontal">
+                                <ui:SymbolIcon Symbol="Table24" Style="{StaticResource IconeDoMenu}" />
+                                <TextBlock Text="Planilhas" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Button>
                         <Button Tag="WhatsApp" Visibility="{Binding VerRelatorios, Converter={StaticResource BoolVis}}" AutomationProperties.Name="WhatsApp" ToolTip="Mandar ofertas do catálogo, comprovantes e documentos pelo WhatsApp (sem custo)" Style="{StaticResource ItemDoMenu}" Command="{Binding AbrirWhatsAppCommand}">
                             <StackPanel Orientation="Horizontal">
                                 <ui:SymbolIcon Symbol="Chat24" Style="{StaticResource IconeDoMenu}" />

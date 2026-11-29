@@ -36,6 +36,8 @@ public partial class GestaoViewModel : ObservableObject
     public static bool Permitido(ItemMenu item) => item switch
     {
         ItemMenu.Agenda or ItemMenu.Secretaria => true,
+        ItemMenu.Planilhas => Sessao.Pode(Permissao.Estoque) || Sessao.Pode(Permissao.Relatorios)
+            || Sessao.Pode(Permissao.Financeiro) || Sessao.Pode(Permissao.Clientes),
         ItemMenu.Clientes => Sessao.Pode(Permissao.Clientes),
         ItemMenu.Financeiro or ItemMenu.ContasESaldos => Sessao.Pode(Permissao.Financeiro),
         ItemMenu.EntradasESaidas or ItemMenu.RelatorioFinanceiro => Sessao.Pode(Permissao.Financeiro),
@@ -52,7 +54,7 @@ public partial class GestaoViewModel : ObservableObject
     public static bool EhDaGestao(ItemMenu item) => item is ItemMenu.Agenda or ItemMenu.Secretaria or ItemMenu.Clientes or ItemMenu.Financeiro or ItemMenu.ContasESaldos
         or ItemMenu.Relatorios or ItemMenu.Funcionarios or ItemMenu.Configuracoes or ItemMenu.CatalogoOnline or ItemMenu.Atividades
         or ItemMenu.Compras or ItemMenu.Fornecedores or ItemMenu.CalculadoraPrecos
-        or ItemMenu.RelatorioFinanceiro or ItemMenu.RelatorioProdutos or ItemMenu.GestaoEmpresa or ItemMenu.EntradasESaidas or ItemMenu.Gaveta;
+        or ItemMenu.RelatorioFinanceiro or ItemMenu.RelatorioProdutos or ItemMenu.GestaoEmpresa or ItemMenu.EntradasESaidas or ItemMenu.Gaveta or ItemMenu.Planilhas;
 
     public bool VerClientes => Sessao.Pode(Permissao.Clientes);
     public bool VerFinanceiro => Sessao.Pode(Permissao.Financeiro);
@@ -65,11 +67,12 @@ public partial class GestaoViewModel : ObservableObject
     public bool VerCompras => Sessao.Pode(Permissao.Compras);
     public bool VerEstoque => Sessao.Pode(Permissao.Estoque);
     public bool VerFuncionarios => Sessao.Pode(Permissao.Funcionarios);
+    public bool VerPlanilhas => Permitido(ItemMenu.Planilhas);
     public string UsuarioTexto => Sessao.Atual is { } f ? $"{f.Nome} · {Permissoes.Nome(f.Perfil)}" : "Sem login (acesso total)";
 
     private void AtualizarPermissoes()
     {
-        foreach (var nome in new[] { nameof(VerClientes), nameof(VerFinanceiro), nameof(VerRelatorios), nameof(VerConfiguracoes), nameof(VerCompras), nameof(VerEstoque), nameof(VerGrupoEstoque), nameof(VerGrupoPessoas), nameof(VerGrupoEmpresa), nameof(VerFuncionarios), nameof(UsuarioTexto) })
+        foreach (var nome in new[] { nameof(VerClientes), nameof(VerFinanceiro), nameof(VerRelatorios), nameof(VerConfiguracoes), nameof(VerCompras), nameof(VerEstoque), nameof(VerGrupoEstoque), nameof(VerGrupoPessoas), nameof(VerGrupoEmpresa), nameof(VerFuncionarios), nameof(VerPlanilhas), nameof(UsuarioTexto) })
             OnPropertyChanged(nome);
     }
 
@@ -95,6 +98,7 @@ public partial class GestaoViewModel : ObservableObject
             case ItemMenu.EntradasESaidas: IrParaEntradasESaidas(); break;
             case ItemMenu.Gaveta: IrParaGaveta(); break;
             case ItemMenu.Secretaria: IrParaSecretaria(); break;
+            case ItemMenu.Planilhas: IrParaPlanilhas(); break;
             default: IrParaAgenda(); break;
         }
     }
@@ -143,6 +147,10 @@ public partial class GestaoViewModel : ObservableObject
         };
         Abrir(secretaria, ItemMenu.Secretaria);
     }
+
+    [RelayCommand]
+    private void IrParaPlanilhas() => Abrir(new PlanilhasViewModel(_servicos.Planilhas, Sessao.Pode(Permissao.Estoque),
+        Sessao.Pode(Permissao.Relatorios), Sessao.Pode(Permissao.Financeiro), Sessao.Pode(Permissao.Clientes)), ItemMenu.Planilhas);
 
     [RelayCommand] private void IrParaClientes()
     {

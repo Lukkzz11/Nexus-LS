@@ -154,6 +154,11 @@ public partial class EstoqueLojaViewModel : ViewModelBase
         try
         {
             var texto = ImportadorProdutos.Decodificar(await File.ReadAllBytesAsync(caminho));
+            if (PlanilhaDeContagem.Analisar(texto) is not null)
+            {
+                MostrarErro("Esta é a planilha de contagem: importe em Gestão > Planilhas.");
+                return;
+            }
             if (PlanilhaDeCusto.Analisar(texto) is { } custos) { await ImportarCustosAsync(custos); return; }
             var analise = ImportadorProdutos.Analisar(texto);
             if (analise.ErroDoArquivo is not null) { MostrarErro(analise.ErroDoArquivo); return; }
