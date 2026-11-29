@@ -32,6 +32,15 @@ public partial class PdvView : UserControl
 
     private PdvViewModel? Vm => DataContext as PdvViewModel;
 
+    private async void TelaDoCliente_Click(object sender, RoutedEventArgs e)
+    {
+        if (Vm is not { } vm) return;
+        var nome = "";
+        try { nome = (await App.Servicos.Configuracao.ObterAsync()).NomeLoja; }
+        catch (Exception ex) when (ex is not OutOfMemoryException) { /* sem o nome a tela abre assim mesmo */ }
+        TelaDoClienteWindow.Alternar(vm, nome, Window.GetWindow(this));
+    }
+
     private void AoCarregar(object sender, RoutedEventArgs e)
     {
         if (Vm is { } vm)

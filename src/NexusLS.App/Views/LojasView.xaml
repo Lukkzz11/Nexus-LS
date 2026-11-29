@@ -87,7 +87,7 @@
                 </DataGrid>
             </Border>
             <TextBlock Style="{StaticResource TextoApoio}" Margin="0,8,0,0"
-                       Text="As outras lojas aparecem no comparativo abaixo, lidas da nuvem. Nada é enviado sozinho: só quando você clica em Compartilhar com a nuvem." />
+                       Text="As outras lojas aparecem no comparativo abaixo, lidas da nuvem. Os dados desta loja vão para a nuvem quando você clica em Compartilhar com a nuvem e a cada fechamento de caixa." />
             <TextBlock Text="{Binding Mensagem}" Style="{StaticResource TextoMensagem}" AutomationProperties.Name="Mensagem das lojas" />
 
             <!-- Nuvem: compartilhar, receber e comparar as lojas -->

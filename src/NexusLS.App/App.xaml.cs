@@ -96,8 +96,23 @@ public partial class App : Application
         catch (Exception) { /* limpeza é só higiene: nunca impede de abrir */ }
 
         base.OnStartup(e);
+        _ = Dispatcher.BeginInvoke(MostrarPrimeiroUsoAsync, System.Windows.Threading.DispatcherPriority.ApplicationIdle);
         IniciarBackupAutomatico();
         IniciarRetencao();
+    }
+
+    /// <summary>Loja nova (sem nome, produtos nem vendas): pergunta os dados uma vez ao abrir.</summary>
+    private async void MostrarPrimeiroUsoAsync()
+    {
+        try
+        {
+            if (!await NexusLS.Core.Services.PrimeiroUso.PrecisaAsync(Servicos.FabricaBanco)) return;
+            new Views.PrimeiroUsoWindow(Servicos.Configuracao) { Owner = MainWindow }.ShowDialog();
+        }
+        catch (Exception ex)
+        {
+            NexusLS.Core.Diagnostico.RegistroDeLog.Erro("Falha nos primeiros passos.", ex);
+        }
     }
 
     /// <summary>

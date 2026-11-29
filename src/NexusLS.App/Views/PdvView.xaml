@@ -93,7 +93,12 @@
                 </Grid.RowDefinitions>
 
                 <Grid Margin="0,0,0,10">
-                    <TextBlock Text="PDV" Style="{StaticResource TituloTela}" />
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Left">
+                        <TextBlock Text="PDV" Style="{StaticResource TituloTela}" />
+                        <Button Content="Tela do cliente" Style="{StaticResource BotaoSecundario}" Margin="14,0,0,0" Padding="10,3"
+                                FontSize="12" VerticalAlignment="Center" Focusable="False" Click="TelaDoCliente_Click"
+                                ToolTip="Abre ou fecha, no segundo monitor, os itens e o total para o cliente acompanhar." />
+                    </StackPanel>
                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center"
                                 Visibility="{Binding TemCaixa, Converter={StaticResource BoolVis}}">
                         <Ellipse Style="{StaticResource PontoCaixaPdv}" />
