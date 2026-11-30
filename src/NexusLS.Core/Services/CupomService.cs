@@ -12,8 +12,8 @@ public interface IImpressoraCupom
 {
     Task ImprimirAsync(string texto, ConfiguracaoLoja loja);
 
-    /// <summary>O texto com um QR Code embaixo. Quem não sabe desenhar QR imprime só o texto.</summary>
-    Task ImprimirComQrAsync(string texto, ConfiguracaoLoja loja, string qrCode) => ImprimirAsync(texto, loja);
+    /// <summary>O texto com um código de barras embaixo. Quem não sabe desenhar o código imprime só o texto.</summary>
+    Task ImprimirComCodigoAsync(string texto, ConfiguracaoLoja loja, string codigo) => ImprimirAsync(texto, loja);
 }
 
 /// <summary>Gera e imprime o cupom de uma venda com os dados da loja salvos em Configurações.</summary>
@@ -41,15 +41,17 @@ public class CupomService
     /// <summary>Imprime (ou reimprime) o cupom, mesmo que a impressão automática esteja desligada.</summary>
     public async Task ImprimirAsync(int vendaId)
     {
-        var (texto, loja) = await GerarAsync(vendaId);
-        await _impressora.ImprimirAsync(texto, loja);
+        var (venda, loja) = await CarregarVendaAsync(vendaId);
+        var texto = MontadorCupom.Montar(venda, loja);
+        if (venda.Cancelada) await _impressora.ImprimirAsync(texto, loja);
+        else await _impressora.ImprimirComCodigoAsync(texto, loja, MontadorCupom.CodigoDeTroca(venda));
     }
-    /// <summary>Imprime o comprovante para presente: sem preços e com o QR Code de troca.</summary>
+    /// <summary>Imprime o comprovante para presente: sem preços e com o código de barras de troca.</summary>
     public async Task ImprimirPresenteAsync(int vendaId)
     {
         var (venda, loja) = await CarregarVendaAsync(vendaId);
         if (venda.Cancelada) throw new RegraDeNegocioException("Venda cancelada não tem comprovante para presente.");
-        await _impressora.ImprimirComQrAsync(MontadorCupom.MontarPresente(venda, loja), loja, MontadorCupom.CodigoDeTroca(venda));
+        await _impressora.ImprimirComCodigoAsync(MontadorCupom.MontarPresente(venda, loja), loja, MontadorCupom.CodigoDeTroca(venda));
     }
 
     /// <summary>O comprovante da venda em PDF (padrão visual do Nexus, com campo de assinatura do cliente).</summary>
@@ -121,7 +123,7 @@ public class CupomService
     {
         var venda = MontadorCupom.VendaDeExemplo();
         venda.Operador = loja.NomeOperador;
-        return _impressora.ImprimirAsync(MontadorCupom.Montar(venda, loja), loja);
+        return _impressora.ImprimirComCodigoAsync(MontadorCupom.Montar(venda, loja), loja, MontadorCupom.CodigoDeTroca(venda));
     }
 
     private async Task<(string texto, ConfiguracaoLoja loja)> GerarAsync(int vendaId)

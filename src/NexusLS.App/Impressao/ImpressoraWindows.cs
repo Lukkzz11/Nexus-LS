@@ -35,16 +35,16 @@ public class ImpressoraWindows : IImpressoraCupom
 
     public Task ImprimirAsync(string texto, ConfiguracaoLoja loja) => Enviar(texto, loja, null);
 
-    public Task ImprimirComQrAsync(string texto, ConfiguracaoLoja loja, string qrCode) => Enviar(texto, loja, qrCode);
+    public Task ImprimirComCodigoAsync(string texto, ConfiguracaoLoja loja, string codigo) => Enviar(texto, loja, codigo);
 
-    private static Task Enviar(string texto, ConfiguracaoLoja loja, string? qrCode)
+    private static Task Enviar(string texto, ConfiguracaoLoja loja, string? codigo)
     {
         var dispatcher = Application.Current?.Dispatcher
             ?? throw new InvalidOperationException("A impressão só funciona com o programa aberto.");
 
         // A impressão do WPF precisa rodar na thread da interface. Prioridade baixa: deixa a tela
         // de sucesso aparecer antes de começar a imprimir.
-        return dispatcher.InvokeAsync(() => Imprimir(texto, loja, qrCode), DispatcherPriority.Background).Task;
+        return dispatcher.InvokeAsync(() => Imprimir(texto, loja, codigo), DispatcherPriority.Background).Task;
     }
 
     /// <summary>A fila com este nome; vazio ou "padrão" = a impressora padrão do Windows. Nunca troca de impressora sozinho.</summary>
@@ -64,8 +64,17 @@ public class ImpressoraWindows : IImpressoraCupom
         }
     }
 
-    private static void Imprimir(string texto, ConfiguracaoLoja loja, string? qrCode)
+    private static void Imprimir(string texto, ConfiguracaoLoja loja, string? codigo)
     {
+        // Com código de barras, as linhas em branco do corte vão para DEPOIS dele (senão ficaria um vão no meio).
+        var linhasDeCorte = 0;
+        if (codigo is not null)
+        {
+            var semSobra = texto.TrimEnd('\n', ' ');
+            linhasDeCorte = texto[semSobra.Length..].Count(c => c == '\n');
+            texto = semSobra;
+        }
+
         var fila = LocalizarFila(loja.ImpressoraCupom);
 
         var dialogo = new PrintDialog { PrintQueue = fila };
@@ -139,36 +148,46 @@ public class ImpressoraWindows : IImpressoraCupom
         }
         foreach (var bloco in blocos) documento.Blocks.Add(bloco);
 
-        if (qrCode is not null)
+        if (codigo is not null)
         {
-            var qr = new System.Windows.Controls.Image
+            var barras = CodigoDeBarras(codigo);
+            // Cada barra fina ocupa um número inteiro de pontos da térmica (203 dpi), senão o leitor não lê.
+            const double ponto = 96.0 / 203;
+            var pontosPorModulo = Math.Clamp((int)(disponivel / (barras.PixelWidth * ponto)), 1, 3);
+            var imagem = new System.Windows.Controls.Image
             {
-                Source = QrCode(qrCode),
-                Width = Math.Min(130, disponivel * 0.6),
-                Stretch = Stretch.Uniform,
+                Source = barras,
+                Width = barras.PixelWidth * pontosPorModulo * ponto,
+                Height = 44,
+                Stretch = Stretch.Fill,
                 HorizontalAlignment = HorizontalAlignment.Center,
-                Margin = new Thickness(0, 6, 0, 30) // folga para o corte do papel
+                Margin = new Thickness(0, 8, 0, 0)
             };
-            RenderOptions.SetBitmapScalingMode(qr, BitmapScalingMode.NearestNeighbor);
-            documento.Blocks.Add(new BlockUIContainer(qr));
+            RenderOptions.SetBitmapScalingMode(imagem, BitmapScalingMode.NearestNeighbor);
+            documento.Blocks.Add(new BlockUIContainer(imagem));
+            documento.Blocks.Add(new Paragraph(new Run(codigo))
+            {
+                TextAlignment = TextAlignment.Center,
+                Margin = new Thickness(0, 0, 0, Math.Max(24, linhasDeCorte * fonte * 1.2)) // folga para o corte do papel
+            });
         }
 
         dialogo.PrintDocument(((IDocumentPaginatorSource)documento).DocumentPaginator, "Cupom Nexus");
     }
 
-    /// <summary>QR Code em preto e branco, com 8 pontos por quadradinho.</summary>
-    public static BitmapSource QrCode(string conteudo)
+    /// <summary>Code 128 em preto e branco: um pixel de largura por módulo, com a margem branca que o leitor exige.</summary>
+    public static BitmapSource CodigoDeBarras(string conteudo)
     {
-        var matriz = new ZXing.QrCode.QRCodeWriter().encode(conteudo, ZXing.BarcodeFormat.QR_CODE, 0, 0,
-            new Dictionary<ZXing.EncodeHintType, object> { [ZXing.EncodeHintType.MARGIN] = 2 });
-        const int escala = 8;
-        var lado = matriz.Width * escala;
-        var pontos = new byte[lado * lado];
-        for (var y = 0; y < lado; y++)
-            for (var x = 0; x < lado; x++)
-                pontos[y * lado + x] = matriz[x / escala, y / escala] ? (byte)0 : (byte)255;
+        const int margem = 10, altura = 60;
+        var modulos = NexusLS.Core.Etiquetas.Code128.Modulos(conteudo);
+        var largura = modulos.Count + 2 * margem;
+        var pontos = new byte[largura * altura];
+        Array.Fill(pontos, (byte)255);
+        for (var y = 0; y < altura; y++)
+            for (var x = 0; x < modulos.Count; x++)
+                if (modulos[x]) pontos[y * largura + margem + x] = 0;
 
-        var imagem = BitmapSource.Create(lado, lado, 96, 96, PixelFormats.Gray8, null, pontos, lado);
+        var imagem = BitmapSource.Create(largura, altura, 96, 96, PixelFormats.Gray8, null, pontos, largura);
         imagem.Freeze();
         return imagem;
     }

@@ -145,7 +145,8 @@ public partial class TrocasViewModel : ViewModelBase
     {
         int? cupom = null;
         var texto = FiltroCupom.Trim().TrimStart('#');
-        if (texto.Length > 0)
+        if (MontadorCupom.LerCodigoDeTroca(texto) is int lido) cupom = lido;
+        else if (texto.Length > 0)
         {
             if (!int.TryParse(texto, out var n) || n <= 0) { MostrarErro("O número do cupom tem só dígitos. Ex.: 125"); return; }
             cupom = n;
@@ -249,7 +250,8 @@ public partial class TrocasViewModel : ViewModelBase
     private Task BuscarVendaAsync() => ExecutarAsync(async () =>
     {
         var texto = NumeroVendaTexto.Trim().TrimStart('#');
-        if (!int.TryParse(texto, out var id) || id <= 0)
+        var id = MontadorCupom.LerCodigoDeTroca(texto) ?? 0;
+        if (id == 0 && (!int.TryParse(texto, out id) || id <= 0))
         {
             MostrarErro("Digite o número da venda (está no cupom). Ex.: 125");
             return;

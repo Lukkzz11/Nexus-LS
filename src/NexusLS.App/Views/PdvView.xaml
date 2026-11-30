@@ -147,10 +147,11 @@
                 </Grid>
 
                 <!-- Resultados ao vivo: ↑ ↓ destacam; Enter usa o destacado (se você desceu) -->
-                <Border Grid.Row="3" Style="{StaticResource Painel}" Padding="0" Margin="0,6,0,0"
+                <Border Grid.Row="3" Grid.RowSpan="2" Panel.ZIndex="1" VerticalAlignment="Top"
+                        Style="{StaticResource Painel}" Padding="0" Margin="0,6,0,0"
                         Visibility="{Binding TemResultados, Converter={StaticResource BoolVis}}">
                     <ListBox ItemsSource="{Binding Resultados}" SelectedItem="{Binding ResultadoSelecionado}"
-                             MaxHeight="300" BorderThickness="0" FontSize="20" Focusable="False">
+                             BorderThickness="0" FontSize="20" Focusable="False" SelectionChanged="Resultados_SelectionChanged">
                         <ListBox.ItemContainerStyle>
                             <Style TargetType="ListBoxItem">
                                 <Setter Property="HorizontalContentAlignment" Value="Stretch" />
@@ -378,6 +379,17 @@
                     <Button Content="FECHAR VENDA (F10)" Style="{StaticResource BotaoPrimario}" FontSize="20"
                             Padding="16,14" Margin="0,24,0,0" Command="{Binding FecharVendaCommand}" Focusable="False" />
 
+                    <!-- Troca em andamento: o vale esperando o produto novo -->
+                    <Border Visibility="{Binding TemValeDaTroca, Converter={StaticResource BoolVis}}" Background="{DynamicResource CorAtencaoFundo}"
+                            BorderBrush="{DynamicResource CorAtencaoBorda}" BorderThickness="1" CornerRadius="6" Padding="10" Margin="0,16,0,0">
+                        <StackPanel>
+                            <TextBlock Text="É TROCA" FontSize="18" FontWeight="Bold" />
+                            <TextBlock Text="{Binding ValeDaTrocaTexto}" TextWrapping="Wrap" Margin="0,2,0,8" />
+                            <Button Content="Não vai levar: imprimir o vale" Command="{Binding GuardarValeDaTrocaCommand}"
+                                    Focusable="False" Style="{StaticResource BotaoSecundario}" />
+                        </StackPanel>
+                    </Border>
+
                     <TextBlock Text="{Binding Mensagem}" Style="{StaticResource TextoMensagem}" FontSize="17" />
                 </StackPanel>
             </Border>
@@ -532,6 +544,82 @@
                 </StackPanel>
             </Border>
 
+            <!-- TROCA (o leitor leu o código de barras de um cupom) -->
+            <Border Style="{StaticResource Painel}" Width="720" Padding="24" Margin="0,12" VerticalAlignment="Center" HorizontalAlignment="Center"
+                    Visibility="{Binding EmTroca, Converter={StaticResource BoolVis}}">
+                <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+                    <StackPanel>
+                        <TextBlock Text="É TROCA" Style="{StaticResource TituloModal}" />
+                        <TextBlock Text="{Binding TrocaResumo}" Margin="0,4,0,12" TextWrapping="Wrap"
+                                   Foreground="{DynamicResource CorTextoSuave}" />
+
+                        <TextBlock Text="O que voltou?" Style="{StaticResource Rotulo}" />
+                        <ItemsControl ItemsSource="{Binding LinhasTroca}" Focusable="False">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Grid Margin="0,3" IsEnabled="{Binding PodeVoltar}">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="64" />
+                                            <ColumnDefinition Width="110" />
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel VerticalAlignment="Center">
+                                            <TextBlock Text="{Binding Produto}" FontSize="17" TextWrapping="Wrap" />
+                                            <TextBlock FontSize="12" Foreground="{DynamicResource CorTextoSuave}">
+                                                <Run Text="Compradas: " /><Run Text="{Binding VendidasTexto, Mode=OneWay}" /><Run Text="  ·  " /><Run Text="{Binding ValorUnitarioTexto, Mode=OneWay}" /><Run Text=" cada" />
+                                            </TextBlock>
+                                        </StackPanel>
+                                        <Button Grid.Column="1" Content="+1" Padding="14,6" Margin="8,0" Style="{StaticResource BotaoSecundario}"
+                                                Command="{Binding DataContext.DevolverUmaCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                                CommandParameter="{Binding}" />
+                                        <TextBox Grid.Column="2" Text="{Binding QuantidadeTexto, UpdateSourceTrigger=PropertyChanged}"
+                                                 TextAlignment="Center" FontSize="18" VerticalAlignment="Center"
+                                                 AutomationProperties.Name="Quantidade que voltou" />
+                                        <TextBlock Grid.Column="3" Text="{Binding ValorTexto}" TextAlignment="Right"
+                                                   VerticalAlignment="Center" FontWeight="SemiBold" />
+                                    </Grid>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+
+                        <TextBlock Text="Como foi a troca?" Style="{StaticResource Rotulo}" Margin="0,12,0,4" />
+                        <ItemsControl ItemsSource="{Binding MotivosTroca}" Focusable="False">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <WrapPanel />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <RadioButton GroupName="MotivoTroca" Content="{Binding Texto}" IsChecked="{Binding Marcado}"
+                                                 FontSize="16" Margin="0,0,18,6" />
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <TextBlock Text="Observação (opcional)" Style="{StaticResource Rotulo}" />
+                        <TextBox Text="{Binding TrocaDetalhe, UpdateSourceTrigger=PropertyChanged}" MaxLength="150"
+                                 AutomationProperties.Name="Observação da troca" />
+
+                        <TextBlock Text="E agora?" Style="{StaticResource Rotulo}" Margin="0,12,0,4" />
+                        <RadioButton GroupName="DestinoTroca" Content="Vai levar outro produto agora (abate no pagamento)"
+                                     IsChecked="{Binding TrocaLevaOutro}" FontSize="16" Margin="0,0,0,4" />
+                        <RadioButton GroupName="DestinoTroca" Content="Só imprimir o vale-troca para usar depois"
+                                     IsChecked="{Binding TrocaSoVale}" FontSize="16" />
+
+                        <TextBlock Text="{Binding TrocaTotalTexto}" FontSize="22" FontWeight="Bold" Margin="0,12,0,0"
+                                   Foreground="{DynamicResource CorPrimaria}" />
+                        <TextBlock Text="{Binding Mensagem}" Style="{StaticResource TextoMensagem}" />
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,8,0,0">
+                            <Button Content="Cancelar (Esc)" Command="{Binding CancelarDaTrocaCommand}" Style="{StaticResource BotaoSecundario}"
+                                    Padding="16,8" Margin="0,0,8,0" />
+                            <Button Content="Confirmar troca (Enter)" Command="{Binding ConfirmarDaTrocaCommand}"
+                                    Style="{StaticResource BotaoPrimario}" Padding="16,8" />
+                        </StackPanel>
+                    </StackPanel>
+                </ScrollViewer>
+            </Border>
+
             <!-- SUCESSO -->
             <Border Style="{StaticResource Painel}" Width="620" Padding="30" VerticalAlignment="Center" HorizontalAlignment="Center"
                     Visibility="{Binding EmSucesso, Converter={StaticResource BoolVis}}">
@@ -547,7 +635,7 @@
                             </ItemsPanelTemplate>
                         </ItemsControl.ItemsPanel>
                     </ItemsControl>
-                    <Button Content="🎁 Imprimir para presente, com QR Code de troca (F6)" Command="{Binding ImprimirPresenteCommand}"
+                    <Button Content="🎁 Imprimir para presente, com código de troca (F6)" Command="{Binding ImprimirPresenteCommand}"
                             Style="{StaticResource BotaoSecundario}" HorizontalAlignment="Center" Focusable="False"
                             Padding="14,8" Margin="0,12,0,0" />
                     <TextBlock Text="{Binding Mensagem}" Style="{StaticResource TextoMensagem}" HorizontalAlignment="Center" />

@@ -50,6 +50,45 @@ public sealed class TrocaTelaTests : IDisposable
     }
 
     [Fact]
+    public async Task Ler_o_cupom_no_PDV_abre_a_troca_e_o_vale_abate_no_produto_novo()
+    {
+        var venda = await VendaDeDoisBonesAsync();
+
+        _pdv.Busca = $"TROCA{venda.Id}";
+        _pdv.ProcessarTecla(ComandoTecla.Enter);
+        await AteAsync(() => _pdv.Etapa == EtapaPdv.Troca, "janela de troca");
+
+        _pdv.DevolverUmaCommand.Execute(_pdv.LinhasTroca[0]);
+        _pdv.MotivosTroca[1].Marcado = true;
+        _pdv.ProcessarTecla(ComandoTecla.Enter);
+        await AteAsync(() => _pdv.Etapa == EtapaPdv.Busca && _pdv.TemValeDaTroca, "vale aguardando");
+
+        _pdv.Busca = "555";
+        _pdv.ProcessarTecla(ComandoTecla.Enter);
+        await AteAsync(() => _pdv.Etapa == EtapaPdv.Tamanho, "tamanho");
+        _pdv.ProcessarTecla(ComandoTecla.Enter);
+        await AteAsync(() => _pdv.Etapa == EtapaPdv.Quantidade, "quantidade");
+        _pdv.ProcessarTecla(ComandoTecla.Enter);
+        await AteAsync(() => _pdv.Etapa == EtapaPdv.Busca, "carrinho");
+        _pdv.ProcessarTecla(ComandoTecla.F10);
+        _pdv.ProcessarTecla(ComandoTecla.Enter);
+        Assert.Contains("Vale-troca", _pdv.ValeTexto);
+        _pdv.ProcessarTecla(ComandoTecla.Enter);
+        await AteAsync(() => _pdv.Etapa == EtapaPdv.Sucesso && !_pdv.TemValeDaTroca, "venda com o vale");
+
+        Assert.Equal(0, Assert.Single(await _trocas.ListarValesAsync()).SaldoCentavos);
+    }
+
+    [Fact]
+    public async Task Busca_por_palavras_ignora_ordem_e_acentos()
+    {
+        await _produtos.CadastrarAsync(new DadosProduto("CALÇA SKINNY JEANS", "900", 2000, 800, 1), 1);
+
+        Assert.Single(await _produtos.BuscarAsync("jeans calca"));
+        Assert.Empty(await _produtos.BuscarAsync("jeans bermuda"));
+    }
+
+    [Fact]
     public async Task Tela_de_troca_marca_a_peca_gera_e_imprime_o_vale()
     {
         var venda = await VendaDeDoisBonesAsync();

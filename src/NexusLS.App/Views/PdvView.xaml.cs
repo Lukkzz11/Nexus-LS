@@ -26,6 +26,12 @@ public partial class PdvView : UserControl
             e.Handled = vm.ProcessarTexto(e.Text);
     }
 
+    /// <summary>Descendo com ↑↓ numa lista comprida, o item destacado continua à vista.</summary>
+    private void Resultados_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (sender is ListBox { SelectedItem: { } item } lista) lista.ScrollIntoView(item);
+    }
+
     /// <summary>O campo da quantidade só aceita números.</summary>
     private void SoNumeros(object sender, TextCompositionEventArgs e) =>
         e.Handled = e.Text.Any(c => !char.IsAsciiDigit(c));

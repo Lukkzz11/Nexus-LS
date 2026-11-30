@@ -28,6 +28,7 @@ public partial class PdvViewModel
             EtapaPdv.Quantidade => TeclaQuantidade(tecla),
             EtapaPdv.Desconto => TeclaDesconto(tecla),
             EtapaPdv.Pagamento => TeclaPagamento(tecla),
+            EtapaPdv.Troca => TeclaTroca(tecla),
             _ => TeclaSucesso(tecla)
         };
     }
@@ -177,6 +178,17 @@ public partial class PdvViewModel
         }
     }
 
+    // Na troca, as setas e o espaço ficam com os campos da própria janela.
+    private bool TeclaTroca(ComandoTecla tecla)
+    {
+        switch (tecla)
+        {
+            case ComandoTecla.Enter: _ = ExecutarOcupadoAsync(ConfirmarTrocaAsync); return true;
+            case ComandoTecla.Esc: VoltarParaBusca(); return true;
+            default: return false;
+        }
+    }
+
     private bool TeclaSucesso(ComandoTecla tecla)
     {
         switch (tecla)
@@ -239,7 +251,7 @@ public partial class PdvViewModel
     /// <summary>F2: foco na busca (e a tela seleciona o texto). Se há uma modal do fluxo aberta, ela é fechada.</summary>
     public void PedirBusca()
     {
-        if (Etapa is EtapaPdv.Tamanho or EtapaPdv.Quantidade or EtapaPdv.Desconto or EtapaPdv.Pagamento)
+        if (Etapa is EtapaPdv.Tamanho or EtapaPdv.Quantidade or EtapaPdv.Desconto or EtapaPdv.Pagamento or EtapaPdv.Troca)
             VoltarParaBusca();
         else if (Etapa == EtapaPdv.Busca)
             FocoSolicitado?.Invoke(AlvoFoco.Busca);

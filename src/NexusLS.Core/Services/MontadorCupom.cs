@@ -174,7 +174,7 @@ public static class MontadorCupom
     }
 
     /// <summary>
-    /// Comprovante para presente: o que foi comprado, SEM preços nem dados do pagamento. O QR Code impresso embaixo
+    /// Comprovante para presente: o que foi comprado, SEM preços nem dados do pagamento. O código de barras impresso embaixo
     /// leva o número da venda (<see cref="CodigoDeTroca"/>), que é o que a tela Trocas pede.
     /// </summary>
     public static string MontarPresente(Venda venda, ConfiguracaoLoja loja)
@@ -206,12 +206,23 @@ public static class MontadorCupom
         }
         linhas.AddRange(Centralizar("PARA TROCAR, APRESENTE ESTE", largura));
         linhas.AddRange(Centralizar("COMPROVANTE NA LOJA", largura));
-        linhas.AddRange(Centralizar($"Troca nº {CodigoDeTroca(venda)}", largura));
+        linhas.AddRange(Centralizar($"Troca nº {venda.Id}", largura));
         return string.Join("\n", linhas);
     }
 
-    /// <summary>O conteúdo do QR Code de troca: só o número da venda, que o leitor digita na busca da tela Trocas.</summary>
-    public static string CodigoDeTroca(Venda venda) => venda.Id.ToString(CultureInfo.InvariantCulture);
+    /// <summary>
+    /// O conteúdo do código de barras impresso no cupom. Tem o prefixo TROCA para o PDV não confundir com a referência
+    /// de um produto, e só letras e números para o leitor digitar certo em qualquer teclado.
+    /// </summary>
+    public static string CodigoDeTroca(Venda venda) => "TROCA" + venda.Id.ToString(CultureInfo.InvariantCulture);
+
+    /// <summary>O número da venda de um código de troca ("TROCA6", "troca 6"); nulo se o texto não é um.</summary>
+    public static int? LerCodigoDeTroca(string? texto)
+    {
+        var limpo = (texto ?? "").Trim();
+        if (!limpo.StartsWith("TROCA", StringComparison.OrdinalIgnoreCase)) return null;
+        return int.TryParse(limpo[5..].Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out var id) && id > 0 ? id : null;
+    }
 
     private static readonly string[] RotulosEmNegrito =
     {

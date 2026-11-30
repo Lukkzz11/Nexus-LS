@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text;
 using Microsoft.EntityFrameworkCore;
 using NexusLS.Core.Data;
 using NexusLS.Core.Models;
@@ -283,7 +284,11 @@ public class ProdutoService
 
     public Task ReativarAsync(int id) => DefinirAtivoAsync(id, true);
 
-    /// <summary>Busca por parte do nome, da referência ou do código de barras. Sem texto, lista todos.</summary>
+    /// <summary>
+    /// Busca por palavras-chave no nome, referência, categoria e códigos: cada palavra pode estar em qualquer ordem e
+    /// em qualquer um desses campos, sem ligar para acentos nem maiúsculas ("calca jeans" acha "CALÇA SKINNY JEANS").
+    /// Sem texto, lista todos.
+    /// </summary>
     public async Task<List<Produto>> BuscarAsync(string? texto, bool incluirInativos = false)
     {
         await using var db = await _fabrica.CreateDbContextAsync();
@@ -292,32 +297,29 @@ public class ProdutoService
         if (!incluirInativos)
             consulta = consulta.Where(p => p.Ativo);
 
+        var todos = await consulta.OrderBy(p => p.Nome).ToListAsync();
         texto = texto?.Trim();
-        if (!string.IsNullOrEmpty(texto))
-        {
-            var padrao = $"%{texto}%";
-            consulta = consulta.Where(p =>
-                EF.Functions.Like(p.Nome, padrao) ||
-                (p.Referencia != null && EF.Functions.Like(p.Referencia, padrao)) ||
-                (p.CodigoInterno != null && EF.Functions.Like(p.CodigoInterno, padrao)) ||
-                (p.Categoria != null && EF.Functions.Like(p.Categoria, padrao)) ||
-                (p.CodigoBarras != null && EF.Functions.Like(p.CodigoBarras, padrao)) ||
-                (p.Referencia != null && p.Referencia.Replace(" ", "") == texto.Replace(" ", "")));
+        if (string.IsNullOrEmpty(texto)) return todos;
 
-            // A referência vem sempre primeiro: igual ao digitado, depois começando por ele, depois o resto (nome etc.).
-            var exato = texto;
-            var semEspaco = texto.Replace(" ", "");
-            var comeca = $"{texto}%";
-            return await consulta
-                .OrderBy(p => p.Referencia != null && (p.Referencia == exato || p.Referencia.Replace(" ", "") == semEspaco) ? 0
-                            : p.Referencia != null && EF.Functions.Like(p.Referencia, comeca) ? 1
-                            : 2)
-                .ThenBy(p => p.Nome)
-                .ToListAsync();
-        }
+        // A comparação é feita aqui, e não no banco: o LIKE do SQLite não ignora acentos.
+        var palavras = SemAcentos(texto).Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        var semEspaco = SemAcentos(texto).Replace(" ", "");
+        string RefDe(Produto p) => SemAcentos(p.Referencia).Replace(" ", "");
 
-        return await consulta.OrderBy(p => p.Nome).ToListAsync();
+        // A referência vem sempre primeiro: igual ao digitado, depois começando por ele, depois o resto (nome etc.).
+        return todos
+            .Where(p =>
+            {
+                var campos = SemAcentos($"{p.Nome}\n{p.Referencia}\n{p.CodigoInterno}\n{p.Categoria}\n{p.CodigoBarras}");
+                return palavras.All(campos.Contains) || RefDe(p) == semEspaco;
+            })
+            .OrderBy(p => RefDe(p) == semEspaco ? 0 : RefDe(p).StartsWith(semEspaco, StringComparison.Ordinal) ? 1 : 2)
+            .ToList(); // OrderBy é estável: dentro de cada grupo continua por nome
     }
+
+    private static string SemAcentos(string? texto) =>
+        new string((texto ?? "").Normalize(NormalizationForm.FormD)
+            .Where(c => CharUnicodeInfo.GetUnicodeCategory(c) != UnicodeCategory.NonSpacingMark).ToArray()).ToUpperInvariant();
 
     /// <summary>Produto ativo cuja referência é exatamente o texto (ignora maiúsculas e espaços).</summary>
     public async Task<Produto?> ObterPorReferenciaAsync(string referencia)

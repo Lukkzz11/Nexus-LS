@@ -8,7 +8,7 @@ using NexusLS.Core.Services;
 namespace NexusLS.App.ViewModels;
 
 /// <summary>Em que ponto do fluxo da venda o operador está. Só uma etapa fica ativa; as modais cobrem a tela.</summary>
-public enum EtapaPdv { Busca, Tamanho, Quantidade, Desconto, Pagamento, Sucesso }
+public enum EtapaPdv { Busca, Tamanho, Quantidade, Desconto, Pagamento, Sucesso, Troca }
 
 /// <summary>As teclas que o fluxo entende. A tela traduz as teclas do WPF para estas.</summary>
 public enum ComandoTecla { Enter, Esc, Esquerda, Direita, Cima, Baixo, F10, Espaco, F6 }
@@ -111,6 +111,7 @@ public partial class PdvViewModel : ViewModelBase, IEditorCarrinho
     [NotifyPropertyChangedFor(nameof(EmDesconto))]
     [NotifyPropertyChangedFor(nameof(EmPagamento))]
     [NotifyPropertyChangedFor(nameof(EmSucesso))]
+    [NotifyPropertyChangedFor(nameof(EmTroca))]
     [NotifyPropertyChangedFor(nameof(ModalAberto))]
     private EtapaPdv _etapa = EtapaPdv.Busca;
 
@@ -119,6 +120,7 @@ public partial class PdvViewModel : ViewModelBase, IEditorCarrinho
     public bool EmDesconto => Etapa == EtapaPdv.Desconto;
     public bool EmPagamento => Etapa == EtapaPdv.Pagamento;
     public bool EmSucesso => Etapa == EtapaPdv.Sucesso;
+    public bool EmTroca => Etapa == EtapaPdv.Troca;
     public bool ModalAberto => Etapa != EtapaPdv.Busca;
 
     // ----- Busca e carrinho -----

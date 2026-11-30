@@ -30,7 +30,7 @@ public partial class PdvViewModel
             if (cts.IsCancellationRequested) return;
 
             Resultados.Clear();
-            foreach (var p in lista.Take(8)) Resultados.Add(p);
+            foreach (var p in lista.Take(200)) Resultados.Add(p); // tudo o que casa; a lista rola
             ResultadoSelecionado = Resultados.FirstOrDefault();
         }
         catch (OperationCanceledException)
@@ -51,6 +51,13 @@ public partial class PdvViewModel
     {
         var texto = Busca;
         var destacado = _desceu ? ResultadoSelecionado : null;
+
+        // O leitor leu o código de barras de um cupom: abre a troca daquela venda.
+        if (destacado is null && Trocas is not null && MontadorCupom.LerCodigoDeTroca(texto) is int vendaDaTroca)
+        {
+            await AbrirTrocaAsync(vendaDaTroca);
+            return;
+        }
 
         // Código "da referência + número do tamanho" (55551): já escolhe o produto e o tamanho.
         var porTamanho = destacado is null ? await _produtos.ObterPorCodigoDeTamanhoAsync(texto) : null;

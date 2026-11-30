@@ -96,6 +96,7 @@ public partial class PdvViewModel
         EscolhendoParcelas = false;
         if (_clienteFixo is not null) PrepararPagamentoDoCliente();
         TotalFinalTexto = Dinheiro.Formatar(total);
+        AplicarValeDaTroca();
         ValorRecebidoTexto = _pagamento.ValorRecebidoTexto;
         ClienteBusca = "";
         ClientesResultado.Clear();
@@ -304,6 +305,7 @@ public partial class PdvViewModel
             }
         }
 
+        var usouValeDaTroca = _valeDaTroca is not null && _pagamento.ValeCodigo == _valeDaTroca.Codigo;
         var venda = await _vendas.FinalizarAsync(_pagamento.ParaPedido(_carrinho, _descontoResolvido) with { ChaveUnica = _chaveVenda });
 
         if (pixAutomatico && PixRepo is not null) await PixRepo.VincularVendaAsync(chavePix, venda.Id);
@@ -334,5 +336,7 @@ public partial class PdvViewModel
         {
             MostrarErro($"Venda finalizada, mas o cupom não foi impresso: {ex.Message} Use \"Reimprimir cupom\".");
         }
+
+        if (usouValeDaTroca) await EncerrarValeDaTrocaAsync();
     }
 }
