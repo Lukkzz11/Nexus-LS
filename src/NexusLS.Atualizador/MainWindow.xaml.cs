@@ -787,7 +787,12 @@ public partial class MainWindow : Window
         }
     }
 
-    private void BtnIniciarNexus_Click(object sender, RoutedEventArgs e)
+    private void BtnIniciarNexus_Click(object sender, RoutedEventArgs e) => IniciarNexus("", "Nexus LS");
+
+    /// <summary>A Gestão é o mesmo programa e o mesmo banco, aberto direto na área de gestão.</summary>
+    private void BtnIniciarGestao_Click(object sender, RoutedEventArgs e) => IniciarNexus("--gestao", "Nexus Gestão");
+
+    private void IniciarNexus(string argumento, string nome)
     {
         var avaliacao = _ultimoResultadoLicenca ?? _licenca.AvaliarLocal();
         if (!avaliacao.Ativa)
@@ -810,12 +815,12 @@ public partial class MainWindow : Window
 
         try
         {
-            Process.Start(new ProcessStartInfo(exe)
+            Process.Start(new ProcessStartInfo(exe, argumento)
             {
                 UseShellExecute = true,
                 WorkingDirectory = Path.GetDirectoryName(exe)!
             });
-            TxtStatusGeral.Text = "Nexus LS iniciado com sucesso.";
+            TxtStatusGeral.Text = nome + " iniciado com sucesso.";
         }
         catch (Exception ex)
         {

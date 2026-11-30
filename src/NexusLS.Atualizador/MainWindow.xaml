@@ -278,7 +278,7 @@
 
                             <!-- Descrição e Detalhes da Versão -->
                             <StackPanel Grid.Row="2" VerticalAlignment="Center" Margin="0,0,0,20">
-                                <TextBlock Text="Gestão completa de vendas, fechamento de caixa, controle de estoque, clientes, emissão de comprovantes térmicos e retaguarda comercial."
+                                <TextBlock Text="Vendas, caixa, estoque e clientes, com a Gestão à parte."
                                            FontSize="13" Foreground="#475569" TextWrapping="Wrap" LineHeight="20" Margin="0,0,0,14" />
 
                                 <Border Background="#F8FAFC" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="8" Padding="12,8">
@@ -294,7 +294,11 @@
                             </StackPanel>
 
                             <!-- Linha de Ações: ABRIR NEXUS LS + Atalho de Pasta -->
-                            <Grid Grid.Row="3">
+                            <StackPanel Grid.Row="3">
+                                <Button x:Name="BtnIniciarGestao" Height="38" Margin="0,0,0,8" Style="{StaticResource BotaoSecundario}"
+                                        Content="ABRIR GESTÃO" FontWeight="Bold" Click="BtnIniciarGestao_Click"
+                                        ToolTip="Relatórios, financeiro, compras, funcionários e empresa. Mesmos dados e mesmo PIN do Nexus." />
+                            <Grid>
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*" />
                                     <ColumnDefinition Width="8" />
@@ -328,6 +332,7 @@
                                     <Path Data="{StaticResource IconePasta}" Width="16" Height="16" Fill="#475569" Stretch="Uniform" HorizontalAlignment="Center" VerticalAlignment="Center" />
                                 </Button>
                             </Grid>
+                            </StackPanel>
                         </Grid>
                     </Border>
 

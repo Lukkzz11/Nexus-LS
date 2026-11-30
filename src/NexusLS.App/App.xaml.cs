@@ -37,6 +37,35 @@ public partial class App : Application
     // Trava de instância única: dois Nexus abertos gravariam no mesmo banco ao mesmo tempo.
     private static Mutex? _instanciaUnica;
 
+    // "Nexus Gestão" no Hub abre este mesmo programa com --gestao. Se o balcão já está aberto, só o avisa.
+    private const string NomeDoPedidoDeGestao = @"Local\NexusLS.AbrirGestao";
+    private static EventWaitHandle? _pedidoDeGestao;
+
+    /// <summary>Este Nexus foi aberto pelo botão da Gestão.</summary>
+    public static bool AbrirNaGestao { get; private set; }
+
+    [System.Runtime.InteropServices.DllImport("user32.dll")]
+    private static extern bool AllowSetForegroundWindow(int processo);
+
+    /// <summary>Se já há um Nexus aberto, pede que ele mostre a Gestão (e venha para a frente).</summary>
+    private static bool PedirGestaoAoNexusAberto()
+    {
+        if (!EventWaitHandle.TryOpenExisting(NomeDoPedidoDeGestao, out var pedido)) return false;
+        AllowSetForegroundWindow(-1); // quem acabou de ser clicado entrega a vez para a outra janela
+        pedido.Set();
+        pedido.Dispose();
+        return true;
+    }
+
+    /// <summary>Atende os pedidos de Gestão que chegam de fora enquanto o programa está aberto.</summary>
+    private void OuvirPedidosDeGestao()
+    {
+        if (_pedidoDeGestao is null) return;
+        ThreadPool.RegisterWaitForSingleObject(_pedidoDeGestao,
+            (_, _) => Dispatcher.BeginInvoke(() => Windows.OfType<NexusLS.App.MainWindow>().FirstOrDefault()?.MostrarGestao()),
+            null, Timeout.Infinite, executeOnlyOnce: false);
+    }
+
     /// <summary>
     /// Só um Nexus por usuário do Windows. Espera até 15 s porque, numa atualização, o programa novo abre
     /// enquanto o antigo ainda está terminando de fechar.
@@ -69,6 +98,13 @@ public partial class App : Application
         ConfigurarDiagnostico();
         NexusLS.Core.Diagnostico.RegistroDeLog.Info("Nexus iniciando.");
 
+        AbrirNaGestao = e.Args.Any(a => a.Equals("--gestao", StringComparison.OrdinalIgnoreCase));
+        if (AbrirNaGestao && PedirGestaoAoNexusAberto())
+        {
+            Shutdown();
+            return;
+        }
+
         if (!ObterInstanciaUnica())
         {
             MessageBox.Show("O Nexus já está aberto neste computador. Use a janela que já existe.", "Nexus",
@@ -76,6 +112,9 @@ public partial class App : Application
             Shutdown();
             return;
         }
+
+        // Criado já aqui: um pedido que chegue antes de a janela aparecer fica guardado.
+        _pedidoDeGestao = new EventWaitHandle(false, EventResetMode.AutoReset, NomeDoPedidoDeGestao);
 
         if (!PrepararBanco()) return; // falhou e o usuário escolheu sair: nada de abrir a janela
 
@@ -103,6 +142,7 @@ public partial class App : Application
         catch (Exception) { /* limpeza é só higiene: nunca impede de abrir */ }
 
         base.OnStartup(e);
+        OuvirPedidosDeGestao();
         _ = Dispatcher.BeginInvoke(MostrarPrimeiroUsoAsync, System.Windows.Threading.DispatcherPriority.ApplicationIdle);
         IniciarBackupAutomatico();
         IniciarRetencao();

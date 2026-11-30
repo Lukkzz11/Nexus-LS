@@ -112,7 +112,13 @@ public partial class MainWindow : FluentWindow
 
         // Só depois da janela desenhada: no Loaded ela ainda está invisível, e a caixa de avisos (que pertence a ela)
         // ficava escondida, sem ícone na barra, travando o Nexus como se não tivesse aberto.
-        ContentRendered += async (_, _) => await AvisarAoAbrirAsync(vm);
+        ContentRendered += async (_, _) =>
+        {
+            await AvisarAoAbrirAsync(vm);
+            if (App.AbrirNaGestao) MostrarGestao();
+        };
+        // Com o Hub atualizado no computador, a Gestão é aberta por lá e sai do menu do balcão.
+        vm.GestaoPeloHub = ViewModels.MainViewModel.HubTemGestao(ViewModels.MainViewModel.LocalizarHub());
 
         // Atualização: as perguntas ficam aqui (janela); a consulta ao abrir é silenciosa e nunca atrapalha o uso.
         vm.Atualizacao.Confirmar = texto =>
@@ -124,6 +130,24 @@ public partial class MainWindow : FluentWindow
         // Sincronização: o login do Firebase é opcional ("Continuar sem entrar"); a fila espera até alguém entrar.
         vm.Sincronizacao.PedirLogin = () => Views.LoginFirebaseWindow.Pedir(App.Servicos.Login, this);
         Loaded += async (_, _) => await vm.Sincronizacao.IniciarAsync();
+    }
+
+    /// <summary>Traz o Nexus para a frente e abre a Gestão (botão do Hub).</summary>
+    public void MostrarGestao()
+    {
+        if (WindowState == System.Windows.WindowState.Minimized) WindowState = System.Windows.WindowState.Normal;
+        Activate();
+
+        // Com um diálogo aberto (a própria Gestão, Pix, PIN...), só mostra o que já está lá. A tela do cliente
+        // e o WhatsApp não são diálogos e não atrapalham.
+        if (System.Windows.Interop.ComponentDispatcher.IsThreadModal)
+        {
+            System.Windows.Application.Current.Windows.OfType<System.Windows.Window>()
+                .LastOrDefault(w => w != this && w.IsVisible)?.Activate();
+            return;
+        }
+
+        (DataContext as ViewModels.MainViewModel)?.AbrirGestaoCommand.Execute(null);
     }
 
     /// <summary>

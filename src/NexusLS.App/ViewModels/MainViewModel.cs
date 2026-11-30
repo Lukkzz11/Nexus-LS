@@ -170,8 +170,11 @@ public partial class MainViewModel : ObservableObject
     public bool VerFuncionarios => Sessao.Pode(Permissao.Funcionarios);
 
     // Os títulos de grupo do menu só aparecem se sobrou algum item dentro.
-    /// <summary>O botão Gestão. Só some quando a preferência pede e quem está no balcão não tem acesso a nada da gestão.</summary>
-    public bool VerGestao => !(Sessao.LoginAtivo && !(Sessao.Atual?.PodeAlguma(Permissoes.Gestao) ?? false) && _servicos.Seguranca.Carregar().EsconderGestaoSemAcesso);
+    /// <summary>A MainWindow liga quando o Hub instalado já abre a Gestão: aí ela sai do menu do balcão.</summary>
+    public bool GestaoPeloHub { get; set; }
+
+    /// <summary>O botão Gestão. Some quando ela é aberta pelo Hub, ou a preferência pede e quem está no balcão não tem acesso a nada da gestão.</summary>
+    public bool VerGestao => !GestaoPeloHub && !(Sessao.LoginAtivo && !(Sessao.Atual?.PodeAlguma(Permissoes.Gestao) ?? false) && _servicos.Seguranca.Carregar().EsconderGestaoSemAcesso);
 
     public bool VerSecaoVendas => VerPdv || VerCaixa || VerRelatorios;
     public bool VerSecaoEstoque => VerEstoque;

@@ -111,8 +111,11 @@ public partial class MainViewModel
         }
     }
 
-    [RelayCommand]
-    public void AbrirAtualizador()
+    /// <summary>O primeiro Hub que sabe abrir a Gestão.</summary>
+    private static readonly Version _hubComGestao = new(1, 2, 101);
+
+    /// <summary>Onde está o atualizador.exe (o Nexus Hub), ou nulo.</summary>
+    public static string? LocalizarHub()
     {
         var pastaApp = AppContext.BaseDirectory;
         var caminhos = new[]
@@ -125,7 +128,21 @@ public partial class MainViewModel
             Path.Combine(NexusLS.Core.Data.PastasDoUsuario.LocalAppData, "Programs", "NexusLS", "atualizador.exe"),
             Path.Combine(NexusLS.Core.Data.PastasDoUsuario.LocalAppData, "NexusLS", "atualizador.exe")
         };
-        var exe = caminhos.FirstOrDefault(File.Exists);
+        return caminhos.FirstOrDefault(File.Exists);
+    }
+
+    /// <summary>Hub antigo ou ausente não tem o botão da Gestão: nesse caso ela continua no menu.</summary>
+    public static bool HubTemGestao(string? exe)
+    {
+        if (exe is null || !File.Exists(exe)) return false;
+        var info = FileVersionInfo.GetVersionInfo(exe);
+        return new Version(info.FileMajorPart, info.FileMinorPart, info.FileBuildPart) >= _hubComGestao;
+    }
+
+    [RelayCommand]
+    public void AbrirAtualizador()
+    {
+        var exe = LocalizarHub();
         if (exe != null)
         {
             ExecutarProcessoExterno(exe, "--licenca");
