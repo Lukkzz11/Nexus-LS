@@ -96,6 +96,13 @@ public partial class FechamentoViewModel : ViewModelBase
     [ObservableProperty] private string _esperadoCartao = "";
     [ObservableProperty] private string _esperadoPix = "";
 
+    // Os mesmos números, soltos, para os quadros no alto da tela.
+    [ObservableProperty] private string _quantidadeVendasValor = "";
+    [ObservableProperty] private string _esperadoDinheiroValor = "";
+    [ObservableProperty] private string _esperadoCartaoValor = "";
+    [ObservableProperty] private string _esperadoPixValor = "";
+    [ObservableProperty] private string _composicaoDinheiro = "";
+
     [ObservableProperty] [NotifyPropertyChangedFor(nameof(TextoDiferenca))] private string _conferidoDinheiroTexto = "";
     [ObservableProperty] [NotifyPropertyChangedFor(nameof(TextoDiferenca))] private string _conferidoCartaoTexto = "";
     [ObservableProperty] [NotifyPropertyChangedFor(nameof(TextoDiferenca))] private string _conferidoPixTexto = "";
@@ -195,6 +202,7 @@ public partial class FechamentoViewModel : ViewModelBase
         {
             Cabecalho = "Nenhum caixa aberto.";
             ResumoVendas = ""; EsperadoDinheiro = EsperadoCartao = EsperadoPix = "";
+            QuantidadeVendasValor = EsperadoDinheiroValor = EsperadoCartaoValor = EsperadoPixValor = ComposicaoDinheiro = "";
             OnPropertyChanged(nameof(TextoDiferenca));
             return;
         }
@@ -214,6 +222,13 @@ public partial class FechamentoViewModel : ViewModelBase
             + $" − sangrias/despesas {Dinheiro.Formatar(r.SangriasCentavos + r.DespesasCentavos)})";
         EsperadoCartao = $"Cartão esperado: {Dinheiro.Formatar(r.EsperadoCartaoCentavos)}";
         EsperadoPix = $"Pix esperado: {Dinheiro.Formatar(r.EsperadoPixCentavos)}";
+        QuantidadeVendasValor = r.VendasValidas.ToString();
+        EsperadoDinheiroValor = Dinheiro.Formatar(r.EsperadoDinheiroCentavos);
+        EsperadoCartaoValor = Dinheiro.Formatar(r.EsperadoCartaoCentavos);
+        EsperadoPixValor = Dinheiro.Formatar(r.EsperadoPixCentavos);
+        ComposicaoDinheiro =
+            $"Dinheiro na gaveta = troco {Dinheiro.Formatar(r.Turno.TrocoInicialCentavos)} + vendas {Dinheiro.Formatar(r.VendasDinheiroCentavos)}"
+            + $" + entradas {Dinheiro.Formatar(r.ReforcosCentavos + r.EntradasAvulsasCentavos)} − saídas {Dinheiro.Formatar(r.SangriasCentavos + r.DespesasCentavos)}";
 
         foreach (var m in r.Movimentos)
             Lancamentos.Add($"{m.DataHora:HH:mm} · {Nome(m.Tipo)} · {Dinheiro.Formatar(m.ValorCentavos)}"

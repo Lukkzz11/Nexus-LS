@@ -142,7 +142,7 @@ public class ConfiguracaoService
         config.Bairro = Limpar(dados.Bairro);
         config.Cep = Limpar(dados.Cep);
         config.CupomMostrarLogo = dados.CupomMostrarLogo;
-        config.CupomModelo = Math.Clamp(dados.CupomModelo, 0, 2);
+        config.CupomModelo = Math.Clamp(dados.CupomModelo, 0, MontadorCupom.UltimoModelo);
         config.CupomMostrarReferencia = dados.CupomMostrarReferencia;
         config.CupomTituloEmCaixa = dados.CupomTituloEmCaixa;
         config.CupomMostrarAssinaturaCliente = dados.CupomMostrarAssinaturaCliente;

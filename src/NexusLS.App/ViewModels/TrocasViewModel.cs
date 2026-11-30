@@ -292,6 +292,16 @@ public partial class TrocasViewModel : ViewModelBase
         TotalTrocaTexto = pecas == 0 ? "Marque as peças que voltaram" : $"{pecas} peça(s) · vale-troca de {Dinheiro.Formatar(total)}";
     }
 
+    /// <summary>Desiste da troca aberta e volta para a lista de vendas.</summary>
+    [RelayCommand]
+    private void FecharTrocaAberta()
+    {
+        foreach (var l in Linhas) l.PropertyChanged -= LinhaMudou;
+        Linhas.Clear();
+        Venda = null;
+        VendaResumo = Motivo = NumeroVendaTexto = TotalTrocaTexto = Mensagem = "";
+    }
+
     [RelayCommand]
     private Task GerarValeAsync() => ExecutarAsync(async () =>
     {

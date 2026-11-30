@@ -182,6 +182,23 @@ public sealed class PedidosViewModelTests : IDisposable
         Assert.Empty(await _pedidos.ListarAsync());
     }
 
+    [Fact]
+    public async Task Botoes_do_cartao_avancam_com_um_clique_e_registram_cada_etapa()
+    {
+        var p = await PedidoAsync();
+        var vm = await CriarAsync();
+
+        await vm.AvancarCartaoCommand.ExecuteAsync(Coluna(vm, StatusPedido.Novo).Cartoes.Single());
+        var cartao = Coluna(vm, StatusPedido.EmSeparacao).Cartoes.Single();
+        Assert.Equal("Separado ▸", cartao.ProximoTexto);
+
+        await vm.ProntoParaRetiradaCommand.ExecuteAsync(cartao);
+        var pronto = Coluna(vm, StatusPedido.ProntoRetirada).Cartoes.Single();
+        Assert.False(pronto.PodePularParaRetirada);
+        Assert.Equal("Entregar ✓", pronto.ProximoTexto);
+        Assert.Equal(4, (await _pedidos.ObterAsync(p.Id)).Historico.Count);
+    }
+
     // ---------- arrastar e soltar ----------
 
     [Fact]

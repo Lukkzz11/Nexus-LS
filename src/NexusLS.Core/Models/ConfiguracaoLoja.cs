@@ -75,7 +75,7 @@ public class ConfiguracaoLoja
     public bool CupomMostrarPagamento { get; set; } = true;
     /// <summary>Linha "Impresso pelo Nexus LS" no rodapé.</summary>
     public bool CupomMostrarAssinatura { get; set; }
-    /// <summary>Modelo do comprovante (ver <see cref="ModeloCupom"/>): 0 = Life, 1 = Compacto, 2 = Comprovante de venda.</summary>
+    /// <summary>Modelo do comprovante (ver <see cref="ModeloCupom"/>): 0 = Life, 1 = Compacto, 2 = Comprovante de venda, 3 = Econômico, 4 = Detalhado, 5 = Conferência.</summary>
     public int CupomModelo { get; set; }
     /// <summary>Referência do produto embaixo do nome de cada item.</summary>
     public bool CupomMostrarReferencia { get; set; }

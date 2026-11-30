@@ -8,210 +8,211 @@
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
         <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="*" MinWidth="520" />
+            <ColumnDefinition Width="1.5*" />
             <ColumnDefinition Width="16" />
-            <ColumnDefinition Width="*" MinWidth="380" />
+            <ColumnDefinition Width="*" />
         </Grid.ColumnDefinitions>
 
         <StackPanel Grid.ColumnSpan="3" Margin="0,0,0,14">
             <TextBlock Text="Trocas e vale-troca" Style="{StaticResource TituloTela}" />
-            <TextBlock Text="A peça devolvida volta ao estoque do tamanho e o valor pago vira um vale-troca. No PDV, tecle F6 no pagamento para usar o vale."
+            <TextBlock Text="No PDV é só ler o código de barras do cupom. Aqui você procura vendas antigas e vê as trocas e os vales."
                        Style="{StaticResource Rotulo}" TextWrapping="Wrap" />
         </StackPanel>
 
-        <!-- VENDAS + NOVA TROCA -->
-        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Padding="0,0,6,0">
-        <StackPanel>
-        <Border Style="{StaticResource Painel}" Margin="0,0,0,12">
-            <StackPanel>
-                <TextBlock Text="Vendas" FontSize="18" FontWeight="SemiBold" />
-                <TextBlock Text="Filtre, escolha a venda e abra (duplo clique) para conferir e iniciar a troca." Style="{StaticResource Rotulo}" TextWrapping="Wrap" />
-
-                <Grid Margin="0,8,0,0">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="8" />
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="8" />
-                        <ColumnDefinition Width="0.8*" />
-                    </Grid.ColumnDefinitions>
-                    <StackPanel>
-                        <TextBlock Text="De" Style="{StaticResource Rotulo}" />
-                        <DatePicker SelectedDateFormat="Short" SelectedDate="{Binding FiltroDe}" VerticalContentAlignment="Center"
-                                    AutomationProperties.Name="Data inicial das vendas" />
-                    </StackPanel>
-                    <StackPanel Grid.Column="2">
-                        <TextBlock Text="Até" Style="{StaticResource Rotulo}" />
-                        <DatePicker SelectedDateFormat="Short" SelectedDate="{Binding FiltroAte}" VerticalContentAlignment="Center"
-                                    AutomationProperties.Name="Data final das vendas" />
-                    </StackPanel>
-                    <StackPanel Grid.Column="4">
-                        <TextBlock Text="Nº do cupom" Style="{StaticResource Rotulo}" />
-                        <TextBox x:Name="CaixaNumero" Text="{Binding FiltroCupom, UpdateSourceTrigger=PropertyChanged}"
-                                 AutomationProperties.Name="Número do cupom">
-                            <TextBox.InputBindings>
-                                <KeyBinding Key="Enter" Command="{Binding PesquisarVendasCommand}" />
-                            </TextBox.InputBindings>
-                        </TextBox>
-                    </StackPanel>
-                </Grid>
-                <Grid Margin="0,8,0,0">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="8" />
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="8" />
-                        <ColumnDefinition Width="*" />
-                    </Grid.ColumnDefinitions>
-                    <StackPanel>
-                        <TextBlock Text="Cliente" Style="{StaticResource Rotulo}" />
-                        <TextBox Text="{Binding FiltroCliente, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Filtrar por cliente">
-                            <TextBox.InputBindings>
-                                <KeyBinding Key="Enter" Command="{Binding PesquisarVendasCommand}" />
-                            </TextBox.InputBindings>
-                        </TextBox>
-                    </StackPanel>
-                    <StackPanel Grid.Column="2">
-                        <TextBlock Text="Forma de pagamento" Style="{StaticResource Rotulo}" />
-                        <ComboBox ItemsSource="{Binding FormasFiltro}" DisplayMemberPath="Texto" SelectedItem="{Binding FiltroForma}"
-                                  AutomationProperties.Name="Filtrar por forma de pagamento" />
-                    </StackPanel>
-                    <StackPanel Grid.Column="4">
-                        <TextBlock Text="Produto, categoria ou referência" Style="{StaticResource Rotulo}" />
-                        <TextBox Text="{Binding FiltroProduto, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Filtrar por produto, categoria ou referência">
-                            <TextBox.InputBindings>
-                                <KeyBinding Key="Enter" Command="{Binding PesquisarVendasCommand}" />
-                            </TextBox.InputBindings>
-                        </TextBox>
-                    </StackPanel>
-                </Grid>
-                <StackPanel Orientation="Horizontal" Margin="0,10,0,8">
-                    <Button Content="Pesquisar" Style="{StaticResource BotaoPrimario}" Command="{Binding PesquisarVendasCommand}" />
-                    <Button Content="Limpar filtros" Style="{StaticResource BotaoSecundario}" Margin="8,0,0,0" Command="{Binding LimparFiltrosCommand}" />
-                    <Button Content="Abrir venda" Style="{StaticResource BotaoSecundario}" Margin="8,0,0,0" Command="{Binding AbrirVendaCommand}" />
-                    <TextBlock Text="{Binding ResumoVendas}" Style="{StaticResource Rotulo}" VerticalAlignment="Center" Margin="12,0,0,0" />
-                </StackPanel>
-
-                <DataGrid x:Name="GradeVendas" ItemsSource="{Binding Vendas}" SelectedItem="{Binding VendaSelecionada, Mode=TwoWay}"
-                          AutoGenerateColumns="False" IsReadOnly="True" SelectionMode="Single" HeadersVisibility="Column" MaxHeight="300"
-                          AutomationProperties.Name="Vendas feitas" MouseDoubleClick="GradeVendas_DoubleClick">
-                    <DataGrid.InputBindings>
-                        <KeyBinding Key="Enter" Command="{Binding AbrirVendaCommand}" />
-                    </DataGrid.InputBindings>
-                    <DataGrid.Columns>
-                        <DataGridTextColumn Header="Cupom" Binding="{Binding VendaId, StringFormat=#{0}, Mode=OneWay}" Width="0.8*" />
-                        <DataGridTextColumn Header="Data" Binding="{Binding DataTexto, Mode=OneWay}" Width="1.3*" />
-                        <DataGridTextColumn Header="Total" Binding="{Binding TotalTexto, Mode=OneWay}" Width="1*" />
-                        <DataGridTextColumn Header="Pagamento" Binding="{Binding FormaTexto, Mode=OneWay}" Width="1.2*" />
-                        <DataGridTextColumn Header="Cliente" Binding="{Binding ClienteTexto, Mode=OneWay}" Width="1.5*" />
-                        <DataGridTextColumn Header="Situação" Binding="{Binding SituacaoTexto, Mode=OneWay}" Width="1*" />
-                    </DataGrid.Columns>
-                </DataGrid>
-                <Button Content="Carregar mais vendas antigas" Style="{StaticResource BotaoSecundario}" HorizontalAlignment="Left" Margin="0,8,0,0"
-                        Command="{Binding MaisVendasCommand}" Visibility="{Binding TemMaisVendas, Converter={StaticResource BoolVis}}" />
-            </StackPanel>
-        </Border>
-
-        <!-- NOVA TROCA -->
-        <Border Style="{StaticResource Painel}" VerticalAlignment="Top">
-            <StackPanel>
-                <TextBlock Text="Nova troca" FontSize="18" FontWeight="SemiBold" />
-                <TextBlock Style="{StaticResource Rotulo}" TextWrapping="Wrap" Visibility="{Binding SemVenda, Converter={StaticResource BoolVis}}"
-                           Text="Abra uma venda na lista acima e clique em &quot;Fazer a troca desta venda&quot;." />
-
-                <StackPanel Visibility="{Binding TemVenda, Converter={StaticResource BoolVis}}">
-                    <TextBlock Text="{Binding VendaResumo}" FontWeight="SemiBold" Margin="0,12,0,6" TextWrapping="Wrap" />
-                    <DataGrid ItemsSource="{Binding Linhas}" AutoGenerateColumns="False" CanUserAddRows="False" CanUserDeleteRows="False"
-                              HeadersVisibility="Column" SelectionMode="Single" MaxHeight="320" AutomationProperties.Name="Peças da venda">
-                        <DataGrid.Columns>
-                            <DataGridTextColumn Header="Peça" Binding="{Binding Produto, Mode=OneWay}" Width="3*" IsReadOnly="True" />
-                            <DataGridTextColumn Header="Vendidas" Binding="{Binding VendidasTexto, Mode=OneWay}" Width="1.6*" IsReadOnly="True" />
-                            <DataGridTextColumn Header="Valor un." Binding="{Binding ValorUnitarioTexto, Mode=OneWay}" Width="1.2*" IsReadOnly="True" />
-                            <DataGridTextColumn Header="Voltam" Binding="{Binding QuantidadeTexto, UpdateSourceTrigger=PropertyChanged}" Width="*" />
-                            <DataGridTextColumn Header="Vale" Binding="{Binding ValorTexto, Mode=OneWay}" Width="1.2*" IsReadOnly="True" />
-                        </DataGrid.Columns>
-                    </DataGrid>
-                    <TextBlock Text="Digite na coluna &quot;Voltam&quot; quantas peças de cada linha o cliente devolveu." Style="{StaticResource Rotulo}" TextWrapping="Wrap" />
-
-                    <TextBlock Text="Motivo (tamanho errado, defeito, não gostou...)" Style="{StaticResource Rotulo}" />
-                    <TextBox Text="{Binding Motivo, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Motivo da troca" />
-
-                    <TextBlock Text="{Binding TotalTrocaTexto}" FontSize="20" FontWeight="Bold" Margin="0,14,0,0"
-                               Foreground="{DynamicResource CorPrimaria}" />
-                    <Button Content="Registrar troca e gerar vale" Style="{StaticResource BotaoPrimario}" HorizontalAlignment="Left" Margin="0,12,0,0"
-                            Command="{Binding GerarValeCommand}" />
-                </StackPanel>
-
-                <Border Visibility="{Binding TemUltimoVale, Converter={StaticResource BoolVis}}" Style="{StaticResource FaixaAviso}" Margin="0,14,0,0">
-                    <StackPanel>
-                        <TextBlock Text="{Binding UltimoValeTexto}" FontSize="18" FontWeight="Bold" TextWrapping="Wrap" />
-                        <Button Content="Reimprimir vale" Style="{StaticResource BotaoSecundario}" HorizontalAlignment="Left" Margin="0,8,0,0"
-                                Command="{Binding ReimprimirUltimoCommand}" />
-                    </StackPanel>
-                </Border>
-
-                <TextBlock Text="{Binding Mensagem}" Style="{StaticResource TextoMensagem}" />
-            </StackPanel>
-        </Border>
-        </StackPanel>
-        </ScrollViewer>
-
-        <!-- LISTAS -->
-        <Grid Grid.Row="1" Grid.Column="2">
+        <Grid Grid.Row="1">
             <Grid.RowDefinitions>
                 <RowDefinition Height="*" />
-                <RowDefinition Height="16" />
-                <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
             </Grid.RowDefinitions>
 
-            <Border Style="{StaticResource Painel}">
+            <!-- 1) ACHAR A VENDA (some enquanto uma troca está aberta) -->
+            <Border Style="{StaticResource Painel}" Visibility="{Binding SemVenda, Converter={StaticResource BoolVis}}">
                 <DockPanel>
-                    <Grid DockPanel.Dock="Top" Margin="0,0,0,8">
-                        <TextBlock Text="Trocas dos últimos 90 dias" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center" />
-                        <Button Content="Cancelar troca" Style="{StaticResource BotaoSecundario}" HorizontalAlignment="Right"
-                                Visibility="{Binding PodeCancelar, Converter={StaticResource BoolVis}}" Command="{Binding CancelarTrocaCommand}" />
-                    </Grid>
-                    <DataGrid ItemsSource="{Binding Devolucoes}" SelectedItem="{Binding DevolucaoSelecionada, Mode=TwoWay}"
+                    <StackPanel DockPanel.Dock="Top">
+                        <TextBlock Text="Leia o cupom ou digite o número" FontSize="18" FontWeight="SemiBold" />
+                        <Grid Margin="0,8,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBox x:Name="CaixaNumero" Text="{Binding FiltroCupom, UpdateSourceTrigger=PropertyChanged}"
+                                     FontSize="22" VerticalContentAlignment="Center" AutomationProperties.Name="Número do cupom">
+                                <TextBox.InputBindings>
+                                    <KeyBinding Key="Enter" Command="{Binding PesquisarVendasCommand}" />
+                                </TextBox.InputBindings>
+                            </TextBox>
+                            <Button Grid.Column="1" Content="Pesquisar" Style="{StaticResource BotaoPrimario}" Margin="8,0,0,0"
+                                    Command="{Binding PesquisarVendasCommand}" />
+                        </Grid>
+
+                        <Expander Header="Mais filtros (data, cliente, produto, pagamento)" Margin="0,10,0,0"
+                                  Foreground="{DynamicResource CorTexto}">
+                            <StackPanel Margin="0,6,0,0">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="8" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="8" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel>
+                                        <TextBlock Text="De" Style="{StaticResource Rotulo}" />
+                                        <DatePicker SelectedDateFormat="Short" SelectedDate="{Binding FiltroDe}" VerticalContentAlignment="Center"
+                                                    AutomationProperties.Name="Data inicial das vendas" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="2">
+                                        <TextBlock Text="Até" Style="{StaticResource Rotulo}" />
+                                        <DatePicker SelectedDateFormat="Short" SelectedDate="{Binding FiltroAte}" VerticalContentAlignment="Center"
+                                                    AutomationProperties.Name="Data final das vendas" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="4">
+                                        <TextBlock Text="Pagamento" Style="{StaticResource Rotulo}" />
+                                        <ComboBox ItemsSource="{Binding FormasFiltro}" DisplayMemberPath="Texto" SelectedItem="{Binding FiltroForma}"
+                                                  AutomationProperties.Name="Filtrar por forma de pagamento" />
+                                    </StackPanel>
+                                </Grid>
+                                <Grid Margin="0,8,0,0">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="8" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel>
+                                        <TextBlock Text="Cliente" Style="{StaticResource Rotulo}" />
+                                        <TextBox Text="{Binding FiltroCliente, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Filtrar por cliente">
+                                            <TextBox.InputBindings>
+                                                <KeyBinding Key="Enter" Command="{Binding PesquisarVendasCommand}" />
+                                            </TextBox.InputBindings>
+                                        </TextBox>
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="2">
+                                        <TextBlock Text="Produto, categoria ou referência" Style="{StaticResource Rotulo}" />
+                                        <TextBox Text="{Binding FiltroProduto, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Filtrar por produto, categoria ou referência">
+                                            <TextBox.InputBindings>
+                                                <KeyBinding Key="Enter" Command="{Binding PesquisarVendasCommand}" />
+                                            </TextBox.InputBindings>
+                                        </TextBox>
+                                    </StackPanel>
+                                </Grid>
+                                <Button Content="Limpar filtros" Style="{StaticResource BotaoSecundario}" HorizontalAlignment="Left" Margin="0,8,0,0"
+                                        Command="{Binding LimparFiltrosCommand}" />
+                            </StackPanel>
+                        </Expander>
+                        <TextBlock Text="{Binding ResumoVendas}" Style="{StaticResource Rotulo}" Margin="0,10,0,6" />
+                    </StackPanel>
+
+                    <DockPanel DockPanel.Dock="Bottom" Margin="0,10,0,0" LastChildFill="False">
+                        <Button Content="Abrir venda" Style="{StaticResource BotaoPrimario}" DockPanel.Dock="Right"
+                                Command="{Binding AbrirVendaCommand}" ToolTip="Ou dê um duplo clique na venda" />
+                        <Button Content="Carregar vendas mais antigas" Style="{StaticResource BotaoSecundario}" DockPanel.Dock="Left"
+                                Command="{Binding MaisVendasCommand}" Visibility="{Binding TemMaisVendas, Converter={StaticResource BoolVis}}" />
+                    </DockPanel>
+
+                    <DataGrid x:Name="GradeVendas" ItemsSource="{Binding Vendas}" SelectedItem="{Binding VendaSelecionada, Mode=TwoWay}"
                               AutoGenerateColumns="False" IsReadOnly="True" SelectionMode="Single" HeadersVisibility="Column"
-                              AutomationProperties.Name="Trocas recentes">
+                              HorizontalScrollBarVisibility="Disabled"
+                              AutomationProperties.Name="Vendas feitas" MouseDoubleClick="GradeVendas_DoubleClick">
+                        <DataGrid.InputBindings>
+                            <KeyBinding Key="Enter" Command="{Binding AbrirVendaCommand}" />
+                        </DataGrid.InputBindings>
                         <DataGrid.Columns>
-                            <DataGridTextColumn Header="Data" Binding="{Binding DataHora, StringFormat=dd/MM HH:mm, Mode=OneWay}" Width="1.1*" />
-                            <DataGridTextColumn Header="Venda" Binding="{Binding VendaId, StringFormat=#{0}, Mode=OneWay}" Width="0.8*" />
-                            <DataGridTextColumn Header="Peças" Binding="{Binding Pecas, Mode=OneWay}" Width="0.7*" />
-                            <DataGridTextColumn Header="Valor" Binding="{Binding ValorCentavos, Converter={StaticResource Centavos}, Mode=OneWay}" Width="1*" />
-                            <DataGridTextColumn Header="Vale" Binding="{Binding CodigoVale, Mode=OneWay}" Width="1.4*" />
-                            <DataGridTextColumn Header="Motivo" Binding="{Binding Motivo, Mode=OneWay}" Width="2*" />
-                            <DataGridCheckBoxColumn Header="Cancelada" Binding="{Binding Cancelada, Mode=OneWay}" Width="0.9*" />
+                            <DataGridTextColumn Header="Cupom" Binding="{Binding VendaId, StringFormat=#{0}, Mode=OneWay}" Width="0.7*" />
+                            <DataGridTextColumn Header="Data" Binding="{Binding DataTexto, Mode=OneWay}" Width="1.3*" />
+                            <DataGridTextColumn Header="Total" Binding="{Binding TotalTexto, Mode=OneWay}" Width="1*" />
+                            <DataGridTextColumn Header="Pagamento" Binding="{Binding FormaTexto, Mode=OneWay}" Width="1.1*" />
+                            <DataGridTextColumn Header="Cliente" Binding="{Binding ClienteTexto, Mode=OneWay}" Width="1.4*" />
+                            <DataGridTextColumn Header="Situação" Binding="{Binding SituacaoTexto, Mode=OneWay}" Width="0.9*" />
                         </DataGrid.Columns>
                     </DataGrid>
                 </DockPanel>
             </Border>
 
-            <Border Grid.Row="2" Style="{StaticResource Painel}">
-                <DockPanel>
+            <!-- 2) A TROCA DA VENDA ABERTA -->
+            <Border Style="{StaticResource Painel}" Visibility="{Binding TemVenda, Converter={StaticResource BoolVis}}">
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <StackPanel>
+                        <DockPanel>
+                            <Button DockPanel.Dock="Right" Content="Voltar para as vendas" Style="{StaticResource BotaoSecundario}"
+                                    Command="{Binding FecharTrocaAbertaCommand}" />
+                            <TextBlock Text="Nova troca" FontSize="20" FontWeight="SemiBold" VerticalAlignment="Center" />
+                        </DockPanel>
+                        <TextBlock Text="{Binding VendaResumo}" FontWeight="SemiBold" Margin="0,12,0,8" TextWrapping="Wrap" />
+                        <DataGrid ItemsSource="{Binding Linhas}" AutoGenerateColumns="False" CanUserAddRows="False" CanUserDeleteRows="False"
+                                  HeadersVisibility="Column" SelectionMode="Single" MaxHeight="320" HorizontalScrollBarVisibility="Disabled"
+                                  AutomationProperties.Name="Peças da venda">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="Peça" Binding="{Binding Produto, Mode=OneWay}" Width="3*" IsReadOnly="True" />
+                                <DataGridTextColumn Header="Vendidas" Binding="{Binding VendidasTexto, Mode=OneWay}" Width="1.4*" IsReadOnly="True" />
+                                <DataGridTextColumn Header="Valor un." Binding="{Binding ValorUnitarioTexto, Mode=OneWay}" Width="1.1*" IsReadOnly="True" />
+                                <DataGridTextColumn Header="Voltam" Binding="{Binding QuantidadeTexto, UpdateSourceTrigger=PropertyChanged}" Width="*" />
+                                <DataGridTextColumn Header="Vale" Binding="{Binding ValorTexto, Mode=OneWay}" Width="1.1*" IsReadOnly="True" />
+                            </DataGrid.Columns>
+                        </DataGrid>
+                        <TextBlock Text="Digite em &quot;Voltam&quot; quantas peças o cliente devolveu." Style="{StaticResource Rotulo}" TextWrapping="Wrap" />
+
+                        <TextBlock Text="Motivo (tamanho errado, defeito, não gostou...)" Style="{StaticResource Rotulo}" Margin="0,10,0,4" />
+                        <TextBox Text="{Binding Motivo, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Motivo da troca" />
+
+                        <TextBlock Text="{Binding TotalTrocaTexto}" FontSize="22" FontWeight="Bold" Margin="0,14,0,0"
+                                   Foreground="{DynamicResource CorPrimaria}" />
+                        <Button Content="Registrar troca e gerar vale" Style="{StaticResource BotaoPrimario}" HorizontalAlignment="Left" Margin="0,12,0,0"
+                                Command="{Binding GerarValeCommand}" />
+                    </StackPanel>
+                </ScrollViewer>
+            </Border>
+
+            <StackPanel Grid.Row="1">
+                <Border Visibility="{Binding TemUltimoVale, Converter={StaticResource BoolVis}}" Style="{StaticResource FaixaAviso}" Margin="0,10,0,0">
+                    <DockPanel>
+                        <Button DockPanel.Dock="Right" Content="Reimprimir vale" Style="{StaticResource BotaoSecundario}"
+                                Command="{Binding ReimprimirUltimoCommand}" />
+                        <TextBlock Text="{Binding UltimoValeTexto}" FontSize="17" FontWeight="Bold" TextWrapping="Wrap" VerticalAlignment="Center" />
+                    </DockPanel>
+                </Border>
+                <TextBlock Text="{Binding Mensagem}" Style="{StaticResource TextoMensagem}" />
+            </StackPanel>
+        </Grid>
+
+        <!-- LISTAS, em abas -->
+        <TabControl Grid.Row="1" Grid.Column="2" Background="{DynamicResource CorPainel}" BorderBrush="{DynamicResource CorBorda}">
+            <TabItem Header="Vales-troca">
+                <DockPanel Margin="10">
                     <Grid DockPanel.Dock="Top" Margin="0,0,0,8">
-                        <StackPanel>
-                            <TextBlock Text="Vales-troca" FontSize="16" FontWeight="SemiBold" />
-                            <TextBlock Text="{Binding ResumoVales}" Style="{StaticResource Rotulo}" Margin="0,2,0,0" />
-                        </StackPanel>
-                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
-                            <CheckBox Content="Só com saldo" IsChecked="{Binding SoValesComSaldo}" VerticalAlignment="Center" Margin="0,0,12,0" />
-                            <Button Content="Reimprimir" Style="{StaticResource BotaoSecundario}" Command="{Binding ReimprimirValeCommand}" />
-                        </StackPanel>
+                        <CheckBox Content="Só com saldo" IsChecked="{Binding SoValesComSaldo}" VerticalAlignment="Center" />
+                        <Button Content="Reimprimir" Style="{StaticResource BotaoSecundario}" HorizontalAlignment="Right"
+                                Command="{Binding ReimprimirValeCommand}" />
                     </Grid>
+                    <TextBlock DockPanel.Dock="Top" Text="{Binding ResumoVales}" Style="{StaticResource Rotulo}" Margin="0,0,0,8" TextWrapping="Wrap" />
                     <DataGrid ItemsSource="{Binding Vales}" SelectedItem="{Binding ValeSelecionado, Mode=TwoWay}"
                               AutoGenerateColumns="False" IsReadOnly="True" SelectionMode="Single" HeadersVisibility="Column"
-                              AutomationProperties.Name="Vales-troca">
+                              HorizontalScrollBarVisibility="Disabled" AutomationProperties.Name="Vales-troca">
                         <DataGrid.Columns>
                             <DataGridTextColumn Header="Código" Binding="{Binding Codigo, Mode=OneWay}" Width="1.5*" />
                             <DataGridTextColumn Header="Emitido" Binding="{Binding CriadoEm, StringFormat=dd/MM/yy, Mode=OneWay}" Width="1*" />
-                            <DataGridTextColumn Header="Valor" Binding="{Binding ValorCentavos, Converter={StaticResource Centavos}, Mode=OneWay}" Width="1*" />
                             <DataGridTextColumn Header="Saldo" Binding="{Binding SaldoCentavos, Converter={StaticResource Centavos}, Mode=OneWay}" Width="1*" />
-                            <DataGridTextColumn Header="Cliente" Binding="{Binding Cliente, Mode=OneWay}" Width="1.6*" />
+                            <DataGridTextColumn Header="Cliente" Binding="{Binding Cliente, Mode=OneWay}" Width="1.2*" />
                         </DataGrid.Columns>
                     </DataGrid>
                 </DockPanel>
-            </Border>
-        </Grid>
+            </TabItem>
+            <TabItem Header="Trocas dos últimos 90 dias">
+                <DockPanel Margin="10">
+                    <Button DockPanel.Dock="Top" Content="Cancelar troca" Style="{StaticResource BotaoSecundario}" HorizontalAlignment="Right" Margin="0,0,0,8"
+                            Visibility="{Binding PodeCancelar, Converter={StaticResource BoolVis}}" Command="{Binding CancelarTrocaCommand}" />
+                    <DataGrid ItemsSource="{Binding Devolucoes}" SelectedItem="{Binding DevolucaoSelecionada, Mode=TwoWay}"
+                              AutoGenerateColumns="False" IsReadOnly="True" SelectionMode="Single" HeadersVisibility="Column"
+                              HorizontalScrollBarVisibility="Disabled" AutomationProperties.Name="Trocas recentes">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="Data" Binding="{Binding DataHora, StringFormat=dd/MM HH:mm, Mode=OneWay}" Width="1.2*" />
+                            <DataGridTextColumn Header="Venda" Binding="{Binding VendaId, StringFormat=#{0}, Mode=OneWay}" Width="0.8*" />
+                            <DataGridTextColumn Header="Valor" Binding="{Binding ValorCentavos, Converter={StaticResource Centavos}, Mode=OneWay}" Width="1*" />
+                            <DataGridTextColumn Header="Motivo" Binding="{Binding Motivo, Mode=OneWay}" Width="1.6*" />
+                            <DataGridCheckBoxColumn Header="Canc." Binding="{Binding Cancelada, Mode=OneWay}" Width="0.6*" />
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </DockPanel>
+            </TabItem>
+        </TabControl>
     </Grid>
 </UserControl>

@@ -20,7 +20,7 @@
                 <StackPanel>
                     <TextBlock Text="Modelo do comprovante" FontSize="18" FontWeight="SemiBold" />
                     <TextBlock Foreground="{DynamicResource CorTextoSuave}" FontSize="13" TextWrapping="Wrap" Margin="0,4,0,8"
-                               Text="Life: o estilo do ERP PDV Life. Compacto: um item por linha, enxuto. Comprovante de venda: com número, referência, total da nota, recebido, troco, garantia e assinatura." />
+                               Text="Life: o estilo do ERP. Compacto: um item por linha. Comprovante de venda: com número, garantia e assinatura. Econômico: gasta menos papel. Detalhado: itens numerados e total de peças. Conferência: caixinhas [ ] para marcar, bom para atacado." />
                     <ItemsControl ItemsSource="{Binding Modelos}">
                         <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="3" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                         <ItemsControl.ItemTemplate>

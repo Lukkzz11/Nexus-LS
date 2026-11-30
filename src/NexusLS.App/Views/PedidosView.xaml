@@ -89,6 +89,16 @@
                                        TextTrimming="CharacterEllipsis" Margin="0,0,8,0" />
                             <TextBlock Grid.Column="1" Text="{Binding Total}" FontWeight="Bold" FontSize="15" />
                         </Grid>
+                        <WrapPanel Margin="0,8,0,0" HorizontalAlignment="Right">
+                            <Button Content="Já pronto p/ retirada" Style="{StaticResource BotaoFantasma}" Padding="6,3" FontSize="12"
+                                    Visibility="{Binding PodePularParaRetirada, Converter={StaticResource BoolVis}}"
+                                    Command="{Binding DataContext.ProntoParaRetiradaCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                    CommandParameter="{Binding}" />
+                            <Button Content="{Binding ProximoTexto}" Style="{StaticResource BotaoPrimario}" Padding="12,4" FontSize="13" Margin="4,0,0,0"
+                                    Visibility="{Binding TemProximo, Converter={StaticResource BoolVis}}"
+                                    Command="{Binding DataContext.AvancarCartaoCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                    CommandParameter="{Binding}" />
+                        </WrapPanel>
                     </StackPanel>
                 </Grid>
             </Button>

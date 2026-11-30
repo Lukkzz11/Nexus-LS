@@ -11,7 +11,13 @@ public enum ModeloCupom
     /// <summary>Enxuto: um item por linha, sem rótulos extras.</summary>
     Compacto = 1,
     /// <summary>"Comprovante de venda" com número, referência, total da nota, recebido, troco, garantia e assinatura.</summary>
-    Comprovante = 2
+    Comprovante = 2,
+    /// <summary>Gasta o mínimo de papel: um item por linha e sem os traços e rótulos que dão para dispensar.</summary>
+    Economico = 3,
+    /// <summary>Itens numerados, quantidade x preço e total de peças.</summary>
+    Detalhado = 4,
+    /// <summary>Uma caixinha [ ] por item (e por tamanho), total de peças e "Conferido por". Bom para atacado.</summary>
+    Conferencia = 5
 }
 
 /// <summary>Um pedaço de uma linha do cupom, em negrito ou não. Grande = nome da loja, que sai maior no papel.</summary>
@@ -23,6 +29,9 @@ public record SegmentoCupom(string Texto, bool Negrito, bool Grande = false);
 /// </summary>
 public static class MontadorCupom
 {
+    /// <summary>O maior número de modelo que existe.</summary>
+    public const int UltimoModelo = (int)ModeloCupom.Conferencia;
+
     public static string Montar(Venda venda, ConfiguracaoLoja loja)
     {
         var largura = Math.Clamp(loja.LarguraCupom, ConfiguracaoService.LarguraMinima, ConfiguracaoService.LarguraMaxima);
@@ -43,7 +52,8 @@ public static class MontadorCupom
             foreach (var parte in Paragrafos(loja.CupomMensagemCabecalho))
                 linhas.AddRange(Centralizar(parte, largura));
 
-        var modelo = (ModeloCupom)Math.Clamp(loja.CupomModelo, 0, 2);
+        var modelo = (ModeloCupom)Math.Clamp(loja.CupomModelo, 0, UltimoModelo);
+        var enxuto = modelo is ModeloCupom.Compacto or ModeloCupom.Economico;
         var titulo = modelo == ModeloCupom.Comprovante ? "COMPROVANTE DE VENDA" : "CUPOM NÃO FISCAL";
         if (loja.CupomTituloEmCaixa)
         {
@@ -59,17 +69,29 @@ public static class MontadorCupom
         linhas.Add(traco);
 
         // Dados da venda
-        linhas.Add($"Venda / Pedido: #{venda.Id}");
-        linhas.Add($"Data/Hora: {venda.DataHora.ToString("dd/MM/yyyy HH:mm", CultureInfo.InvariantCulture)}");
+        if (modelo == ModeloCupom.Economico)
+            linhas.Add(DuasPontas($"Venda #{venda.Id}", venda.DataHora.ToString("dd/MM/yyyy HH:mm", CultureInfo.InvariantCulture), largura));
+        else
+        {
+            linhas.Add($"Venda / Pedido: #{venda.Id}");
+            linhas.Add($"Data/Hora: {venda.DataHora.ToString("dd/MM/yyyy HH:mm", CultureInfo.InvariantCulture)}");
+        }
         if (loja.CupomMostrarOperador && !string.IsNullOrWhiteSpace(venda.Operador)) linhas.AddRange(Quebrar($"Operador: {venda.Operador}", largura));
         if (loja.CupomMostrarCliente && venda.Cliente is not null) linhas.AddRange(Quebrar($"Cliente: {venda.Cliente.Nome}", largura));
         if (venda.TabelaPreco == TabelaPreco.Atacado) linhas.Add("Tabela: Atacado");
         linhas.Add(traco);
 
         // Itens: nome (e tamanho) numa linha, "qtd x unitário ........ total" na seguinte
-        if (modelo != ModeloCupom.Compacto) linhas.Add("ITENS DA VENDA");
-        foreach (var unidade in AgruparPorProduto(venda.Itens))
+        if (!enxuto) linhas.Add("ITENS DA VENDA");
+        // Na conferência cada tamanho tem a sua caixinha; nos outros, o produto aparece uma vez só.
+        var unidades = modelo == ModeloCupom.Conferencia
+            ? venda.Itens.Select(i => new List<ItemVenda> { i }).ToList()
+            : AgruparPorProduto(venda.Itens);
+        var numero = 0;
+        foreach (var unidade in unidades)
         {
+            numero++;
+            var marca = modelo == ModeloCupom.Detalhado ? $"{numero:00}. " : "";
             // Produto com 2 ou mais tamanhos: uma entrada só, com cada tamanho e a quantidade (P x1, M x1).
             if (unidade.Count > 1)
             {
@@ -77,14 +99,14 @@ public static class MontadorCupom
                 var qtdGrupo = unidade.Sum(i => i.Quantidade);
                 var grade = ResumoTamanhos.Texto(unidade.Select(i => (i.Tamanho, i.Quantidade)), " x");
                 var nomeGrupo = unidade[0].NomeProduto;
-                if (modelo == ModeloCupom.Compacto)
+                if (enxuto)
                 {
                     var textoGrupo = $"{qtdGrupo}x {nomeGrupo} ({grade})";
                     if (textoGrupo.Length + totalGrupo.Length + 1 <= largura) linhas.Add(DuasPontas(textoGrupo, totalGrupo, largura));
                     else { linhas.AddRange(Quebrar(textoGrupo, largura)); linhas.Add(DuasPontas("", totalGrupo, largura)); }
                     continue;
                 }
-                linhas.AddRange(Quebrar(nomeGrupo, largura));
+                linhas.AddRange(Quebrar(marca + nomeGrupo, largura));
                 var referenciaGrupo = unidade.Select(i => i.Referencia).FirstOrDefault(r => !string.IsNullOrWhiteSpace(r));
                 if ((loja.CupomMostrarReferencia || modelo == ModeloCupom.Comprovante) && referenciaGrupo is not null)
                     linhas.AddRange(Quebrar($"Ref: {referenciaGrupo}", largura));
@@ -96,7 +118,7 @@ public static class MontadorCupom
             var item = unidade[0];
             var nome = item.Tamanho == Tamanhos.SemTamanho ? item.NomeProduto : $"{item.NomeProduto} ({item.Tamanho})";
             var total = Reais(item.TotalCentavos);
-            if (modelo == ModeloCupom.Compacto)
+            if (enxuto)
             {
                 // Uma linha por item: "2x Camiseta (M) ........ R$ 119,80" (se o nome não couber, quebra e o valor vai na linha de baixo)
                 var texto = $"{item.Quantidade}x {nome}";
@@ -104,16 +126,20 @@ public static class MontadorCupom
                 else { linhas.AddRange(Quebrar(texto, largura)); linhas.Add(DuasPontas("", total, largura)); }
                 continue;
             }
-            linhas.AddRange(Quebrar(nome, largura));
+            linhas.AddRange(Quebrar(modelo == ModeloCupom.Conferencia ? $"[ ] {item.Quantidade} x {nome}" : marca + nome, largura));
             if ((loja.CupomMostrarReferencia || modelo == ModeloCupom.Comprovante) && !string.IsNullOrWhiteSpace(item.Referencia))
                 linhas.AddRange(Quebrar($"Ref: {item.Referencia}", largura));
-            linhas.Add(DuasPontas($"{item.Quantidade}x {Reais(item.PrecoUnitarioCentavos)}", total, largura));
+            linhas.Add(DuasPontas(modelo == ModeloCupom.Conferencia
+                ? $"    {Reais(item.PrecoUnitarioCentavos)} cada"
+                : $"{item.Quantidade}x {Reais(item.PrecoUnitarioCentavos)}", total, largura));
         }
+        if (modelo is ModeloCupom.Detalhado or ModeloCupom.Conferencia)
+            linhas.Add($"Total de peças: {venda.Itens.Sum(i => i.Quantidade)}");
         linhas.Add(traco);
 
         // Totais
         var temAjuste = venda.DescontoCentavos > 0 || venda.AcrescimoCentavos > 0;
-        if (modelo != ModeloCupom.Compacto || temAjuste)
+        if (!enxuto || temAjuste)
             linhas.Add(DuasPontas("Subtotal:", Reais(venda.SubtotalCentavos), largura));
         if (venda.DescontoCentavos > 0)
             linhas.Add(DuasPontas("Desconto:", "- " + Reais(venda.DescontoCentavos), largura));
@@ -131,11 +157,11 @@ public static class MontadorCupom
         // Pagamento
         if (loja.CupomMostrarPagamento)
         {
-            linhas.Add(traco);
+            if (modelo != ModeloCupom.Economico) linhas.Add(traco);
             var forma = SelecaoPagamento.Nome(venda.FormaPagamento).ToUpper(new CultureInfo("pt-BR"));
             if (venda.FormaPagamento == FormaPagamento.CartaoCredito && venda.Parcelas > 1)
                 forma += $" {venda.Parcelas}x";
-            var rotuloForma = modelo == ModeloCupom.Comprovante ? "FORMA DE PGTO.:" : modelo == ModeloCupom.Compacto ? "Pgto:" : "Forma de Pagamento:";
+            var rotuloForma = modelo == ModeloCupom.Comprovante ? "FORMA DE PGTO.:" : enxuto ? "Pgto:" : "Forma de Pagamento:";
             linhas.AddRange(Quebrar($"{rotuloForma} {forma}", largura));
             if (venda.FormaPagamento == FormaPagamento.Dinheiro && venda.ValorRecebidoCentavos is long recebido && venda.TrocoCentavos > 0)
             {
@@ -158,6 +184,11 @@ public static class MontadorCupom
             linhas.Add(traco);
             foreach (var parte in Paragrafos(loja.CupomTextoGarantia))
                 linhas.AddRange(Quebrar(parte, largura));
+        }
+        if (modelo == ModeloCupom.Conferencia)
+        {
+            linhas.Add("");
+            linhas.AddRange(Quebrar("Conferido por: " + new string('_', Math.Max(8, largura - 16)), largura));
         }
         if (loja.CupomMostrarAssinaturaCliente)
         {

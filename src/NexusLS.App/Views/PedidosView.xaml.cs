@@ -31,8 +31,17 @@ public partial class PedidosView : UserControl
 
     private void AoApertarCartao(object sender, MouseButtonEventArgs e)
     {
-        _cartaoApertado = (sender as FrameworkElement)?.DataContext as CartaoPedido;
+        // Clique num botão de dentro do cartão não pode virar arraste.
+        _cartaoApertado = EmBotaoDoCartao(sender, e.OriginalSource) ? null : (sender as FrameworkElement)?.DataContext as CartaoPedido;
         _inicioDoArraste = e.GetPosition(null);
+    }
+
+    private static bool EmBotaoDoCartao(object cartao, object origem)
+    {
+        for (var no = origem as DependencyObject; no is not null && no != cartao;
+             no = no is System.Windows.Media.Visual ? System.Windows.Media.VisualTreeHelper.GetParent(no) : LogicalTreeHelper.GetParent(no))
+            if (no is Button) return true;
+        return false;
     }
 
     private void AoMoverCartao(object sender, MouseEventArgs e)

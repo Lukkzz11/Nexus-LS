@@ -164,11 +164,12 @@ public partial class ConfiguracoesViewModel : ViewModelBase
     [ObservableProperty] private int _cupomModelo;
     private bool _sincronizandoModelo;
 
-    /// <summary>Os modelos de comprovante para escolher (Life, Compacto, Comprovante de venda).</summary>
+    /// <summary>Os modelos de comprovante para escolher (Life, Compacto, Comprovante de venda, Econômico, Detalhado, Conferência).</summary>
     public IReadOnlyList<OpcaoModeloCupom> Modelos { get; } = CriarModelos();
     private static List<OpcaoModeloCupom> CriarModelos() => new()
     {
-        new(0, "Life (padrão do ERP)"), new(1, "Compacto"), new(2, "Comprovante de venda")
+        new(0, "Life (padrão do ERP)"), new(1, "Compacto"), new(2, "Comprovante de venda"),
+        new(3, "Econômico"), new(4, "Detalhado"), new(5, "Conferência")
     };
 
     partial void OnCupomModeloChanged(int value)
@@ -188,6 +189,9 @@ public partial class ConfiguracoesViewModel : ViewModelBase
         {
             case 0: CupomTituloEmCaixa = true; CupomMostrarReferencia = false; CupomMostrarAssinaturaCliente = false; break;
             case 1: CupomTituloEmCaixa = false; CupomMostrarReferencia = false; CupomMostrarAssinaturaCliente = false; break;
+            case 3: CupomTituloEmCaixa = false; CupomMostrarReferencia = false; CupomMostrarAssinaturaCliente = false; break;
+            case 4: CupomTituloEmCaixa = true; CupomMostrarReferencia = true; CupomMostrarAssinaturaCliente = false; break;
+            case 5: CupomTituloEmCaixa = false; CupomMostrarReferencia = true; CupomMostrarAssinaturaCliente = false; break;
             default:
                 CupomTituloEmCaixa = false; CupomMostrarReferencia = true; CupomMostrarAssinaturaCliente = true;
                 if (string.IsNullOrWhiteSpace(CupomTextoGarantia)) CupomTextoGarantia = "Troca em até 7 dias com a etiqueta e este comprovante.";

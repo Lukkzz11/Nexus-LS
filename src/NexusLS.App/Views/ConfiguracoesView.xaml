@@ -296,37 +296,6 @@
                         </Border>
                     </StackPanel>
                 </ScrollViewer>
-                <ScrollViewer x:Name="PgEtiquetas" Visibility="Collapsed" VerticalScrollBarVisibility="Auto" Padding="0,16,12,0">
-                    <StackPanel MaxWidth="860" HorizontalAlignment="Left" Margin="0,0,0,24">
-                        <Border Style="{StaticResource Painel}" Visibility="{Binding TemSeguranca, Converter={StaticResource BoolVis}}">
-                            <StackPanel>
-                                <TextBlock Text="Padrão da tela de Etiquetas" FontSize="18" FontWeight="SemiBold" />
-                                <TextBlock Foreground="{DynamicResource CorTextoSuave}" FontSize="13" TextWrapping="Wrap" Margin="0,4,0,0"
-                                           Text="É o que a tela de Etiquetas já abre escolhido. Dá para trocar na hora, sem mexer aqui. A impressora e o desenho da etiqueta ficam no Nexus BarTender." />
-                                <TextBlock Text="Formato do papel" Style="{StaticResource Rotulo}" Margin="0,14,0,4" />
-                                <ComboBox ItemsSource="{Binding FormatosEtiqueta}" SelectedItem="{Binding FormatoEtiquetaPadrao}"
-                                          Width="360" HorizontalAlignment="Left" Padding="8,7" AutomationProperties.Name="Formato do papel" />
-                                <CheckBox Margin="0,14,0,0" IsChecked="{Binding EtiquetaPrecoAtacado}">
-                                    <TextBlock Text="Já abrir com o preço de atacado marcado" TextWrapping="Wrap" />
-                                </CheckBox>
-                                <Button Content="Salvar" Style="{StaticResource BotaoPrimario}" Margin="0,16,0,0" HorizontalAlignment="Left"
-                                        Command="{Binding SalvarEtiquetasCommand}" />
-                                <TextBlock Text="{Binding MensagemEtiquetas}" TextWrapping="Wrap" Margin="0,10,0,0">
-                                    <TextBlock.Style>
-                                        <Style TargetType="TextBlock">
-                                            <Setter Property="Foreground" Value="{DynamicResource CorPositivo}" />
-                                            <Style.Triggers>
-                                                <DataTrigger Binding="{Binding MensagemEtiquetasEhErro}" Value="True">
-                                                    <Setter Property="Foreground" Value="{DynamicResource CorNegativo}" />
-                                                </DataTrigger>
-                                            </Style.Triggers>
-                                        </Style>
-                                    </TextBlock.Style>
-                                </TextBlock>
-                            </StackPanel>
-                        </Border>
-                    </StackPanel>
-                </ScrollViewer>
                 <ScrollViewer x:Name="PgIntegracoes" Visibility="Collapsed" VerticalScrollBarVisibility="Auto" Padding="0,16,12,0">
                     <StackPanel MaxWidth="860" HorizontalAlignment="Left" Margin="0,0,0,24">
                         <Border Style="{StaticResource Painel}" Margin="0,0,0,16" Visibility="{Binding TemIntegracoes, Converter={StaticResource BoolVis}}">
@@ -670,7 +639,19 @@
                                 <StackPanel>
                                     <TextBlock Text="Comprovante de venda (cupom não fiscal 80 mm)" FontSize="18" FontWeight="SemiBold" />
                                     <TextBlock Foreground="{DynamicResource CorTextoSuave}" FontSize="13" TextWrapping="Wrap" Margin="0,4,0,0"
-                                               Text="Modelo, logo, o que aparece no cupom, mensagens, impressora e largura do papel. A prévia ao lado acompanha o que você muda." />
+                                               Text="Escolha o modelo (a prévia ao lado muda na hora) e salve. Logo, o que aparece, mensagens, impressora e papel ficam em Editar comprovante." />
+                                    <TextBlock Text="Modelo" Style="{StaticResource Rotulo}" Margin="0,12,0,4" />
+                                    <ItemsControl ItemsSource="{Binding Modelos}" Focusable="False">
+                                        <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="3" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <RadioButton GroupName="ModeloCupomPagina" Margin="0,0,8,0" Padding="4,6" Content="{Binding Nome}"
+                                                             IsChecked="{Binding Escolhido, Mode=TwoWay}" />
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                    <TextBlock Foreground="{DynamicResource CorTextoSuave}" FontSize="12" TextWrapping="Wrap" Margin="0,4,0,0"
+                                               Text="Life: o estilo do ERP. Compacto: um item por linha. Comprovante de venda: com número, garantia e assinatura. Econômico: gasta menos papel. Detalhado: itens numerados e total de peças. Conferência: caixinhas [ ] para marcar, bom para atacado." />
                                     <StackPanel Orientation="Horizontal" Margin="0,14,0,0">
                                         <Button Content="Editar comprovante…" Style="{StaticResource BotaoPrimario}" Click="EditarComprovante_Click" />
                                         <Button Content="Salvar (Ctrl+S)" Style="{StaticResource BotaoSecundario}" Margin="8,0,0,0" Command="{Binding SalvarCommand}" />

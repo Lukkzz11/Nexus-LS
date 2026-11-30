@@ -46,9 +46,22 @@ public class MascarasEModelosTests
     }
 
     [Fact]
+    public void Os_modelos_novos_saem_diferentes_de_todos_os_outros()
+    {
+        var todos = Enumerable.Range(0, MontadorCupom.UltimoModelo + 1).Select(Cupom).ToList();
+        Assert.Equal(6, todos.Distinct().Count());
+        Assert.All(todos, c => Assert.Contains("NÃO FISCAL", c));
+        Assert.True(todos[3].Split('\n').Length < todos[0].Split('\n').Length);    // econômico gasta menos papel
+        Assert.Contains("01. Camiseta Básica (M)", todos[4]);
+        Assert.Contains("Total de peças: 3", todos[4]);
+        Assert.Contains("[ ] 2 x Camiseta Básica (M)", todos[5]);
+        Assert.Contains("Conferido por:", todos[5]);
+    }
+
+    [Fact]
     public void Linhas_do_cupom_nao_passam_da_largura_em_nenhum_modelo()
     {
-        foreach (var modelo in new[] { 0, 1, 2 })
+        foreach (var modelo in Enumerable.Range(0, MontadorCupom.UltimoModelo + 1))
             foreach (var largura in new[] { 32, 42, 48 })
             {
                 var cupom = MontadorCupom.Montar(MontadorCupom.VendaDeExemplo(),

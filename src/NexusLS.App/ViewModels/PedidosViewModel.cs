@@ -53,6 +53,22 @@ public record CartaoPedido(Pedido Pedido)
         return $"há {(int)t.TotalDays} dia(s)";
     }
 
+    // ----- botões do próprio cartão: mudar de etapa com um clique -----
+
+    public bool TemProximo => RegrasPedido.Proximo(Status) is not null;
+
+    public string ProximoTexto => Status switch
+    {
+        StatusPedido.Novo => "Separar ▸",
+        StatusPedido.EmSeparacao => "Separado ▸",
+        StatusPedido.Separado => "Pronto ▸",
+        StatusPedido.ProntoRetirada => "Entregar ✓",
+        _ => ""
+    };
+
+    /// <summary>Atalho para quem já está com tudo na mão (de "Separado" o botão normal já leva para a retirada).</summary>
+    public bool PodePularParaRetirada => Status is StatusPedido.Novo or StatusPedido.EmSeparacao;
+
     /// <summary>Texto lido pelo leitor de tela ao chegar no cartão.</summary>
     public string DescricaoAcessivel => $"{Numero}, {Cliente}, {Total}, {RegrasPedido.Nome(Status)}, {HaQuanto}";
 }
@@ -232,6 +248,30 @@ public partial class PedidosViewModel : ViewModelBase
         foreach (var c in Colunas) c.AtualizarTitulo();
         Cancelados.AtualizarTitulo();
         Selecionado = Colunas.SelectMany(c => c.Cartoes).Concat(Cancelados.Cartoes).FirstOrDefault(c => c.Id == idSelecionado);
+    });
+
+    /// <summary>O botão do cartão: avança uma etapa sem precisar abrir o pedido.</summary>
+    [RelayCommand]
+    private Task AvancarCartaoAsync(CartaoPedido? cartao) => ExecutarAsync(async () =>
+    {
+        if (cartao is not { TemProximo: true }) return;
+        var depois = await _pedidos.AvancarAsync(cartao.Id);
+        _idParaSelecionar = cartao.Id;
+        await CarregarAsync();
+        MostrarSucesso($"Pedido {depois.Numero}: {RegrasPedido.Nome(depois.Status)}.");
+    });
+
+    /// <summary>Leva direto para "Pronto para retirada". Cada etapa do caminho fica no histórico, como se fosse uma a uma.</summary>
+    [RelayCommand]
+    private Task ProntoParaRetiradaAsync(CartaoPedido? cartao) => ExecutarAsync(async () =>
+    {
+        if (cartao is not { PodePularParaRetirada: true }) return;
+        var depois = await _pedidos.AvancarAsync(cartao.Id);
+        while (depois.Status != StatusPedido.ProntoRetirada && RegrasPedido.Proximo(depois.Status) is not null)
+            depois = await _pedidos.AvancarAsync(cartao.Id);
+        _idParaSelecionar = cartao.Id;
+        await CarregarAsync();
+        MostrarSucesso($"Pedido {depois.Numero}: {RegrasPedido.Nome(depois.Status)}.");
     });
 
     [RelayCommand]

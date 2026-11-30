@@ -32,6 +32,8 @@ public class CupomTamanhosAgrupadosTests
     [InlineData(ModeloCupom.Life)]
     [InlineData(ModeloCupom.Compacto)]
     [InlineData(ModeloCupom.Comprovante)]
+    [InlineData(ModeloCupom.Economico)]
+    [InlineData(ModeloCupom.Detalhado)]
     public void Mostra_cada_tamanho_e_quantidade_numa_entrada_so_e_mantem_o_total(ModeloCupom modelo)
     {
         var loja = Loja();

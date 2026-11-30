@@ -383,7 +383,7 @@
                     <Border Visibility="{Binding TemValeDaTroca, Converter={StaticResource BoolVis}}" Background="{DynamicResource CorAtencaoFundo}"
                             BorderBrush="{DynamicResource CorAtencaoBorda}" BorderThickness="1" CornerRadius="6" Padding="10" Margin="0,16,0,0">
                         <StackPanel>
-                            <TextBlock Text="É TROCA" FontSize="18" FontWeight="Bold" />
+                            <TextBlock Text="TROCA" FontSize="18" FontWeight="Bold" />
                             <TextBlock Text="{Binding ValeDaTrocaTexto}" TextWrapping="Wrap" Margin="0,2,0,8" />
                             <Button Content="Não vai levar: imprimir o vale" Command="{Binding GuardarValeDaTrocaCommand}"
                                     Focusable="False" Style="{StaticResource BotaoSecundario}" />
@@ -549,7 +549,7 @@
                     Visibility="{Binding EmTroca, Converter={StaticResource BoolVis}}">
                 <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
                     <StackPanel>
-                        <TextBlock Text="É TROCA" Style="{StaticResource TituloModal}" />
+                        <TextBlock Text="TROCA" Style="{StaticResource TituloModal}" />
                         <TextBlock Text="{Binding TrocaResumo}" Margin="0,4,0,12" TextWrapping="Wrap"
                                    Foreground="{DynamicResource CorTextoSuave}" />
 
