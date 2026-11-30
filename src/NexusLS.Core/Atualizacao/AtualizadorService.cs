@@ -209,9 +209,26 @@ public class AtualizadorService
     {
         ApagarSilencioso(executavelAtual + SufixoDoAntigo);
         ApagarSilencioso(executavelAtual + ".novo"); // sobra de uma troca interrompida no meio da cópia
-        if (pastaDownload is not null && Directory.Exists(pastaDownload))
-            foreach (var f in Directory.EnumerateFiles(pastaDownload, "NexusLS-*.exe*"))
-                ApagarSilencioso(f);
+        if (pastaDownload is null || !Directory.Exists(pastaDownload)) return;
+        foreach (var f in Directory.EnumerateFiles(pastaDownload, "NexusLS-*.exe*"))
+            ApagarSilencioso(f);
+        LimparDownloadsAntigos(pastaDownload);
+    }
+
+    private static readonly string[] _programasBaixados = { "NexusLS", "atualizador", "NexusBarTender", "NexusLojaOnline" };
+
+    /// <summary>
+    /// Apaga os instaladores já usados (cada um tem uns 150 MB) e os downloads interrompidos, de todos os programas.
+    /// Só os parados há mais de uma hora: um download ou uma troca em andamento não é tocado.
+    /// </summary>
+    public static void LimparDownloadsAntigos(string pastaDownload)
+    {
+        if (!Directory.Exists(pastaDownload)) return;
+        var limite = DateTime.UtcNow.AddHours(-1);
+        foreach (var programa in _programasBaixados)
+            foreach (var f in Directory.EnumerateFiles(pastaDownload, programa + "-*.exe*"))
+                if (File.GetLastWriteTimeUtc(f) < limite)
+                    ApagarSilencioso(f);
     }
 
     /// <summary>Todo executável do Windows começa com "MZ" e um programa deste tamanho passa de 1 MB.</summary>

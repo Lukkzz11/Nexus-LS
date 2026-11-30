@@ -518,8 +518,18 @@
                         <TextBlock Text="Valor recebido (R$)" Style="{StaticResource Rotulo}" />
                         <TextBox x:Name="CaixaRecebido" FontSize="28" Padding="12,10"
                                  Text="{Binding ValorRecebidoTexto, UpdateSourceTrigger=PropertyChanged}" />
-                        <TextBlock Text="{Binding TrocoTexto}" FontSize="24" FontWeight="Bold" Margin="0,8,0,0"
-                                   Foreground="{DynamicResource CorSucesso}" />
+                        <TextBlock Text="{Binding TrocoTexto}" FontSize="24" FontWeight="Bold" Margin="0,8,0,0">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock">
+                                    <Setter Property="Foreground" Value="{DynamicResource CorSucesso}" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding TrocoEmFalta}" Value="True">
+                                            <Setter Property="Foreground" Value="{DynamicResource CorPerigo}" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
                     </StackPanel>
 
                     <!-- A prazo: escolher o cliente -->

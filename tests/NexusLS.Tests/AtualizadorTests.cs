@@ -411,4 +411,28 @@ public sealed class AtualizadorTests : IDisposable
         Assert.False(File.Exists(exe + ".novo"));
         Assert.True(File.Exists(exe));
     }
+
+    [Fact]
+    public void Limpeza_apaga_instaladores_antigos_de_todos_os_programas_e_poupa_o_que_acabou_de_baixar()
+    {
+        var downloads = Path.Combine(_pasta, "downloads");
+        Directory.CreateDirectory(downloads);
+        string Criar(string nome, int horas)
+        {
+            var caminho = Path.Combine(downloads, nome);
+            File.WriteAllBytes(caminho, Programa(1200));
+            File.SetLastWriteTimeUtc(caminho, DateTime.UtcNow.AddHours(-horas));
+            return caminho;
+        }
+        var velhos = new[] { Criar("atualizador-1.2.1.exe", 3), Criar("atualizador-1.2.2.exe.parte", 3),
+            Criar("NexusBarTender-1.2.3.exe", 3), Criar("NexusLojaOnline-1.2.4.exe", 3) };
+        var baixando = Criar("atualizador-1.2.9.exe.parte", 0);
+        var outro = Criar("anotacoes.txt", 3);
+
+        AtualizadorService.LimparDownloadsAntigos(downloads);
+
+        Assert.All(velhos, f => Assert.False(File.Exists(f), f));
+        Assert.True(File.Exists(baixando));
+        Assert.True(File.Exists(outro));
+    }
 }

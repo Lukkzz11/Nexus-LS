@@ -195,6 +195,7 @@ public partial class PdvViewModel
 
     private void AtualizarTroco()
     {
+        TrocoEmFalta = false;
         if (_pagamento is null || _pagamento.Forma != FormaPagamento.Dinheiro)
         {
             TrocoTexto = "";
@@ -202,9 +203,15 @@ public partial class PdvViewModel
         }
 
         if (_pagamento.ValorRecebidoCentavos is not long recebido)
+        {
+            TrocoEmFalta = true;
             TrocoTexto = "Valor recebido inválido";
+        }
         else if (recebido < _pagamento.TotalCentavos)
+        {
+            TrocoEmFalta = true;
             TrocoTexto = $"Faltam {Dinheiro.Formatar(_pagamento.TotalCentavos - recebido)}";
+        }
         else
             TrocoTexto = $"Troco: {Dinheiro.Formatar(recebido - _pagamento.TotalCentavos)}";
     }

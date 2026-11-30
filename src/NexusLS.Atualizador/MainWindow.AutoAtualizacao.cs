@@ -22,6 +22,7 @@ public partial class MainWindow
             if (!string.Equals(Path.GetFileName(meuExe), NomeExeAtualizador, StringComparison.OrdinalIgnoreCase)) return; // rodando via dotnet/depuração
 
             AtualizadorService.LimparRestos(meuExe);   // sobra da troca anterior
+            AtualizadorService.LimparDownloadsAntigos(AtualizadorService.PastaPadrao());
 
             var minha = VersaoPrograma.TryParse((FileVersionInfo.GetVersionInfo(meuExe).ProductVersion ?? "1.0.0").Split('+')[0], out var v) ? v : default;
             var fonte = new FonteGitHub(HttpCompartilhado, ConfiguracaoAtualizacao.Repositorio(), NomeExeAtualizador, NomeExeAtualizador + ".sha256");

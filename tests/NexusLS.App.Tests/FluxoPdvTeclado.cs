@@ -420,6 +420,7 @@ public sealed class FluxoPdvTeclado : IDisposable
 
         _vm.ValorRecebidoTexto = "10";
         Assert.Contains("Faltam", _vm.TrocoTexto);
+        Assert.True(_vm.TrocoEmFalta);
         Tecla(ComandoTecla.Enter);
         await Task.Delay(100);
 
@@ -438,6 +439,7 @@ public sealed class FluxoPdvTeclado : IDisposable
 
         _vm.ValorRecebidoTexto = "50";
         Assert.Contains("30,00", _vm.TrocoTexto);
+        Assert.False(_vm.TrocoEmFalta);
         Tecla(ComandoTecla.Enter);
         await AteAsync(() => _vm.Etapa == EtapaPdv.Sucesso, "sucesso");
 

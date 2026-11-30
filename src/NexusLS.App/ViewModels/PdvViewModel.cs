@@ -211,6 +211,8 @@ public partial class PdvViewModel : ViewModelBase, IEditorCarrinho
     [ObservableProperty] private string _clienteBusca = "";
     [ObservableProperty] private Cliente? _clienteDestacado;
     [ObservableProperty] private string _trocoTexto = "";
+    /// <summary>Falta dinheiro (ou o valor não foi entendido): o aviso do troco sai em vermelho.</summary>
+    [ObservableProperty] private bool _trocoEmFalta;
 
     public bool EmDinheiro => _pagamento?.Forma == FormaPagamento.Dinheiro;
     public bool EmCredito => _pagamento?.Forma == FormaPagamento.CartaoCredito;
