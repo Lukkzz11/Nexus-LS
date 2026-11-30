@@ -237,6 +237,18 @@ public partial class TrocasViewModel : ViewModelBase
     /// <summary>A peça voltou com defeito: o motivo é a descrição do defeito e ela não vai para o estoque de venda.</summary>
     [ObservableProperty] private bool _comDefeito;
 
+    /// <summary>Sai o papel que registra a troca.</summary>
+    [ObservableProperty] private bool _imprimirComprovante = true;
+
+    [RelayCommand]
+    private Task ReimprimirComprovanteAsync() => ExecutarAsync(async () =>
+    {
+        if (DevolucaoSelecionada is not { } d) { MostrarErro("Escolha a troca na lista."); return; }
+        if (_cupons is null) return;
+        await _cupons.ImprimirComprovanteTrocaAsync(d.Id);
+        MostrarSucesso($"Comprovante da troca #{d.Id} enviado para a impressora.");
+    });
+
     // ---------- peças com defeito ----------
     public ObservableCollection<LinhaDefeito> Defeitos { get; } = new();
     [ObservableProperty] private LinhaDefeito? _defeitoSelecionado;
@@ -408,6 +420,14 @@ public partial class TrocasViewModel : ViewModelBase
             : r.Vale is null ? "Troca registrada." : "Troca registrada: as peças voltaram ao estoque e o vale foi gerado.");
 
         if (r.Vale is not null) await ImprimirAsync(r.Vale.Codigo);
+        if (_cupons is not null && ImprimirComprovante)
+        {
+            try { await _cupons.ImprimirComprovanteTrocaAsync(r.Devolucao.Id); }
+            catch (Exception ex) when (ex is not OutOfMemoryException)
+            {
+                MostrarErro($"A troca está gravada, mas o comprovante não saiu: {ex.Message} Reimprima em \"Trocas (90 dias)\".");
+            }
+        }
         if (_cupons is not null)
             foreach (var peca in r.Defeitos ?? Array.Empty<PecaDefeito>())
                 await _cupons.ImprimirDefeitoAsync(peca.Id);

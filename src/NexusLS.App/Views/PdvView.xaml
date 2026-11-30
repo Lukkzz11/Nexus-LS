@@ -606,6 +606,7 @@
                                      IsChecked="{Binding TrocaLevaOutro}" FontSize="16" Margin="0,0,0,4" />
                         <RadioButton GroupName="DestinoTroca" Content="Só imprimir o vale-troca para usar depois"
                                      IsChecked="{Binding TrocaSoVale}" FontSize="16" />
+                        <CheckBox Content="Imprimir o comprovante da troca" IsChecked="{Binding TrocaImprimeComprovante}" Margin="0,10,0,0" />
 
                         <TextBlock Text="{Binding TrocaTotalTexto}" FontSize="22" FontWeight="Bold" Margin="0,12,0,0"
                                    Foreground="{DynamicResource CorPrimaria}" />

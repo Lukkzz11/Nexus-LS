@@ -390,6 +390,47 @@ public static class MontadorCupom
         return string.Join("\n", linhas);
     }
 
+    /// <summary>
+    /// O papel que registra a troca: o que o cliente devolveu, quando, por quê e o que recebeu em troca.
+    /// Sai mesmo quando o cliente já leva outra peça na hora.
+    /// </summary>
+    public static string MontarComprovanteTroca(Devolucao troca, string? codigoVale, string? cliente, ConfiguracaoLoja loja)
+    {
+        var largura = Math.Clamp(loja.LarguraCupom, ConfiguracaoService.LarguraMinima, ConfiguracaoService.LarguraMaxima);
+        var linhas = new List<string>();
+        var traco = new string('-', largura);
+
+        linhas.AddRange(Centralizar(loja.NomeLoja, largura));
+        linhas.Add(traco);
+        linhas.AddRange(Centralizar("COMPROVANTE DE TROCA", largura));
+        linhas.AddRange(Centralizar($"Troca #{troca.Id}", largura));
+        linhas.Add("");
+        linhas.Add(DuasPontas("Data:", troca.DataHora.ToString("dd/MM/yyyy HH:mm", CultureInfo.InvariantCulture), largura));
+        linhas.Add($"Venda / Pedido: #{troca.VendaId}");
+        if (!string.IsNullOrWhiteSpace(cliente)) linhas.AddRange(Quebrar($"Cliente: {cliente}", largura));
+        if (!string.IsNullOrWhiteSpace(troca.Operador)) linhas.AddRange(Quebrar($"Quem atendeu: {troca.Operador}", largura));
+        linhas.Add(traco);
+        linhas.Add("DEVOLVIDO:");
+        foreach (var item in troca.Itens.OrderBy(i => i.Id))
+        {
+            var nome = item.Tamanho == Tamanhos.SemTamanho ? item.NomeProduto : $"{item.NomeProduto} ({item.Tamanho})";
+            linhas.AddRange(Quebrar($"{item.Quantidade} x {nome}", largura));
+            linhas.Add(DuasPontas("", Reais(item.ValorCentavos), largura));
+        }
+        linhas.Add(traco);
+        linhas.Add(DuasPontas("Total devolvido:", Reais(troca.ValorCentavos), largura));
+        if (codigoVale is not null) linhas.Add(DuasPontas("Vale-troca:", codigoVale, largura));
+        linhas.Add("");
+        foreach (var parte in Paragrafos("Motivo: " + troca.Motivo))
+            linhas.AddRange(Quebrar(parte, largura));
+        linhas.Add("");
+        linhas.Add("");
+        linhas.Add(new string('_', largura));
+        linhas.AddRange(Centralizar("Assinatura do cliente", largura));
+        linhas.Add("");
+        return string.Join("\n", linhas);
+    }
+
     /// <summary>A etiqueta que vai junto da peça com defeito. O código de barras (<c>DEF{Id}</c>) sai embaixo.</summary>
     public static string MontarDefeito(PecaDefeito peca, ConfiguracaoLoja loja)
     {

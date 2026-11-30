@@ -53,6 +53,9 @@ public partial class PdvViewModel
         set => TrocaLevaOutro = !value;
     }
 
+    /// <summary>Sai o papel que registra a troca (desmarque para economizar bobina).</summary>
+    [ObservableProperty] private bool _trocaImprimeComprovante = true;
+
     private int _vendaDaTroca;
 
     /// <summary>O vale da troca feita agora, esperando a venda do produto novo.</summary>
@@ -108,6 +111,7 @@ public partial class PdvViewModel
         MotivoMudou(null, new System.ComponentModel.PropertyChangedEventArgs(null));
         TrocaDetalhe = "";
         TrocaLevaOutro = true;
+        TrocaImprimeComprovante = true;
         AtualizarTotalDaTroca();
         Mensagem = "";
         IrPara(EtapaPdv.Troca);
@@ -167,6 +171,7 @@ public partial class PdvViewModel
         if (TrocaDetalhe.Trim().Length > 0) motivo += ": " + TrocaDetalhe.Trim();
 
         var leva = TrocaLevaOutro;
+        var comprovante = TrocaImprimeComprovante;
         var r = await Trocas.DevolverAsync(_vendaDaTroca, itens, motivo);
         VoltarParaBusca();
 
@@ -188,7 +193,17 @@ public partial class PdvViewModel
             await ImprimirValeAsync(r.Vale.Codigo);
         }
 
+        if (comprovante) await ImprimirComprovanteAsync(r.Devolucao.Id);
         await ImprimirDefeitosAsync(r.Defeitos);
+    }
+
+    private async Task ImprimirComprovanteAsync(int devolucaoId)
+    {
+        try { await _cupons.ImprimirComprovanteTrocaAsync(devolucaoId); }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            MostrarErro($"A troca está gravada, mas o comprovante não saiu: {ex.Message} Reimprima na tela Trocas.");
+        }
     }
 
     /// <summary>A etiqueta que vai presa na peça com defeito.</summary>

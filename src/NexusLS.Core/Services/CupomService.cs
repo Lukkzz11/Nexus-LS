@@ -105,6 +105,28 @@ public class CupomService
         await _impressora.ImprimirAsync(await GerarValeTrocaAsync(codigo, loja), loja);
     }
 
+    /// <summary>Imprime (ou reimprime) o comprovante de uma troca.</summary>
+    public async Task ImprimirComprovanteTrocaAsync(int devolucaoId)
+    {
+        var loja = await _configuracao.ObterAsync();
+        await _impressora.ImprimirAsync(await GerarComprovanteTrocaAsync(devolucaoId, loja), loja);
+    }
+
+    /// <summary>O texto do comprovante da troca (o mesmo que vai para a impressora).</summary>
+    public async Task<string> GerarComprovanteTrocaAsync(int devolucaoId, ConfiguracaoLoja? loja = null)
+    {
+        loja ??= await _configuracao.ObterAsync();
+        await using var db = await _fabrica.CreateDbContextAsync();
+        var troca = await db.Devolucoes.AsNoTracking().Include(d => d.Itens).FirstOrDefaultAsync(d => d.Id == devolucaoId)
+            ?? throw new RegraDeNegocioException("Troca não encontrada.");
+        if (troca.Cancelada) throw new RegraDeNegocioException("Esta troca foi cancelada: não há comprovante.");
+        var vale = await db.ValesTroca.AsNoTracking().Where(v => v.DevolucaoId == troca.Id).Select(v => v.Codigo).FirstOrDefaultAsync();
+        var cliente = troca.ClienteId is int c
+            ? await db.Clientes.AsNoTracking().Where(x => x.Id == c).Select(x => x.Nome).FirstOrDefaultAsync()
+            : null;
+        return MontadorCupom.MontarComprovanteTroca(troca, vale, cliente, loja);
+    }
+
     /// <summary>Imprime (ou reimprime) a etiqueta de uma peça com defeito, com o código de barras.</summary>
     public async Task ImprimirDefeitoAsync(int pecaId)
     {

@@ -119,6 +119,42 @@ public sealed class TrocaTelaTests : IDisposable
     }
 
     [Fact]
+    public async Task Troca_imprime_o_comprovante_e_ele_pode_ser_reimpresso_ou_dispensado()
+    {
+        var venda = await VendaDeDoisBonesAsync();
+
+        _pdv.Busca = $"TROCA{venda.Id}";
+        _pdv.ProcessarTecla(ComandoTecla.Enter);
+        await AteAsync(() => _pdv.Etapa == EtapaPdv.Troca, "janela de troca");
+        _pdv.DevolverUmaCommand.Execute(_pdv.LinhasTroca[0]);
+        _pdv.MotivosTroca[0].Marcado = true;
+        _pdv.ProcessarTecla(ComandoTecla.Enter);     // leva outro produto: não sai vale, mas sai o comprovante
+        await AteAsync(() => _impressora.Impressos.Any(x => x.Contains("COMPROVANTE DE TROCA")), "comprovante");
+
+        var papel = _impressora.Impressos.Last();
+        Assert.Contains($"Venda / Pedido: #{venda.Id}", papel);
+        Assert.Contains("1 x Boné", papel);
+        Assert.Contains("Motivo: Tamanho", papel);
+        Assert.Contains("Assinatura do cliente", papel);
+
+        var vm = new TrocasViewModel(_trocas, _cupons);
+        await vm.Carregamento;
+        vm.DevolucaoSelecionada = vm.Devolucoes.Single();
+        await vm.ReimprimirComprovanteCommand.ExecuteAsync(null);
+        Assert.Equal(papel, _impressora.Impressos.Last());
+
+        var antes = _impressora.Impressos.Count(x => x.Contains("COMPROVANTE DE TROCA"));
+        vm.NumeroVendaTexto = venda.Id.ToString();
+        await vm.BuscarVendaCommand.ExecuteAsync(null);
+        vm.Linhas[0].QuantidadeTexto = "1";
+        vm.Motivo = "não gostou";
+        vm.ImprimirComprovante = false;
+        await vm.GerarValeCommand.ExecuteAsync(null);
+        Assert.Equal(2, (await _trocas.ListarDevolucoesAsync(DateTime.Today.AddDays(-1), DateTime.Today)).Count);
+        Assert.Equal(antes, _impressora.Impressos.Count(x => x.Contains("COMPROVANTE DE TROCA")));
+    }
+
+    [Fact]
     public async Task Busca_por_palavras_ignora_ordem_e_acentos()
     {
         await _produtos.CadastrarAsync(new DadosProduto("CALÇA SKINNY JEANS", "900", 2000, 800, 1), 1);
@@ -154,8 +190,8 @@ public sealed class TrocaTelaTests : IDisposable
 
         Assert.False(vm.MensagemEhErro, vm.Mensagem);
         Assert.NotNull(vm.UltimoValeCodigo);
-        Assert.Contains(vm.UltimoValeCodigo!, _impressora.Impressos.Last());
-        Assert.Contains("VALE-TROCA", _impressora.Impressos.Last());
+        Assert.Contains(_impressora.Impressos, x => x.Contains("VALE-TROCA") && x.Contains(vm.UltimoValeCodigo!));
+        Assert.Contains(vm.UltimoValeCodigo!, _impressora.Impressos.Last()); // o comprovante também cita o vale
         Assert.Single(vm.Devolucoes);
         Assert.Equal(2000, Assert.Single(vm.Vales).SaldoCentavos);
     }

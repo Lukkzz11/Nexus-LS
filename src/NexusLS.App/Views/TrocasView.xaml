@@ -154,6 +154,7 @@
                         <CheckBox Content="A peça está com defeito (não volta para o estoque)" IsChecked="{Binding ComDefeito}" Margin="0,10,0,0" />
                         <TextBlock Text="Motivo (tamanho errado, não gostou... Se for defeito, escreva qual é)" Style="{StaticResource Rotulo}" Margin="0,10,0,4" />
                         <TextBox Text="{Binding Motivo, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Motivo da troca" />
+                        <CheckBox Content="Imprimir o comprovante da troca" IsChecked="{Binding ImprimirComprovante}" Margin="0,10,0,0" />
 
                         <TextBlock Text="{Binding TotalTrocaTexto}" FontSize="22" FontWeight="Bold" Margin="0,14,0,0"
                                    Foreground="{DynamicResource CorPrimaria}" />
@@ -199,8 +200,12 @@
             </TabItem>
             <TabItem Header="Trocas (90 dias)">
                 <DockPanel Margin="10">
-                    <Button DockPanel.Dock="Top" Content="Cancelar troca" Style="{StaticResource BotaoSecundario}" HorizontalAlignment="Right" Margin="0,0,0,8"
-                            Visibility="{Binding PodeCancelar, Converter={StaticResource BoolVis}}" Command="{Binding CancelarTrocaCommand}" />
+                    <WrapPanel DockPanel.Dock="Top" HorizontalAlignment="Right" Margin="0,0,0,8">
+                        <Button Content="Imprimir comprovante" Style="{StaticResource BotaoSecundario}" Margin="0,0,6,0"
+                                Command="{Binding ReimprimirComprovanteCommand}" />
+                        <Button Content="Cancelar troca" Style="{StaticResource BotaoSecundario}"
+                                Visibility="{Binding PodeCancelar, Converter={StaticResource BoolVis}}" Command="{Binding CancelarTrocaCommand}" />
+                    </WrapPanel>
                     <DataGrid ItemsSource="{Binding Devolucoes}" SelectedItem="{Binding DevolucaoSelecionada, Mode=TwoWay}"
                               AutoGenerateColumns="False" IsReadOnly="True" SelectionMode="Single" HeadersVisibility="Column"
                               HorizontalScrollBarVisibility="Disabled" AutomationProperties.Name="Trocas recentes">
