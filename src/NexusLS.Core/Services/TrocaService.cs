@@ -24,10 +24,10 @@ public record ItemParaTroca(int ItemVendaId, int ProdutoId, string NomeProduto, 
 public record VendaParaTroca(int VendaId, DateTime DataHora, long TotalCentavos, FormaPagamento Forma, string? Cliente,
     IReadOnlyList<ItemParaTroca> Itens);
 
-/// <summary>Quantas peças de cada item da venda voltam.</summary>
-public record ItemADevolver(int ItemVendaId, int Quantidade);
+/// <summary>Quantas peças de cada item da venda voltam. Com <paramref name="Defeito"/>, não vão para o estoque de venda.</summary>
+public record ItemADevolver(int ItemVendaId, int Quantidade, string? Defeito = null);
 
-public record ResultadoDevolucao(Devolucao Devolucao, ValeTroca? Vale);
+public record ResultadoDevolucao(Devolucao Devolucao, ValeTroca? Vale, IReadOnlyList<PecaDefeito>? Defeitos = null);
 
 /// <summary>Situação de um vale: valor, quanto já foi usado e o saldo que ainda paga.</summary>
 public record SaldoVale(int ValeId, string Codigo, long ValorCentavos, long UsadoCentavos, bool Cancelado, DateTime CriadoEm,
@@ -69,7 +69,7 @@ public record DetalheVenda(int VendaId, DateTime DataHora, long SubtotalCentavos
 ///  - Venda cancelada não troca; venda a prazo só troca depois de quitada (senão o vale seria crédito de algo não pago).
 ///  - Venda com devolução não se cancela (o vale já foi entregue); a devolução só se cancela se o vale não foi usado.
 /// </summary>
-public class TrocaService
+public partial class TrocaService
 {
     private const string Alfabeto = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ"; // sem 0/O e 1/I, que se confundem no papel
     private readonly IDbContextFactory<PdvDbContext> _fabrica;
@@ -187,6 +187,8 @@ public class TrocaService
         var pedidos = itens.Where(i => i.Quantidade != 0).ToList();
         if (pedidos.Count == 0) throw new RegraDeNegocioException("Escolha pelo menos uma peça para devolver.");
         if (pedidos.Any(i => i.Quantidade < 0)) throw new RegraDeNegocioException("A quantidade devolvida não pode ser negativa.");
+        if (pedidos.Any(i => i.Defeito is not null && i.Defeito.Trim().Length is < 3 or > 300))
+            throw new RegraDeNegocioException("Escreva qual é o defeito (de 3 a 300 letras).");
         if (pedidos.GroupBy(i => i.ItemVendaId).Any(g => g.Count() > 1))
             throw new RegraDeNegocioException("Cada item da venda aparece uma vez só na devolução.");
 
@@ -216,6 +218,7 @@ public class TrocaService
         var produtos = await db.Produtos.Where(p => ids.Contains(p.Id)).ToDictionaryAsync(p => p.Id);
         var grades = await db.TamanhosProduto.Where(t => ids.Contains(t.ProdutoId)).ToListAsync();
 
+        var defeitos = new List<PecaDefeito>();
         foreach (var pedido in pedidos)
         {
             var item = venda.Itens.FirstOrDefault(i => i.Id == pedido.ItemVendaId)
@@ -226,7 +229,21 @@ public class TrocaService
                     $"\"{item.NomeProduto}\" {item.Tamanho}: foram vendidas {item.Quantidade} e já voltaram {ja}. Dá para devolver no máximo {item.Quantidade - ja}.");
 
             var valor = ValorDaDevolucao(partes[item.Id], item.Quantidade, ja, pedido.Quantidade, valoresJa.GetValueOrDefault(item.Id));
-            var volta = item.BaixouEstoque;
+            // Peça com defeito não volta para o estoque de venda: vai para a lista de defeitos.
+            var volta = item.BaixouEstoque && pedido.Defeito is null;
+            if (pedido.Defeito is not null)
+                defeitos.Add(new PecaDefeito
+                {
+                    VendaId = venda.Id,
+                    ProdutoId = item.ProdutoId,
+                    NomeProduto = item.NomeProduto,
+                    Tamanho = item.Tamanho,
+                    Quantidade = pedido.Quantidade,
+                    Defeito = pedido.Defeito.Trim(),
+                    PodeVoltarAoEstoque = item.BaixouEstoque,
+                    CriadoEm = agora,
+                    Operador = operador
+                });
             devolucao.Itens.Add(new ItemDevolucao
             {
                 ItemVendaId = item.Id,
@@ -254,6 +271,8 @@ public class TrocaService
         devolucao.ValorCentavos = devolucao.Itens.Sum(i => i.ValorCentavos);
         db.Devolucoes.Add(devolucao);
         await db.SaveChangesAsync();
+        foreach (var d in defeitos) d.DevolucaoId = devolucao.Id;
+        db.PecasDefeito.AddRange(defeitos);
 
         foreach (var i in devolucao.Itens.Where(i => i.DevolveuEstoque))
             db.Movimentacoes.Add(new MovimentacaoEstoque
@@ -290,7 +309,7 @@ public class TrocaService
 
         await db.SaveChangesAsync();
         await transacao.CommitAsync();
-        return new ResultadoDevolucao(devolucao, vale);
+        return new ResultadoDevolucao(devolucao, vale, defeitos);
     }
 
     /// <summary>
@@ -317,6 +336,11 @@ public class TrocaService
                 throw new RegraDeNegocioException(
                     $"O vale {vale.Codigo} já pagou {Dinheiro.Formatar(usado)} em vendas. Cancele essas vendas antes de cancelar a troca.");
         }
+
+        var defeitos = await db.PecasDefeito.Where(p => p.DevolucaoId == devolucao.Id).ToListAsync();
+        if (defeitos.Any(p => p.Situacao != SituacaoDefeito.Aguardando))
+            throw new RegraDeNegocioException("A peça com defeito desta troca já foi resolvida. A troca não pode ser cancelada.");
+        foreach (var p in defeitos) p.Situacao = SituacaoDefeito.Cancelada;
 
         var ids = devolucao.Itens.Select(i => i.ProdutoId).Distinct().ToList();
         var produtos = await db.Produtos.Where(p => ids.Contains(p.Id)).ToDictionaryAsync(p => p.Id);

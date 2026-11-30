@@ -151,7 +151,8 @@
                         </DataGrid>
                         <TextBlock Text="Digite em &quot;Voltam&quot; quantas peças o cliente devolveu." Style="{StaticResource Rotulo}" TextWrapping="Wrap" />
 
-                        <TextBlock Text="Motivo (tamanho errado, defeito, não gostou...)" Style="{StaticResource Rotulo}" Margin="0,10,0,4" />
+                        <CheckBox Content="A peça está com defeito (não volta para o estoque)" IsChecked="{Binding ComDefeito}" Margin="0,10,0,0" />
+                        <TextBlock Text="Motivo (tamanho errado, não gostou... Se for defeito, escreva qual é)" Style="{StaticResource Rotulo}" Margin="0,10,0,4" />
                         <TextBox Text="{Binding Motivo, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Motivo da troca" />
 
                         <TextBlock Text="{Binding TotalTrocaTexto}" FontSize="22" FontWeight="Bold" Margin="0,14,0,0"
@@ -175,7 +176,7 @@
         </Grid>
 
         <!-- LISTAS, em abas -->
-        <TabControl Grid.Row="1" Grid.Column="2" Background="{DynamicResource CorPainel}" BorderBrush="{DynamicResource CorBorda}">
+        <TabControl Grid.Row="1" Grid.Column="2" SelectedIndex="{Binding AbaLateral}" Background="{DynamicResource CorPainel}" BorderBrush="{DynamicResource CorBorda}">
             <TabItem Header="Vales-troca">
                 <DockPanel Margin="10">
                     <Grid DockPanel.Dock="Top" Margin="0,0,0,8">
@@ -196,7 +197,7 @@
                     </DataGrid>
                 </DockPanel>
             </TabItem>
-            <TabItem Header="Trocas dos últimos 90 dias">
+            <TabItem Header="Trocas (90 dias)">
                 <DockPanel Margin="10">
                     <Button DockPanel.Dock="Top" Content="Cancelar troca" Style="{StaticResource BotaoSecundario}" HorizontalAlignment="Right" Margin="0,0,0,8"
                             Visibility="{Binding PodeCancelar, Converter={StaticResource BoolVis}}" Command="{Binding CancelarTrocaCommand}" />
@@ -211,6 +212,30 @@
                             <DataGridCheckBoxColumn Header="Canc." Binding="{Binding Cancelada, Mode=OneWay}" Width="0.6*" />
                         </DataGrid.Columns>
                     </DataGrid>
+                </DockPanel>
+            </TabItem>
+            <TabItem Header="{Binding TituloDefeitos}">
+                <DockPanel Margin="10">
+                    <TextBlock DockPanel.Dock="Top" Text="Peças separadas por defeito. Escolha uma para dar o destino, ou leia a etiqueta dela no campo do cupom."
+                               Style="{StaticResource Rotulo}" TextWrapping="Wrap" Margin="0,0,0,8" />
+                    <WrapPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">
+                        <Button Content="Imprimir etiqueta" Style="{StaticResource BotaoSecundario}" Margin="0,0,6,6" Command="{Binding ImprimirEtiquetaDefeitoCommand}" />
+                        <Button Content="Consertada: volta ao estoque" Style="{StaticResource BotaoPrimario}" Margin="0,0,6,6" Command="{Binding DefeitoConsertadoCommand}" />
+                        <Button Content="Foi ao fornecedor" Style="{StaticResource BotaoSecundario}" Margin="0,0,6,6" Command="{Binding DefeitoAoFornecedorCommand}" />
+                        <Button Content="Descartada" Style="{StaticResource BotaoSecundario}" Margin="0,0,0,6" Command="{Binding DefeitoDescartadoCommand}" />
+                    </WrapPanel>
+                    <ListBox ItemsSource="{Binding Defeitos}" SelectedItem="{Binding DefeitoSelecionado}" HorizontalContentAlignment="Stretch"
+                             ScrollViewer.HorizontalScrollBarVisibility="Disabled" AutomationProperties.Name="Peças com defeito">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate>
+                                <StackPanel Margin="2,6">
+                                    <TextBlock Text="{Binding Titulo}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                    <TextBlock Text="{Binding Defeito}" TextWrapping="Wrap" />
+                                    <TextBlock Text="{Binding Rodape}" FontSize="12" Foreground="{DynamicResource CorTextoSuave}" TextWrapping="Wrap" />
+                                </StackPanel>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
                 </DockPanel>
             </TabItem>
         </TabControl>

@@ -1929,6 +1929,66 @@ namespace NexusLS.Core.Migrations
                     b.ToTable("PagamentosCliente");
                 });
 
+            modelBuilder.Entity("NexusLS.Core.Models.PecaDefeito", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("CriadoEm")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Defeito")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("DevolucaoId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("NomeProduto")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Operador")
+                        .HasMaxLength(80)
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("PodeVoltarAoEstoque")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("ProdutoId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("Quantidade")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime?>("ResolvidoEm")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ResolvidoPor")
+                        .HasMaxLength(80)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("Situacao")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Tamanho")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("VendaId")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DevolucaoId");
+
+                    b.ToTable("PecasDefeito");
+                });
+
             modelBuilder.Entity("NexusLS.Core.Models.Pedido", b =>
                 {
                     b.Property<int>("Id")

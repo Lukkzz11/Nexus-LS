@@ -57,6 +57,7 @@ public class PdvDbContext : DbContext
     public DbSet<Devolucao> Devolucoes => Set<Devolucao>();
     public DbSet<ItemDevolucao> ItensDevolucao => Set<ItemDevolucao>();
     public DbSet<ValeTroca> ValesTroca => Set<ValeTroca>();
+    public DbSet<PecaDefeito> PecasDefeito => Set<PecaDefeito>();
     public DbSet<EtiquetaProduto> EtiquetasProduto => Set<EtiquetaProduto>();
     public DbSet<PrecoLoja> PrecosLoja => Set<PrecoLoja>();
 
@@ -245,6 +246,16 @@ public class PdvDbContext : DbContext
             e.Property(i => i.NomeProduto).IsRequired().HasMaxLength(200);
             e.Property(i => i.Tamanho).IsRequired().HasMaxLength(30);
             e.HasIndex(i => i.ItemVendaId);
+        });
+
+        modelBuilder.Entity<PecaDefeito>(e =>
+        {
+            e.Property(p => p.NomeProduto).IsRequired().HasMaxLength(200);
+            e.Property(p => p.Tamanho).IsRequired().HasMaxLength(30);
+            e.Property(p => p.Defeito).IsRequired().HasMaxLength(300);
+            e.Property(p => p.Operador).HasMaxLength(80);
+            e.Property(p => p.ResolvidoPor).HasMaxLength(80);
+            e.HasIndex(p => p.DevolucaoId);
         });
 
         modelBuilder.Entity<EtiquetaProduto>(e =>

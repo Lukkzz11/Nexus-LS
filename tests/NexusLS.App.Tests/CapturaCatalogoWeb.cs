@@ -42,6 +42,7 @@ public sealed class CapturaCatalogoWeb : IDisposable
         var terminou = new ManualResetEventSlim();
         var thread = new Thread(() =>
         {
+            NexusLS.App.App.SemInicializacao = true;
             var app = new NexusLS.App.App { ShutdownMode = ShutdownMode.OnExplicitShutdown };
             app.InitializeComponent();
             var view = new CatalogoWebView { DataContext = new CatalogoWebViewModel(servico) };

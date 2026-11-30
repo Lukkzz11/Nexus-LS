@@ -136,33 +136,31 @@
 
         <!-- ===== Histórico ===== -->
         <DockPanel Grid.Column="2">
-            <Expander DockPanel.Dock="Bottom" Header="Relatório por período (PDF)" Margin="0,10,0,0"
-                      Foreground="{DynamicResource CorTexto}"
-                      Visibility="{Binding TemRelatorioPeriodo, Converter={StaticResource BoolVis}}">
-                <Border Style="{StaticResource Painel}" Margin="0,8,0,0">
-                    <StackPanel>
-                        <TextBlock Text="Turnos, vendas por forma de pagamento, sangrias, reforços, despesas e diferenças. Canceladas não entram."
-                                   TextWrapping="Wrap" FontSize="12" Foreground="{DynamicResource CorTextoSuave}" Margin="0,0,0,8" />
-                        <Grid Margin="0,0,0,8">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="10" />
-                                <ColumnDefinition Width="*" />
-                            </Grid.ColumnDefinitions>
-                            <StackPanel>
-                                <TextBlock Text="De" Style="{StaticResource Rotulo}" />
-                                <DatePicker SelectedDateFormat="Short" SelectedDate="{Binding RelatorioDe}" AutomationProperties.Name="Relatório de" />
-                            </StackPanel>
-                            <StackPanel Grid.Column="2">
-                                <TextBlock Text="Até" Style="{StaticResource Rotulo}" />
-                                <DatePicker SelectedDateFormat="Short" SelectedDate="{Binding RelatorioAte}" AutomationProperties.Name="Relatório até" />
-                            </StackPanel>
-                        </Grid>
-                        <Button Content="Gerar PDF" Style="{StaticResource BotaoSecundario}" HorizontalAlignment="Left"
-                                AutomationProperties.Name="Gerar PDF do caixa" Command="{Binding GerarRelatorioPdfCommand}" />
-                    </StackPanel>
-                </Border>
-            </Expander>
+            <!-- Relatório em PDF: sempre no alto, à vista -->
+            <Border DockPanel.Dock="Top" Style="{StaticResource Painel}" Margin="0,0,0,12" Padding="14"
+                    Visibility="{Binding TemRelatorioPeriodo, Converter={StaticResource BoolVis}}">
+                <StackPanel>
+                    <TextBlock Text="Relatório por período (PDF)" FontSize="16" FontWeight="SemiBold"
+                               ToolTip="Turnos, vendas por forma de pagamento, sangrias, reforços, despesas e diferenças. Canceladas não entram." />
+                    <Grid Margin="0,8,0,10">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="10" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel>
+                            <TextBlock Text="De" Style="{StaticResource Rotulo}" />
+                            <DatePicker SelectedDateFormat="Short" SelectedDate="{Binding RelatorioDe}" AutomationProperties.Name="Relatório de" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="2">
+                            <TextBlock Text="Até" Style="{StaticResource Rotulo}" />
+                            <DatePicker SelectedDateFormat="Short" SelectedDate="{Binding RelatorioAte}" AutomationProperties.Name="Relatório até" />
+                        </StackPanel>
+                    </Grid>
+                    <Button Content="Gerar PDF" Style="{StaticResource BotaoPrimario}"
+                            AutomationProperties.Name="Gerar PDF do caixa" Command="{Binding GerarRelatorioPdfCommand}" />
+                </StackPanel>
+            </Border>
 
             <TextBlock DockPanel.Dock="Top" Text="Fechamentos anteriores" FontSize="18" FontWeight="SemiBold" Margin="0,0,0,10" />
             <Grid>

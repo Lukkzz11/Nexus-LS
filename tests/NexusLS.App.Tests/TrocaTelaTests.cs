@@ -59,7 +59,7 @@ public sealed class TrocaTelaTests : IDisposable
         await AteAsync(() => _pdv.Etapa == EtapaPdv.Troca, "janela de troca");
 
         _pdv.DevolverUmaCommand.Execute(_pdv.LinhasTroca[0]);
-        _pdv.MotivosTroca[1].Marcado = true;
+        _pdv.MotivosTroca[0].Marcado = true;
         _pdv.ProcessarTecla(ComandoTecla.Enter);
         await AteAsync(() => _pdv.Etapa == EtapaPdv.Busca && _pdv.TemValeDaTroca, "vale aguardando");
 
@@ -77,6 +77,45 @@ public sealed class TrocaTelaTests : IDisposable
         await AteAsync(() => _pdv.Etapa == EtapaPdv.Sucesso && !_pdv.TemValeDaTroca, "venda com o vale");
 
         Assert.Equal(0, Assert.Single(await _trocas.ListarValesAsync()).SaldoCentavos);
+    }
+
+    [Fact]
+    public async Task Peca_com_defeito_nao_volta_ao_estoque_ganha_etiqueta_e_pode_ser_consertada()
+    {
+        var venda = await VendaDeDoisBonesAsync();
+        var antes = (await _produtos.BuscarAsync("555")).Single().EstoqueAtual;
+
+        _pdv.Busca = $"TROCA{venda.Id}";
+        _pdv.ProcessarTecla(ComandoTecla.Enter);
+        await AteAsync(() => _pdv.Etapa == EtapaPdv.Troca, "janela de troca");
+        _pdv.DevolverUmaCommand.Execute(_pdv.LinhasTroca[0]);
+        _pdv.MotivosTroca.Single(m => m.EhDefeito).Marcado = true;
+        _pdv.ProcessarTecla(ComandoTecla.Enter);
+        Assert.Contains("qual é o defeito", _pdv.Mensagem);       // sem descrição não registra
+
+        _pdv.TrocaDetalhe = "costura aberta na aba";
+        _pdv.ProcessarTecla(ComandoTecla.Enter);
+        await AteAsync(() => _impressora.Impressos.Any(x => x.Contains("PEÇA COM DEFEITO")), "etiqueta");
+
+        Assert.Equal(antes, (await _produtos.BuscarAsync("555")).Single().EstoqueAtual);
+        var peca = Assert.Single(await _trocas.ListarDefeitosAsync(soAguardando: true));
+        Assert.Equal("costura aberta na aba", peca.Defeito);
+        Assert.Contains("costura aberta na aba", _impressora.Impressos.Last());
+
+        var vm = new TrocasViewModel(_trocas, _cupons);
+        await vm.Carregamento;
+        Assert.Equal("Com defeito (1)", vm.TituloDefeitos);
+        vm.FiltroCupom = TrocaService.CodigoDeDefeito(peca.Id);      // o leitor lê a etiqueta
+        await vm.PesquisarVendasCommand.ExecuteAsync(null);
+        Assert.Equal(2, vm.AbaLateral);
+        Assert.Equal(peca.Id, vm.DefeitoSelecionado!.Peca.Id);
+
+        await vm.DefeitoConsertadoCommand.ExecuteAsync(null);
+        Assert.Equal(antes + 1, (await _produtos.BuscarAsync("555")).Single().EstoqueAtual);
+        Assert.Empty(await _trocas.ListarDefeitosAsync(soAguardando: true));
+
+        var troca = Assert.Single(await _trocas.ListarDevolucoesAsync(DateTime.Today.AddDays(-1), DateTime.Today));
+        await Assert.ThrowsAsync<RegraDeNegocioException>(() => _trocas.CancelarDevolucaoAsync(troca.Id, "engano"));
     }
 
     [Fact]

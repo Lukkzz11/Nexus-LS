@@ -31,6 +31,9 @@ public partial class App : Application
     /// <summary>Os serviços do programa, criados uma vez só (raiz de composição). Quem precisa deles os recebe pelo construtor.</summary>
     public static ContainerDeServicos Servicos => _servicos ??= new ContainerDeServicos(OpcoesBanco);
 
+    /// <summary>Ligado só pelos testes de tela, antes de criar o App.</summary>
+    public static bool SemInicializacao { get; set; }
+
     // Trava de instância única: dois Nexus abertos gravariam no mesmo banco ao mesmo tempo.
     private static Mutex? _instanciaUnica;
 
@@ -58,6 +61,10 @@ public partial class App : Application
     /// </summary>
     protected override void OnStartup(StartupEventArgs e)
     {
+        // Nos testes de tela o App existe só para carregar os estilos: não abre o banco real, não pega a trava de
+        // instância única (o Nexus pode estar aberto neste computador) e não fecha o Application.
+        if (SemInicializacao) return;
+
         // Antes de qualquer coisa que possa falhar: erros não tratados passam a ir para o log local.
         ConfigurarDiagnostico();
         NexusLS.Core.Diagnostico.RegistroDeLog.Info("Nexus iniciando.");

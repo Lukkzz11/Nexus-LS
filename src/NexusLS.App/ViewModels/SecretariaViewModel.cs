@@ -83,7 +83,7 @@ public partial class SecretariaViewModel : ViewModelBase
         }
         catch (Exception ex)
         {
-            MostrarErro("Erro ao carregar a Secretária: " + ex.Message);
+            MostrarErro("Erro ao carregar o Meu dia: " + ex.Message);
         }
     }
 

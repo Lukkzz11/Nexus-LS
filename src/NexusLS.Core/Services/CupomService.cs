@@ -105,6 +105,16 @@ public class CupomService
         await _impressora.ImprimirAsync(await GerarValeTrocaAsync(codigo, loja), loja);
     }
 
+    /// <summary>Imprime (ou reimprime) a etiqueta de uma peça com defeito, com o código de barras.</summary>
+    public async Task ImprimirDefeitoAsync(int pecaId)
+    {
+        var loja = await _configuracao.ObterAsync();
+        await using var db = await _fabrica.CreateDbContextAsync();
+        var peca = await db.PecasDefeito.AsNoTracking().FirstOrDefaultAsync(p => p.Id == pecaId)
+            ?? throw new RegraDeNegocioException("Peça com defeito não encontrada.");
+        await _impressora.ImprimirComCodigoAsync(MontadorCupom.MontarDefeito(peca, loja), loja, TrocaService.CodigoDeDefeito(peca.Id));
+    }
+
     /// <summary>O texto do vale-troca (o mesmo que vai para a impressora).</summary>
     public async Task<string> GerarValeTrocaAsync(string codigo, ConfiguracaoLoja? loja = null)
     {

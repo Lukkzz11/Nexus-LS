@@ -390,6 +390,33 @@ public static class MontadorCupom
         return string.Join("\n", linhas);
     }
 
+    /// <summary>A etiqueta que vai junto da peça com defeito. O código de barras (<c>DEF{Id}</c>) sai embaixo.</summary>
+    public static string MontarDefeito(PecaDefeito peca, ConfiguracaoLoja loja)
+    {
+        var largura = Math.Clamp(loja.LarguraCupom, ConfiguracaoService.LarguraMinima, ConfiguracaoService.LarguraMaxima);
+        var linhas = new List<string>();
+        var traco = new string('-', largura);
+
+        linhas.AddRange(Centralizar(loja.NomeLoja, largura));
+        linhas.Add(traco);
+        linhas.AddRange(Centralizar("*** PEÇA COM DEFEITO ***", largura));
+        linhas.AddRange(Centralizar(TrocaService.CodigoDeDefeito(peca.Id), largura));
+        linhas.Add(traco);
+        var nome = peca.Tamanho == Tamanhos.SemTamanho ? peca.NomeProduto : $"{peca.NomeProduto} ({peca.Tamanho})";
+        linhas.AddRange(Quebrar($"{peca.Quantidade} x {nome}", largura));
+        linhas.Add("");
+        linhas.Add("DEFEITO:");
+        foreach (var parte in Paragrafos(peca.Defeito))
+            linhas.AddRange(Quebrar(parte, largura));
+        linhas.Add(traco);
+        linhas.Add($"Venda / Pedido: #{peca.VendaId}");
+        linhas.Add($"Recebida em: {peca.CriadoEm.ToString("dd/MM/yyyy HH:mm", CultureInfo.InvariantCulture)}");
+        if (!string.IsNullOrWhiteSpace(peca.Operador)) linhas.AddRange(Quebrar($"Quem recebeu: {peca.Operador}", largura));
+        linhas.Add("");
+        linhas.AddRange(Centralizar("NÃO COLOCAR À VENDA", largura));
+        return string.Join("\n", linhas);
+    }
+
     /// <summary>Venda inventada para a prévia da tela de Configurações e para o cupom de teste.</summary>
     public static Venda VendaDeExemplo() => new()
     {

@@ -74,6 +74,7 @@ public sealed class CapturaCatalogoNovo : IDisposable
         var terminou = new ManualResetEventSlim();
         var thread = new Thread(() =>
         {
+            NexusLS.App.App.SemInicializacao = true;
             var app = new NexusLS.App.App { ShutdownMode = ShutdownMode.OnExplicitShutdown };
             app.DispatcherUnhandledException += (_, e) => e.Handled = true; // MainWindow do StartupUri não existe no host de teste
             app.InitializeComponent();

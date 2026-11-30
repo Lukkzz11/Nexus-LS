@@ -53,6 +53,11 @@ public partial class PdvViewModel
         var destacado = _desceu ? ResultadoSelecionado : null;
 
         // O leitor leu o código de barras de um cupom: abre a troca daquela venda.
+        if (destacado is null && Trocas is not null && TrocaService.LerCodigoDeDefeito(texto) is int defeito)
+        {
+            await MostrarDefeitoAsync(defeito);
+            return;
+        }
         if (destacado is null && Trocas is not null && MontadorCupom.LerCodigoDeTroca(texto) is int vendaDaTroca)
         {
             await AbrirTrocaAsync(vendaDaTroca);

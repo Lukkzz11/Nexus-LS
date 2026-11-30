@@ -268,6 +268,7 @@ internal static class Capturador
         using var pronto = new ManualResetEventSlim();
         var thread = new Thread(() =>
         {
+            NexusLS.App.App.SemInicializacao = true; // nunca abre o banco real nem esbarra no Nexus que estiver aberto
             var app = new NexusLS.App.App();
             app.ShutdownMode = ShutdownMode.OnExplicitShutdown; // fechar a janela de uma captura não pode encerrar o Application
             // O Application abre a MainWindow sozinho (StartupUri) e, no host de teste, o ícone do pacote não é achado:

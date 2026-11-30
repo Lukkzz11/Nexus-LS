@@ -83,6 +83,7 @@ public class LimpezaService
         apagados["Liquidações de cartão"] = await db.LiquidacoesCartao.ExecuteDeleteAsync(); // aponta para a venda
         apagados["Cheques recebidos"] = await db.ChequesRecebidos.ExecuteDeleteAsync();
         apagados["Transferências entre contas"] = await db.Transferencias.ExecuteDeleteAsync();
+        apagados["Peças com defeito"] = await db.PecasDefeito.ExecuteDeleteAsync();
         apagados["Itens de troca"] = await db.ItensDevolucao.ExecuteDeleteAsync();
         apagados["Trocas"] = await db.Devolucoes.ExecuteDeleteAsync();
         apagados["Itens de venda"] = await db.ItensVenda.ExecuteDeleteAsync();

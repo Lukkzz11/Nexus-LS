@@ -12,6 +12,7 @@ public partial class MotivoTrocaViewModel : ObservableObject
 {
     public MotivoTrocaViewModel(string texto) => Texto = texto;
     public string Texto { get; }
+    public bool EhDefeito => Texto == "Defeito";
     [ObservableProperty] private bool _marcado;
 }
 
@@ -29,6 +30,17 @@ public partial class PdvViewModel
     [ObservableProperty] private string _trocaResumo = "";
     [ObservableProperty] private string _trocaDetalhe = "";
     [ObservableProperty] private string _trocaTotalTexto = "";
+
+    public bool TrocaComDefeito => MotivosTroca.Any(m => m.EhDefeito && m.Marcado);
+    public string TrocaDetalheRotulo => TrocaComDefeito
+        ? "Qual é o defeito? (obrigatório; a peça NÃO volta para o estoque)"
+        : "Observação (opcional)";
+
+    private void MotivoMudou(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        OnPropertyChanged(nameof(TrocaComDefeito));
+        OnPropertyChanged(nameof(TrocaDetalheRotulo));
+    }
 
     /// <summary>Marcado: o cliente leva outro produto agora (o vale abate na venda). Desmarcado: só imprime o vale.</summary>
     [ObservableProperty]
@@ -92,7 +104,8 @@ public partial class PdvViewModel
         _vendaDaTroca = venda.VendaId;
         TrocaResumo = $"Venda #{venda.VendaId} · {venda.DataHora:dd/MM/yyyy HH:mm} · {Dinheiro.Formatar(venda.TotalCentavos)} · " +
                       $"{SelecaoPagamento.Nome(venda.Forma)}" + (venda.Cliente is null ? "" : $" · {venda.Cliente}");
-        foreach (var m in MotivosTroca) m.Marcado = false;
+        foreach (var m in MotivosTroca) { m.PropertyChanged -= MotivoMudou; m.Marcado = false; m.PropertyChanged += MotivoMudou; }
+        MotivoMudou(null, new System.ComponentModel.PropertyChangedEventArgs(null));
         TrocaDetalhe = "";
         TrocaLevaOutro = true;
         AtualizarTotalDaTroca();
@@ -145,6 +158,12 @@ public partial class PdvViewModel
         if (itens.Count == 0) { MostrarErro("Marque quantas peças voltaram."); return; }
         var motivo = MotivosTroca.FirstOrDefault(m => m.Marcado)?.Texto;
         if (motivo is null) { MostrarErro("Escolha como foi a troca (tamanho, defeito...)."); return; }
+        if (TrocaComDefeito)
+        {
+            var defeito = TrocaDetalhe.Trim();
+            if (defeito.Length < 3) { MostrarErro("Escreva qual é o defeito."); return; }
+            itens = itens.Select(i => i with { Defeito = defeito }).ToList();
+        }
         if (TrocaDetalhe.Trim().Length > 0) motivo += ": " + TrocaDetalhe.Trim();
 
         var leva = TrocaLevaOutro;
@@ -168,6 +187,32 @@ public partial class PdvViewModel
             MostrarSucesso($"Troca registrada. Vale {r.Vale.Codigo} de {Dinheiro.Formatar(r.Vale.ValorCentavos)}.");
             await ImprimirValeAsync(r.Vale.Codigo);
         }
+
+        await ImprimirDefeitosAsync(r.Defeitos);
+    }
+
+    /// <summary>A etiqueta que vai presa na peça com defeito.</summary>
+    private async Task ImprimirDefeitosAsync(IReadOnlyList<PecaDefeito>? defeitos)
+    {
+        foreach (var peca in defeitos ?? Array.Empty<PecaDefeito>())
+        {
+            try { await _cupons.ImprimirDefeitoAsync(peca.Id); }
+            catch (Exception ex) when (ex is not OutOfMemoryException)
+            {
+                MostrarErro($"A peça {TrocaService.CodigoDeDefeito(peca.Id)} está na lista de defeitos, mas a etiqueta não saiu: {ex.Message} Reimprima na tela Trocas.");
+            }
+        }
+    }
+
+    /// <summary>O leitor leu a etiqueta de uma peça com defeito: mostra o que ela tem.</summary>
+    private async Task MostrarDefeitoAsync(int pecaId)
+    {
+        Busca = "";
+        Resultados.Clear();
+        var peca = await Trocas!.ObterDefeitoAsync(pecaId);
+        if (peca is null) { MostrarErro("Peça com defeito não encontrada."); return; }
+        MostrarErro($"{TrocaService.CodigoDeDefeito(peca.Id)}: {peca.NomeProduto} {(peca.Tamanho == Tamanhos.SemTamanho ? "" : peca.Tamanho)} " +
+                    $"com defeito: {peca.Defeito}. Situação: {TrocaService.Nome(peca.Situacao)}. Não vender.");
     }
 
     /// <summary>Tira o vale da próxima venda e imprime, para o cliente usar depois.</summary>

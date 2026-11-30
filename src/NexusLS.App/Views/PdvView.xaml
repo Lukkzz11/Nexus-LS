@@ -597,7 +597,7 @@
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
-                        <TextBlock Text="Observação (opcional)" Style="{StaticResource Rotulo}" />
+                        <TextBlock Text="{Binding TrocaDetalheRotulo}" Style="{StaticResource Rotulo}" TextWrapping="Wrap" />
                         <TextBox Text="{Binding TrocaDetalhe, UpdateSourceTrigger=PropertyChanged}" MaxLength="150"
                                  AutomationProperties.Name="Observação da troca" />
 

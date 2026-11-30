@@ -7,6 +7,17 @@ using NexusLS.Core.Services;
 
 namespace NexusLS.App.ViewModels;
 
+/// <summary>Uma peça com defeito na lista, com os textos prontos.</summary>
+public record LinhaDefeito(PecaDefeito Peca)
+{
+    public string Codigo => TrocaService.CodigoDeDefeito(Peca.Id);
+    public string Titulo => Peca.Tamanho == Tamanhos.SemTamanho
+        ? $"{Peca.Quantidade} × {Peca.NomeProduto}"
+        : $"{Peca.Quantidade} × {Peca.NomeProduto} ({Peca.Tamanho})";
+    public string Defeito => Peca.Defeito;
+    public string Rodape => $"{Codigo} · venda #{Peca.VendaId} · {Peca.CriadoEm:dd/MM/yy} · {TrocaService.Nome(Peca.Situacao)}";
+}
+
 /// <summary>Uma linha da venda na tela de troca: quantas peças ainda podem voltar e quantas o operador marcou.</summary>
 public partial class LinhaTrocaViewModel : ObservableObject
 {
@@ -145,6 +156,12 @@ public partial class TrocasViewModel : ViewModelBase
     {
         int? cupom = null;
         var texto = FiltroCupom.Trim().TrimStart('#');
+        if (TrocaService.LerCodigoDeDefeito(texto) is int defeito)
+        {
+            FiltroCupom = "";
+            await MostrarDefeitoAsync(defeito);
+            return;
+        }
         if (MontadorCupom.LerCodigoDeTroca(texto) is int lido) cupom = lido;
         else if (texto.Length > 0)
         {
@@ -217,6 +234,57 @@ public partial class TrocasViewModel : ViewModelBase
     [ObservableProperty] private string _numeroVendaTexto = "";
     [ObservableProperty] private string _vendaResumo = "";
     [ObservableProperty] private string _motivo = "";
+    /// <summary>A peça voltou com defeito: o motivo é a descrição do defeito e ela não vai para o estoque de venda.</summary>
+    [ObservableProperty] private bool _comDefeito;
+
+    // ---------- peças com defeito ----------
+    public ObservableCollection<LinhaDefeito> Defeitos { get; } = new();
+    [ObservableProperty] private LinhaDefeito? _defeitoSelecionado;
+    [ObservableProperty] private string _tituloDefeitos = "Com defeito";
+    /// <summary>A aba aberta à direita (0 vales, 1 trocas, 2 defeitos).</summary>
+    [ObservableProperty] private int _abaLateral;
+
+    private async Task CarregarDefeitosAsync()
+    {
+        var escolhido = DefeitoSelecionado?.Peca.Id;
+        var lista = await _trocas.ListarDefeitosAsync();
+        Defeitos.Clear();
+        foreach (var p in lista) Defeitos.Add(new LinhaDefeito(p));
+        DefeitoSelecionado = Defeitos.FirstOrDefault(d => d.Peca.Id == escolhido);
+        var aguardando = lista.Count(p => p.Situacao == SituacaoDefeito.Aguardando);
+        TituloDefeitos = aguardando == 0 ? "Com defeito" : $"Com defeito ({aguardando})";
+    }
+
+    /// <summary>O leitor leu a etiqueta: abre a aba dos defeitos na peça.</summary>
+    private async Task MostrarDefeitoAsync(int id)
+    {
+        await CarregarDefeitosAsync();
+        DefeitoSelecionado = Defeitos.FirstOrDefault(d => d.Peca.Id == id);
+        if (DefeitoSelecionado is not { } d) { MostrarErro("Peça com defeito não encontrada."); return; }
+        AbaLateral = 2;
+        MostrarSucesso($"{d.Codigo}: {d.Titulo}. Defeito: {d.Defeito}.");
+    }
+
+    [RelayCommand]
+    private Task ImprimirEtiquetaDefeitoAsync() => ExecutarAsync(async () =>
+    {
+        if (DefeitoSelecionado is not { } d) { MostrarErro("Escolha a peça na lista."); return; }
+        if (_cupons is null) return;
+        await _cupons.ImprimirDefeitoAsync(d.Peca.Id);
+        MostrarSucesso($"Etiqueta {d.Codigo} enviada para a impressora.");
+    });
+
+    [RelayCommand] private Task DefeitoConsertadoAsync() => ResolverDefeitoAsync(SituacaoDefeito.Consertada);
+    [RelayCommand] private Task DefeitoDescartadoAsync() => ResolverDefeitoAsync(SituacaoDefeito.Descartada);
+    [RelayCommand] private Task DefeitoAoFornecedorAsync() => ResolverDefeitoAsync(SituacaoDefeito.DevolvidaAoFornecedor);
+
+    private Task ResolverDefeitoAsync(SituacaoDefeito destino) => ExecutarAsync(async () =>
+    {
+        if (DefeitoSelecionado is not { } d) { MostrarErro("Escolha a peça na lista."); return; }
+        var peca = await _trocas.ResolverDefeitoAsync(d.Peca.Id, destino);
+        await CarregarDefeitosAsync();
+        MostrarSucesso($"{d.Codigo}: {TrocaService.Nome(peca.Situacao)}.");
+    });
     [ObservableProperty] private string _totalTrocaTexto = "";
     [ObservableProperty] private string _ultimoValeTexto = "";
     [ObservableProperty] private string? _ultimoValeCodigo;
@@ -299,6 +367,7 @@ public partial class TrocasViewModel : ViewModelBase
         foreach (var l in Linhas) l.PropertyChanged -= LinhaMudou;
         Linhas.Clear();
         Venda = null;
+        ComDefeito = false;
         VendaResumo = Motivo = NumeroVendaTexto = TotalTrocaTexto = Mensagem = "";
     }
 
@@ -313,8 +382,15 @@ public partial class TrocasViewModel : ViewModelBase
             return;
         }
         var itens = Linhas.Where(l => l.Quantidade > 0).Select(l => new ItemADevolver(l.Item.ItemVendaId, l.Quantidade)).ToList();
-        var r = await _trocas.DevolverAsync(Venda.VendaId, itens, Motivo);
+        if (ComDefeito)
+        {
+            var defeito = Motivo.Trim();
+            if (defeito.Length < 3) { MostrarErro("Escreva no motivo qual é o defeito."); return; }
+            itens = itens.Select(i => i with { Defeito = defeito }).ToList();
+        }
+        var r = await _trocas.DevolverAsync(Venda.VendaId, itens, ComDefeito ? "Defeito: " + Motivo.Trim() : Motivo);
 
+        ComDefeito = false;
         Motivo = "";
         NumeroVendaTexto = "";
         foreach (var l in Linhas) l.PropertyChanged -= LinhaMudou;
@@ -327,9 +403,14 @@ public partial class TrocasViewModel : ViewModelBase
             ? $"Troca #{r.Devolucao.Id} registrada: as peças voltaram ao estoque (valor zero, sem vale)."
             : $"Vale-troca {r.Vale.Codigo} de {Dinheiro.Formatar(r.Vale.ValorCentavos)}";
         await AtualizarListasAsync();
-        MostrarSucesso(r.Vale is null ? "Troca registrada." : "Troca registrada: as peças voltaram ao estoque e o vale foi gerado.");
+        var comDefeito = r.Defeitos is { Count: > 0 };
+        MostrarSucesso(comDefeito ? "Troca registrada: a peça com defeito foi para a lista de defeitos."
+            : r.Vale is null ? "Troca registrada." : "Troca registrada: as peças voltaram ao estoque e o vale foi gerado.");
 
         if (r.Vale is not null) await ImprimirAsync(r.Vale.Codigo);
+        if (_cupons is not null)
+            foreach (var peca in r.Defeitos ?? Array.Empty<PecaDefeito>())
+                await _cupons.ImprimirDefeitoAsync(peca.Id);
     });
 
     [RelayCommand]
@@ -379,5 +460,7 @@ public partial class TrocasViewModel : ViewModelBase
         foreach (var v in vales) Vales.Add(v);
         var abertos = vales.Where(v => v.SaldoCentavos > 0).ToList();
         ResumoVales = $"{abertos.Count} vale(s) com saldo · {Dinheiro.Formatar(abertos.Sum(v => v.SaldoCentavos))} a usar";
+
+        await CarregarDefeitosAsync();
     });
 }
