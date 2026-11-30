@@ -50,6 +50,18 @@ public partial class MainViewModel
         return AbrirModalProduto(selecao);
     }
 
+    /// <summary>Seleção de um produto ainda não aberto nesta sessão, já com o que foi salvo como padrão.</summary>
+    private SelecaoImpressaoViewModel NovaSelecao(ProdutoItemViewModel item)
+    {
+        var selecao = new SelecaoImpressaoViewModel(item);
+
+        // Quem escolheu um tamanho na linha do catálogo quer aquele, não as quantidades salvas.
+        var escolheuTamanho = item.TemGrade &&
+            !string.Equals(item.TamanhoSelecionado, ProdutoItemViewModel.TodosOsTamanhos, StringComparison.OrdinalIgnoreCase);
+        PreparacaoVM.AplicarPadraoNaSelecao(selecao, comQuantidades: !escolheuTamanho);
+        return selecao;
+    }
+
     /// <summary>Duplo clique no catálogo: abre o modal com quantidades por tamanho.</summary>
     [RelayCommand]
     public void AbrirProdutoDoCatalogo(ProdutoItemViewModel? produtoItem)
@@ -60,7 +72,7 @@ public partial class MainViewModel
 
         if (!_selecoesPorProduto.TryGetValue(produtoItem.Produto.Id, out var selecao))
         {
-            selecao = new SelecaoImpressaoViewModel(produtoItem);
+            selecao = NovaSelecao(produtoItem);
             _selecoesPorProduto[produtoItem.Produto.Id] = selecao;
         }
 
@@ -83,7 +95,7 @@ public partial class MainViewModel
 
         if (!_selecoesPorProduto.TryGetValue(item.Produto.Id, out var selecao))
         {
-            selecao = new SelecaoImpressaoViewModel(item);
+            selecao = NovaSelecao(item);
             _selecoesPorProduto[item.Produto.Id] = selecao;
         }
 
@@ -178,7 +190,7 @@ public partial class MainViewModel
             ? GerenciadorEtiquetasProdutoService.CarregarEtiquetaProduto(produto.Id)
             : null;
 
-        return salvo ?? DesignerVM.Modelo;
+        return salvo ?? PreparacaoVM.ModeloPadrao() ?? DesignerVM.Modelo;
     }
 
     /// <summary>Item do menu "Preparação": abre a página com a última seleção usada.</summary>

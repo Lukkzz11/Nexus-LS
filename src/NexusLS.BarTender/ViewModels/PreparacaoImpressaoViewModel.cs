@@ -893,7 +893,7 @@ public partial class PreparacaoImpressaoViewModel : ObservableObject
                 return false;
             }
 
-            GuardarPredefinicao();
+            LembrarUltimaImpressao();
             EnvioConcluido = true;
             MensagemStatus = $"Envio concluído: {Selecao.Total} etiqueta(s) para {ImpressoraSelecionada ?? "a impressora padrão"} · {MidiaAtual.Nome}.";
             _dialogo.Sucesso(MensagemStatus);

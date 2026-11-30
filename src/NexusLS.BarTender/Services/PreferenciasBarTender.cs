@@ -4,7 +4,15 @@ using System.Text.Json;
 namespace NexusLS.BarTender.Services;
 
 /// <summary>O que a preparação de impressão lembra de uma vez para a outra.</summary>
-public sealed record PredefinicaoImpressao(string? Impressora, NexusLS.Core.Etiquetas.PerfilMidia? Midia, int DescerMm);
+/// <param name="Fixada">O operador clicou em "Salvar como padrão": imprimir não muda mais o que está guardado.</param>
+/// <param name="TipoEtiqueta">Tipo de etiqueta escolhido no padrão (nulo = etiqueta vinculada ao produto).</param>
+/// <param name="ModeloJson">Desenho usado nos produtos que não têm etiqueta própria.</param>
+public sealed record PredefinicaoImpressao(
+    string? Impressora, NexusLS.Core.Etiquetas.PerfilMidia? Midia, int DescerMm,
+    bool Fixada = false, string? TipoEtiqueta = null, string? ModeloJson = null);
+
+/// <summary>O que foi salvo para um produto: tipo de etiqueta e quantas de cada tamanho.</summary>
+public sealed record PredefinicaoProduto(string? TipoEtiqueta, Dictionary<string, int> Quantidades);
 
 /// <summary>
 /// Preferências do BarTender que sobrevivem ao fechar o programa. Hoje guarda o banco
@@ -22,6 +30,9 @@ public sealed class PreferenciasBarTender
 
     /// <summary>Impressora, papel e ajuste de posição usados na preparação de impressão.</summary>
     public PredefinicaoImpressao? Impressao { get; set; }
+
+    /// <summary>Tipo e quantidades salvos por produto (id do produto).</summary>
+    public Dictionary<int, PredefinicaoProduto> ImpressaoPorProduto { get; set; } = new();
 
     public static string CaminhoPadrao() => Path.Combine(
         NexusLS.Core.Data.PastasDoUsuario.LocalAppData,
@@ -46,7 +57,8 @@ public sealed class PreferenciasBarTender
         }
     }
 
-    public void Salvar(string? caminho = null)
+    /// <summary>Falso quando não deu para gravar (o motivo vai para o log).</summary>
+    public bool Salvar(string? caminho = null)
     {
         caminho ??= CaminhoPadrao();
 
@@ -70,10 +82,12 @@ public sealed class PreferenciasBarTender
             {
                 File.Move(temporario, caminho);
             }
+            return true;
         }
         catch (Exception ex)
         {
             App.Log($"PreferenciasBarTender.Salvar: {ex.Message}");
+            return false;
         }
     }
 }

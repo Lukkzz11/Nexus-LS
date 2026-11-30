@@ -329,6 +329,16 @@ public partial class SelecaoImpressaoViewModel : ObservableObject
         AtualizarTotais();
     }
 
+    /// <summary>Preenche as quantidades salvas no padrão; tamanho que não está na tela é acrescentado.</summary>
+    public void UsarQuantidades(IReadOnlyDictionary<string, int> quantidades)
+    {
+        AcrescentarTamanhos(quantidades.Keys.Where(t => t.Length > 0));
+        AjustarLinhaUnica();
+        foreach (var linha in Linhas)
+            linha.DefinirQuantidade(quantidades.TryGetValue(linha.Tamanho, out var q) ? q : 0);
+        AtualizarTotais();
+    }
+
     private readonly LinhaSelecaoViewModel? _linhaUnica;
 
     /// <summary>A linha "Único" só existe quando não há nenhum tamanho para escolher.</summary>
