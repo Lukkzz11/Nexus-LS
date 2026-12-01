@@ -108,7 +108,8 @@ public sealed class CapturaInicio : IDisposable
         await agenda.CriarAsync(new DadosCompromisso("Retirar pedido na malharia", hoje.AddHours(17).AddMinutes(30)));
         await agenda.CriarAsync(new DadosCompromisso("Vitrine nova de verão", hoje, DiaInteiro: true));
 
-        var vm = new InicioViewModel(new InicioService(_banco.Fabrica, () => _agora), Backup(_agora.AddHours(-3)), _ => { }, () => _agora, agenda);
+        var vm = new InicioViewModel(new InicioService(_banco.Fabrica, () => _agora), Backup(_agora.AddHours(-3)), _ => { }, () => _agora, agenda,
+            protecao: () => new EstadoDaProtecao(false, false, false));
         await vm.Carregamento;
 
         Salvar(vm, saida, "inicio");

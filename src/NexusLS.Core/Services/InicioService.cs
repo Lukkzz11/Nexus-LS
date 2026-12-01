@@ -72,6 +72,13 @@ public class InicioService
         _agora = agora ?? (() => DateTime.Now);
     }
 
+    /// <summary>Produtos ativos que ainda não têm preço de custo (o lucro deles não pode ser calculado).</summary>
+    public async Task<int> ProdutosSemCustoAsync()
+    {
+        await using var db = await _fabrica.CreateDbContextAsync();
+        return await db.Produtos.CountAsync(p => p.Ativo && p.PrecoCustoCentavos <= 0);
+    }
+
     public async Task<ResumoInicio> ObterAsync()
     {
         var agora = _agora();

@@ -79,7 +79,12 @@ public partial class MainViewModel : ObservableObject
         }
     }
 
-    [RelayCommand] private void IrParaInicio() => Abrir(new InicioViewModel(_servicos.Inicio, _servicos.Backup, Ir, null, _servicos.Agenda, new ConsultorViewModel(_servicos.Consultor, Ir)), ItemMenu.Inicio);
+    [RelayCommand] private void IrParaInicio() => Abrir(new InicioViewModel(_servicos.Inicio, _servicos.Backup, Ir, null, _servicos.Agenda, new ConsultorViewModel(_servicos.Consultor, Ir), EstadoDaProtecaoAtual), ItemMenu.Inicio);
+
+    private EstadoDaProtecao EstadoDaProtecaoAtual() => new(
+        _servicos.SenhaDosBackups.Ligada,
+        _servicos.Google.Configuracao.Conectado && _servicos.Backup.Configuracao.EnviarAoDrive,
+        _servicos.Firebase.Carregar().EstaCompleta);
 
     // Vendas
     [RelayCommand] private void IrParaPdv() => Abrir(_pdv, ItemMenu.Pdv);

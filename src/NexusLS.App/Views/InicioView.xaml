@@ -161,7 +161,29 @@
                 </StackPanel>
             </Grid>
 
-            <TextBlock Grid.Row="1" Text="{Binding Mensagem}" Style="{StaticResource TextoMensagem}" Margin="0,8,0,0" />
+            <StackPanel Grid.Row="1">
+                <TextBlock Text="{Binding Mensagem}" Style="{StaticResource TextoMensagem}" Margin="0,8,0,0" />
+
+                <!-- Falta configurar: cada item leva direto à tela que resolve. Some quando está tudo feito. -->
+                <Border Background="{DynamicResource CorAvisoFundo}" CornerRadius="{StaticResource RaioMedio}" Padding="14,10,14,2" Margin="0,12,0,0"
+                        Visibility="{Binding TemPendencias, Converter={StaticResource BoolVis}}">
+                    <DockPanel>
+                        <TextBlock DockPanel.Dock="Left" Text="Falta configurar" FontWeight="SemiBold" Margin="0,0,14,8" VerticalAlignment="Center" />
+                        <ItemsControl ItemsSource="{Binding Pendencias}" Focusable="False">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Button Content="{Binding Texto}" ToolTip="{Binding Dica}" Command="{Binding Resolver}"
+                                            AutomationProperties.Name="{Binding Texto}" Style="{StaticResource BotaoSecundario}"
+                                            Padding="12,5" Margin="0,0,8,8" />
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </DockPanel>
+                </Border>
+            </StackPanel>
 
             <!-- Indicadores do dia -->
             <Grid Grid.Row="2" Margin="0,18,-16,0">

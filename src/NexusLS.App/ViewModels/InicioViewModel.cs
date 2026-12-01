@@ -23,9 +23,11 @@ public partial class InicioViewModel : ViewModelBase
     private readonly Action<ItemMenu> _abrir;
     private readonly Func<DateTime> _agora;
     private readonly AgendaService? _agenda;
+    private readonly Func<EstadoDaProtecao>? _protecao;
 
-    public InicioViewModel(InicioService inicio, GestorBackup? backup, Action<ItemMenu> abrir, Func<DateTime>? agora = null, AgendaService? agenda = null, ConsultorViewModel? consultor = null)
+    public InicioViewModel(InicioService inicio, GestorBackup? backup, Action<ItemMenu> abrir, Func<DateTime>? agora = null, AgendaService? agenda = null, ConsultorViewModel? consultor = null, Func<EstadoDaProtecao>? protecao = null)
     {
+        _protecao = protecao;
         Consultor = consultor;
         _inicio = inicio;
         _agenda = agenda;
@@ -177,6 +179,7 @@ public partial class InicioViewModel : ViewModelBase
                 : " · nada vencido");
 
         AtualizarBackup();
+        await AtualizarPendenciasAsync();
         await AtualizarAgendaAsync();
     });
 
