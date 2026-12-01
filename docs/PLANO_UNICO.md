@@ -74,7 +74,7 @@ Conferido em 01/12/2026, na versão 1.2.113. Reúne os planos que existiam (ajus
 |---|---|---|---|
 | 1 | Mensagens para clientes (aniversário, cobrança, sumidos) em um lugar só; o envio continua manual | Os textos | M |
 | 2 | Painel do dono no celular | O que mostrar e se funciona fora da loja | M/G |
-| 2b | **App Android** (pedido de 01/12), instalado por fora da Play Store, baixando o arquivo `.apk` (hoje há o Nexus Móvel, que é uma página aberta no navegador do celular, só na rede da loja). Pode ser o mesmo app do painel do dono | O que ele faz (consulta, painel, vendas), se funciona fora do Wi-Fi da loja, e como o celular será atualizado | G |
+| 2b | **App Android** (pedido de 01/12; **fica para depois**), instalado por fora da Play Store, baixando o arquivo `.apk`. Deve fazer quase o mesmo que o Nexus e ter as etiquetas embutidas. Hoje há o Nexus Móvel, que é uma página no navegador do celular, só na rede da loja | Quais telas vêm primeiro, se funciona fora do Wi-Fi da loja e como o celular é atualizado | G |
 | 3 | Licença por aplicativo | Preço e regra de cada um | M |
 
 ## 7. Projetos grandes
