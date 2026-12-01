@@ -7,6 +7,7 @@ using Xunit;
 
 namespace NexusLS.Tests;
 
+[Collection("Backup")] // ClearAllPools solta conexões de outros testes com arquivo
 public sealed class BackupComSenhaTests : IDisposable
 {
     private readonly string _pasta = Directory.CreateTempSubdirectory("nexus-bkpsenha").FullName;

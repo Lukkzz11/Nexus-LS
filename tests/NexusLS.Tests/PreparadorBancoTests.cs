@@ -3,6 +3,7 @@ using NexusLS.Core.Data;
 
 namespace NexusLS.Tests;
 
+[Collection("Backup")] // ClearAllPools solta conexões de outros testes com arquivo
 public class PreparadorBancoTests : IDisposable
 {
     private readonly string _pasta =

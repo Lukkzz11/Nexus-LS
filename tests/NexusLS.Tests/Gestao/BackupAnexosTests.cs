@@ -8,6 +8,7 @@ using NexusLS.Core.Services;
 
 namespace NexusLS.Tests.Gestao;
 
+[Collection("Backup")] // ClearAllPools solta conexões de outros testes com arquivo
 public class BackupAnexosTests : IDisposable
 {
     private readonly string _pasta = Path.Combine(Path.GetTempPath(), "nexus-bkanexo-" + Guid.NewGuid().ToString("N"));
