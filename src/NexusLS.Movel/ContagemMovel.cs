@@ -38,7 +38,7 @@ public sealed class ContagemMovel
     }
 
     public static string PastaPadrao() =>
-        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "NexusLS");
+        Path.Combine(PastasDoUsuario.LocalAppData, "NexusLS");
 
     public static string PastaDasPlanilhas(string pasta) => Path.Combine(pasta, "contagens-movel");
     private string Arquivo => Path.Combine(_pasta, "contagem-movel.json");
