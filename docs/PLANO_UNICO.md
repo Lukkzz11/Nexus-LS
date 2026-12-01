@@ -65,7 +65,6 @@ Conferido em 01/12/2026, na versão 1.2.113. Reúne os planos que existiam (ajus
 
 - [x] ~~**Defeito (pedido de 01/12):** o atalho da Gestão no Nexus Hub abre o Nexus, e não a Gestão direto~~ — corrigido no código (ainda não publicado; ver Relatório do Antigravity abaixo)
 - [ ] Dividir os arquivos grandes, como o do Hub com cerca de 2.000 linhas (M)
-- [ ] Importar CSV de produtos só adiciona os novos; atualizar só o que mudou ainda não existe (as planilhas de custo e de contagem cobrem custo e estoque) (M)
 - [ ] Apagar instaladores antigos de `publicar` e `publicar_release`, cerca de 3 GB (só com o seu OK)
 - [ ] Conferir se o envio do ERP Life disparou publicação automática (Vercel ou Firebase)
 

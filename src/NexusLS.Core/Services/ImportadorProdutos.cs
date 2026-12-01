@@ -31,7 +31,7 @@ public record ResultadoImportacao(int Importados, IReadOnlyList<ProblemaImportac
 /// <summary>
 /// Importa produtos de um arquivo CSV (o Excel salva assim: "CSV (separado por vírgulas)" ou "CSV UTF-8").
 /// A primeira linha tem os títulos das colunas, em qualquer ordem. Só o nome e o preço de venda são obrigatórios.
-/// Regras de segurança: NUNCA altera nem apaga produto existente (se já existe, a linha é ignorada e explicada),
+/// Produto novo é cadastrado; o que já existe é atualizado só no que mudou (ver ImportarAsync). Nunca apaga,
 /// e uma linha ruim não impede as outras.
 /// </summary>
 public class ImportadorProdutos
