@@ -25,10 +25,38 @@ public partial class PdvViewModel
     /// <summary>Dados do cliente da Venda Cliente: desconto por peça que ele ganha, telefone, limite e crédito.</summary>
     [ObservableProperty] private string _clienteFixoInfo = "";
 
+    // ----- Desconto geral por peça (vale para esta venda; o padrão vem das Configurações) -----
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(DescontoPorPecaResumo))]
+    private string _descontoPorPecaTexto = "";
+
+    /// <summary>O valor digitado em centavos; campo vazio é zero; nulo quando o texto não é um valor.</summary>
+    private long? DescontoPorPeca =>
+        string.IsNullOrWhiteSpace(DescontoPorPecaTexto) ? 0
+        : Dinheiro.TentarConverter(DescontoPorPecaTexto, out var centavos) && centavos >= 0 ? centavos : null;
+
+    private long DescontoDasPecas(long porPeca) => Math.Min(porPeca * _carrinho.QuantidadeTotal, _carrinho.SubtotalCentavos);
+
+    /// <summary>"5 peças × R$ 2,00 = R$ 10,00 de desconto" e o total já com ele, atualizados a cada item.</summary>
+    public string DescontoPorPecaResumo
+    {
+        get
+        {
+            if (_clienteFixo is null) return "";
+            if (DescontoPorPeca is not { } porPeca) return "Valor inválido. Exemplo: 2,00";
+            if (_carrinho.Vazio) return "Aplicado em cada peça lançada.";
+            var desconto = DescontoDasPecas(porPeca);
+            var pecas = _carrinho.QuantidadeTotal == 1 ? "1 peça" : $"{_carrinho.QuantidadeTotal} peças";
+            return $"{pecas} × {Dinheiro.Formatar(porPeca)} = {Dinheiro.Formatar(desconto)} de desconto" +
+                   Environment.NewLine + $"Total com desconto: {Dinheiro.Formatar(_carrinho.SubtotalCentavos - desconto)}";
+        }
+    }
+
     private void AtualizarInfoDoCliente()
     {
         if (_clienteFixo is not { } c) { ClienteFixoInfo = ""; return; }
-        var partes = new List<string> { $"Desconto: {Dinheiro.Formatar(DescontoPorPecaPadrao())} por peça" };
+        var partes = new List<string>();
         if (!string.IsNullOrWhiteSpace(c.Telefone)) partes.Add($"Tel. {c.Telefone}");
         partes.Add(c.LimiteCreditoCentavos > 0 ? $"Limite {Dinheiro.Formatar(c.LimiteCreditoCentavos)}" : "Sem limite de crédito");
         if (c.CreditoCentavos > 0) partes.Add($"Crédito {Dinheiro.Formatar(c.CreditoCentavos)}");
@@ -40,6 +68,8 @@ public partial class PdvViewModel
     {
         _clienteFixo = cliente;
         ClienteFixoNome = cliente.Nome;
+        var padrao = DescontoPorPecaPadrao();
+        DescontoPorPecaTexto = padrao > 0 ? Dinheiro.FormatarParaEdicao(padrao) : "";
         AtualizarInfoDoCliente();
         OnPropertyChanged(nameof(EmModoCliente));
         AplicarTabelaDoCliente();
@@ -57,6 +87,7 @@ public partial class PdvViewModel
         ClienteFixoNome = "";
         ClienteFixoDivida = "";
         ClienteFixoInfo = "";
+        DescontoPorPecaTexto = "";
         OnPropertyChanged(nameof(EmModoCliente));
         MostrarSucesso("Voltou ao PDV comum.");
         FocoSolicitado?.Invoke(AlvoFoco.Busca);
@@ -79,11 +110,11 @@ public partial class PdvViewModel
         OnPropertyChanged(nameof(EhAtacado));
     }
 
-    /// <summary>Texto inicial da tela de desconto: R$ 2,00 por peça no modo cliente; vazio no PDV comum.</summary>
+    /// <summary>Texto inicial da tela de desconto: o desconto por peça no modo cliente; vazio no PDV comum.</summary>
     private string DescontoInicial()
     {
         if (_clienteFixo is null) return "";
-        var desconto = Math.Min(DescontoPorPecaPadrao() * _carrinho.QuantidadeTotal, _carrinho.SubtotalCentavos);
+        var desconto = DescontoDasPecas(DescontoPorPeca ?? 0);
         return desconto > 0 ? Dinheiro.FormatarParaEdicao(desconto) : "";
     }
 

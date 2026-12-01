@@ -104,6 +104,10 @@ public partial class PdvView : UserControl
                 CaixaCliente.Focus();
                 CaixaCliente.SelectAll();
                 break;
+            case AlvoFoco.MaisTamanhos:
+                ListaSomarTamanhos.UpdateLayout(); // os campos acabaram de nascer
+                ListaSomarTamanhos.MoveFocus(new TraversalRequest(FocusNavigationDirection.First));
+                break;
             default:
                 Sobreposicao.Focus(); // modais sem campo de texto: o próprio painel recebe as setas
                 break;
@@ -148,10 +152,21 @@ public partial class PdvView : UserControl
             case Key.System when e.SystemKey == Key.F10:
                 e.Handled = vm.ProcessarTecla(ComandoTecla.F10);
                 return;
-            case Key.Delete when vm.Etapa == EtapaPdv.Busca && vm.ItemSelecionado is not null:
+            case Key.Delete when vm.Etapa == EtapaPdv.Busca && vm.ItemSelecionado is not null && e.OriginalSource != CaixaDescontoPorPeca:
                 vm.RemoverSelecionadoCommand.Execute(null);
                 e.Handled = true;
                 return;
+        }
+
+        // Desconto por peça: Enter volta para a busca; as setas ficam com o campo.
+        if (e.OriginalSource == CaixaDescontoPorPeca)
+        {
+            if (e.Key == Key.Enter)
+            {
+                Focar(AlvoFoco.Busca);
+                e.Handled = true;
+            }
+            return;
         }
 
         // Campos da linha do carrinho: Enter confirma o valor digitado e volta para a busca; as setas ficam com o campo.

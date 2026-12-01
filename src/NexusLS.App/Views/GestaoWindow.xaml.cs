@@ -39,9 +39,9 @@ public partial class GestaoWindow : Window
             if (entrou is null) return; // desistiu
             if (!entrou.PodeAlguma(Permissoes.Gestao))
             {
-                var aviso = $"{entrou.Nome} não tem acesso ao escritório. Peça a um gerente ou administrador.";
-                if (dono is null) MessageBox.Show(aviso, "Escritório", MessageBoxButton.OK, MessageBoxImage.Information);
-                else MessageBox.Show(dono, aviso, "Escritório", MessageBoxButton.OK, MessageBoxImage.Information);
+                var aviso = $"{entrou.Nome} não tem acesso à gestão. Peça a um gerente ou administrador.";
+                if (dono is null) MessageBox.Show(aviso, "Gestão", MessageBoxButton.OK, MessageBoxImage.Information);
+                else MessageBox.Show(dono, aviso, "Gestão", MessageBoxButton.OK, MessageBoxImage.Information);
                 return;
             }
             Sessao.Entrar(entrou);

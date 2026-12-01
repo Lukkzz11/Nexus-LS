@@ -29,6 +29,7 @@ public partial class PdvViewModel
             EtapaPdv.Desconto => TeclaDesconto(tecla),
             EtapaPdv.Pagamento => TeclaPagamento(tecla),
             EtapaPdv.Troca => TeclaTroca(tecla),
+            EtapaPdv.MaisTamanhos => TeclaMaisTamanhos(tecla),
             _ => TeclaSucesso(tecla)
         };
     }
@@ -251,7 +252,7 @@ public partial class PdvViewModel
     /// <summary>F2: foco na busca (e a tela seleciona o texto). Se há uma modal do fluxo aberta, ela é fechada.</summary>
     public void PedirBusca()
     {
-        if (Etapa is EtapaPdv.Tamanho or EtapaPdv.Quantidade or EtapaPdv.Desconto or EtapaPdv.Pagamento or EtapaPdv.Troca)
+        if (Etapa is EtapaPdv.Tamanho or EtapaPdv.Quantidade or EtapaPdv.Desconto or EtapaPdv.Pagamento or EtapaPdv.Troca or EtapaPdv.MaisTamanhos)
             VoltarParaBusca();
         else if (Etapa == EtapaPdv.Busca)
             FocoSolicitado?.Invoke(AlvoFoco.Busca);

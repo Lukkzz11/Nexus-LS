@@ -8,13 +8,13 @@ using NexusLS.Core.Services;
 namespace NexusLS.App.ViewModels;
 
 /// <summary>Em que ponto do fluxo da venda o operador está. Só uma etapa fica ativa; as modais cobrem a tela.</summary>
-public enum EtapaPdv { Busca, Tamanho, Quantidade, Desconto, Pagamento, Sucesso, Troca }
+public enum EtapaPdv { Busca, Tamanho, Quantidade, Desconto, Pagamento, Sucesso, Troca, MaisTamanhos }
 
 /// <summary>As teclas que o fluxo entende. A tela traduz as teclas do WPF para estas.</summary>
 public enum ComandoTecla { Enter, Esc, Esquerda, Direita, Cima, Baixo, F10, Espaco, F6 }
 
 /// <summary>Para onde o ViewModel pede que o cursor vá (a tela é quem sabe mexer no foco).</summary>
-public enum AlvoFoco { Busca, Modal, Quantidade, Desconto, ValorRecebido, Cliente }
+public enum AlvoFoco { Busca, Modal, Quantidade, Desconto, ValorRecebido, Cliente, MaisTamanhos }
 
 /// <summary>
 /// Frente de caixa. Fluxo, tudo pelo teclado:
@@ -113,6 +113,7 @@ public partial class PdvViewModel : ViewModelBase, IEditorCarrinho
     [NotifyPropertyChangedFor(nameof(EmSucesso))]
     [NotifyPropertyChangedFor(nameof(EmTroca))]
     [NotifyPropertyChangedFor(nameof(ModalAberto))]
+    [NotifyPropertyChangedFor(nameof(EmMaisTamanhos))]
     private EtapaPdv _etapa = EtapaPdv.Busca;
 
     public bool EmTamanho => Etapa == EtapaPdv.Tamanho;
@@ -121,6 +122,7 @@ public partial class PdvViewModel : ViewModelBase, IEditorCarrinho
     public bool EmPagamento => Etapa == EtapaPdv.Pagamento;
     public bool EmSucesso => Etapa == EtapaPdv.Sucesso;
     public bool EmTroca => Etapa == EtapaPdv.Troca;
+    public bool EmMaisTamanhos => Etapa == EtapaPdv.MaisTamanhos;
     public bool ModalAberto => Etapa != EtapaPdv.Busca;
 
     // ----- Busca e carrinho -----
@@ -280,6 +282,7 @@ public partial class PdvViewModel : ViewModelBase, IEditorCarrinho
         {
             EtapaPdv.Busca => AlvoFoco.Busca,
             EtapaPdv.Quantidade => AlvoFoco.Quantidade,
+            EtapaPdv.MaisTamanhos => AlvoFoco.MaisTamanhos,
             EtapaPdv.Desconto => AlvoFoco.Desconto,
             EtapaPdv.Pagamento => EmDinheiro ? AlvoFoco.ValorRecebido : EmAPrazo ? AlvoFoco.Cliente : AlvoFoco.Modal,
             _ => AlvoFoco.Modal
@@ -352,6 +355,7 @@ public partial class PdvViewModel : ViewModelBase, IEditorCarrinho
         OnPropertyChanged(nameof(DicaFinalizar));
         OnPropertyChanged(nameof(SubtotalTexto));
         OnPropertyChanged(nameof(ResumoItensTexto));
+        OnPropertyChanged(nameof(DescontoPorPecaResumo));
         SalvarRascunho();
     }
 

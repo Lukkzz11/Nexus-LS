@@ -481,9 +481,9 @@
                                 <TextBox Text="{Binding MinutosInatividadeTexto, UpdateSourceTrigger=PropertyChanged}" Width="120" HorizontalAlignment="Left"
                                          AutomationProperties.Name="Minutos de inatividade" />
                                 <TextBlock Foreground="{DynamicResource CorTextoSuave}" FontSize="13" TextWrapping="Wrap" Margin="0,4,0,0"
-                                           Text="Parado = sem mexer no mouse nem no teclado. O Escritório fecha sozinho e o PIN é pedido na tela principal." />
+                                           Text="Parado = sem mexer no mouse nem no teclado. A Gestão fecha sozinha e o PIN é pedido na tela principal." />
                                 <CheckBox Margin="0,16,0,0" IsChecked="{Binding EsconderGestaoSemAcesso}">
-                                    <TextBlock Text="Esconder o botão Escritório de quem não tem acesso (desligado: o botão aparece e pede o PIN de um gerente)" TextWrapping="Wrap" />
+                                    <TextBlock Text="Esconder o botão Gestão de quem não tem acesso (desligado: o botão aparece e pede o PIN de um gerente)" TextWrapping="Wrap" />
                                 </CheckBox>
                                 <Button Content="Salvar" Style="{StaticResource BotaoPrimario}" Margin="0,16,0,0" HorizontalAlignment="Left"
                                         Command="{Binding SalvarSegurancaCommand}" />

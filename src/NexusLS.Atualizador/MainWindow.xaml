@@ -2,7 +2,7 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="Nexus Hub — Central de Aplicativos e Atualizações"
-        Height="760" Width="1120" MinHeight="680" MinWidth="980"
+        Height="760" Width="1340" MinHeight="680" MinWidth="1180"
         WindowStartupLocation="CenterScreen"
         Background="#F8FAFC" Foreground="#0F172A"
         FontFamily="Segoe UI, Inter, Arial">
@@ -218,8 +218,8 @@
                 <Grid.RowDefinitions>
                     <!-- Área dos Dois Grandes Aplicativos -->
                     <RowDefinition Height="*" MinHeight="286" />
-                    <!-- Escritório -->
-                    <RowDefinition Height="Auto" />
+                    <!-- Espaçamento -->
+                    <RowDefinition Height="18" />
                     <!-- Painel Compacto de Informações da Instalação -->
                     <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
@@ -228,9 +228,11 @@
                 <Grid Grid.Row="0">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="22" />
+                        <ColumnDefinition Width="16" />
                         <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="22" />
+                        <ColumnDefinition Width="16" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="16" />
                         <ColumnDefinition Width="*" />
                     </Grid.ColumnDefinitions>
 
@@ -287,7 +289,7 @@
                                             <ColumnDefinition Width="*" />
                                             <ColumnDefinition Width="Auto" />
                                         </Grid.ColumnDefinitions>
-                                        <TextBlock x:Name="TxtVersaoDetalheNexus" Text="Versão instalada: v1.2.6" FontSize="12" FontWeight="SemiBold" Foreground="#334155" VerticalAlignment="Center" />
+                                        <TextBlock x:Name="TxtVersaoDetalheNexus" TextWrapping="Wrap" Margin="0,0,8,0" Text="Versão instalada: v1.2.6" FontSize="12" FontWeight="SemiBold" Foreground="#334155" VerticalAlignment="Center" />
                                         <TextBlock Grid.Column="1" Text="Pronto para uso" FontSize="11" Foreground="#15803D" FontWeight="Bold" VerticalAlignment="Center" />
                                     </Grid>
                                 </Border>
@@ -333,8 +335,93 @@
                         </Grid>
                     </Border>
 
+                    <!-- CARTÃO DA GESTÃO: mesmo programa e mesmos dados do Nexus, mas um app à parte -->
+                    <Border x:Name="CardAppGestao" Grid.Column="2" Style="{StaticResource CardBranco}" Padding="20"
+                            Cursor="Hand" MouseDown="CardAppGestao_MouseDown">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="*" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+
+                            <!-- Faixa Superior de Destaque Fluent Blue -->
+                            <Border Grid.Row="0" Height="3" Background="#C2410C" HorizontalAlignment="Stretch" VerticalAlignment="Top" Margin="-20,-20,-20,18" CornerRadius="8,8,0,0" />
+
+                            <!-- Cabeçalho do Card: Ícone + Título + Badge de Status -->
+                            <StackPanel Grid.Row="1">
+                                <Grid Margin="0,0,0,16">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+
+                                    <!-- Ícone Grande Nexus LS -->
+                                    <Border Grid.Column="0" Background="#FFF7ED" BorderBrush="#FFEDD5" BorderThickness="1"
+                                            CornerRadius="14" Width="56" Height="56" Margin="0,0,12,0" VerticalAlignment="Center">
+                                        <Path Data="M3,3 H11 V11 H3 Z M13,3 H21 V11 H13 Z M3,13 H11 V21 H3 Z M13,13 H21 V21 H13 Z" Fill="#C2410C" Width="24" Height="24" Stretch="Uniform" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                    </Border>
+
+                                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                        <WrapPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                            <TextBlock Text="Nexus Gestão" FontSize="16" FontWeight="Bold" Foreground="#0F172A" Margin="0,0,10,0" />
+                                            <Border Background="#F0FDF4" BorderBrush="#BBF7D0" BorderThickness="1"
+                                                    CornerRadius="12" Padding="8,2" Margin="0,4,0,0" VerticalAlignment="Center">
+                                                <TextBlock x:Name="TxtBadgeGestao" Text="{Binding Text, ElementName=TxtBadgeNexusLS}" Foreground="{Binding Foreground, ElementName=TxtBadgeNexusLS}" FontSize="11" FontWeight="Bold" />
+                                            </Border>
+                                        </WrapPanel>
+                                        <TextBlock Text="Administração da loja" TextWrapping="Wrap" FontSize="13" Foreground="#64748B" Margin="0,3,0,0" />
+                                    </StackPanel>
+                                </Grid>
+                            </StackPanel>
+
+                            <!-- Descrição e Detalhes da Versão -->
+                            <StackPanel Grid.Row="2" VerticalAlignment="Center" Margin="0,0,0,8">
+                                <TextBlock Text="Financeiro, compras, relatórios, funcionários e empresa, com os mesmos dados do Nexus."
+                                           FontSize="13" Foreground="#475569" TextWrapping="Wrap" LineHeight="20" Margin="0,0,0,14" />
+
+                                <Border Background="#F8FAFC" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="8" Padding="12,8">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock x:Name="TxtVersaoDetalheGestao" TextWrapping="Wrap" Margin="0,0,8,0" Text="{Binding Text, ElementName=TxtVersaoDetalheNexus}" FontSize="12" FontWeight="SemiBold" Foreground="#334155" VerticalAlignment="Center" />
+                                        <TextBlock Grid.Column="1" Text="Pronto para uso" FontSize="11" Foreground="#15803D" FontWeight="Bold" VerticalAlignment="Center" />
+                                    </Grid>
+                                </Border>
+                            </StackPanel>
+
+                            <!-- Linha de Ações: ABRIR GESTÃO -->
+                            <Button x:Name="BtnIniciarGestao" Grid.Row="3" Height="48"
+                                    Background="#C2410C" Foreground="White" BorderThickness="0"
+                                    Cursor="Hand" Click="BtnIniciarGestao_Click">
+                                <Button.Template>
+                                    <ControlTemplate TargetType="Button">
+                                        <Border x:Name="b" Background="{TemplateBinding Background}" CornerRadius="6">
+                                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                        </Border>
+                                        <ControlTemplate.Triggers>
+                                            <Trigger Property="IsMouseOver" Value="True">
+                                                <Setter TargetName="b" Property="Background" Value="#9A3412" />
+                                            </Trigger>
+                                            <Trigger Property="IsPressed" Value="True">
+                                                <Setter TargetName="b" Property="Background" Value="#7C2D12" />
+                                            </Trigger>
+                                        </ControlTemplate.Triggers>
+                                    </ControlTemplate>
+                                </Button.Template>
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <Path Data="{StaticResource IconePlay}" Width="13" Height="13" Fill="#FFFFFF" Stretch="Uniform" Margin="0,0,10,0" VerticalAlignment="Center" />
+                                    <TextBlock Text="ABRIR GESTÃO" FontWeight="Bold" FontSize="13" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </Button>
+                        </Grid>
+                    </Border>
+
                     <!-- CARTÃO 2: NEXUS BARTENDER -->
-                    <Border x:Name="CardAppBarTender" Grid.Column="2" Style="{StaticResource CardBranco}" Padding="20"
+                    <Border x:Name="CardAppBarTender" Grid.Column="4" Style="{StaticResource CardBranco}" Padding="20"
                             Cursor="Hand" MouseDown="CardAppBarTender_MouseDown">
                         <Grid>
                             <Grid.RowDefinitions>
@@ -385,7 +472,7 @@
                                             <ColumnDefinition Width="*" />
                                             <ColumnDefinition Width="Auto" />
                                         </Grid.ColumnDefinitions>
-                                        <TextBlock x:Name="TxtVersaoDetalheBarTender" Text="Versão instalada: v1.2.6" FontSize="12" FontWeight="SemiBold" Foreground="#334155" VerticalAlignment="Center" />
+                                        <TextBlock x:Name="TxtVersaoDetalheBarTender" TextWrapping="Wrap" Margin="0,0,8,0" Text="Versão instalada: v1.2.6" FontSize="12" FontWeight="SemiBold" Foreground="#334155" VerticalAlignment="Center" />
                                         <TextBlock Grid.Column="1" Text="Pronto para uso" FontSize="11" Foreground="#15803D" FontWeight="Bold" VerticalAlignment="Center" />
                                     </Grid>
                                 </Border>
@@ -430,7 +517,7 @@
                     </Border>
 
                     <!-- CARTÃO 3: ALINHAVO (MOLDES E COSTURA 3D) -->
-                    <Border x:Name="CardAppAlinhavo" Grid.Column="4" Style="{StaticResource CardBranco}" Padding="20"
+                    <Border x:Name="CardAppAlinhavo" Grid.Column="6" Style="{StaticResource CardBranco}" Padding="20"
                             Cursor="Hand" MouseDown="CardAppAlinhavo_MouseDown">
                         <Grid>
                             <Grid.RowDefinitions>
@@ -481,7 +568,7 @@
                                             <ColumnDefinition Width="*" />
                                             <ColumnDefinition Width="Auto" />
                                         </Grid.ColumnDefinitions>
-                                        <TextBlock x:Name="TxtVersaoDetalheAlinhavo" Text="Versão instalada: v0.1.0" FontSize="12" FontWeight="SemiBold" Foreground="#334155" VerticalAlignment="Center" />
+                                        <TextBlock x:Name="TxtVersaoDetalheAlinhavo" TextWrapping="Wrap" Margin="0,0,8,0" Text="Versão instalada: v0.1.0" FontSize="12" FontWeight="SemiBold" Foreground="#334155" VerticalAlignment="Center" />
                                         <TextBlock x:Name="TxtProntoAlinhavo" Grid.Column="1" Text="Pronto para uso" FontSize="11" Foreground="#15803D" FontWeight="Bold" VerticalAlignment="Center" />
                                     </Grid>
                                 </Border>
@@ -526,43 +613,6 @@
                         </Grid>
                     </Border>
                 </Grid>
-
-                <!-- ESCRITÓRIO: mesmo programa e mesmos dados do Nexus, aberto à parte com um clique -->
-                <Button x:Name="BtnIniciarGestao" Grid.Row="1" Margin="0,12,0,12" Cursor="Hand" Click="BtnIniciarGestao_Click"
-                        AutomationProperties.Name="Abrir o Escritório"
-                        ToolTip="Relatórios, financeiro, compras, funcionários e empresa. Mesmos dados e mesmo PIN do Nexus.">
-                    <Button.Template>
-                        <ControlTemplate TargetType="Button">
-                            <Border x:Name="b" Background="#FFFFFF" BorderBrush="#CBD5E1" BorderThickness="1" CornerRadius="8" Padding="16,10">
-                                <Grid>
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="Auto" />
-                                        <ColumnDefinition Width="*" />
-                                        <ColumnDefinition Width="Auto" />
-                                    </Grid.ColumnDefinitions>
-                                    <Border Width="40" Height="40" CornerRadius="10" Background="#FFF7ED" BorderBrush="#FFEDD5" BorderThickness="1" Margin="0,0,14,0">
-                                        <Path Data="M3,3 H11 V11 H3 Z M13,3 H21 V11 H13 Z M3,13 H11 V21 H3 Z M13,13 H21 V21 H13 Z" Fill="#C2410C" Width="18" Height="18" Stretch="Uniform" HorizontalAlignment="Center" VerticalAlignment="Center" />
-                                    </Border>
-                                    <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,12,0">
-                                        <TextBlock Text="Escritório" FontSize="16" FontWeight="Bold" Foreground="#0F172A" />
-                                        <TextBlock Text="Financeiro, compras, relatórios, funcionários e empresa" FontSize="12.5" Foreground="#64748B" TextTrimming="CharacterEllipsis" />
-                                    </StackPanel>
-                                    <Border Grid.Column="2" Background="#C2410C" CornerRadius="6" Padding="18,10" VerticalAlignment="Center">
-                                        <TextBlock Text="ABRIR ESCRITÓRIO" Foreground="#FFFFFF" FontWeight="Bold" FontSize="13" />
-                                    </Border>
-                                </Grid>
-                            </Border>
-                            <ControlTemplate.Triggers>
-                                <Trigger Property="IsMouseOver" Value="True">
-                                    <Setter TargetName="b" Property="Background" Value="#FFF7ED" />
-                                </Trigger>
-                                <Trigger Property="IsKeyboardFocused" Value="True">
-                                    <Setter TargetName="b" Property="BorderBrush" Value="#C2410C" />
-                                </Trigger>
-                            </ControlTemplate.Triggers>
-                        </ControlTemplate>
-                    </Button.Template>
-                </Button>
 
                 <!-- FICHA TÉCNICA UNIFICADA: PROPRIEDADES DA ESTAÇÃO E LICENÇA (PADRÃO WINDOWS ENTERPRISE) -->
                 <Border Grid.Row="2" Background="#FFFFFF" BorderBrush="#CBD5E1" BorderThickness="1" CornerRadius="6">

@@ -123,7 +123,15 @@ public partial class MainViewModel : ObservableObject
     /// <summary>A MainWindow define: abrir a janela de Gestão precisa da janela dona e do zoom.</summary>
     public Action<ItemMenu>? AbrirJanelaGestao { get; set; }
 
-    [RelayCommand] private void AbrirGestao() => AbrirGestaoCom(ItemMenu.Agenda);
+    /// <summary>A janela define: o botão do menu abre o app de Gestão. Sem ela (testes), abre aqui mesmo.</summary>
+    public Action? AbrirGestaoComoApp { get; set; }
+
+    [RelayCommand]
+    private void AbrirGestao()
+    {
+        if (AbrirGestaoComoApp is { } abrir) abrir();
+        else AbrirGestaoCom(ItemMenu.Agenda);
+    }
 
     private void AbrirGestaoCom(ItemMenu item) => AbrirJanelaGestao?.Invoke(item);
 
@@ -170,11 +178,8 @@ public partial class MainViewModel : ObservableObject
     public bool VerFuncionarios => Sessao.Pode(Permissao.Funcionarios);
 
     // Os títulos de grupo do menu só aparecem se sobrou algum item dentro.
-    /// <summary>A MainWindow liga quando o Hub instalado já abre a Gestão: aí ela sai do menu do balcão.</summary>
-    public bool GestaoPeloHub { get; set; }
-
     /// <summary>O botão Gestão. Some quando ela é aberta pelo Hub, ou a preferência pede e quem está no balcão não tem acesso a nada da gestão.</summary>
-    public bool VerGestao => !GestaoPeloHub && !(Sessao.LoginAtivo && !(Sessao.Atual?.PodeAlguma(Permissoes.Gestao) ?? false) && _servicos.Seguranca.Carregar().EsconderGestaoSemAcesso);
+    public bool VerGestao => !(Sessao.LoginAtivo && !(Sessao.Atual?.PodeAlguma(Permissoes.Gestao) ?? false) && _servicos.Seguranca.Carregar().EsconderGestaoSemAcesso);
 
     public bool VerSecaoVendas => VerPdv || VerCaixa || VerRelatorios;
     public bool VerSecaoEstoque => VerEstoque;

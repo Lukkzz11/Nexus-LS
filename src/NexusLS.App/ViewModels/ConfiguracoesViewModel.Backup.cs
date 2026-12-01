@@ -203,6 +203,7 @@ public partial class ConfiguracoesViewModel
     [RelayCommand]
     private Task RestaurarAsync() => ExecutarBackupAsync(async () =>
     {
+        ExigirSoEstaJanelaDoNexus();
         var arquivo = BackupSelecionado?.Info.Caminho
                       ?? _dialogos?.EscolherArquivoBackup(_backup!.Configuracao.Pasta);
         if (string.IsNullOrWhiteSpace(arquivo)) return;
@@ -227,6 +228,15 @@ public partial class ConfiguracoesViewModel
         _dialogos.Reiniciar();
     });
 
+    /// <summary>O programa preenche: o balcão e a Gestão podem estar abertos juntos.</summary>
+    public static Func<string?> OutraParteAberta { get; set; } = () => null;
+
+    private static void ExigirSoEstaJanelaDoNexus()
+    {
+        if (OutraParteAberta() is { } nome)
+            throw new RegraDeNegocioException($"Feche {nome} antes de restaurar um backup: ele troca o banco inteiro.");
+    }
+
     // ------------------------------------------------ backup completo (um arquivo para formatar o PC)
 
     [RelayCommand]
@@ -250,6 +260,7 @@ public partial class ConfiguracoesViewModel
     private Task RestaurarBackupCompletoAsync() => ExecutarBackupAsync(async () =>
     {
         if (_dialogos is null) return;
+        ExigirSoEstaJanelaDoNexus();
         var arquivo = _dialogos.EscolherArquivoPacote();
         if (string.IsNullOrWhiteSpace(arquivo)) return;
         var senha = _dialogos.PedirSenha("Senha do backup completo", "Digite a senha que você definiu ao criar este backup.", confirmar: false);

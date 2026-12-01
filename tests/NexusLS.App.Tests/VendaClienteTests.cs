@@ -114,6 +114,28 @@ public sealed class VendaClienteTests : IDisposable
     }
 
     [Fact]
+    public async Task O_desconto_geral_por_peca_e_digitado_na_venda_e_acompanha_a_quantidade()
+    {
+        var maria = await _clientes.CadastrarAsync(new DadosCliente("Maria"));
+        await _vm.EntrarModoClienteAsync(maria);
+        Assert.Equal("2,00", _vm.DescontoPorPecaTexto);
+        await CarrinhoComDuasCamisetasAsync();
+
+        _vm.DescontoPorPecaTexto = "5,00";
+        Assert.Contains("2 peças × R$ 5,00 = R$ 10,00", _vm.DescontoPorPecaResumo);
+        Assert.Contains("R$ 60,00", _vm.DescontoPorPecaResumo);
+
+        _vm.DescontoPorPecaTexto = "abc";
+        Tecla(ComandoTecla.Enter);
+        Assert.Equal(EtapaPdv.Busca, _vm.Etapa);          // não fecha com valor errado
+
+        _vm.DescontoPorPecaTexto = "5";
+        _vm.AumentarCommand.Execute(_vm.Itens[0]);        // 3 peças
+        Tecla(ComandoTecla.Enter);
+        Assert.Equal("15,00", _vm.DescontoTexto);
+    }
+
+    [Fact]
     public async Task Sair_do_modo_cliente_volta_ao_PDV_comum_sem_desconto_sugerido()
     {
         var maria = await _clientes.CadastrarAsync(new DadosCliente("Maria"));

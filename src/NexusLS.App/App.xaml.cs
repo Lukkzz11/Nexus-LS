@@ -37,40 +37,6 @@ public partial class App : Application
     // Trava de instância única: dois Nexus abertos gravariam no mesmo banco ao mesmo tempo.
     private static Mutex? _instanciaUnica;
 
-    // O "Escritório" no Hub abre este mesmo programa com --gestao. Se o balcão já está aberto, só o avisa.
-    private const string NomeDoPedidoDeGestao = @"Local\NexusLS.AbrirGestao";
-    private static EventWaitHandle? _pedidoDeGestao;
-
-    /// <summary>Este Nexus foi aberto pelo botão da Gestão.</summary>
-    public static bool AbrirNaGestao { get; private set; }
-
-    [System.Runtime.InteropServices.DllImport("user32.dll")]
-    private static extern bool AllowSetForegroundWindow(int processo);
-
-    /// <summary>Se já há um Nexus aberto, pede que ele mostre a Gestão (e venha para a frente).</summary>
-    private static bool PedirGestaoAoNexusAberto()
-    {
-        if (!EventWaitHandle.TryOpenExisting(NomeDoPedidoDeGestao, out var pedido)) return false;
-        AllowSetForegroundWindow(-1); // quem acabou de ser clicado entrega a vez para a outra janela
-        pedido.Set();
-        pedido.Dispose();
-        return true;
-    }
-
-    /// <summary>Atende os pedidos de Gestão que chegam de fora enquanto o programa está aberto.</summary>
-    private void OuvirPedidosDeGestao()
-    {
-        if (_pedidoDeGestao is null) return;
-        ThreadPool.RegisterWaitForSingleObject(_pedidoDeGestao,
-            (_, _) => Dispatcher.BeginInvoke(() =>
-            {
-                // Com o balcão aberto, ele mostra o Escritório; só o Escritório aberto, traz a janela para a frente.
-                if (Windows.OfType<NexusLS.App.MainWindow>().FirstOrDefault() is { } balcao) balcao.MostrarGestao();
-                else Windows.OfType<Window>().LastOrDefault(w => w.IsVisible)?.Activate();
-            }),
-            null, Timeout.Infinite, executeOnlyOnce: false);
-    }
-
     /// <summary>
     /// Só um Nexus por usuário do Windows. Espera até 15 s porque, numa atualização, o programa novo abre
     /// enquanto o antigo ainda está terminando de fechar.
@@ -103,21 +69,13 @@ public partial class App : Application
         ConfigurarDiagnostico();
         NexusLS.Core.Diagnostico.RegistroDeLog.Info("Nexus iniciando.");
 
-        AbrirNaGestao = e.Args.Any(a => a.Equals("--gestao", StringComparison.OrdinalIgnoreCase));
-        if (AbrirNaGestao && PedirGestaoAoNexusAberto())
+        // A Gestão é um app à parte (mesmo arquivo, processo próprio): abre junto com o balcão ou sozinha.
+        EhGestao = e.Args.Any(a => a.Equals("--gestao", StringComparison.OrdinalIgnoreCase));
+        if (EhGestao)
         {
-            Shutdown();
-            return;
+            if (!ReservarGestao()) { Shutdown(); return; } // já está aberta: só vem para a frente
         }
-
-        // Com o Escritório aberto sozinho, pedir o balcão faz o próprio programa abri-lo.
-        if (!AbrirNaGestao && PedirBalcaoAoEscritorioAberto())
-        {
-            Shutdown();
-            return;
-        }
-
-        if (!ObterInstanciaUnica())
+        else if (!ObterInstanciaUnica())
         {
             MessageBox.Show("O Nexus já está aberto neste computador. Use a janela que já existe.", "Nexus",
                 MessageBoxButton.OK, MessageBoxImage.Information);
@@ -125,8 +83,7 @@ public partial class App : Application
             return;
         }
 
-        // Criado já aqui: um pedido que chegue antes de a janela aparecer fica guardado.
-        _pedidoDeGestao = new EventWaitHandle(false, EventResetMode.AutoReset, NomeDoPedidoDeGestao);
+        ViewModels.ConfiguracoesViewModel.OutraParteAberta = OutraParte;
 
         if (!PrepararBanco()) return; // falhou e o usuário escolheu sair: nada de abrir a janela
 
@@ -143,8 +100,8 @@ public partial class App : Application
             UIElement.GotKeyboardFocusEvent,
             new System.Windows.Input.KeyboardFocusChangedEventHandler((s, _) => ((System.Windows.Controls.TextBox)s).SelectAll()));
 
-        // O Escritório sozinho pede o PIN na própria abertura dele.
-        if (!AbrirNaGestao && !EntrarNoSistema()) { Shutdown(); return; }
+        // A Gestão pede o PIN na própria abertura dela.
+        if (!EhGestao && !EntrarNoSistema()) { Shutdown(); return; }
 
         // Depois de uma atualização, o programa antigo e o arquivo baixado ficaram ao lado: apaga os restos.
         try
@@ -155,11 +112,12 @@ public partial class App : Application
         catch (Exception) { /* limpeza é só higiene: nunca impede de abrir */ }
 
         base.OnStartup(e);
-        OuvirPedidosDeGestao();
-        if (AbrirNaGestao)
+        if (EhGestao)
         {
             ShutdownMode = ShutdownMode.OnExplicitShutdown;
-            _ = Dispatcher.BeginInvoke(AbrirSoOEscritorio);
+            _ = Dispatcher.BeginInvoke(AbrirAGestao);
+            // Com o balcão aberto, o backup e a limpeza já são dele.
+            if (BalcaoAberto()) return;
         }
         else
         {

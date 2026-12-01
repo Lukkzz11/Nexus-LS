@@ -260,9 +260,14 @@
                                 <DataTemplate>
                                     <StackPanel>
                                     <!-- Grade do produto: nome, referência e cada tamanho com a quantidade (uma vez por produto). -->
-                                    <TextBlock Text="{Binding CabecalhoGrupo, Mode=OneWay}" FontWeight="SemiBold" FontSize="20"
-                                               TextTrimming="CharacterEllipsis" Margin="0,2,0,4"
-                                               Visibility="{Binding MostrarCabecalho, Converter={StaticResource BoolVis}}" />
+                                    <DockPanel Margin="0,2,0,4" Visibility="{Binding MostrarCabecalho, Converter={StaticResource BoolVis}}">
+                                        <Button DockPanel.Dock="Right" Content="+ Tamanhos" FontSize="14" Padding="12,4" Margin="12,0,0,0"
+                                                Style="{StaticResource BotaoSecundario}" ToolTip="Somar outros tamanhos deste produto, sem buscar de novo"
+                                                Command="{Binding DataContext.AbrirMaisTamanhosCommand, RelativeSource={RelativeSource AncestorType=ListBox}}"
+                                                CommandParameter="{Binding}" />
+                                        <TextBlock Text="{Binding CabecalhoGrupo, Mode=OneWay}" ToolTip="{Binding CabecalhoGrupo, Mode=OneWay}"
+                                                   FontWeight="SemiBold" FontSize="20" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                                    </DockPanel>
                                     <Grid>
                                         <Grid.ColumnDefinitions>
                                             <ColumnDefinition Width="*" />
@@ -348,6 +353,15 @@
                             <TextBlock Text="{Binding ClienteFixoNome}" FontSize="16" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
                             <TextBlock Text="{Binding ClienteFixoDivida}" FontSize="12" />
                             <TextBlock Text="{Binding ClienteFixoInfo}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,8" />
+                            <DockPanel Margin="0,0,0,4">
+                                <TextBox x:Name="CaixaDescontoPorPeca" DockPanel.Dock="Right" Width="90" FontSize="18" FontWeight="Bold"
+                                         TextAlignment="Right" Padding="6,4" MaxLength="9"
+                                         AutomationProperties.Name="Desconto por peça em reais"
+                                         ToolTip="Desconto em reais em cada peça desta venda. Vazio = sem desconto."
+                                         Text="{Binding DescontoPorPecaTexto, UpdateSourceTrigger=PropertyChanged}" />
+                                <TextBlock Text="Desconto por peça (R$)" FontWeight="SemiBold" VerticalAlignment="Center" TextWrapping="Wrap" />
+                            </DockPanel>
+                            <TextBlock Text="{Binding DescontoPorPecaResumo}" FontSize="13" TextWrapping="Wrap" Margin="0,0,0,10" />
                             <StackPanel Orientation="Horizontal">
                                 <Button Content="Trocar cliente" Command="{Binding TrocarClienteCommand}" Focusable="False" Style="{StaticResource BotaoSecundario}" Margin="0,0,6,0" />
                                 <Button Content="Sair" Command="{Binding SairDoModoClienteCommand}" Focusable="False" Style="{StaticResource BotaoSecundario}" />
@@ -443,6 +457,49 @@
                     <TextBlock Style="{StaticResource DicaModal}" TextAlignment="Center"
                                Text="Digite o número ou use ↑ ↓ · Enter confirma · Esc volta à busca" />
                 </StackPanel>
+            </Border>
+
+            <!-- SOMAR TAMANHOS (atalho do carrinho) -->
+            <Border Style="{StaticResource Painel}" Width="560" MaxHeight="660" Padding="30" Margin="0,16" VerticalAlignment="Center" HorizontalAlignment="Center"
+                    Visibility="{Binding EmMaisTamanhos, Converter={StaticResource BoolVis}}">
+                <DockPanel>
+                    <StackPanel DockPanel.Dock="Top" Margin="0,0,0,12">
+                        <TextBlock Text="Somar tamanhos" Style="{StaticResource TituloModal}" />
+                        <TextBlock Text="{Binding ProdutoModalTexto}" FontSize="18" Margin="0,4,0,0"
+                                   Foreground="{DynamicResource CorTextoSuave}" TextWrapping="Wrap" />
+                    </StackPanel>
+                    <StackPanel DockPanel.Dock="Bottom">
+                        <TextBlock Text="{Binding Mensagem}" Style="{StaticResource TextoMensagem}" />
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
+                            <Button Content="Cancelar" Padding="18,9" Margin="0,0,8,0" Style="{StaticResource BotaoSecundario}"
+                                    Command="{Binding CancelarMaisTamanhosCommand}" />
+                            <Button Content="Adicionar ao carrinho" Padding="18,9" Style="{StaticResource BotaoPrimario}" Command="{Binding ConfirmarMaisTamanhosCommand}" />
+                        </StackPanel>
+                        <TextBlock Style="{StaticResource DicaModal}" Text="Digite as quantidades · Tab pula de tamanho · Enter adiciona · Esc volta à busca" />
+                    </StackPanel>
+                    <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+                        <ItemsControl x:Name="ListaSomarTamanhos" ItemsSource="{Binding TamanhosParaSomar}" Focusable="False" Margin="0,0,16,0">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Grid Margin="0,3">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="90" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="100" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Text="{Binding Tamanho}" FontSize="22" FontWeight="Bold" VerticalAlignment="Center" />
+                                        <TextBlock Grid.Column="1" Text="{Binding Info}" FontSize="14" VerticalAlignment="Center"
+                                                   TextTrimming="CharacterEllipsis" Foreground="{DynamicResource CorTextoSuave}" />
+                                        <TextBox Grid.Column="2" Text="{Binding Quantidade, UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding Pode}"
+                                                 FontSize="22" TextAlignment="Center" Padding="2,4" MaxLength="4"
+                                                 AutomationProperties.Name="{Binding Tamanho, StringFormat=Quantidade do tamanho {0}}"
+                                                 PreviewTextInput="SoNumeros" InputMethod.IsInputMethodEnabled="False" />
+                                    </Grid>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </ScrollViewer>
+                </DockPanel>
             </Border>
 
             <!-- DESCONTO -->

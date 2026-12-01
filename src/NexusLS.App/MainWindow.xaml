@@ -141,11 +141,11 @@
                         </StackPanel>
                     </Button>
 
-                    <TextBlock Text="ESCRITÓRIO" Style="{StaticResource SecaoMenu}" Visibility="{Binding VerGestao, Converter={StaticResource BoolVis}}" />
-                    <Button Tag="Gestao" Visibility="{Binding VerGestao, Converter={StaticResource BoolVis}}" AutomationProperties.Name="Escritório" ToolTip="Relatórios, financeiro, compras, funcionários, empresa e configurações. Pede o PIN de um gerente ou administrador." Style="{StaticResource ItemDoMenu}" Command="{Binding AbrirGestaoCommand}">
+                    <TextBlock Text="GESTÃO" Style="{StaticResource SecaoMenu}" Visibility="{Binding VerGestao, Converter={StaticResource BoolVis}}" />
+                    <Button Tag="Gestao" Visibility="{Binding VerGestao, Converter={StaticResource BoolVis}}" AutomationProperties.Name="Gestão" ToolTip="Abre o app de Gestão: relatórios, financeiro, compras, funcionários, empresa e configurações. Pede o PIN de um gerente ou administrador." Style="{StaticResource ItemDoMenu}" Command="{Binding AbrirGestaoCommand}">
                         <StackPanel Orientation="Horizontal">
                             <ui:SymbolIcon Symbol="LockClosed24" Style="{StaticResource IconeDoMenu}" />
-                            <TextBlock Text="Escritório" VerticalAlignment="Center" />
+                            <TextBlock Text="Gestão" VerticalAlignment="Center" />
                         </StackPanel>
                     </Button>
                     <Button Tag="Configuracoes" Visibility="{Binding VerConfiguracoes, Converter={StaticResource BoolVis}}" AutomationProperties.Name="Configurações" ToolTip="Abre as configurações numa janela própria (Ctrl+,)" Style="{StaticResource ItemDoMenu}" Command="{Binding AbrirConfiguracoesCommand}">

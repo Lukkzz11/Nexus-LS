@@ -77,7 +77,10 @@ public class DialogosBackupWpf : IDialogosBackup
     public void Reiniciar()
     {
         var exe = Environment.ProcessPath;
-        if (exe is not null) Process.Start(new ProcessStartInfo(exe) { UseShellExecute = true });
+        // Quem pediu foi a Gestão: ela volta como Gestão.
+        var gestao = App.EhGestao;
+        if (gestao) App.LiberarGestao();
+        if (exe is not null) Process.Start(new ProcessStartInfo(exe, gestao ? "--gestao" : "") { UseShellExecute = true });
         Application.Current.Shutdown();
     }
 }

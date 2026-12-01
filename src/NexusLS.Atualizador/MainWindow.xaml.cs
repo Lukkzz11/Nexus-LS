@@ -218,7 +218,7 @@ public partial class MainWindow : Window
         {
             TxtBadgeNexusLS.Text = $"● Atualizado v{resNexus.Atual}";
             TxtBadgeNexusLS.Foreground = (SolidColorBrush)FindResource("CorPositivo");
-            TxtVersaoDetalheNexus.Text = $"v{resNexus.Atual} (Sincronizado com a nuvem)";
+            TxtVersaoDetalheNexus.Text = $"v{resNexus.Atual}";
             TxtVersaoStatus.Text = $"v{resNexus.Atual} (Nuvem)";
             TxtHomeVersaoInstalada.Text = $"v{resNexus.Atual}";
             TxtVersaoArquivo.Text = $"Versão oficial verificada na nuvem ({resNexus.Atual})";
@@ -243,7 +243,7 @@ public partial class MainWindow : Window
         {
             TxtBadgeBarTender.Text = $"● Atualizado v{resBt.Atual}";
             TxtBadgeBarTender.Foreground = (SolidColorBrush)FindResource("CorPositivo");
-            TxtVersaoDetalheBarTender.Text = $"v{resBt.Atual} (Sincronizado com a nuvem)";
+            TxtVersaoDetalheBarTender.Text = $"v{resBt.Atual}";
             TxtStatusModuloBarTender.Text = $"v{resBt.Atual} (Nuvem)";
             TxtVersaoBarTenderInstalada.Text = $"Versão oficial verificada na nuvem ({resBt.Atual})";
             BrdNovidadeBarTender.Visibility = Visibility.Collapsed;
@@ -779,6 +779,14 @@ public partial class MainWindow : Window
         }
     }
 
+    private void CardAppGestao_MouseDown(object sender, MouseButtonEventArgs e)
+    {
+        if (e.ChangedButton == MouseButton.Left)
+        {
+            BtnIniciarGestao_Click(sender, e);
+        }
+    }
+
     private void CardAppBarTender_MouseDown(object sender, MouseButtonEventArgs e)
     {
         if (e.ChangedButton == MouseButton.Left)
@@ -789,8 +797,8 @@ public partial class MainWindow : Window
 
     private void BtnIniciarNexus_Click(object sender, RoutedEventArgs e) => IniciarNexus("", "Nexus LS");
 
-    /// <summary>O Escritório é o mesmo programa e o mesmo banco, aberto à parte, sem a tela do balcão.</summary>
-    private void BtnIniciarGestao_Click(object sender, RoutedEventArgs e) => IniciarNexus("--gestao", "Escritório");
+    /// <summary>A Gestão usa o mesmo programa e o mesmo banco, mas é um app à parte, com janela própria.</summary>
+    private void BtnIniciarGestao_Click(object sender, RoutedEventArgs e) => IniciarNexus("--gestao", "Nexus Gestão");
 
     private void IniciarNexus(string argumento, string nome)
     {
@@ -1199,7 +1207,7 @@ public partial class MainWindow : Window
                 TxtVersaoArquivo.Text = $"Versão verificada na nuvem ({res.Atual})";
                 TxtBadgeNexusLS.Text = $"● Atualizado v{res.Atual}";
                 TxtBadgeNexusLS.Foreground = (SolidColorBrush)FindResource("CorPositivo");
-                TxtVersaoDetalheNexus.Text = $"v{res.Atual} (Sincronizado com a nuvem)";
+                TxtVersaoDetalheNexus.Text = $"v{res.Atual}";
                 TxtStatusGeral.Text = "O Nexus LS já está atualizado com a versão oficial na nuvem.";
                 JanelaDialogo.Mostrar("Sistema Atualizado", $"O Nexus LS já está totalmente atualizado na versão v{res.Atual}.\nO executável instalado confere com a versão oficial da nuvem.", TipoDialogo.Sucesso, this);
             }
@@ -1408,7 +1416,7 @@ public partial class MainWindow : Window
                 TxtVersaoBarTenderInstalada.Text = $"Versão verificada na nuvem ({res.Atual})";
                 TxtBadgeBarTender.Text = $"● Atualizado v{res.Atual}";
                 TxtBadgeBarTender.Foreground = (SolidColorBrush)FindResource("CorPositivo");
-                TxtVersaoDetalheBarTender.Text = $"v{res.Atual} (Sincronizado com a nuvem)";
+                TxtVersaoDetalheBarTender.Text = $"v{res.Atual}";
                 TxtStatusGeral.Text = "O Nexus BarTender já está na versão mais recente disponível na nuvem.";
                 JanelaDialogo.Mostrar("Módulo Atualizado", $"O Nexus BarTender já está totalmente atualizado na versão v{res.Atual}.\nO executável instalado confere com a versão oficial da nuvem.", TipoDialogo.Sucesso, this);
             }
@@ -1873,7 +1881,7 @@ public partial class MainWindow : Window
         {
             Directory.CreateDirectory(pastaDestino);
 
-            Width = 1120;
+            Width = 1340;
             Height = 760;
             Show();
             UpdateLayout();

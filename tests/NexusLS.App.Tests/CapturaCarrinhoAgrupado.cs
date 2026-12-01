@@ -62,5 +62,14 @@ public sealed class CapturaCarrinhoAgrupado : IDisposable
         await Bipar("2000");  // boné
         await Bipar("14353"); // G, junto da camiseta
         Capturador.Salvar(vm, Path.Combine(saida, "pdv-carrinho-agrupado-1400x820.png"));
+
+        Capturador.Rodar(() => vm.AbrirMaisTamanhosCommand.Execute(vm.Itens[0]));
+        await AteAsync(() => vm.Etapa == EtapaPdv.MaisTamanhos);
+        Capturador.Salvar(vm, Path.Combine(saida, "pdv-somar-tamanhos-1400x820.png"));
+        Capturador.Rodar(() => vm.ProcessarTecla(ComandoTecla.Esc));
+
+        var maria = await new ClienteService(_banco.Fabrica).CadastrarAsync(new DadosCliente("Maria Atacado", Telefone: "81 99999-0000"));
+        await vm.EntrarModoClienteAsync(maria);
+        Capturador.Salvar(vm, Path.Combine(saida, "pdv-venda-cliente-1400x820.png"));
     }
 }

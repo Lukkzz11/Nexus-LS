@@ -60,6 +60,11 @@ public partial class PdvViewModel
             MostrarErro("O carrinho está vazio. Adicione um produto antes de fechar a venda.");
             return;
         }
+        if (_clienteFixo is not null && DescontoPorPeca is null)
+        {
+            MostrarErro("O desconto por peça não é um valor válido. Exemplo: 2,00");
+            return;
+        }
 
         _descontoSel = new SelecaoDesconto();
         DescontoTexto = DescontoInicial();

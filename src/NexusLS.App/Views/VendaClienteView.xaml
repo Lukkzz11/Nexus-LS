@@ -12,7 +12,7 @@
 
         <TextBlock Text="Venda Cliente" Style="{StaticResource TituloTela}" Margin="0,0,0,4" />
         <TextBlock Grid.Row="1" Opacity="0.75" Margin="0,0,0,12" TextWrapping="Wrap"
-                   Text="Escolha o cliente. O PDV abre no atacado, com a venda a prazo no nome dele e desconto de R$ 2,00 por peça (você pode mudar)." />
+                   Text="Escolha o cliente. O PDV abre no atacado, com a venda a prazo no nome dele e desconto em cada peça (você muda o valor na própria venda)." />
 
         <TextBox Grid.Row="2" x:Name="CampoBusca" Text="{Binding Busca, UpdateSourceTrigger=PropertyChanged}"
                  AutomationProperties.Name="Buscar cliente" Margin="0,0,0,8" Loaded="CampoBusca_Loaded"
