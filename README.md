@@ -1,20 +1,20 @@
 # Nexus LS
 
 PDV (frente de caixa) e controle de estoque para loja de roupas e acessórios, feito em C# com .NET e WPF, para Windows.
-Funciona sem internet e sem login, com uma loja só. Todo o programa, o código e os comentários estão em português.
+Funciona sem internet e sem login. A nuvem é opcional. Todo o programa, o código e os comentários estão em português.
 
-**Versão atual:** 1.2.29.
+**Versão atual:** 1.2.110 (01/12/2026). O passo a passo para quem usa está em [docs/MANUAL.md](docs/MANUAL.md).
 
 ## Telas
 
-O programa abre na tela **Início** (indicadores e atalhos); o menu lateral tem Início e mais três grupos:
+O programa abre na tela **Início** (indicadores e atalhos). As telas do balcão ficam no menu lateral; as de administração ficam no **Nexus Gestão**, que abre pelo menu do Nexus ou pelo cartão próprio no Nexus Hub. Os grupos da tabela abaixo servem para organizar a leitura e podem não ter o mesmo nome na tela.
 
 | Grupo | Tela | Para que serve |
 |---|---|---|
 | **Início** | **Início** | Tela de abertura: vendas de hoje (com a comparação com ontem), ticket médio, situação do caixa, produtos abaixo do estoque mínimo (com os piores), quanto os clientes devem (e quanto já venceu), situação do backup e atalhos para todas as telas. Vendas canceladas nunca entram nos números. Em Configurações dá para escolher abrir direto no PDV. |
 | **Vendas** | **PDV** | Frente de caixa, todo pelo teclado (veja o fluxo abaixo). |
 | | **Caixa** | Vendas de um dia, resumo por forma de pagamento, detalhe, **cancelar** venda (pede o motivo, registra quem e quando cancelou, devolve o estoque se você quiser; a venda nunca é apagada), reimprimir cupom, **relatório do dia em PDF** (totais, formas de pagamento e a lista das vendas, gerado pelo próprio programa) e exportar CSV. |
-| | **Fechamento** | Abrir o caixa com troco inicial, registrar sangria, reforço, despesa e entrada avulsa, e fechar conferindo dinheiro, cartão e Pix contra o esperado. Diferença exige observação. Fechamentos nunca mudam: conferir de novo cria uma nova versão. **Relatório do caixa por período (PDF):** escolha as datas (até 1 ano, sem datas futuras) e **Gerar PDF**: turnos (abertura, fechamento, operador, troco, vendas, movimentos e a última conferência), vendas por forma de pagamento, sangrias, reforços, despesas, entradas avulsas e as diferenças de dinheiro, cartão e Pix. Vendas canceladas nunca entram nos totais (só aparecem num aviso). O PDF é gerado pelo próprio programa (sem biblioteca externa), em texto de largura fixa. |
+| | **Fechamento** (dentro do Caixa) | Abrir o caixa com troco inicial, registrar sangria, reforço, despesa e entrada avulsa, e fechar conferindo dinheiro, cartão e Pix contra o esperado. Diferença exige observação. Fechamentos nunca mudam: conferir de novo cria uma nova versão. **Relatório do caixa por período (PDF):** escolha as datas (até 1 ano, sem datas futuras) e **Gerar PDF**: turnos (abertura, fechamento, operador, troco, vendas, movimentos e a última conferência), vendas por forma de pagamento, sangrias, reforços, despesas, entradas avulsas e as diferenças de dinheiro, cartão e Pix. Vendas canceladas nunca entram nos totais (só aparecem num aviso). O PDF é gerado pelo próprio programa (sem biblioteca externa), em texto de largura fixa. |
 | | **Trocas** | Troca de mercadoria com **vale-troca**. Digite o número da venda (está no cupom), marque quantas peças de cada linha voltaram e o motivo: as peças voltam ao estoque **do tamanho de onde saíram** e o valor pago vira um vale com código (ex.: `VT7K3M9Q2A`), impresso na impressora do cupom. O valor é o que o cliente pagou: o desconto da venda é repartido entre as peças e o acréscimo do cartão não volta; devolver aos poucos soma exatamente o valor da linha. Não se devolve mais peças do que foram vendidas; venda cancelada não troca e venda a prazo só troca depois de quitada. A venda original nunca muda, e **venda com troca não se cancela**. Cancelar a troca (com motivo, para quem pode cancelar vendas) tira as peças do estoque de novo e anula o vale, só se o vale não foi usado. Lista das trocas dos últimos 90 dias e dos vales, com o saldo de cada um (reimprimir). No financeiro, a troca é **devolução da receita** e o custo da peça sai do CMV, sem mexer em saldo (nenhum dinheiro saiu). |
 | | **Pedidos** | Quadro com as etapas **Novo → Em separação → Separado → Pronto para retirada → Entregue** (e Cancelado). Escolha um cartão para ver itens e histórico (cada mudança guarda data e quem fez), **avançar ou voltar** uma etapa, **cancelar com motivo** (pedido entregue não cancela) e imprimir a **lista de separação** (itens com caixinha, sem preços). Crie pedidos de balcão, WhatsApp, catálogo ou encomenda (com produtos do estoque ou item sem cadastro, como serviço). **Venda a prazo no PDV vira pedido sozinha** (ligado à venda, vendas anteriores a esta versão não ganham pedido) e cancelar a venda cancela o pedido. O pedido só acompanha a entrega: não mexe em estoque nem em caixa. |
 | | **Mais vendidos** | Ranking de produtos num período, com opção de separar por tamanho, e exportar CSV. Três **pizzas** de participação no faturamento: produtos (os 6 que mais faturaram + Outros), categoria e forma de pagamento. Vendas canceladas nunca entram. |
@@ -33,7 +33,35 @@ O programa abre na tela **Início** (indicadores e atalhos); o menu lateral tem 
 | | **Atividades** | Trilha de quem fez o quê e quando, só para quem tem a permissão de Configurações. Registra: cancelamento de venda, compra, lançamento e pedido; estorno de pagamento; perda e correção de estoque; cadastro, edição, desativação e reativação de funcionário; troca de PIN (o PIN nunca aparece). O registro é gravado **na mesma transação** da ação, então se a ação falha ele também não existe, e nunca é alterado nem apagado. Filtros por período, tipo e busca. |
 | | **Configurações** | Dados da loja e do cupom, impressora, largura do papel, impressão automática, com prévia do cupom, e **backup** (automático e manual, escolha da pasta, restauração). |
 
-## Fluxo do PDV (tudo pelo teclado)
+### Também fazem parte
+
+| Tela | Para que serve |
+|---|---|
+| **Venda por cliente** | Venda com o cliente escolhido primeiro e desconto geral por peça, editável na venda. |
+| **Orçamentos** | Orçamento em PDF, envio por WhatsApp e conversão em pedido. |
+| **Desempenho** e **Resumo do estoque** | Resumo das vendas com pesquisa por referência ou produto e visão geral do estoque. |
+| **Estoque fábrica** | Agenda de produção: ordens por prazo, atrasadas e remarcação. |
+| **Meu dia** e **Agenda** | Tarefas do dia, calendário de pagamentos e compromissos. |
+| **Planilhas** | Contagem de estoque, vendas e lucro, fluxo de caixa e fiado, em CSV. |
+| **Gaveta** | Documentos em PDF guardados pelo programa. |
+| **WhatsApp** | WhatsApp Web dentro do programa; o envio continua manual. |
+| **Gestão da empresa** e **Entradas e saídas** | Lojas da empresa e lançamentos com anexo. |
+| **Calculadora de preços** | Custo, margem e preço de venda. |
+| **Tela do cliente** | Botão no PDV: mostra a venda num segundo monitor. |
+
+Também há: peças com defeito (com etiqueta), comprovante de troca e comprovante para presente com QR, grade de tamanhos na ordem de venda, multa e juros por atraso no crediário, limites de sangria e desconto, comissões, dados do cliente com anonimização (LGPD), consultor com avisos no Início e o quadro **Falta configurar**.
+
+### Os outros programas
+
+| Programa | Para que serve |
+|---|---|
+| **Nexus Hub** | Instala e atualiza os programas; a página **Mais apps** traz aplicativos extras. |
+| **Nexus BarTender** | Estúdio e impressão de etiquetas e tags. |
+| **Nexus Loja Online** | Hospeda o catálogo lendo os produtos do Nexus (opcional). |
+| **Nexus Móvel** | Consulta de vendas pelo celular. Ver [docs/NEXUS_MOVEL.md](docs/NEXUS_MOVEL.md). |
+| **Instalador** e **License Manager** | Instalação e licenças. |
+
+## Fluxo do PDV
 
 ```
 BUSCA ─Enter→ TAMANHO ─Enter→ QUANTIDADE ─Enter→ (volta à busca)
@@ -57,7 +85,7 @@ BUSCA vazia + carrinho cheio ─Enter→ DESCONTO ─Enter→ PAGAMENTO ─Enter
 |---|---|
 | `F1` | Abre o PDV, de qualquer tela |
 | `F2` | Foco na busca (e seleciona o texto) |
-| `Espaço` | Com a busca vazia, alterna a tabela de preço: varejo / atacado |
+| `Espaço` ou `F8` | Alterna a tabela de preço: varejo / atacado (o Espaço, só com a busca vazia) |
 | `F10` | Atalho extra: avança para o fechamento da venda (como Enter com a busca vazia) |
 | `F6` | No pagamento: usa um vale-troca (de novo: tira o vale) |
 | `Enter` | Avança a etapa |
@@ -80,7 +108,7 @@ Enter repetido (tecla segurada) é ignorado; Enter já tratado por outro element
 - Cada produto tem **dois preços**: varejo e atacado. Atacado vazio vale o de varejo.
 - O item da venda guarda o nome, o tamanho e o preço **da hora da venda**.
 - Todo produto tem a opção "Sem tamanho" (onde fica o estoque de quem não usa grade).
-- **Venda a prazo** exige cliente e vira uma dívida (vence em 30 dias). Em Clientes dá para **ajustar o título** (valor devido e/ou vencimento) com motivo obrigatório: a venda não muda (itens, custo e fechamento seguem iguais); o ajuste fica num histórico (de → para, motivo, quem, quando) e a dívida é sempre recalculada por FIFO. O valor novo não pode ficar abaixo do que já foi recebido daquele título. A diferença entra na receita do período como "abatimentos/acréscimos". Em Clientes você recebe pagamentos parciais: cada pagamento abate primeiro a venda mais antiga. O limite de crédito do cliente (zero = sem limite) bloqueia vendas a prazo que o ultrapassem, e uma venda a prazo que já recebeu pagamento não pode ser cancelada. Pagamentos recebidos entram no esperado do caixa aberto. Não há cobrança, juros nem carnê.
+- **Venda a prazo** exige cliente e vira uma dívida (vence em 30 dias). Em Clientes dá para **ajustar o título** (valor devido e/ou vencimento) com motivo obrigatório: a venda não muda (itens, custo e fechamento seguem iguais); o ajuste fica num histórico (de → para, motivo, quem, quando) e a dívida é sempre recalculada por FIFO. O valor novo não pode ficar abaixo do que já foi recebido daquele título. A diferença entra na receita do período como "abatimentos/acréscimos". Em Clientes você recebe pagamentos parciais: cada pagamento abate primeiro a venda mais antiga. O limite de crédito do cliente (zero = sem limite) bloqueia vendas a prazo que o ultrapassem, e uma venda a prazo que já recebeu pagamento não pode ser cancelada. Pagamentos recebidos entram no esperado do caixa aberto. Multa e juros por atraso são opcionais (Configurações) e aparecem na ficha do cliente. Não há carnê.
 
 ## Regras do dinheiro (motor financeiro)
 
@@ -130,9 +158,16 @@ src/
     Converters/          Conversores de exibição
     Impressao/, Etiquetas/   Impressão no Windows e desenho das etiquetas
     Resources/           Cores e estilos
+  NexusLS.BarTender/     Etiquetas
+  NexusLS.Atualizador/   Nexus Hub
+  NexusLS.Setup/         Instalador
+  NexusLS.LicenseManager/ Licenças
+  NexusLS.LojaOnline/    Catálogo em app separado
+  NexusLS.Movel/         Consulta pelo celular
 tests/
   NexusLS.Tests/         Testes das regras (xUnit, SQLite em memória)
   NexusLS.App.Tests/     Testes das telas: o fluxo do PDV tecla por tecla, sem abrir janela
+  NexusLS.Movel.Tests/   Testes da consulta pelo celular
 ```
 
 A regra de negócio fica no `Core`, que **não conhece o WPF**, e por isso é testada sem abrir janela. O fluxo do PDV (e as outras telas) é testado nos ViewModels, simulando as teclas.
@@ -149,7 +184,7 @@ Esta é a base segura que o envio usa. O SQLite continua sendo a única fonte do
 - **Controle no banco:** a tabela `SincronizacaoProdutos` guarda o hash do que o servidor já confirmou (um registro por produto, atualizado, nunca duplicado), e `SincronizacaoLogs` guarda cada tentativa (quando, quantos criados/alterados/desativados/ignorados, erros e resultado). Se um envio falhar no meio, só o que foi confirmado é anotado, e a próxima vez continua de onde parou.
 - Antes de aplicar essa mudança no banco, o programa faz um backup automático ("pre-atualizacao").
 
-## Fila de sincronização e login do usuário (núcleo, ainda sem tela)
+## Fila de sincronização e login do usuário
 
 - **Fila de saída (`FilaSincronizacao`)**: toda entidade sincronizável salva (produto, venda, cliente, lançamento, caixa, compra, pedido, estoque...) entra na fila **na mesma transação** (`FilaSincronizacaoInterceptor`). Uma linha por entidade (`Entidade` + `EntidadeGuid`, índice único); várias mudanças viram um envio só. Todas essas entidades têm `Guid` (id do documento remoto) e `AtualizadoEm`. Hoje só os produtos são enviados (ao catálogo); as outras entidades esperam o destino do Firebase operacional. Ver `ARQUITETURA_SINCRONIZACAO.md`.
 - **`ProcessadorFila`**: lê o produto atual, envia pelo mesmo destino do catálogo e só marca "Enviado" depois da confirmação. Sem internet: reagenda com espera crescente (30 s até 30 min). Dado recusado: "Falhou" com o motivo (volta à fila quando o produto mudar). Ao abrir o programa, `RecuperarInterrompidosAsync` devolve à fila o que ficou "Enviando" por uma queda. Sem duplicar: id do documento = Guid do produto, hash do que já foi enviado, um envio por vez, e produto alterado durante o envio continua pendente.
@@ -207,7 +242,7 @@ dotnet run --project src/NexusLS.App
 
 Na primeira execução o banco é criado sozinho (`Database.Migrate()` ao abrir o programa).
 
-Hoje o projeto tem **mais de 1.300 testes automatizados**: as regras de negócio no `Core` e o fluxo das telas nos ViewModels (o PDV é testado tecla por tecla, sem abrir janela).
+Hoje o projeto tem **mais de 2.500 testes automatizados**: as regras de negócio no `Core`, o fluxo das telas (o PDV é testado tecla por tecla) e o Nexus Móvel.
 
 ## Onde ficam os dados e como fazer backup
 
@@ -243,7 +278,7 @@ dotnet publish src/NexusLS.App -c Release -r win-x64 --self-contained true -p:Pu
 
 O resultado é `publicar\NexusLS.exe` (cerca de 140 MB, porque leva o .NET dentro). Copie esse arquivo para o computador do caixa e crie um atalho na Área de Trabalho. Os dados ficam no `%LOCALAPPDATA%` do computador onde o programa roda.
 
-Um instalador com assistente (`.msi`) não faz parte desta versão. Para um arquivo menor, troque `--self-contained true` por `false`; aí o computador de destino precisa ter o [.NET Desktop Runtime](https://dotnet.microsoft.com/download) 10.
+Para o cliente final existe o instalador `Nexus-Setup.exe`, publicado junto com cada versão. Para um arquivo menor, troque `--self-contained true` por `false`; aí o computador de destino precisa ter o [.NET Desktop Runtime](https://dotnet.microsoft.com/download) 10.
 
 ## Atualizações do programa
 
@@ -254,13 +289,13 @@ Um instalador com assistente (`.msi`) não faz parte desta versão. Para um arqu
 **Para publicar uma versão nova** (quem desenvolve):
 
 1. Uma vez só: crie no GitHub um repositório **público** só para os instaladores (padrão: `Lukkzz11/Nexus-LS---Update`; nunca coloque o código-fonte nele), instale o GitHub CLI (`winget install GitHub.cli`) e entre com `gh auth login`.
-2. Faça o commit do código e rode, na pasta do projeto:
+2. Faça o commit do código e rode, na pasta do projeto (publica todos os programas):
 
 ```bash
-.\publicar-versao.ps1 -Versao 1.2.0 -Notas "- O que mudou 1`n- O que mudou 2"
+.\publicar-tudo.ps1 -Versao 1.3.0 -Notas "- O que mudou 1`n- O que mudou 2"
 ```
 
-O script confere que tudo está commitado e que a versão é maior que a última, **roda todos os testes (se um falhar, nada é enviado)**, gera o `NexusLS.exe` com a versão gravada, calcula o SHA-256 e cria o release `v1.2.0` com o `.exe` e o `.sha256`. Para ensaiar sem enviar, use `-SoGerar`. As notas (`-Notas` ou `-NotasArquivo`) são o texto que o usuário lê em **O que mudou**.
+O script confere que tudo está commitado, gera os programas e o instalador com a versão gravada, calcula o SHA-256 de cada um e cria o release. As notas (`-Notas`) são o texto que o usuário lê em **O que mudou**.
 
 Para usar outro repositório sem recompilar, crie `%LOCALAPPDATA%\NexusLS\atualizacao.json` com `{ "repositorio": "dono/nome" }`. O programa instalado em `Program Files` não consegue trocar a si mesmo sem permissão de administrador: instale numa pasta do usuário (por exemplo `Documentos\Nexus LS`).
 
@@ -277,7 +312,7 @@ O programa aplica as migrations pendentes sozinho ao abrir, preservando os dados
 
 ## Fora do escopo desta versão
 
-Multiempresa (o Nexus é de uma loja só, por decisão), loja online completa (só o envio do catálogo existe), cobrança com juros e carnê, fábrica, impressora fiscal. O plano de trazer o restante do ERP anterior está em `PLANO_MIGRACAO_NEXUS.md`.
+NFC-e (existe só o XML de conferência, sem assinar nem transmitir), carnê, impressora fiscal, loja online com pedido voltando ao Nexus e banco local criptografado. O que está em aberto fica em [docs/ROADMAP_PENDENCIAS.md](docs/ROADMAP_PENDENCIAS.md).
 
 ## Editor do catálogo (JSX dentro do WebView2)
 
