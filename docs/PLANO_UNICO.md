@@ -89,7 +89,7 @@ Conferido em 01/12/2026, na versão 1.2.113. Reúne os planos que existiam (ajus
 | **Pix SyncPay** | Só a tarifa está no código; a integração não existe. Você ainda não sabe as faixas de tarifa (01/12): confirmar nas contas antes de seguir | M |
 | **Maquininha** | A loja usa **Cielo** (resposta de 01/12), então o caminho do Mercado Pago Point não serve. Falta ver com a Cielo qual terminal e qual integração (LIO, TEF ou API) aceitam o Nexus, e um dia de teste. Ver `maquineta-cartao.md` | M/G |
 | **Conexão com o Corel** | Combinar o que ligar | — |
-| **Banco local criptografado** | Decisão de produto, com prova de conceito e plano de chave | G |
+| **Banco local criptografado** | Prova de conceito feita (`POC_BANCO_CRIPTOGRAFADO.md`): funciona, custa cerca de 17% de velocidade em volume grande e exige refazer o backup. Recomendação: BitLocker e senha do backup agora; implantar só se houver exigência. Decisão sua | G |
 | **Assinatura digital dos programas** | Comprar o certificado de assinatura de código | P |
 
 ## 8. Como cada item é feito

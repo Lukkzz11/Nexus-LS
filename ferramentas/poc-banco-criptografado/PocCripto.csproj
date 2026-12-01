@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="C:\NexusLS\src\NexusLS.Core\NexusLS.Core.csproj" />
+    <PackageReference Include="SQLitePCLRaw.lib.e_sqlcipher" Version="2.1.11" />
+    <PackageReference Include="SQLitePCLRaw.provider.e_sqlcipher" Version="2.1.11" />
+  </ItemGroup>
+</Project>
