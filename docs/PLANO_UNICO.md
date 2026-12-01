@@ -17,6 +17,7 @@ Conferido em 01/12/2026, na versão 1.2.113. Reúne os planos que existiam (ajus
 | **Lista de trabalhos**: planilhas, limpeza de instaladores, correções de tela, Estoque, quadro "Falta configurar", registro das falhas no log, documentos atualizados | Feito |
 | **Hub de apps**: Order Separator, Secretária (Meu dia), Orçamentos, Agenda de produção, Planilhas, Gestão como app à parte | Feito |
 | **Hoje**: segunda cópia do backup em outro disco, com aviso quando ela ou o envio ao Drive falham | Feito no código e no GitHub (1.2.113 é a anterior; a próxima versão a leva) |
+| **Manutenção**: teste de backup instável (4 classes de teste que soltam as conexões do SQLite rodavam em paralelo com os de backup; agora ficam na mesma coleção). Fila da nuvem com 729 itens: conferido, não é defeito, há no máximo uma linha por registro e tudo sai na primeira ligação da nuvem | Feito, ainda não publicado |
 
 ## 2. Testar na loja (Loja)
 
@@ -61,8 +62,6 @@ Conferido em 01/12/2026, na versão 1.2.113. Reúne os planos que existiam (ajus
 ## 5. Manutenção (Dev)
 
 - [ ] **Defeito (pedido de 01/12):** o atalho da Gestão no Nexus Hub abre o Nexus, e não a Gestão direto. O Hub já manda `--gestao` e o Nexus trata esse argumento; falta descobrir qual atalho falha (cartão do Hub, botão ou atalho da área de trabalho) e corrigir (P)
-- [ ] Fila da nuvem crescendo sem nuvem configurada: 729 itens (P/M)
-- [ ] Teste de backup que falha de vez em quando (P)
 - [ ] Dividir os arquivos grandes, como o do Hub com cerca de 2.000 linhas (M)
 - [ ] Importar CSV de produtos só adiciona os novos; atualizar só o que mudou ainda não existe (as planilhas de custo e de contagem cobrem custo e estoque) (M)
 - [ ] Apagar instaladores antigos de `publicar` e `publicar_release`, cerca de 3 GB (só com o seu OK)
