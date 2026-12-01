@@ -38,6 +38,7 @@ public partial class ConfiguracoesView : UserControl
         ("LOJA", new[]
         {
             new Entrada("loja", "Loja e cupom", SymbolRegular.Building24, "PgLoja"),
+            new Entrada("impressora", "Impressora", SymbolRegular.Print24, "PgImpressora"),
             new Entrada("aparencia", "Aparência", SymbolRegular.Color24, "PgAparencia"),
         }),
         ("VENDAS E CAIXA", new[]
@@ -78,7 +79,7 @@ public partial class ConfiguracoesView : UserControl
     private readonly Dictionary<string, System.Windows.Controls.Button> _botoesMenu = new();
 
     private IEnumerable<FrameworkElement> Paginas() =>
-        new FrameworkElement[] { PgLoja, PgAparencia, PgVendas, PgParametros, PgBackup, PgSistema, PgAtalhos, PgDados, PgSeguranca, PgCaixa, PgCrediario, PgComissoes, PgEstoque, PgNotificacoes, PgIntegracoes, PgComunicacao, PgFiscal, PgBreve };
+        new FrameworkElement[] { PgLoja, PgAparencia, PgVendas, PgParametros, PgBackup, PgSistema, PgAtalhos, PgDados, PgSeguranca, PgCaixa, PgCrediario, PgComissoes, PgEstoque, PgNotificacoes, PgIntegracoes, PgComunicacao, PgFiscal, PgImpressora, PgBreve };
 
     private void MontarMenu()
     {

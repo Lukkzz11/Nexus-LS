@@ -10,6 +10,9 @@ using NexusLS.Core.Services;
 
 namespace NexusLS.App.Impressao;
 
+/// <summary>Como uma impressora está: <paramref name="Problema"/> nulo significa pronta.</summary>
+public record SituacaoImpressora(string? Nome, string? Problema, int TrabalhosNaFila);
+
 /// <summary>
 /// Imprime o cupom numa impressora do Windows (térmica de bobina ou comum). O texto já vem pronto do
 /// MontadorCupom, em colunas fixas; aqui ele só é posto num documento de fonte de largura fixa e enviado
@@ -25,11 +28,37 @@ public class ImpressoraWindows : IImpressoraCupom
         try
         {
             using var servidor = new LocalPrintServer();
-            return servidor.GetPrintQueues().Select(f => f.Name).OrderBy(n => n).ToList();
+            // Inclui as impressoras de rede conectadas a este usuário, não só as instaladas no computador.
+            return servidor.GetPrintQueues(new[] { EnumeratedPrintQueueTypes.Local, EnumeratedPrintQueueTypes.Connections })
+                .Select(f => f.FullName).Distinct().OrderBy(n => n).ToList();
         }
         catch (Exception ex) when (ex is PrintSystemException or InvalidOperationException)
         {
             return Array.Empty<string>();
+        }
+    }
+
+    /// <summary>O nome real da impressora (resolve o "padrão do Windows") e como ela está agora.</summary>
+    public static SituacaoImpressora Consultar(string? nome)
+    {
+        try
+        {
+            var fila = LocalizarFila(nome);
+            fila.Refresh();
+            var problema =
+                fila.IsOffline ? "está desligada ou desconectada"
+                : fila.IsOutOfPaper ? "está sem papel"
+                : fila.IsPaperJammed ? "está com papel preso"
+                : fila.IsDoorOpened ? "está com a tampa aberta"
+                : fila.IsPaused ? "está com a fila pausada"
+                : fila.IsInError ? "está com erro (confira cabo, energia e papel)"
+                : null;
+            return new SituacaoImpressora(fila.FullName, problema, fila.NumberOfJobs);
+        }
+        catch (Exception ex) when (ex is PrintSystemException or InvalidOperationException)
+        {
+            NexusLS.Core.Diagnostico.RegistroDeLog.Falha("consultar a impressora", ex);
+            return new SituacaoImpressora(null, "não foi encontrada neste computador", 0);
         }
     }
 

@@ -665,6 +665,50 @@
                     <!-- Prévia fiel do comprovante (papel branco, fonte de largura fixa), sempre visível ao lado do formulário -->
                     <v:PreviaCupomControl Grid.Column="1" />
                 </Grid>
+                <ScrollViewer x:Name="PgImpressora" Visibility="Collapsed" VerticalScrollBarVisibility="Auto" Padding="0,16,12,0">
+                    <StackPanel MaxWidth="760" HorizontalAlignment="Left" Margin="0,0,0,24">
+                        <Border Style="{StaticResource Painel}" Margin="0,0,0,16">
+                            <StackPanel>
+                                <TextBlock Text="Impressora do cupom" FontSize="18" FontWeight="SemiBold" />
+                                <TextBlock Foreground="{DynamicResource CorTextoSuave}" FontSize="13" TextWrapping="Wrap" Margin="0,4,0,0"
+                                           Text="1. Ligue a impressora no computador. 2. Se ela não aparecer na lista, adicione no Windows. 3. Escolha, imprima o teste e salve." />
+                                <TextBlock Text="Impressora" Style="{StaticResource Rotulo}" />
+                                <ComboBox ItemsSource="{Binding Impressoras}" SelectedItem="{Binding ImpressoraSelecionada}" Padding="8,7"
+                                          AutomationProperties.Name="Impressora do cupom" />
+                                <TextBlock Text="{Binding SituacaoImpressoraTexto}" TextWrapping="Wrap" Margin="0,8,0,0">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="Foreground" Value="{DynamicResource CorPositivo}" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding ImpressoraComAlerta}" Value="True">
+                                                    <Setter Property="Foreground" Value="{DynamicResource CorNegativo}" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                                <WrapPanel Margin="0,12,0,0">
+                                    <Button Content="Procurar impressoras" Style="{StaticResource BotaoSecundario}" Margin="0,0,8,8"
+                                            Command="{Binding ProcurarImpressorasCommand}" />
+                                    <Button Content="Adicionar no Windows…" Style="{StaticResource BotaoSecundario}" Margin="0,0,8,8"
+                                            Command="{Binding ConectarImpressoraCommand}" />
+                                </WrapPanel>
+
+                                <TextBlock Text="Largura do papel" Style="{StaticResource Rotulo}" />
+                                <ComboBox ItemsSource="{Binding Larguras}" DisplayMemberPath="Texto" SelectedItem="{Binding LarguraSelecionada}"
+                                          Padding="8,7" Width="260" HorizontalAlignment="Left" AutomationProperties.Name="Largura do papel" />
+                                <CheckBox Margin="0,16,0,0" IsChecked="{Binding ImprimirAoFinalizar}"
+                                          Content="Imprimir o cupom sozinho ao finalizar a venda" />
+
+                                <StackPanel Orientation="Horizontal" Margin="0,16,0,0">
+                                    <Button Content="Imprimir teste" Style="{StaticResource BotaoPrimario}" Command="{Binding ImprimirTesteCommand}" />
+                                    <Button Content="Salvar (Ctrl+S)" Style="{StaticResource BotaoSecundario}" Margin="8,0,0,0" Command="{Binding SalvarCommand}" />
+                                </StackPanel>
+                                <TextBlock Text="{Binding Mensagem}" Style="{StaticResource TextoMensagem}" />
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </ScrollViewer>
                 <ScrollViewer x:Name="PgAparencia" Visibility="Collapsed" VerticalScrollBarVisibility="Auto" Padding="0,16,12,0">
                     <StackPanel MaxWidth="760" HorizontalAlignment="Left" Margin="0,0,0,24">
                 <Border Style="{StaticResource Painel}" Margin="0,0,0,16">

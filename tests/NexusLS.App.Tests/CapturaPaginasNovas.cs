@@ -40,7 +40,7 @@ public sealed class CapturaPaginasNovas : IDisposable
         for (var i = 0; i < 300 && vm!.NomeLoja != "Casa Nexus"; i++) await Task.Delay(10);
         vm!.AtualizarChecklistFiscal();
 
-        foreach (var chave in new[] { "fiscal", "integracoes", "notificacoes", "comunicacao" })
+        foreach (var chave in new[] { "fiscal", "integracoes", "notificacoes", "comunicacao", "impressora" })
             Capturador.SalvarConfiguracoesPagina(vm, chave, Path.Combine(saida, $"cfg-{chave}.png"), 1400, 1000);
     }
 }

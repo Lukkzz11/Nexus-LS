@@ -313,6 +313,7 @@ public partial class ConfiguracoesViewModel : ViewModelBase
             ImpressoraSelecionada = ImpressoraWindows.ImpressoraPadrao;
         }
 
+        VerificarImpressora();
         AtualizarPrevia();
     });
 
@@ -329,7 +330,8 @@ public partial class ConfiguracoesViewModel : ViewModelBase
     private Task ImprimirTesteAsync() => ExecutarAsync(async () =>
     {
         await _cupons.ImprimirTesteAsync(ConfigDoFormulario());
-        MostrarSucesso("Cupom de teste enviado para a impressora.");
+        VerificarImpressora();
+        MostrarSucesso("Cupom de teste enviado para a impressora. Se o papel não sair, veja o aviso sobre a impressora.");
     });
 
     private DadosLoja DadosDoFormulario() => new(
