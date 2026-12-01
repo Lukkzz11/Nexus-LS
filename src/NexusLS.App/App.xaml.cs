@@ -68,10 +68,10 @@ public partial class App : Application
 
         // Antes de qualquer coisa que possa falhar: erros não tratados passam a ir para o log local.
         ConfigurarDiagnostico();
-        NexusLS.Core.Diagnostico.RegistroDeLog.Info("Nexus iniciando.");
 
         // A Gestão é um app à parte (mesmo arquivo, processo próprio): abre junto com o balcão ou sozinha.
-        EhGestao = e.Args.Any(a => a.Equals("--gestao", StringComparison.OrdinalIgnoreCase));
+        EhGestao = PediuGestao(e.Args.Concat(Environment.GetCommandLineArgs().Skip(1)));
+        NexusLS.Core.Diagnostico.RegistroDeLog.Info(EhGestao ? "Nexus Gestão iniciando." : "Nexus iniciando.");
         if (EhGestao)
         {
             if (!ReservarGestao()) { Shutdown(); return; } // já está aberta: só vem para a frente

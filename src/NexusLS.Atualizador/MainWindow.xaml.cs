@@ -772,10 +772,14 @@ public partial class MainWindow : Window
         BtnRemoverLicenca.IsEnabled = !string.IsNullOrWhiteSpace(_licenca.ChaveSalva) || r.Ativa;
     }
 
+    [DllImport("user32.dll")]
+    private static extern bool AllowSetForegroundWindow(int dwProcessId);
+
     private void CardAppNexus_MouseDown(object sender, MouseButtonEventArgs e)
     {
         if (e.ChangedButton == MouseButton.Left)
         {
+            e.Handled = true;
             BtnIniciarNexus_Click(sender, e);
         }
     }
@@ -784,6 +788,7 @@ public partial class MainWindow : Window
     {
         if (e.ChangedButton == MouseButton.Left)
         {
+            e.Handled = true;
             BtnIniciarGestao_Click(sender, e);
         }
     }
@@ -792,6 +797,7 @@ public partial class MainWindow : Window
     {
         if (e.ChangedButton == MouseButton.Left)
         {
+            e.Handled = true;
             BtnIniciarBarTender_Click(sender, e);
         }
     }
@@ -824,11 +830,18 @@ public partial class MainWindow : Window
 
         try
         {
-            Process.Start(new ProcessStartInfo(exe, argumento)
+            // Entrega a permissão de foco para o processo iniciado (ou para a Gestão que já está aberta em segundo plano).
+            AllowSetForegroundWindow(-1);
+            var psi = new ProcessStartInfo(exe)
             {
-                UseShellExecute = true,
+                UseShellExecute = false,
                 WorkingDirectory = Path.GetDirectoryName(exe)!
-            });
+            };
+            if (!string.IsNullOrWhiteSpace(argumento))
+                psi.ArgumentList.Add(argumento);
+
+            RegistroDeLog.Info($"Hub iniciando {nome}: \"{exe}\" {argumento}".TrimEnd());
+            Process.Start(psi);
             TxtStatusGeral.Text = nome + " iniciado com sucesso.";
         }
         catch (Exception ex)

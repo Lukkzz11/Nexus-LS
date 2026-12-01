@@ -327,6 +327,17 @@ public sealed class Instalador
                 s.WorkingDirectory = Path.GetDirectoryName(Path.Combine(_op.Pasta, exe));
                 s.IconLocation = Path.Combine(_op.Pasta, exe) + ",0";
                 s.Save();
+
+                if (exe.Equals("NexusLS.exe", StringComparison.OrdinalIgnoreCase))
+                {
+                    var atalhoGestao = Path.Combine(pasta, "Nexus Gestão.lnk");
+                    dynamic sg = shell.CreateShortcut(atalhoGestao);
+                    sg.TargetPath = Path.Combine(_op.Pasta, exe);
+                    sg.Arguments = "--gestao";
+                    sg.WorkingDirectory = Path.GetDirectoryName(Path.Combine(_op.Pasta, exe));
+                    sg.IconLocation = Path.Combine(_op.Pasta, exe) + ",0";
+                    sg.Save();
+                }
             }
         }
     }
@@ -351,7 +362,7 @@ public sealed class Instalador
         "Get-Process NexusLS, atualizador, NexusBarTender, NexusLojaOnline, alinhavo | Stop-Process -Force\n" +
         "$menu = Join-Path ([Environment]::GetFolderPath('Programs')) 'Nexus'\n" +
         "$desktop = [Environment]::GetFolderPath('DesktopDirectory')\n" +
-        "foreach ($n in 'Nexus LS','Nexus BarTender','Nexus Loja Online','Nexus Atualizador','Alinhavo','Nexus','Nexus Etiquetas') { Remove-Item (Join-Path $desktop \"$n.lnk\") -Force }\n" +
+        "foreach ($n in 'Nexus LS','Nexus Gestão','Nexus BarTender','Nexus Loja Online','Nexus Atualizador','Alinhavo','Nexus','Nexus Etiquetas') { Remove-Item (Join-Path $desktop \"$n.lnk\") -Force }\n" +
         "Remove-Item $menu -Recurse -Force\n" +
         "Remove-Item 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\Nexus' -Recurse -Force\n" +
         "Start-Sleep 1\n" +

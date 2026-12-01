@@ -24,7 +24,15 @@ public static class AplicadorDeAtualizacao
             throw new InvalidOperationException("Sem permissão para trocar o programa nesta pasta. Instale o Nexus numa pasta sua (por exemplo em Documentos) ou execute como administrador.");
         }
 
-        Process.Start(new ProcessStartInfo(exe) { UseShellExecute = true, WorkingDirectory = Path.GetDirectoryName(exe)! });
+        var argumento = App.EhGestao ? "--gestao" : "";
+        if (App.EhGestao) App.LiberarGestao();
+        var psi = new ProcessStartInfo(exe)
+        {
+            UseShellExecute = false,
+            WorkingDirectory = Path.GetDirectoryName(exe)!
+        };
+        if (!string.IsNullOrEmpty(argumento)) psi.ArgumentList.Add(argumento);
+        Process.Start(psi);
         Application.Current.Dispatcher.Invoke(() => Application.Current.Shutdown());
         return Task.CompletedTask;
     }

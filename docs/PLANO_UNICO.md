@@ -17,6 +17,7 @@ Conferido em 01/12/2026, na versão 1.2.113. Reúne os planos que existiam (ajus
 | **Lista de trabalhos**: planilhas, limpeza de instaladores, correções de tela, Estoque, quadro "Falta configurar", registro das falhas no log, documentos atualizados | Feito |
 | **Hub de apps**: Order Separator, Secretária (Meu dia), Orçamentos, Agenda de produção, Planilhas, Gestão como app à parte | Feito |
 | **Hoje**: segunda cópia do backup em outro disco, com aviso quando ela ou o envio ao Drive falham | Feito no código e no GitHub (1.2.113 é a anterior; a próxima versão a leva) |
+| **Atalho da Gestão (Antigravity)**: entrega direta de `--gestao` pelo Hub e pelo Nexus, foco garantido quando a Gestão já está aberta, preservação de `--gestao` ao atualizar e atalho `Nexus Gestão.lnk` no instalador | Feito no código e no GitHub (ainda não publicado) |
 | **Manutenção**: teste de backup instável (4 classes de teste que soltam as conexões do SQLite rodavam em paralelo com os de backup; agora ficam na mesma coleção). Fila da nuvem com 729 itens: conferido, não é defeito, há no máximo uma linha por registro e tudo sai na primeira ligação da nuvem | Feito, ainda não publicado |
 | **LGPD**: a entrega da cópia dos dados do cliente agora fica na trilha de atividades (a anonimização já ficava), sem o nome da pessoa | Feito, ainda não publicado |
 
@@ -61,7 +62,7 @@ Conferido em 01/12/2026, na versão 1.2.113. Reúne os planos que existiam (ajus
 
 ## 5. Manutenção (Dev)
 
-- [ ] **Defeito (pedido de 01/12):** o atalho da Gestão no Nexus Hub abre o Nexus, e não a Gestão direto. O Hub já manda `--gestao` e o Nexus trata esse argumento; falta descobrir qual atalho falha (cartão do Hub, botão ou atalho da área de trabalho) e corrigir (P)
+- [x] ~~**Defeito (pedido de 01/12):** o atalho da Gestão no Nexus Hub abre o Nexus, e não a Gestão direto~~ — corrigido no código (ainda não publicado; ver Relatório do Antigravity abaixo)
 - [ ] Dividir os arquivos grandes, como o do Hub com cerca de 2.000 linhas (M)
 - [ ] Importar CSV de produtos só adiciona os novos; atualizar só o que mudou ainda não existe (as planilhas de custo e de contagem cobrem custo e estoque) (M)
 - [ ] Apagar instaladores antigos de `publicar` e `publicar_release`, cerca de 3 GB (só com o seu OK)
@@ -100,3 +101,29 @@ Conferido em 01/12/2026, na versão 1.2.113. Reúne os planos que existiam (ajus
 ## Outros documentos
 
 Referência, não plano: `MANUAL.md`, `MANUAL_LICENSE_MANAGER.md`, `NEXUS_MOVEL.md`, `LGPD.md`, `LICENCAS_FIREBASE.md`, `INSTALADOR_E_ERP.md`, `GRAVACAO_DADOS_E_FIREBASE.md`, `FIREBASE_MESMO_BANCO_DO_ERP.md`, `PROPOSTA_GESTAO.md`, `PRESERVAR.md` e `ARQUITETURA_SINCRONIZACAO.md`.
+
+## Relatório do Antigravity
+
+### 01/12/2026 — Tarefa 1: Atalho da Gestão no Nexus Hub (ainda não publicado)
+
+**O que foi feito (arquivo por arquivo):**
+- `src/NexusLS.Atualizador/MainWindow.xaml.cs`: `IniciarNexus` agora inicia o executável com `UseShellExecute = false` e `ArgumentList` (entrega direta de `--gestao`, sem passar pelo Shell do Windows), chama `AllowSetForegroundWindow(-1)` para permitir foco na Gestão já aberta, grava no log o comando disparado e marca `e.Handled = true` nos cliques dos cartões (`CardAppNexus`, `CardAppGestao`, `CardAppBarTender`).
+- `src/NexusLS.App/App.xaml.cs` e `src/NexusLS.App/App.Gestao.cs`: criado `App.PediuGestao(...)` (reconhece `--gestao`, `--gestão`, `/gestao` em `e.Args` e `Environment.GetCommandLineArgs()`), log diferenciado (`"Nexus Gestão iniciando."`), `IniciarAppDaGestao` com `UseShellExecute = false` e `WorkingDirectory`, e `TrazerParaFrente(Window)` com `SetForegroundWindow` + pulso de `Topmost` para trazer a janela da Gestão para a frente quando já estiver aberta atrás do Hub ou do balcão.
+- `src/NexusLS.App/AplicadorDeAtualizacao.cs`: ao reiniciar após atualizar a partir da Gestão, libera o handle (`App.LiberarGestao()`) e reabre com `--gestao` em vez de abrir o balcão.
+- `src/NexusLS.Setup/Instalador.cs`: cria também o atalho `Nexus Gestão.lnk` (com argumento `--gestao`) na Área de Trabalho e no Menu Iniciar quando o Nexus LS é instalado, e o remove no desinstalador.
+- `tests/NexusLS.App.Tests/GestaoPeloHubTests.cs`: novos testes cobrindo `PediuGestao`, lançamento pelo Hub, foco da janela, instalador e preservamento de `--gestao` no `AplicadorDeAtualizacao`.
+
+**Validação:** `dotnet build NexusLS.slnx` (0 erros) · `NexusLS.Tests` (1.713/1.713) · `NexusLS.App.Tests` (828/828) · `NexusLS.Movel.Tests` (29/29).
+
+**O que não foi feito e por quê:**
+- Publicação da versão no GitHub Releases (regra: quem publica é o Claude, salvo pedido expresso do Lucas).
+- Tarefas 2 a 5 de `docs/TAREFAS_ANTIGRAVITY.md` ainda aguardam execução na ordem.
+
+**O que o Lucas precisa testar na loja (depois que a próxima versão for publicada):**
+1. Atualizar pelo Nexus Hub (garantir que o **próprio Hub** e o **Nexus LS** fiquem na versão nova).
+2. Com o Nexus fechado, clicar no cartão **Nexus Gestão** (e depois no botão **ABRIR GESTÃO**) no Hub → deve abrir direto a janela `Nexus — Gestão`.
+3. Com o Nexus (balcão) já aberto, clicar em **ABRIR GESTÃO** no Hub e também no botão **Gestão** no menu do Nexus → deve abrir a Gestão à parte sem focar o balcão.
+4. Com a Gestão já aberta atrás do Hub, clicar de novo em **ABRIR GESTÃO** → a janela da Gestão deve vir imediatamente para a frente.
+
+**Problemas encontrados e não resolvidos (fora do código):**
+- Na Área de Trabalho deste PC existe uma cópia antiga avulsa `Nexus Hub.exe` (v1.2.8, de 19/11/2026) ao lado do atalho `Nexus Hub.lnk` (que aponta para `C:\NexusLS\publicar\atualizador.exe`, ainda na v1.2.109). Vale apagar o `.exe` antigo da Área de Trabalho e usar só o atalho após atualizar o Hub.

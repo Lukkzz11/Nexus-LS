@@ -19,11 +19,42 @@ public partial class App
     /// <summary>Este processo é o app de Gestão.</summary>
     public static bool EhGestao { get; private set; }
 
+    /// <summary>Reconhece --gestao (com ou sem acento, maiúsculas ou /gestao) nos argumentos recebidos.</summary>
+    public static bool PediuGestao(IEnumerable<string> args)
+    {
+        foreach (var bruto in args)
+        {
+            var limpo = (bruto ?? "").Trim().Trim('"');
+            if (limpo.Equals("--gestao", StringComparison.OrdinalIgnoreCase) ||
+                limpo.Equals("--gestão", StringComparison.OrdinalIgnoreCase) ||
+                limpo.Equals("/gestao", StringComparison.OrdinalIgnoreCase) ||
+                limpo.Equals("/gestão", StringComparison.OrdinalIgnoreCase))
+                return true;
+        }
+        return false;
+    }
+
     [DllImport("user32.dll")]
     private static extern bool AllowSetForegroundWindow(int processo);
 
+    [DllImport("user32.dll")]
+    private static extern bool SetForegroundWindow(IntPtr hWnd);
+
     [DllImport("shell32.dll", CharSet = CharSet.Unicode)]
     private static extern int SetCurrentProcessExplicitAppUserModelID(string id);
+
+    private static void TrazerParaFrente(Window janela)
+    {
+        if (janela.WindowState == WindowState.Minimized) janela.WindowState = WindowState.Maximized;
+        // Pulso de Topmost + SetForegroundWindow garante que a janela venha para a frente mesmo atrás do Hub ou do balcão.
+        var eraTopo = janela.Topmost;
+        janela.Topmost = true;
+        janela.Topmost = eraTopo;
+        var hwnd = new System.Windows.Interop.WindowInteropHelper(janela).Handle;
+        if (hwnd != IntPtr.Zero) SetForegroundWindow(hwnd);
+        janela.Activate();
+        janela.Focus();
+    }
 
     /// <summary>Fica com a vez de ser a Gestão. Se já há uma aberta, só a chama para a frente e devolve falso.</summary>
     private static bool ReservarGestao()
@@ -46,7 +77,11 @@ public partial class App
         {
             if (Environment.ProcessPath is not { } exe) return;
             AllowSetForegroundWindow(-1);
-            Process.Start(new ProcessStartInfo(exe, "--gestao") { UseShellExecute = true });
+            Process.Start(new ProcessStartInfo(exe, "--gestao")
+            {
+                UseShellExecute = false,
+                WorkingDirectory = System.IO.Path.GetDirectoryName(exe)!
+            });
         }
         catch (Exception ex)
         {
@@ -97,8 +132,7 @@ public partial class App
                 espera = ThreadPool.RegisterWaitForSingleObject(_gestaoAberta, (_, _) => Dispatcher.BeginInvoke(() =>
                 {
                     if (Windows.OfType<Window>().LastOrDefault(w => w.IsVisible) is not { } janela) return;
-                    if (janela.WindowState == WindowState.Minimized) janela.WindowState = WindowState.Maximized;
-                    janela.Activate();
+                    TrazerParaFrente(janela);
                 }), null, Timeout.Infinite, executeOnlyOnce: false);
 
             Seguranca.Sessao.DefinirLoginAtivo(await Task.Run(() => Servicos.Funcionarios.ExigeLoginAsync()));
