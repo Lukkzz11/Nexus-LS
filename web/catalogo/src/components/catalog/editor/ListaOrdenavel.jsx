@@ -44,7 +44,7 @@ export function ItemOrdenavel({ id, rotuloAlca, className, children }) {
       ref={setActivatorNodeRef}
       aria-label={rotuloAlca}
       title="Arraste para reordenar"
-      className="grid h-7 w-6 shrink-0 cursor-grab touch-none place-items-center rounded text-slate-500 hover:text-slate-200 active:cursor-grabbing"
+      className="grid h-7 w-6 shrink-0 cursor-grab touch-none place-items-center rounded text-zinc-500 hover:text-zinc-800 active:cursor-grabbing"
       {...attributes}
       {...listeners}
     >

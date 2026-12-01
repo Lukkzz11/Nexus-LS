@@ -13,14 +13,14 @@ export default function PainelPdf({ vitrine, alterar, totalProdutos, onExportar,
 
   return (
     <div className="space-y-3">
-      <div className="space-y-2 rounded-2xl border border-slate-800 bg-slate-900/60 p-4">
-        <p className="text-sm text-slate-100">
+      <div className="space-y-2 rounded-2xl border border-zinc-200 bg-zinc-50 p-4">
+        <p className="text-sm text-zinc-900">
           {totalProdutos} produto(s) em <strong>{paginas}</strong> página(s).
         </p>
         <Button variant="primary" onClick={onExportar} isLoading={exportando} disabled={totalProdutos === 0} leftIcon={<FileDown className="h-4 w-4" />} className="w-full">
           Exportar PDF
         </Button>
-        <p className="text-xs text-slate-400">
+        <p className="text-xs text-zinc-500">
           Abre a janela de impressão do navegador: escolha <strong>Salvar como PDF</strong> como destino e deixe as margens em “Nenhuma”. As cores e o layout saem como na pré-visualização.
         </p>
       </div>
@@ -35,7 +35,7 @@ export default function PainelPdf({ vitrine, alterar, totalProdutos, onExportar,
         <Deslizante rotulo="Colunas" valor={pdf.colunas} min={1} max={5} onChange={set("colunas")} />
         <Deslizante rotulo="Linhas" valor={pdf.linhas} min={1} max={6} onChange={set("linhas")} />
         <Segmentado rotulo="Tabela de preços" opcoes={["varejo", "atacado"]} rotulos={{ varejo: "Varejo", atacado: "Atacado" }} valor={pdf.tabela} onChange={set("tabela")} />
-        <p className="text-[11px] text-slate-500">O formato dos cartões (cores, bordas, fotos, o que aparece) é o mesmo das abas Layout e Produtos.</p>
+        <p className="text-[11px] text-zinc-500">O formato dos cartões (cores, bordas, fotos, o que aparece) é o mesmo das abas Layout e Produtos.</p>
       </Secao>
 
       <Secao titulo="Capa, cabeçalho e rodapé">

@@ -50,12 +50,12 @@ export default function PainelLayout({ vitrine, alterar }) {
         <Segmentado rotulo="Estilo da borda" opcoes={["nenhuma", "solida", "tracejada"]} rotulos={ROTULOS_BORDA} valor={p.borda} onChange={set("borda")} />
         {p.borda !== "nenhuma" && <Deslizante rotulo="Espessura da borda" valor={p.bordaLargura} min={1} max={4} unidade=" px" onChange={set("bordaLargura")} />}
         <Deslizante rotulo="Intensidade da sombra" valor={p.sombraForca} min={0} max={100} unidade="%" onChange={set("sombraForca")} />
-        <label className="block text-xs text-slate-400">
+        <label className="block text-xs text-zinc-500">
           Proporção da foto
           <select
             value={p.proporcao}
             onChange={(e) => set("proporcao")(e.target.value)}
-            className="mt-1 h-9 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 text-sm text-slate-100 outline-none focus:border-sky-400"
+            className="mt-1 h-9 w-full rounded-lg border border-zinc-300 bg-white px-3 text-sm text-zinc-900 outline-none focus:border-teal-600"
           >
             {Object.entries(PROPORCOES).map(([id, nome]) => (
               <option key={id} value={id}>
@@ -66,7 +66,7 @@ export default function PainelLayout({ vitrine, alterar }) {
         </label>
         <Segmentado rotulo="Alinhamento dos textos e preços" opcoes={ALIGNS} rotulos={ALIGN_LABELS} valor={p.alinhamento} onChange={set("alinhamento")} />
         <Segmentado rotulo="Posição do preço" opcoes={["abaixo", "foto"]} rotulos={ROTULOS_PRECO} valor={p.precoPosicao} onChange={set("precoPosicao")} />
-        <label className="block text-xs text-slate-400">
+        <label className="block text-xs text-zinc-500">
           Produtos por página (0 = todos numa página só)
           <input
             type="number"
@@ -77,7 +77,7 @@ export default function PainelLayout({ vitrine, alterar }) {
               const n = Math.round(Number(e.target.value) || 0);
               set("porPagina", "produtos:porPagina")(n === 0 ? 0 : Math.max(4, Math.min(60, n)));
             }}
-            className="mt-1 h-9 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 text-sm text-slate-100 outline-none focus:border-sky-400"
+            className="mt-1 h-9 w-full rounded-lg border border-zinc-300 bg-white px-3 text-sm text-zinc-900 outline-none focus:border-teal-600"
           />
         </label>
         <Alternar
@@ -90,12 +90,12 @@ export default function PainelLayout({ vitrine, alterar }) {
       </Secao>
 
       <Secao titulo="Fontes e textos" resumo={FONTES[t.fonte]?.rotulo}>
-        <label className="block text-xs text-slate-400">
+        <label className="block text-xs text-zinc-500">
           Família da fonte
           <select
             value={t.fonte}
             onChange={(e) => setTip("fonte")(e.target.value)}
-            className="mt-1 h-9 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 text-sm text-slate-100 outline-none focus:border-sky-400"
+            className="mt-1 h-9 w-full rounded-lg border border-zinc-300 bg-white px-3 text-sm text-zinc-900 outline-none focus:border-teal-600"
             style={{ fontFamily: FONTES[t.fonte]?.pilha }}
           >
             {IDS_FONTE.map((id) => (

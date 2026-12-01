@@ -62,8 +62,8 @@ export default function PainelCores({ vitrine, alterar }) {
   return (
     <div className="space-y-5">
       <section className="space-y-2">
-        <h3 className="text-sm font-semibold text-white">Combinações prontas</h3>
-        <p className="text-xs text-slate-400">Trocam todas as cores de uma vez, já com texto legível. Depois ajuste item por item.</p>
+        <h3 className="text-sm font-semibold text-zinc-900">Combinações prontas</h3>
+        <p className="text-xs text-zinc-500">Trocam todas as cores de uma vez, já com texto legível. Depois ajuste item por item.</p>
         <div className="grid grid-cols-2 gap-2">
           {COMBINACOES.map((c) => {
             const e = esquemaDeCores(c);
@@ -72,14 +72,14 @@ export default function PainelCores({ vitrine, alterar }) {
                 key={c.nome}
                 type="button"
                 onClick={() => aplicarCombinacao(c)}
-                className="rounded-xl border border-slate-700 bg-slate-950/50 p-2 text-left transition hover:border-sky-400"
+                className="rounded-xl border border-zinc-300 bg-zinc-50 p-2 text-left transition hover:border-sky-400"
               >
-                <span className="mb-1.5 flex h-7 overflow-hidden rounded-md border border-slate-700" aria-hidden="true">
+                <span className="mb-1.5 flex h-7 overflow-hidden rounded-md border border-zinc-300" aria-hidden="true">
                   {[e.fundo, e.cartao, e.titulo, e.destaque].map((cor, i) => (
                     <span key={i} className="flex-1" style={{ background: cor }} />
                   ))}
                 </span>
-                <span className="text-xs text-slate-200">{c.nome}</span>
+                <span className="text-xs text-zinc-800">{c.nome}</span>
               </button>
             );
           })}
@@ -93,7 +93,7 @@ export default function PainelCores({ vitrine, alterar }) {
             Texto difícil de ler
           </h3>
           {avisos.map((a) => (
-            <div key={a.texto} className="flex items-center justify-between gap-2 text-xs text-slate-300">
+            <div key={a.texto} className="flex items-center justify-between gap-2 text-xs text-zinc-700">
               <span>
                 {a.rotulo} (contraste {String(a.razao).replace(".", ",")}:1, o mínimo é 4,5:1)
               </span>
@@ -106,7 +106,7 @@ export default function PainelCores({ vitrine, alterar }) {
       )}
 
       <div className="flex items-center justify-between">
-        <p className="text-xs text-slate-400">
+        <p className="text-xs text-zinc-500">
           {personalizadas === 0 ? "Usando as cores do modelo." : `${personalizadas} cor(es) alterada(s).`}
         </p>
         <Button size="sm" variant="ghost" onClick={restaurarTodas} disabled={personalizadas === 0}>
@@ -116,7 +116,7 @@ export default function PainelCores({ vitrine, alterar }) {
 
       {GRUPOS_COR.map((grupo) => (
         <section key={grupo} className="space-y-2">
-          <h3 className="text-sm font-semibold text-white">{grupo}</h3>
+          <h3 className="text-sm font-semibold text-zinc-900">{grupo}</h3>
           {CHAVES_COR.filter((c) => c.grupo === grupo).map((c) => (
             <ControleCor
               key={c.id}

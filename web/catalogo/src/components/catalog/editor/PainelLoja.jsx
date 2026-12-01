@@ -30,9 +30,9 @@ export default function PainelLoja({ vitrine, alterar, empresa, enviandoLogo, on
           className="hidden"
           onChange={(e) => e.target.files?.[0] && onEnviarLogo(e.target.files[0], arquivoRef)}
         />
-        <div className="flex items-center gap-3 rounded-xl border border-slate-800 bg-slate-950/40 p-3">
-          <div className="grid h-14 w-24 shrink-0 place-items-center overflow-hidden rounded-lg border border-slate-700 bg-white">
-            {l.logoUrl ? <img src={l.logoUrl} alt="Logotipo atual" className="max-h-full max-w-full object-contain" /> : <span className="px-1 text-center text-[10px] text-slate-500">Logotipo padrão do sistema</span>}
+        <div className="flex items-center gap-3 rounded-xl border border-zinc-200 bg-zinc-50 p-3">
+          <div className="grid h-14 w-24 shrink-0 place-items-center overflow-hidden rounded-lg border border-zinc-300 bg-white">
+            {l.logoUrl ? <img src={l.logoUrl} alt="Logotipo atual" className="max-h-full max-w-full object-contain" /> : <span className="px-1 text-center text-[10px] text-zinc-500">Logotipo padrão do sistema</span>}
           </div>
           <div className="flex flex-wrap gap-2">
             <Button size="sm" variant="outline" isLoading={enviandoLogo} onClick={() => arquivoRef.current?.click()} leftIcon={<ImagePlus className="h-4 w-4" />}>
@@ -45,7 +45,7 @@ export default function PainelLoja({ vitrine, alterar, empresa, enviandoLogo, on
             )}
           </div>
         </div>
-        <p className="text-[11px] text-slate-500">PNG com fundo transparente funciona melhor. Imagens são reduzidas automaticamente.</p>
+        <p className="text-[11px] text-zinc-500">PNG com fundo transparente funciona melhor. Imagens são reduzidas automaticamente.</p>
         <Alternar rotulo="Mostrar o logotipo" valor={l.mostrarLogo} onChange={setLoja("mostrarLogo")} />
         <Alternar rotulo="Mostrar o nome da loja ao lado" valor={l.mostrarNome} onChange={setLoja("mostrarNome")} />
         <Deslizante rotulo="Altura do logotipo" valor={l.logoAltura} min={20} max={96} unidade=" px" onChange={setLoja("logoAltura")} />
@@ -58,16 +58,16 @@ export default function PainelLoja({ vitrine, alterar, empresa, enviandoLogo, on
         <CampoTexto rotulo="Texto pequeno acima do título" valor={tx.eyebrow} onChange={setTexto("eyebrow")} maxLength={60} />
         <CampoTexto rotulo="Título da vitrine" valor={tx.titulo} onChange={setTexto("titulo")} maxLength={80} />
         <label className="block">
-          <span className="mb-1 block text-xs text-slate-400">Texto de apresentação</span>
+          <span className="mb-1 block text-xs text-zinc-500">Texto de apresentação</span>
           <textarea
             rows={3}
             maxLength={300}
             value={l.apresentacao}
             placeholder={emp.mensagemCatalogo || "Apresente a loja em uma ou duas frases"}
             onChange={(e) => setLoja("apresentacao")(e.target.value)}
-            className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100 outline-none placeholder:text-slate-600 focus:border-sky-400"
+            className="w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-900 outline-none placeholder:text-zinc-400 focus:border-teal-600"
           />
-          <span className="mt-1 block text-[11px] text-slate-500">Em branco usa a mensagem do catálogo cadastrada na empresa.</span>
+          <span className="mt-1 block text-[11px] text-zinc-500">Em branco usa a mensagem do catálogo cadastrada na empresa.</span>
         </label>
       </Secao>
 
@@ -78,7 +78,7 @@ export default function PainelLoja({ vitrine, alterar, empresa, enviandoLogo, on
         <CampoTexto rotulo="Facebook" valor={l.facebook} onChange={setLoja("facebook")} maxLength={60} placeholder="facebook.com/sualoja" />
         <CampoTexto rotulo="E-mail" valor={l.email} onChange={setLoja("email")} maxLength={80} placeholder={emp.email || ""} tipo="email" />
         <CampoTexto rotulo="Endereço" valor={l.endereco} onChange={setLoja("endereco")} maxLength={160} placeholder={enderecoEmpresa} />
-        <p className="text-xs text-slate-400">Escolha o que aparece no catálogo:</p>
+        <p className="text-xs text-zinc-500">Escolha o que aparece no catálogo:</p>
         <div className="space-y-2">
           <Alternar rotulo="Telefone" valor={l.mostrarTelefone} onChange={setLoja("mostrarTelefone")} />
           <Alternar rotulo="WhatsApp (botão no cabeçalho e no rodapé)" valor={l.mostrarWhatsapp} onChange={setLoja("mostrarWhatsapp")} />
@@ -90,13 +90,13 @@ export default function PainelLoja({ vitrine, alterar, empresa, enviandoLogo, on
 
       <Secao titulo="Rodapé">
         <label className="block">
-          <span className="mb-1 block text-xs text-slate-400">Texto do rodapé (opcional)</span>
+          <span className="mb-1 block text-xs text-zinc-500">Texto do rodapé (opcional)</span>
           <textarea
             rows={2}
             maxLength={300}
             value={r.texto}
             onChange={(e) => setRodape("texto")(e.target.value)}
-            className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100 outline-none focus:border-sky-400"
+            className="w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-900 outline-none focus:border-teal-600"
           />
         </label>
         <Alternar rotulo="Mostrar contatos no rodapé" valor={r.mostrarContato} onChange={setRodape("mostrarContato")} />
