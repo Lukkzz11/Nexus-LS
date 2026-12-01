@@ -18,6 +18,7 @@ Conferido em 01/12/2026, na versão 1.2.113. Reúne os planos que existiam (ajus
 | **Hub de apps**: Order Separator, Secretária (Meu dia), Orçamentos, Agenda de produção, Planilhas, Gestão como app à parte | Feito |
 | **Hoje**: segunda cópia do backup em outro disco, com aviso quando ela ou o envio ao Drive falham | Feito no código e no GitHub (1.2.113 é a anterior; a próxima versão a leva) |
 | **Atalho da Gestão (Antigravity)**: entrega direta de `--gestao` pelo Hub e pelo Nexus, foco garantido quando a Gestão já está aberta, preservação de `--gestao` ao atualizar e atalho `Nexus Gestão.lnk` no instalador | Feito no código e no GitHub (ainda não publicado) |
+| **Divisão de arquivos grandes (Antigravity)**: `Atualizador/MainWindow.xaml.cs` e `BarTender/DesignerView.xaml.cs` separados em arquivos `partial` por responsabilidade, sem mudar comportamento | Feito no código e no GitHub (ainda não publicado) |
 | **Manutenção**: teste de backup instável (4 classes de teste que soltam as conexões do SQLite rodavam em paralelo com os de backup; agora ficam na mesma coleção). Fila da nuvem com 729 itens: conferido, não é defeito, há no máximo uma linha por registro e tudo sai na primeira ligação da nuvem | Feito, ainda não publicado |
 | **LGPD**: a entrega da cópia dos dados do cliente agora fica na trilha de atividades (a anonimização já ficava), sem o nome da pessoa | Feito, ainda não publicado |
 | **Regras do Firebase**: `storage.rules` escrito e testes das regras do Firestore e do Storage no emulador (25 de 25 passam; JDK 21 instalado neste computador) | Feito, ainda não publicado |
@@ -64,7 +65,7 @@ Conferido em 01/12/2026, na versão 1.2.113. Reúne os planos que existiam (ajus
 ## 5. Manutenção (Dev)
 
 - [x] ~~**Defeito (pedido de 01/12):** o atalho da Gestão no Nexus Hub abre o Nexus, e não a Gestão direto~~ — corrigido no código (ainda não publicado; ver Relatório do Antigravity abaixo)
-- [ ] Dividir os arquivos grandes, como o do Hub com cerca de 2.000 linhas (M)
+- [x] ~~Dividir os arquivos grandes, como o do Hub com cerca de 2.000 linhas (M)~~ — feito no código (ainda não publicado; ver Relatório do Antigravity abaixo)
 - [ ] Apagar instaladores antigos de `publicar` e `publicar_release`, cerca de 3 GB (só com o seu OK)
 - [ ] Conferir se o envio do ERP Life disparou publicação automática (Vercel ou Firebase)
 
@@ -127,3 +128,25 @@ Referência, não plano: `MANUAL.md`, `MANUAL_LICENSE_MANAGER.md`, `NEXUS_MOVEL.
 
 **Problemas encontrados e não resolvidos (fora do código):**
 - Na Área de Trabalho deste PC existe uma cópia antiga avulsa `Nexus Hub.exe` (v1.2.8, de 19/11/2026) ao lado do atalho `Nexus Hub.lnk` (que aponta para `C:\NexusLS\publicar\atualizador.exe`, ainda na v1.2.109). Vale apagar o `.exe` antigo da Área de Trabalho e usar só o atalho após atualizar o Hub.
+
+### 01/12/2026 — Tarefa 2: Dividir arquivos grandes em parciais (ainda não publicado)
+
+**O que foi feito (arquivo por arquivo):**
+- `src/NexusLS.Atualizador/MainWindow.xaml.cs` (1.996 → 466 linhas): mantidos campos, inicialização, navegação, localização/versões e abertura de apps (inclusive `IniciarNexus("--gestao", ...)`).
+- `src/NexusLS.Atualizador/MainWindow.Sincronizacao.cs` (295 linhas): checagem em segundo plano no GitHub, notas de versão e botão "Sincronizar Nuvem".
+- `src/NexusLS.Atualizador/MainWindow.Licenca.cs` (317 linhas): carregamento/exibição da licença e ações da aba Licença (ativar, consultar, revalidar, remover, copiar HWID).
+- `src/NexusLS.Atualizador/MainWindow.Atualizacoes.cs` (447 linhas): atualização, restauração de backup e cópia de compilado do Nexus LS e do BarTender, além de `FecharProcessoSeguro`.
+- `src/NexusLS.Atualizador/MainWindow.Diagnostico.cs` (323 linhas): diagnóstico, suporte WhatsApp/e-mail, atalho na área de trabalho e captura de prints do Hub.
+- `src/NexusLS.BarTender/Views/Designer/DesignerView.xaml.cs` (1.607 → 201 linhas): mantidos campos, ciclo de vida, eventos do ViewModel e `ReconstruirCanvas`.
+- `src/NexusLS.BarTender/Views/Designer/DesignerView.Renderizacao.cs` (311 linhas): réguas (`DesenharReguas`), rolagem e construção visual dos elementos (`CriarVisualElemento`).
+- `src/NexusLS.BarTender/Views/Designer/DesignerView.Interacao.cs` (353 linhas): eventos de arraste, redimensionamento, seleção múltipla, guias magnéticas, edição de texto inline e adorner.
+- `src/NexusLS.BarTender/Views/Designer/DesignerView.NavegacaoETeclado.cs` (610 linhas): seleção por retângulo (marquee), pan, zoom na roda do mouse e atalhos de teclado.
+
+**Validação:** `dotnet build NexusLS.slnx` (0 erros) · `NexusLS.Tests` (1.713/1.713) · `NexusLS.App.Tests` (828/828) · `NexusLS.Movel.Tests` (29/29).
+
+**O que não foi feito e por quê:**
+- Nenhuma mudança de comportamento (refatoração puramente mecânica, conforme regra da Tarefa 2).
+- Tarefas 3, 4 e 5 (`Mensagens para clientes`, `Painel do dono no celular`, `Loja Online`) dependem de decisões do Lucas antes de começar.
+
+**O que o Lucas precisa testar na loja:**
+- Apenas conferência rápida após a próxima publicação: abrir o Hub (abas Início, Atualizações, Licença e Diagnóstico) e o Estúdio do BarTender (arrastar elemento, zoom, selecionar por retângulo) para confirmar que tudo segue idêntico.
