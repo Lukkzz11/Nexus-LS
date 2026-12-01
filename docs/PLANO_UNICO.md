@@ -1,0 +1,101 @@
+# Plano único do Nexus LS
+
+Conferido em 01/12/2026, na versão 1.2.113. Reúne os planos que existiam (ajustes de novembro, próxima fase, NCM e aniversário, roadmap de pendências, lista e plano de trabalho) e diz, item por item, o que já está feito e o que falta. O histórico dos planos antigos está no Git e em `HISTORICO_DOS_PLANOS.md`.
+
+**Quem:** Loja = você faz · Dev = o Claude faz · Juntos = precisa de uma decisão sua antes.
+**Esforço:** P = até 1 dia · M = 2 a 5 dias · G = mais de uma semana.
+
+## 1. O que já está feito
+
+| Plano antigo | Resultado |
+|---|---|
+| **Ajustes de novembro**: caixa (abertura, fechar ao sair, relatório do dia em PDF), cupom (logo em preto e branco), calculadora de preço, código de barras por referência e tamanho, perfil de papel, etiqueta para todos os produtos e tela de impressão, instalador e atualizador | Feito |
+| **Pix**: Mercado Pago com webhook, tela de configuração e histórico | Feito. Falta a SyncPay (ver seção 5) |
+| **Próxima fase** (9 etapas): nova Gestão, trocas e vale-troca, caixa para pedidos, leitor no PDV com grade de tamanhos, estoque por loja, Consultor, configurações e tema claro/escuro, seleção por retângulo no BarTender | Feito |
+| **NCM, CFOP e aniversário**: campos no produto e no cliente, aviso de aniversário, filtro do mês | Feito. Subir NCM e CFOP ao ERP era opcional e não foi feito |
+| **Roadmap de pendências**: CI, log, bloqueio do PIN, backup com senha, LGPD por cliente, primeiros passos, tela do cliente | Feito |
+| **Lista de trabalhos**: planilhas, limpeza de instaladores, correções de tela, Estoque, quadro "Falta configurar", registro das falhas no log, documentos atualizados | Feito |
+| **Hub de apps**: Order Separator, Secretária (Meu dia), Orçamentos, Agenda de produção, Planilhas, Gestão como app à parte | Feito |
+| **Hoje**: segunda cópia do backup em outro disco, com aviso quando ela ou o envio ao Drive falham | Feito no código e no GitHub (1.2.113 é a anterior; a próxima versão a leva) |
+
+## 2. Testar na loja (Loja)
+
+- [ ] Atualizar pelo Nexus Hub (instalado: Nexus 1.2.111 e Hub 1.2.109; publicado: 1.2.113)
+- [ ] BarTender: "Salvar como padrão", fechar, abrir e conferir
+- [ ] PDV: ref. 828 na ordem P, M, G, GG, G1, G2, G3, G4
+- [ ] Conferir as peças das refs. 1014, 1020, 1013, 828 e 08261
+- [ ] Hub: cartão "Nexus Gestão", com o Nexus aberto e fechado
+- [ ] PDV: "+ Tamanhos" numa venda de teste
+- [ ] Venda por cliente: mudar o desconto por peça e conferir o total
+- [ ] Troca de teste com comprovante
+- [ ] Comprovante para presente com QR
+- [ ] Etiqueta de peça com defeito
+- [ ] Imprimir 2 etiquetas e passar o leitor
+- [ ] Configurações > Impressora: situação e impressão de teste
+- [ ] Tela do cliente no segundo monitor
+- [ ] Planilha de contagem aberta no Excel e importada de volta
+- [ ] Fechar o caixa com a nuvem ligada, se for usar
+- [ ] Pix com pagamento real (há 7 cobranças, nenhuma confirmada)
+
+## 3. Dados da loja (Loja)
+
+- [ ] Preço de custo: os 82 produtos ativos estão sem
+- [ ] NCM e dados fiscais, com o contador: os 82 sem NCM
+- [ ] Fotos: nenhum dos 82 tem
+- [ ] Referência: 9 produtos sem
+
+## 4. Segurança dos dados
+
+- [ ] Ligar a senha dos backups (Loja)
+- [ ] Escolher a pasta da segunda cópia, em outro disco ou pen drive, em Configurações > Backup (Loja)
+- [ ] Conferir se o backup está chegando no Drive (Loja)
+- [ ] Regras do Storage: não existe `storage.rules` (Dev, P)
+- [ ] Testar no emulador as regras do Firestore, incluindo `firestore.lojas.rules`; precisa de JDK 21 (Dev, P/M). Passo a passo em `REGRAS_FIRESTORE_POR_LOJA.md`
+- [ ] Acesso à nuvem por loja e usuário, App Check; preciso do número de lojas e dos e-mails (Dev, M)
+- [ ] Validação real da nuvem, em 10 passos (`VALIDACAO_NUVEM.md` e `GUIA_TESTE_REAL.md`); só se for usar a nuvem (Juntos, M)
+- [ ] Prazos de guarda e expurgo de dados antigos (contador ou advogado, M)
+- [ ] Registro dos pedidos de clientes sobre os dados, LGPD (Dev, P)
+- [ ] Aviso de privacidade e contrato com o fornecedor (jurídico)
+- [ ] Proteger o computador: BitLocker, usuário do Windows e bloqueio de tela (Loja)
+
+## 5. Manutenção (Dev)
+
+- [ ] Fila da nuvem crescendo sem nuvem configurada: 729 itens (P/M)
+- [ ] Teste de backup que falha de vez em quando (P)
+- [ ] Dividir os arquivos grandes, como o do Hub com cerca de 2.000 linhas (M)
+- [ ] Importar CSV de produtos só adiciona os novos; atualizar só o que mudou ainda não existe (as planilhas de custo e de contagem cobrem custo e estoque) (M)
+- [ ] Apagar instaladores antigos de `publicar` e `publicar_release`, cerca de 3 GB (só com o seu OK)
+- [ ] Conferir se o envio do ERP Life disparou publicação automática (Vercel ou Firebase)
+
+## 6. Recursos novos, um de cada vez
+
+| Ordem | Recurso | Decidir antes | Esforço |
+|---|---|---|---|
+| 1 | Mensagens para clientes (aniversário, cobrança, sumidos) em um lugar só; o envio continua manual | Os textos | M |
+| 2 | Painel do dono no celular | O que mostrar e se funciona fora da loja | M/G |
+| 3 | Licença por aplicativo | Preço e regra de cada um | M |
+
+## 7. Projetos grandes
+
+| Projeto | O que falta | Esforço |
+|---|---|---|
+| **Loja Online** | Fotos, atacado, link ou QR, site público e pedido voltando ao Nexus. Decisões abertas: site completo ou só catálogo com carrinho; fechar o pedido só por WhatsApp ou com Pix e cartão; hospedagem grátis ou domínio próprio; substituir a vitrine do Nexus ou conviver; só varejo ou também atacado; nome. Ver `IDEIA_NEXUS_LOJA_ONLINE.md` | G |
+| **NFC-e** | Hoje só há o XML de conferência. Falta: escolher o provedor (Focus NFe, NFE.io...), certificado A1, CSC, NCM dos produtos, código do município (IBGE) e as respostas do contador (regime, credenciamento, CFOP e CSOSN, IBS e CBS). Ver `DECISAO_NFCE.md` | G |
+| **Estúdio de artes** | Escopo; há trabalho sem commit no Order Separator (`E:\estamparia-manager`, branch `preparar-hub` sem juntar) | G |
+| **Pix SyncPay** | Só a tarifa está no código; a integração não existe. Confirmar as faixas de tarifa nas contas | M |
+| **Maquininha** | Caminho mais simples: Mercado Pago Point pela API Orders. Falta: saber qual maquininha a loja usa, comprar um terminal compatível e um dia de teste. Ver `maquineta-cartao.md` | M/G |
+| **Conexão com o Corel** | Combinar o que ligar | — |
+| **Banco local criptografado** | Decisão de produto, com prova de conceito e plano de chave | G |
+| **Assinatura digital dos programas** | Comprar o certificado de assinatura de código | P |
+
+## 8. Como cada item é feito
+
+1. Combinar o que se espera.
+2. Fazer e testar.
+3. Publicar a versão completa.
+4. Você atualiza e confere na loja.
+5. Marcar o item neste arquivo.
+
+## Outros documentos
+
+Referência, não plano: `MANUAL.md`, `MANUAL_LICENSE_MANAGER.md`, `NEXUS_MOVEL.md`, `LGPD.md`, `LICENCAS_FIREBASE.md`, `INSTALADOR_E_ERP.md`, `GRAVACAO_DADOS_E_FIREBASE.md`, `FIREBASE_MESMO_BANCO_DO_ERP.md`, `PROPOSTA_GESTAO.md`, `PRESERVAR.md` e `ARQUITETURA_SINCRONIZACAO.md`.

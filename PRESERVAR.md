@@ -51,4 +51,4 @@ O Editor do catálogo e a pré-visualização do catálogo são React/JSX em `we
 
 ## Dívidas conhecidas (para não esquecer)
 
-Revisto em 01/12/2026: NFC-e ainda não emite (a confirmar com o contador) · banco local sem criptografia (os backups já podem ter senha e ir ao Google Drive) · `.exe` sem assinatura digital · `OperadorAtual` global · 60 linhas com `DateTime.Now` no `Core` · cálculo financeiro lê tudo a cada atualização · um teste de backup falha de vez em quando · Firestore ainda sem validação real nem teste das regras no emulador. Pendências em `docs/ROADMAP_PENDENCIAS.md`.
+Revisto em 01/12/2026: NFC-e ainda não emite (a confirmar com o contador) · banco local sem criptografia (os backups já podem ter senha e ir ao Google Drive) · `.exe` sem assinatura digital · `OperadorAtual` global · 60 linhas com `DateTime.Now` no `Core` · cálculo financeiro lê tudo a cada atualização · um teste de backup falha de vez em quando · Firestore ainda sem validação real nem teste das regras no emulador. Pendências em `docs/PLANO_UNICO.md`.

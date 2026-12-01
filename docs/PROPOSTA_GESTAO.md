@@ -1,6 +1,6 @@
 # Proposta: nova Gestão do Nexus
 
-Para aprovar antes de construir (etapa 6 e 7 do PLANO_PROXIMA_FASE.md). Só desenho; nada foi alterado no app.
+Para aprovar antes de construir (etapa 6 e 7 da próxima fase, já feita). Só desenho; nada foi alterado no app.
 
 ## 1. Pesquisa (resumo dos padrões)
 

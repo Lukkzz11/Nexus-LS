@@ -312,7 +312,7 @@ O programa aplica as migrations pendentes sozinho ao abrir, preservando os dados
 
 ## Fora do escopo desta versão
 
-NFC-e (existe só o XML de conferência, sem assinar nem transmitir), carnê, impressora fiscal, loja online com pedido voltando ao Nexus e banco local criptografado. O que está em aberto fica em [docs/ROADMAP_PENDENCIAS.md](docs/ROADMAP_PENDENCIAS.md).
+NFC-e (existe só o XML de conferência, sem assinar nem transmitir), carnê, impressora fiscal, loja online com pedido voltando ao Nexus e banco local criptografado. O que está em aberto fica em [docs/PLANO_UNICO.md](docs/PLANO_UNICO.md).
 
 ## Editor do catálogo (JSX dentro do WebView2)
 
