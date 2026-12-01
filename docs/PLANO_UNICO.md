@@ -51,7 +51,7 @@ Conferido em 01/12/2026, na versão 1.2.113. Reúne os planos que existiam (ajus
 - [ ] Ligar a senha dos backups (Loja)
 - [ ] Escolher a pasta da segunda cópia, em outro disco ou pen drive, em Configurações > Backup (Loja)
 - [ ] Conferir se o backup está chegando no Drive (Loja)
-- [ ] Regras do Storage: não existe `storage.rules` (Dev, P)
+- [ ] Regras do Storage: o arquivo `firebase/storage.rules` foi escrito; falta trocar o e-mail, colar no console e testar no simulador (Juntos, P)
 - [ ] Testar no emulador as regras do Firestore, incluindo `firestore.lojas.rules`; precisa de JDK 21 (Dev, P/M). Passo a passo em `REGRAS_FIRESTORE_POR_LOJA.md`
 - [ ] Acesso à nuvem por loja e usuário, App Check; preciso do número de lojas e dos e-mails (Dev, M)
 - [ ] Validação real da nuvem, em 10 passos (`VALIDACAO_NUVEM.md` e `GUIA_TESTE_REAL.md`); só se for usar a nuvem (Juntos, M)

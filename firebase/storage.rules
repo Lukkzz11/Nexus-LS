@@ -1,0 +1,38 @@
+rules_version = '2';
+
+// Regras do Firebase STORAGE do Nexus LS (fotos dos produtos do catálogo online).
+// O programa só grava em "produtos/<arquivo>.jpg" (FotoProdutoService) e guarda o endereço com token de download.
+// Colar este arquivo no console (Storage > Regras) SUBSTITUI o que está lá.
+//
+// Preencha a lista abaixo com o e-mail da licença (o mesmo do firestore.rules).
+// IMPORTANTE: não foi executado num emulador nem no Storage real. Teste no "Simulador de regras" do console e
+// depois siga a seção 5 de docs/VALIDACAO_NUVEM.md.
+
+service firebase.storage {
+  match /b/{bucket}/o {
+
+    // ---------------- PREENCHER ----------------
+    function ehDonoDaLicenca() {
+      return request.auth != null
+          && request.auth.token.email in [
+            'TROQUE-PELO-EMAIL-DA-LICENCA@exemplo.com'
+          ];
+    }
+
+    // ---------------- NÃO PRECISA MUDAR ----------------
+
+    // Fotos do catálogo: qualquer pessoa vê (o catálogo é público); só o dono envia ou troca, só JPEG e até 2 MB.
+    match /produtos/{arquivo} {
+      allow read: if true;
+      allow create, update: if ehDonoDaLicenca()
+        && request.resource.contentType == 'image/jpeg'
+        && request.resource.size < 2 * 1024 * 1024;
+      allow delete: if false;
+    }
+
+    // Todo o resto do bucket fica fechado.
+    match /{outro=**} {
+      allow read, write: if false;
+    }
+  }
+}

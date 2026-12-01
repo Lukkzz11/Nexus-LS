@@ -158,7 +158,7 @@ A primeira sincronização operacional envia **todo o histórico** de vendas, ca
 
 **Pré-requisitos**
 - Storage ativado no projeto A, bucket correto e regras de Storage configuradas no console.
-- **Não existe `storage.rules` no repositório.** As regras de Storage precisam ser criadas/revisadas no console do Firebase antes deste teste. O catálogo público precisa ler as imagens; o upload precisa exigir o usuário autenticado.
+- Regras do Storage: use `firebase/storage.rules` (troque o e-mail da licença e cole em Storage > Regras). Leitura pública das fotos em `produtos/`; envio só do dono, só JPEG até 2 MB; o resto do bucket fica fechado. Ainda não foi testado no simulador do console nem no emulador (sem JDK): teste lá antes de usar.
 - Produto com foto local e sem `fotoUrl`.
 
 **Ação**
