@@ -272,10 +272,62 @@
 
                                     <TextBlock Text="Rotação (°)" Style="{StaticResource Rotulo}" Margin="0,0,0,4" />
                                     <UniformGrid Columns="4">
-                                        <Button Command="{Binding DefinirRotacaoCommand}" CommandParameter="0" Style="{StaticResource BotaoSecundario}" Padding="4,4" Margin="0,0,2,0" Content="0°" FontSize="11" />
-                                        <Button Command="{Binding DefinirRotacaoCommand}" CommandParameter="90" Style="{StaticResource BotaoSecundario}" Padding="4,4" Margin="2,0,2,0" Content="90°" FontSize="11" />
-                                        <Button Command="{Binding DefinirRotacaoCommand}" CommandParameter="180" Style="{StaticResource BotaoSecundario}" Padding="4,4" Margin="2,0,2,0" Content="180°" FontSize="11" />
-                                        <Button Command="{Binding DefinirRotacaoCommand}" CommandParameter="270" Style="{StaticResource BotaoSecundario}" Padding="4,4" Margin="2,0,0,0" Content="270°" FontSize="11" />
+                                        <Button Command="{Binding DefinirRotacaoCommand}" CommandParameter="0" Padding="4,4" Margin="0,0,2,0" Content="0°" FontSize="11">
+                                            <Button.Style>
+                                                <Style TargetType="Button" BasedOn="{StaticResource BotaoSecundario}">
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding ElementoSelecionado.Rotacao}" Value="0">
+                                                            <Setter Property="Background" Value="{StaticResource CorSelecaoSuave}" />
+                                                            <Setter Property="BorderBrush" Value="{StaticResource CorPrimaria}" />
+                                                            <Setter Property="Foreground" Value="{StaticResource CorPrimaria}" />
+                                                            <Setter Property="FontWeight" Value="Bold" />
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </Button.Style>
+                                        </Button>
+                                        <Button Command="{Binding DefinirRotacaoCommand}" CommandParameter="90" Padding="4,4" Margin="2,0,2,0" Content="90°" FontSize="11">
+                                            <Button.Style>
+                                                <Style TargetType="Button" BasedOn="{StaticResource BotaoSecundario}">
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding ElementoSelecionado.Rotacao}" Value="90">
+                                                            <Setter Property="Background" Value="{StaticResource CorSelecaoSuave}" />
+                                                            <Setter Property="BorderBrush" Value="{StaticResource CorPrimaria}" />
+                                                            <Setter Property="Foreground" Value="{StaticResource CorPrimaria}" />
+                                                            <Setter Property="FontWeight" Value="Bold" />
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </Button.Style>
+                                        </Button>
+                                        <Button Command="{Binding DefinirRotacaoCommand}" CommandParameter="180" Padding="4,4" Margin="2,0,2,0" Content="180°" FontSize="11">
+                                            <Button.Style>
+                                                <Style TargetType="Button" BasedOn="{StaticResource BotaoSecundario}">
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding ElementoSelecionado.Rotacao}" Value="180">
+                                                            <Setter Property="Background" Value="{StaticResource CorSelecaoSuave}" />
+                                                            <Setter Property="BorderBrush" Value="{StaticResource CorPrimaria}" />
+                                                            <Setter Property="Foreground" Value="{StaticResource CorPrimaria}" />
+                                                            <Setter Property="FontWeight" Value="Bold" />
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </Button.Style>
+                                        </Button>
+                                        <Button Command="{Binding DefinirRotacaoCommand}" CommandParameter="270" Padding="4,4" Margin="2,0,0,0" Content="270°" FontSize="11">
+                                            <Button.Style>
+                                                <Style TargetType="Button" BasedOn="{StaticResource BotaoSecundario}">
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding ElementoSelecionado.Rotacao}" Value="270">
+                                                            <Setter Property="Background" Value="{StaticResource CorSelecaoSuave}" />
+                                                            <Setter Property="BorderBrush" Value="{StaticResource CorPrimaria}" />
+                                                            <Setter Property="Foreground" Value="{StaticResource CorPrimaria}" />
+                                                            <Setter Property="FontWeight" Value="Bold" />
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </Button.Style>
+                                        </Button>
                                     </UniformGrid>
                                 </StackPanel>
                             </Border>
@@ -333,19 +385,55 @@
 
                                         <TextBlock Text="Alinhamento do Texto" Style="{StaticResource Rotulo}" Margin="0,0,0,4" />
                                         <UniformGrid Columns="3" Margin="0,0,0,8">
-                                            <Button Command="{Binding DefinirAlinhamentoTextoCommand}" CommandParameter="Left" Style="{StaticResource BotaoSecundario}" Padding="4,5" Margin="0,0,2,0" ToolTip="Alinhar à Esquerda">
+                                            <Button Command="{Binding DefinirAlinhamentoTextoCommand}" CommandParameter="Left" Padding="4,5" Margin="0,0,2,0" ToolTip="Alinhar à Esquerda">
+                                                <Button.Style>
+                                                    <Style TargetType="Button" BasedOn="{StaticResource BotaoSecundario}">
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding ElementoSelecionado.Alinhamento}" Value="Left">
+                                                                <Setter Property="Background" Value="{StaticResource CorSelecaoSuave}" />
+                                                                <Setter Property="BorderBrush" Value="{StaticResource CorPrimaria}" />
+                                                                <Setter Property="Foreground" Value="{StaticResource CorPrimaria}" />
+                                                                <Setter Property="FontWeight" Value="Bold" />
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </Button.Style>
                                                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
                                                     <ui:SymbolIcon Symbol="AlignLeft24" FontSize="13" Margin="0,0,4,0" />
                                                     <TextBlock Text="Esq" FontSize="11" />
                                                 </StackPanel>
                                             </Button>
-                                            <Button Command="{Binding DefinirAlinhamentoTextoCommand}" CommandParameter="Center" Style="{StaticResource BotaoSecundario}" Padding="4,5" Margin="2,0,2,0" ToolTip="Centralizar Texto">
+                                            <Button Command="{Binding DefinirAlinhamentoTextoCommand}" CommandParameter="Center" Padding="4,5" Margin="2,0,2,0" ToolTip="Centralizar Texto">
+                                                <Button.Style>
+                                                    <Style TargetType="Button" BasedOn="{StaticResource BotaoSecundario}">
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding ElementoSelecionado.Alinhamento}" Value="Center">
+                                                                <Setter Property="Background" Value="{StaticResource CorSelecaoSuave}" />
+                                                                <Setter Property="BorderBrush" Value="{StaticResource CorPrimaria}" />
+                                                                <Setter Property="Foreground" Value="{StaticResource CorPrimaria}" />
+                                                                <Setter Property="FontWeight" Value="Bold" />
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </Button.Style>
                                                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
                                                     <ui:SymbolIcon Symbol="AlignCenterHorizontal24" FontSize="13" Margin="0,0,4,0" />
                                                     <TextBlock Text="Centro" FontSize="11" />
                                                 </StackPanel>
                                             </Button>
-                                            <Button Command="{Binding DefinirAlinhamentoTextoCommand}" CommandParameter="Right" Style="{StaticResource BotaoSecundario}" Padding="4,5" Margin="2,0,0,0" ToolTip="Alinhar à Direita">
+                                            <Button Command="{Binding DefinirAlinhamentoTextoCommand}" CommandParameter="Right" Padding="4,5" Margin="2,0,0,0" ToolTip="Alinhar à Direita">
+                                                <Button.Style>
+                                                    <Style TargetType="Button" BasedOn="{StaticResource BotaoSecundario}">
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding ElementoSelecionado.Alinhamento}" Value="Right">
+                                                                <Setter Property="Background" Value="{StaticResource CorSelecaoSuave}" />
+                                                                <Setter Property="BorderBrush" Value="{StaticResource CorPrimaria}" />
+                                                                <Setter Property="Foreground" Value="{StaticResource CorPrimaria}" />
+                                                                <Setter Property="FontWeight" Value="Bold" />
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </Button.Style>
                                                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
                                                     <ui:SymbolIcon Symbol="AlignRight24" FontSize="13" Margin="0,0,4,0" />
                                                     <TextBlock Text="Dir" FontSize="11" />
@@ -406,8 +494,15 @@
                                                   IsChecked="{Binding ElementoSelecionado.MostrarTextoLegivel, Mode=TwoWay}"
                                                   Margin="0,2,0,10" />
 
-                                        <Border Background="{StaticResource CorDestaqueFundo}" BorderBrush="{StaticResource CorDestaqueBorda}" BorderThickness="1" CornerRadius="4" Padding="8,6">
-                                            <TextBlock Text="💡 Vinculado ao produto: gera automaticamente Referência + Ordem do Tamanho (ex: 14021 para Tam 42, 14022 para Tam 44)." FontSize="10" Foreground="{StaticResource CorPrimariaPressionada}" TextWrapping="Wrap" />
+                                        <Border Background="{StaticResource CorInformacaoFundo}" BorderBrush="{StaticResource CorInformacaoBorda}" BorderThickness="1" CornerRadius="{StaticResource RaioPequeno}" Padding="8,6">
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="Auto" />
+                                                    <ColumnDefinition Width="*" />
+                                                </Grid.ColumnDefinitions>
+                                                <ui:SymbolIcon Grid.Column="0" Symbol="Info24" FontSize="14" Foreground="{StaticResource CorInformacaoTexto}" Margin="0,1,6,0" VerticalAlignment="Top" />
+                                                <TextBlock Grid.Column="1" Text="Vinculado ao produto: gera automaticamente Referência + Ordem do Tamanho (ex: 14021 para Tam 42, 14022 para Tam 44)." FontSize="10.5" Foreground="{StaticResource CorInformacaoTitulo}" TextWrapping="Wrap" />
+                                            </Grid>
                                         </Border>
                                     </StackPanel>
                                 </Border>
@@ -589,10 +684,10 @@
                                                         <ui:SymbolIcon Symbol="Eye24" FontSize="14">
                                                             <ui:SymbolIcon.Style>
                                                                 <Style TargetType="ui:SymbolIcon">
-                                                                    <Setter Property="Foreground" Value="#2563EB" />
+                                                                    <Setter Property="Foreground" Value="{StaticResource CorPrimaria}" />
                                                                     <Style.Triggers>
                                                                         <DataTrigger Binding="{Binding Visivel}" Value="False">
-                                                                            <Setter Property="Foreground" Value="#CBD5E1" />
+                                                                            <Setter Property="Foreground" Value="{StaticResource CorBordaCampo}" />
                                                                             <Setter Property="Symbol" Value="EyeOff24" />
                                                                         </DataTrigger>
                                                                     </Style.Triggers>
@@ -610,10 +705,10 @@
                                                         <ui:SymbolIcon Symbol="LockOpen24" FontSize="13">
                                                             <ui:SymbolIcon.Style>
                                                                 <Style TargetType="ui:SymbolIcon">
-                                                                    <Setter Property="Foreground" Value="#94A3B8" />
+                                                                    <Setter Property="Foreground" Value="{StaticResource CorBordaForte}" />
                                                                     <Style.Triggers>
                                                                         <DataTrigger Binding="{Binding Bloqueado}" Value="True">
-                                                                            <Setter Property="Foreground" Value="#D97706" />
+                                                                            <Setter Property="Foreground" Value="{StaticResource CorAviso}" />
                                                                             <Setter Property="Symbol" Value="LockClosed24" />
                                                                         </DataTrigger>
                                                                     </Style.Triggers>
@@ -630,23 +725,23 @@
                                                                     <Style.Triggers>
                                                                         <DataTrigger Binding="{Binding Tipo}" Value="Texto">
                                                                             <Setter Property="Symbol" Value="TextFont24" />
-                                                                            <Setter Property="Foreground" Value="#2563EB" />
+                                                                            <Setter Property="Foreground" Value="{StaticResource CorPrimaria}" />
                                                                         </DataTrigger>
                                                                         <DataTrigger Binding="{Binding Tipo}" Value="CodigoBarras">
                                                                             <Setter Property="Symbol" Value="BarcodeScanner24" />
-                                                                            <Setter Property="Foreground" Value="#059669" />
+                                                                            <Setter Property="Foreground" Value="{StaticResource CorPositivo}" />
                                                                         </DataTrigger>
                                                                         <DataTrigger Binding="{Binding Tipo}" Value="Imagem">
                                                                             <Setter Property="Symbol" Value="Image24" />
-                                                                            <Setter Property="Foreground" Value="#7C3AED" />
+                                                                            <Setter Property="Foreground" Value="{StaticResource CorTagExclusivaTexto}" />
                                                                         </DataTrigger>
                                                                         <DataTrigger Binding="{Binding Tipo}" Value="Retangulo">
                                                                             <Setter Property="Symbol" Value="Square24" />
-                                                                            <Setter Property="Foreground" Value="#D97706" />
+                                                                            <Setter Property="Foreground" Value="{StaticResource CorAviso}" />
                                                                         </DataTrigger>
                                                                         <DataTrigger Binding="{Binding Tipo}" Value="Linha">
                                                                             <Setter Property="Symbol" Value="LineHorizontal124" />
-                                                                            <Setter Property="Foreground" Value="#475569" />
+                                                                            <Setter Property="Foreground" Value="{StaticResource CorTextoSuave}" />
                                                                         </DataTrigger>
                                                                     </Style.Triggers>
                                                                 </Style>
@@ -693,7 +788,14 @@
                         </Border>
 
                         <Border Background="{StaticResource CorSuperficieSuave}" BorderBrush="{StaticResource CorBorda}" BorderThickness="1" CornerRadius="{StaticResource RaioPequeno}" Padding="10,8" Margin="0,10,0,0">
-                            <TextBlock Text="💡 Clique em qualquer camada para selecioná-la no canvas ou edite o nome diretamente na lista." FontSize="10.5" Foreground="{StaticResource CorTextoSuave}" TextWrapping="Wrap" />
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <ui:SymbolIcon Grid.Column="0" Symbol="Info24" FontSize="14" Foreground="{StaticResource CorTextoSuave}" Margin="0,1,6,0" VerticalAlignment="Top" />
+                                <TextBlock Grid.Column="1" Text="Clique em qualquer camada para selecioná-la no canvas ou edite o nome diretamente na lista." FontSize="10.5" Foreground="{StaticResource CorTextoSuave}" TextWrapping="Wrap" />
+                            </Grid>
                         </Border>
                     </StackPanel>
                 </Grid>

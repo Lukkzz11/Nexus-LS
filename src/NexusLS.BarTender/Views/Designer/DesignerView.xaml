@@ -79,12 +79,12 @@
     <!-- ==================== 1: ÁREA DE TRABALHO CAD ==================== -->
         <Grid Grid.Row="1">
             <Grid.ColumnDefinitions>
-                <!-- Esquerda: Caixa de Ferramentas & Variáveis (240px) -->
-                <ColumnDefinition Width="210" />
+                <!-- Esquerda: Caixa de Ferramentas & Variáveis (196px) -->
+                <ColumnDefinition Width="196" />
                 <!-- Centro: Bancada com Réguas e Canvas da Etiqueta -->
                 <ColumnDefinition Width="*" />
-                <!-- Direita: Painel Inspector de Propriedades (360px) -->
-                <ColumnDefinition Width="360" />
+                <!-- Direita: Painel Inspector de Propriedades (324px) -->
+                <ColumnDefinition Width="324" />
             </Grid.ColumnDefinitions>
 
             <!-- Coluna Esquerda: Toolbox Modular -->
@@ -284,9 +284,9 @@
                 </Style>
             </Border.Style>
 
-            <Border Width="1100" MaxWidth="1180" Height="690" MaxHeight="720" Background="White" CornerRadius="12"
-                    BorderBrush="{StaticResource CorBorda}" BorderThickness="1" Margin="16" Padding="0"
-                    HorizontalAlignment="Center" VerticalAlignment="Center">
+            <Border MaxWidth="1080" MaxHeight="680" Background="White" CornerRadius="12"
+                    BorderBrush="{StaticResource CorBorda}" BorderThickness="1" Margin="24" Padding="0"
+                    HorizontalAlignment="Stretch" VerticalAlignment="Stretch">
                 <Border.Effect>
                     <DropShadowEffect Color="#000000" BlurRadius="35" ShadowDepth="12" Opacity="0.30" />
                 </Border.Effect>
@@ -435,7 +435,7 @@
                                                     </Grid>
 
                                                     <!-- Linha 2: Descrição -->
-                                                    <TextBlock Grid.Row="1" Text="{Binding Descricao}" Style="{StaticResource TextoApoio}" TextWrapping="Wrap" Margin="0,2,0,8" Height="38" FontSize="11" />
+                                                    <TextBlock Grid.Row="1" Text="{Binding Descricao}" Style="{StaticResource TextoApoio}" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" Margin="0,2,0,8" MaxHeight="42" FontSize="11" />
 
                                                     <!-- Linha 3: Botão de Selecionar -->
                                                     <Button Grid.Row="2"
@@ -534,7 +534,7 @@
                                             </Button.Style>
                                             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                                                 <Border Width="12" Height="17" BorderBrush="{StaticResource CorTexto}" BorderThickness="1.5" CornerRadius="1" Margin="0,0,6,0" VerticalAlignment="Center" />
-                                                <TextBlock Text="Retrato ▯" VerticalAlignment="Center" FontSize="11.5" />
+                                                <TextBlock Text="Retrato" VerticalAlignment="Center" FontSize="11.5" />
                                             </StackPanel>
                                         </Button>
 
@@ -554,7 +554,7 @@
                                             </Button.Style>
                                             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                                                 <Border Width="17" Height="12" BorderBrush="{StaticResource CorTexto}" BorderThickness="1.5" CornerRadius="1" Margin="0,0,6,0" VerticalAlignment="Center" />
-                                                <TextBlock Text="Paisagem ▭" VerticalAlignment="Center" FontSize="11.5" />
+                                                <TextBlock Text="Paisagem" VerticalAlignment="Center" FontSize="11.5" />
                                             </StackPanel>
                                         </Button>
                                     </Grid>
@@ -1131,9 +1131,9 @@
         <!-- ==================== MODAL DE PRÉ-VISUALIZAÇÃO DE IMPRESSÃO (MÚLTIPLAS ETIQUETAS NA FOLHA) ==================== -->
         <Border Grid.Row="0" Grid.RowSpan="3" Background="{StaticResource CorSobreposicao}" Panel.ZIndex="102"
                 Visibility="{Binding PreviaImpressaoAberta, Converter={StaticResource BoolParaVisibilidadeConverter}}">
-            <Border Width="980" MaxWidth="1060" Height="640" MaxHeight="700" Background="White" CornerRadius="12"
-                    BorderBrush="{StaticResource CorBorda}" BorderThickness="1" Margin="16" Padding="0"
-                    HorizontalAlignment="Center" VerticalAlignment="Center">
+            <Border MaxWidth="1020" MaxHeight="680" Background="White" CornerRadius="12"
+                    BorderBrush="{StaticResource CorBorda}" BorderThickness="1" Margin="24" Padding="0"
+                    HorizontalAlignment="Stretch" VerticalAlignment="Stretch">
                 <Border.Effect>
                     <DropShadowEffect Color="#000000" BlurRadius="35" ShadowDepth="12" Opacity="0.30" />
                 </Border.Effect>

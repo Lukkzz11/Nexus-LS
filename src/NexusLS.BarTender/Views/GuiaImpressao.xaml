@@ -54,45 +54,65 @@
             </Grid>
 
             <UniformGrid Columns="5">
-                <StackPanel Orientation="Horizontal" Margin="0,0,14,0">
-                    <Border Style="{StaticResource NumeroPasso}"><TextBlock Text="1" Style="{StaticResource TextoNumeroPasso}" /></Border>
-                    <StackPanel Width="150">
-                        <TextBlock Text="Escolha os produtos" Style="{StaticResource TituloPasso}" />
+                <Grid Margin="0,0,12,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <Border Grid.Column="0" Style="{StaticResource NumeroPasso}"><TextBlock Text="1" Style="{StaticResource TextoNumeroPasso}" /></Border>
+                    <StackPanel Grid.Column="1">
+                        <TextBlock Text="Escolha os produtos" Style="{StaticResource TituloPasso}" TextWrapping="Wrap" />
                         <TextBlock Text="No Catálogo ERP, encontre o produto e escolha o tamanho." Style="{StaticResource TextoPasso}" />
                     </StackPanel>
-                </StackPanel>
+                </Grid>
 
-                <StackPanel Orientation="Horizontal" Margin="0,0,14,0">
-                    <Border Style="{StaticResource NumeroPasso}"><TextBlock Text="2" Style="{StaticResource TextoNumeroPasso}" /></Border>
-                    <StackPanel Width="150">
-                        <TextBlock Text="Defina a quantidade" Style="{StaticResource TituloPasso}" />
-                        <TextBlock Text="Use − e + na linha do produto e clique em Fila." Style="{StaticResource TextoPasso}" />
+                <Grid Margin="0,0,12,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <Border Grid.Column="0" Style="{StaticResource NumeroPasso}"><TextBlock Text="2" Style="{StaticResource TextoNumeroPasso}" /></Border>
+                    <StackPanel Grid.Column="1">
+                        <TextBlock Text="Defina a quantidade" Style="{StaticResource TituloPasso}" TextWrapping="Wrap" />
+                        <TextBlock Text="Use − e + na linha do produto e clique em + Fila." Style="{StaticResource TextoPasso}" />
                     </StackPanel>
-                </StackPanel>
+                </Grid>
 
-                <StackPanel Orientation="Horizontal" Margin="0,0,14,0">
-                    <Border Style="{StaticResource NumeroPasso}"><TextBlock Text="3" Style="{StaticResource TextoNumeroPasso}" /></Border>
-                    <StackPanel Width="150">
-                        <TextBlock Text="Confira a fila" Style="{StaticResource TituloPasso}" />
+                <Grid Margin="0,0,12,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <Border Grid.Column="0" Style="{StaticResource NumeroPasso}"><TextBlock Text="3" Style="{StaticResource TextoNumeroPasso}" /></Border>
+                    <StackPanel Grid.Column="1">
+                        <TextBlock Text="Confira a fila" Style="{StaticResource TituloPasso}" TextWrapping="Wrap" />
                         <TextBlock Text="Veja a miniatura, o tamanho e o total de etiquetas." Style="{StaticResource TextoPasso}" />
                     </StackPanel>
-                </StackPanel>
+                </Grid>
 
-                <StackPanel Orientation="Horizontal" Margin="0,0,14,0">
-                    <Border Style="{StaticResource NumeroPasso}"><TextBlock Text="4" Style="{StaticResource TextoNumeroPasso}" /></Border>
-                    <StackPanel Width="150">
-                        <TextBlock Text="Escolha a impressora" Style="{StaticResource TituloPasso}" />
+                <Grid Margin="0,0,12,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <Border Grid.Column="0" Style="{StaticResource NumeroPasso}"><TextBlock Text="4" Style="{StaticResource TextoNumeroPasso}" /></Border>
+                    <StackPanel Grid.Column="1">
+                        <TextBlock Text="Escolha a impressora" Style="{StaticResource TituloPasso}" TextWrapping="Wrap" />
                         <TextBlock Text="Térmica ou folha A4. Na A4, informe a etiqueta em que começa." Style="{StaticResource TextoPasso}" />
                     </StackPanel>
-                </StackPanel>
+                </Grid>
 
-                <StackPanel Orientation="Horizontal">
-                    <Border Style="{StaticResource NumeroPasso}"><TextBlock Text="5" Style="{StaticResource TextoNumeroPasso}" /></Border>
-                    <StackPanel Width="150">
-                        <TextBlock Text="Imprima" Style="{StaticResource TituloPasso}" />
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <Border Grid.Column="0" Style="{StaticResource NumeroPasso}"><TextBlock Text="5" Style="{StaticResource TextoNumeroPasso}" /></Border>
+                    <StackPanel Grid.Column="1">
+                        <TextBlock Text="Imprima" Style="{StaticResource TituloPasso}" TextWrapping="Wrap" />
                         <TextBlock Text="Clique em IMPRIMIR e confirme no diálogo do Windows." Style="{StaticResource TextoPasso}" />
                     </StackPanel>
-                </StackPanel>
+                </Grid>
             </UniformGrid>
 
             <TextBlock Style="{StaticResource TextoPasso}" Margin="0,12,0,0"

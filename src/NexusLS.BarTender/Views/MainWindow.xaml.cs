@@ -51,6 +51,30 @@ public partial class MainWindow : FluentWindow
         _timerToast.Start();
     }
 
+    private bool _menuRecolhido;
+
+    private void AlternarMenuLateral_Click(object sender, RoutedEventArgs e)
+    {
+        _menuRecolhido = !_menuRecolhido;
+        ColunaMenuLateral.Width = new GridLength(_menuRecolhido ? 68 : 230);
+
+        var visibilidade = _menuRecolhido ? Visibility.Collapsed : Visibility.Visible;
+        PainelTituloMenu.Visibility = visibilidade;
+        SecaoMenuProducao.Visibility = visibilidade;
+        SecaoMenuPreferencias.Visibility = visibilidade;
+        TxtMenuEstudio.Visibility = visibilidade;
+        TxtMenuCatalogo.Visibility = visibilidade;
+        BadgeMenuCatalogo.Visibility = visibilidade;
+        TxtMenuFila.Visibility = visibilidade;
+        BadgeMenuFila.Visibility = visibilidade;
+        TxtMenuPreparacao.Visibility = visibilidade;
+        TxtMenuConfiguracoes.Visibility = visibilidade;
+        TxtMenuLicenca.Visibility = visibilidade;
+        RodapeMenuLateral.Visibility = visibilidade;
+
+        IconeRecolherMenu.Symbol = _menuRecolhido ? SymbolRegular.ChevronRight24 : SymbolRegular.ChevronLeft24;
+    }
+
     private void DataGrid_MouseDoubleClick(object sender, System.Windows.Input.MouseButtonEventArgs e)
     {
         if (DataContext is ViewModels.MainViewModel vm && vm.ProdutoSelecionado != null)

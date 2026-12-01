@@ -80,8 +80,8 @@
 
         <Grid Grid.Row="1">
             <Grid.ColumnDefinitions>
-                <!-- Menu Lateral Padrão Nexus LS (230px) -->
-                <ColumnDefinition Width="230" />
+                <!-- Menu Lateral Padrão Nexus LS (230px, recolhível para 64px) -->
+                <ColumnDefinition x:Name="ColunaMenuLateral" Width="230" />
                 <!-- Área de Conteúdo Ativo -->
                 <ColumnDefinition Width="*" />
             </Grid.ColumnDefinitions>
@@ -98,37 +98,48 @@
                         <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
 
-                    <!-- Identidade Visual do BarTender -->
-                    <Border Grid.Row="0" Padding="16,14,16,12" BorderBrush="{StaticResource CorBorda}" BorderThickness="0,0,0,1">
-                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                            <Border Background="{StaticResource CorSelecaoSuave}" BorderBrush="{StaticResource CorSelecao}" BorderThickness="1" CornerRadius="{StaticResource RaioMedio}" Width="36" Height="36" Margin="0,0,10,0">
-                                <ui:SymbolIcon Symbol="Tag24" FontSize="20" Foreground="{StaticResource CorPrimaria}" HorizontalAlignment="Center" VerticalAlignment="Center" />
-                            </Border>
-                            <StackPanel VerticalAlignment="Center">
-                                <StackPanel Orientation="Horizontal">
-                                    <TextBlock Text="NEXUS " FontWeight="Bold" FontSize="14" Foreground="{StaticResource CorTexto}" />
-                                    <TextBlock Text="BARTENDER" FontWeight="Black" FontSize="14" Foreground="{StaticResource CorPrimaria}" />
+                    <!-- Identidade Visual do BarTender + Botão Recolher -->
+                    <Border Grid.Row="0" Padding="12,14,10,12" BorderBrush="{StaticResource CorBorda}" BorderThickness="0,0,0,1">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                                <Border Background="{StaticResource CorSelecaoSuave}" BorderBrush="{StaticResource CorSelecao}" BorderThickness="1" CornerRadius="{StaticResource RaioMedio}" Width="36" Height="36" Margin="0,0,10,0">
+                                    <ui:SymbolIcon Symbol="Tag24" FontSize="20" Foreground="{StaticResource CorPrimaria}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                </Border>
+                                <StackPanel x:Name="PainelTituloMenu" VerticalAlignment="Center">
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="NEXUS " FontWeight="Bold" FontSize="14" Foreground="{StaticResource CorTexto}" />
+                                        <TextBlock Text="BARTENDER" FontWeight="Black" FontSize="14" Foreground="{StaticResource CorPrimaria}" />
+                                    </StackPanel>
+                                    <TextBlock Text="ETIQUETAS &amp; CÓDIGOS" FontSize="9.5" FontWeight="SemiBold" Foreground="{StaticResource CorTextoSuave}" Margin="0,1,0,0" />
                                 </StackPanel>
-                                <TextBlock Text="ETIQUETAS &amp; CÓDIGOS" FontSize="9.5" FontWeight="SemiBold" Foreground="{StaticResource CorTextoSuave}" Margin="0,1,0,0" />
                             </StackPanel>
-                        </StackPanel>
+                            <Button Grid.Column="1" Click="AlternarMenuLateral_Click" Style="{StaticResource BotaoFantasma}"
+                                    Width="28" Height="28" Padding="0" VerticalAlignment="Center"
+                                    ToolTip="Recolher ou expandir o menu lateral" AutomationProperties.Name="Recolher ou expandir o menu lateral">
+                                <ui:SymbolIcon x:Name="IconeRecolherMenu" Symbol="ChevronLeft24" FontSize="15" />
+                            </Button>
+                        </Grid>
                     </Border>
 
                     <!-- Itens de Navegação -->
                     <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
                         <StackPanel Margin="0,12,0,16">
-                            <TextBlock Text="PRODUÇÃO DE ETIQUETAS" Style="{StaticResource SecaoMenu}" />
+                            <TextBlock x:Name="SecaoMenuProducao" Text="PRODUÇÃO DE ETIQUETAS" Style="{StaticResource SecaoMenu}" />
 
                             <!-- 1. Estúdio de Etiquetas (Designer CAD) -->
-                            <Button Tag="Estudio" Style="{StaticResource ItemDoMenu}" Command="{Binding IrParaEstudioCommand}" Margin="0,0,0,4">
+                            <Button Tag="Estudio" Style="{StaticResource ItemDoMenu}" Command="{Binding IrParaEstudioCommand}" Margin="0,0,0,4" ToolTip="Estúdio de Etiquetas">
                                 <StackPanel Orientation="Horizontal">
                                     <ui:SymbolIcon Symbol="PaintBrush24" Style="{StaticResource IconeDoMenu}" />
-                                    <TextBlock Text="Estúdio de Etiquetas" VerticalAlignment="Center" />
+                                    <TextBlock x:Name="TxtMenuEstudio" Text="Estúdio de Etiquetas" VerticalAlignment="Center" />
                                 </StackPanel>
                             </Button>
 
                             <!-- 2. Catálogo de Produtos do ERP -->
-                            <Button Tag="Catalogo" Style="{StaticResource ItemDoMenu}" Command="{Binding IrParaCatalogoCommand}" Margin="0,0,0,4">
+                            <Button Tag="Catalogo" Style="{StaticResource ItemDoMenu}" Command="{Binding IrParaCatalogoCommand}" Margin="0,0,0,4" ToolTip="Catálogo ERP">
                                 <Grid HorizontalAlignment="Stretch">
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="*" />
@@ -136,16 +147,16 @@
                                     </Grid.ColumnDefinitions>
                                     <StackPanel Orientation="Horizontal" Grid.Column="0">
                                         <ui:SymbolIcon Symbol="Box24" Style="{StaticResource IconeDoMenu}" />
-                                        <TextBlock Text="Catálogo ERP" VerticalAlignment="Center" />
+                                        <TextBlock x:Name="TxtMenuCatalogo" Text="Catálogo ERP" VerticalAlignment="Center" />
                                     </StackPanel>
-                                    <Border Grid.Column="1" Style="{StaticResource BadgeContadorMenu}">
+                                    <Border x:Name="BadgeMenuCatalogo" Grid.Column="1" Style="{StaticResource BadgeContadorMenu}">
                                         <TextBlock Text="{Binding TotalProdutos}" FontSize="10.5" FontWeight="Bold" Foreground="{StaticResource CorTextoSuave}" />
                                     </Border>
                                 </Grid>
                             </Button>
 
                             <!-- 3. Fila de Impressão -->
-                            <Button Tag="Fila" Style="{StaticResource ItemDoMenu}" Command="{Binding IrParaFilaCommand}" Margin="0,0,0,4">
+                            <Button Tag="Fila" Style="{StaticResource ItemDoMenu}" Command="{Binding IrParaFilaCommand}" Margin="0,0,0,4" ToolTip="Fila de Impressão">
                                 <Grid HorizontalAlignment="Stretch">
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="*" />
@@ -153,34 +164,55 @@
                                     </Grid.ColumnDefinitions>
                                     <StackPanel Orientation="Horizontal" Grid.Column="0">
                                         <ui:SymbolIcon Symbol="Print24" Style="{StaticResource IconeDoMenu}" />
-                                        <TextBlock Text="Fila de Impressão" VerticalAlignment="Center" />
+                                        <TextBlock x:Name="TxtMenuFila" Text="Fila de Impressão" VerticalAlignment="Center" />
                                     </StackPanel>
-                                    <Border Grid.Column="1" Style="{StaticResource BadgeContadorMenu}" Background="{StaticResource CorPrimaria}" BorderThickness="0">
-                                        <TextBlock Text="{Binding TotalEtiquetasFila}" FontSize="10.5" FontWeight="Bold" Foreground="White" />
+                                    <Border x:Name="BadgeMenuFila" Grid.Column="1">
+                                        <Border.Style>
+                                            <Style TargetType="Border" BasedOn="{StaticResource BadgeContadorMenu}">
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding TemItensNaFila}" Value="True">
+                                                        <Setter Property="Background" Value="{StaticResource CorPrimaria}" />
+                                                        <Setter Property="BorderBrush" Value="{StaticResource CorPrimaria}" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </Border.Style>
+                                        <TextBlock Text="{Binding TotalEtiquetasFila}" FontSize="10.5" FontWeight="Bold">
+                                            <TextBlock.Style>
+                                                <Style TargetType="TextBlock">
+                                                    <Setter Property="Foreground" Value="{StaticResource CorTextoSuave}" />
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding TemItensNaFila}" Value="True">
+                                                            <Setter Property="Foreground" Value="{StaticResource CorSobrePrimaria}" />
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </TextBlock.Style>
+                                        </TextBlock>
                                     </Border>
                                 </Grid>
                             </Button>
 
                             <!-- 4. Preparação de Impressão -->
-                            <Button Tag="Preparacao" Style="{StaticResource ItemDoMenu}" Command="{Binding IrParaPreparacaoCommand}" Margin="0,0,0,4">
+                            <Button Tag="Preparacao" Style="{StaticResource ItemDoMenu}" Command="{Binding IrParaPreparacaoCommand}" Margin="0,0,0,4" ToolTip="Preparação de Impressão">
                                 <StackPanel Orientation="Horizontal">
-                                    <ui:SymbolIcon Symbol="Print24" Style="{StaticResource IconeDoMenu}" />
-                                    <TextBlock Text="Preparação de Impressão" VerticalAlignment="Center" />
+                                    <ui:SymbolIcon Symbol="Options24" Style="{StaticResource IconeDoMenu}" />
+                                    <TextBlock x:Name="TxtMenuPreparacao" Text="Preparação de Impressão" VerticalAlignment="Center" />
                                 </StackPanel>
                             </Button>
 
                             <!-- 5. Configurações & Impressora -->
-                            <TextBlock Text="PREFERÊNCIAS" Style="{StaticResource SecaoMenu}" Margin="20,16,18,6" />
+                            <TextBlock x:Name="SecaoMenuPreferencias" Text="PREFERÊNCIAS" Style="{StaticResource SecaoMenu}" Margin="20,16,18,6" />
 
-                            <Button Tag="Configuracoes" Style="{StaticResource ItemDoMenu}" Command="{Binding IrParaConfiguracoesCommand}" Margin="0,0,0,4">
+                            <Button Tag="Configuracoes" Style="{StaticResource ItemDoMenu}" Command="{Binding IrParaConfiguracoesCommand}" Margin="0,0,0,4" ToolTip="Configurações">
                                 <StackPanel Orientation="Horizontal">
                                     <ui:SymbolIcon Symbol="Settings24" Style="{StaticResource IconeDoMenu}" />
-                                    <TextBlock Text="Configurações" VerticalAlignment="Center" />
+                                    <TextBlock x:Name="TxtMenuConfiguracoes" Text="Configurações" VerticalAlignment="Center" />
                                 </StackPanel>
                             </Button>
 
                             <!-- 5. Licença & Atualizações -->
-                            <Button Style="{StaticResource ItemDoMenu}" Command="{Binding AbrirAtualizadorLicencaCommand}">
+                            <Button Style="{StaticResource ItemDoMenu}" Command="{Binding AbrirAtualizadorLicencaCommand}" ToolTip="Licença &amp; Atualizador">
                                 <Grid HorizontalAlignment="Stretch">
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="*" />
@@ -188,9 +220,9 @@
                                     </Grid.ColumnDefinitions>
                                     <StackPanel Orientation="Horizontal" Grid.Column="0">
                                         <ui:SymbolIcon Symbol="ShieldCheckmark24" Style="{StaticResource IconeDoMenu}" />
-                                        <TextBlock Text="Licença &amp; Atualizador" VerticalAlignment="Center" />
+                                        <TextBlock x:Name="TxtMenuLicenca" Text="Licença &amp; Atualizador" VerticalAlignment="Center" />
                                     </StackPanel>
-                                    <Border Grid.Column="1" Style="{StaticResource BadgeContadorMenu}" Background="{StaticResource CorPositivo}" BorderThickness="0"
+                                    <Border x:Name="BadgeMenuNova" Grid.Column="1" Style="{StaticResource BadgeContadorMenu}" Background="{StaticResource CorPositivo}" BorderThickness="0"
                                             Visibility="{Binding TemAtualizacaoDisponivel, Converter={StaticResource BoolVis}}">
                                         <TextBlock Text="NOVA" FontSize="9.5" FontWeight="Bold" Foreground="White" />
                                     </Border>
@@ -200,7 +232,7 @@
                     </ScrollViewer>
 
                     <!-- Rodapé do Menu Lateral: Status do Banco SQLite & Licença -->
-                    <Border Grid.Row="2" Background="{StaticResource CorPainel}" BorderBrush="{StaticResource CorBorda}" BorderThickness="0,1,0,0" Padding="14,10">
+                    <Border x:Name="RodapeMenuLateral" Grid.Row="2" Background="{StaticResource CorPainel}" BorderBrush="{StaticResource CorBorda}" BorderThickness="0,1,0,0" Padding="14,10">
                         <StackPanel>
                             <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,0,4">
                                 <Ellipse Width="8" Height="8" Margin="0,0,8,0">
@@ -337,8 +369,28 @@
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
 
-                        <TextBox Text="{Binding TextoBusca, UpdateSourceTrigger=PropertyChanged}"
-                                 FontSize="13.5" Padding="10,8" Margin="0,0,12,0" />
+                        <Grid Margin="0,0,12,0">
+                            <TextBox x:Name="TxtBuscaCatalogo"
+                                     Text="{Binding TextoBusca, UpdateSourceTrigger=PropertyChanged}"
+                                     FontSize="13.5" Padding="34,8,10,8"
+                                     AutomationProperties.Name="Buscar produto no catálogo" />
+                            <ui:SymbolIcon Symbol="Search24" FontSize="15" Foreground="{StaticResource CorTextoSuave}"
+                                           HorizontalAlignment="Left" VerticalAlignment="Center" Margin="11,0,0,0" IsHitTestVisible="False" />
+                            <TextBlock Text="Buscar por nome, referência ou código de barras..."
+                                       Foreground="{StaticResource CorTextoSuave}" FontSize="13"
+                                       VerticalAlignment="Center" Margin="36,0,12,0" IsHitTestVisible="False">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock">
+                                        <Setter Property="Visibility" Value="Collapsed" />
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding Text, ElementName=TxtBuscaCatalogo}" Value="">
+                                                <Setter Property="Visibility" Value="Visible" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
+                        </Grid>
 
                         <!-- Filtro por Categoria -->
                         <ComboBox Grid.Column="1" ItemsSource="{Binding CategoriasDisponiveis}"
@@ -470,8 +522,8 @@
                                     </DataGridTemplateColumn.CellTemplate>
                                 </DataGridTemplateColumn>
 
-                                <!-- Ações Rápidas: Ícones com Tooltip e AutomationProperties.Name -->
-                                <DataGridTemplateColumn Header="Ações" Width="170">
+                                <!-- Ações Rápidas: Ícones distintos com Tooltip e AutomationProperties.Name -->
+                                <DataGridTemplateColumn Header="Ações" Width="196">
                                     <DataGridTemplateColumn.CellTemplate>
                                         <DataTemplate>
                                             <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="2,0">
@@ -505,10 +557,16 @@
                                                 <Button Command="{Binding DataContext.AdicionarItemComQuantidadeFilaCommand, RelativeSource={RelativeSource AncestorType=ui:FluentWindow}}"
                                                         CommandParameter="{Binding}"
                                                         Style="{StaticResource BotaoSecundario}"
-                                                        Width="28" Height="28" Padding="0"
-                                                        ToolTip="Adicionar à fila"
+                                                        Background="{StaticResource CorSelecaoSuave}"
+                                                        BorderBrush="{StaticResource CorSelecao}"
+                                                        Foreground="{StaticResource CorPrimaria}"
+                                                        Height="28" Padding="7,0"
+                                                        ToolTip="Adicionar à fila de impressão"
                                                         AutomationProperties.Name="Adicionar à fila">
-                                                    <ui:SymbolIcon Symbol="Add24" FontSize="14" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                                        <ui:SymbolIcon Symbol="List24" FontSize="13" Margin="0,0,4,0" VerticalAlignment="Center" />
+                                                        <TextBlock Text="Fila" FontSize="11" FontWeight="Bold" VerticalAlignment="Center" />
+                                                    </StackPanel>
                                                 </Button>
                                             </StackPanel>
                                         </DataTemplate>
@@ -545,26 +603,17 @@
                                     </StackPanel>
                                 </Button>
 
-                                <Button Command="{Binding GerarCodigosEmLoteCommand}" Style="{StaticResource BotaoPrimario}"
+                                <Button Command="{Binding GerarCodigosEmLoteCommand}" Style="{StaticResource BotaoSecundario}"
                                         ToolTip="Gera códigos EAN-13 para todos os produtos da base que ainda não têm código" AutomationProperties.Name="Gera códigos EAN-13 para todos os produtos da base que ainda não têm código">
                                     <StackPanel Orientation="Horizontal">
-                                        <ui:SymbolIcon Symbol="Sparkle24" FontSize="15" Margin="0,0,6,0" VerticalAlignment="Center" />
-                                        <TextBlock Text="Gerar códigos faltantes" FontWeight="Bold" VerticalAlignment="Center" />
+                                        <ui:SymbolIcon Symbol="Sparkle24" FontSize="15" Foreground="{StaticResource CorPrimaria}" Margin="0,0,6,0" VerticalAlignment="Center" />
+                                        <TextBlock Text="Gerar códigos faltantes" FontWeight="SemiBold" VerticalAlignment="Center" />
                                     </StackPanel>
                                 </Button>
                             </StackPanel>
 
                             <StackPanel Grid.Column="2" Orientation="Horizontal">
-                                <Button Command="{Binding AbrirPadronizarEtiquetaCommand}" Style="{StaticResource BotaoSecundario}" Margin="0,0,8,0"
-                                        ToolTip="Escolher um modelo salvo ou feito por você e padronizar todas as etiquetas do catálogo"
-                                        AutomationProperties.Name="Padronizar Etiqueta">
-                                    <StackPanel Orientation="Horizontal">
-                                        <ui:SymbolIcon Symbol="Sparkle24" FontSize="15" Foreground="{StaticResource CorPrimaria}" Margin="0,0,6,0" VerticalAlignment="Center" />
-                                        <TextBlock Text="Padronizar Etiqueta" FontWeight="SemiBold" Foreground="{StaticResource CorPrimaria}" VerticalAlignment="Center" />
-                                    </StackPanel>
-                                </Button>
-
-                                <Button Command="{Binding PuxarEstoqueAtualCommand}" Style="{StaticResource BotaoSecundario}" Margin="0,0,8,0"
+                                <Button Command="{Binding PuxarEstoqueAtualCommand}" Style="{StaticResource BotaoSecundario}"
                                         ToolTip="Carrega na fila de impressão todos os produtos que possuem saldo positivo em estoque" AutomationProperties.Name="Carrega na fila de impressão todos os produtos que possuem saldo positivo em estoque">
                                     <StackPanel Orientation="Horizontal">
                                         <ui:SymbolIcon Symbol="Box24" FontSize="15" Margin="0,0,6,0" VerticalAlignment="Center" />
@@ -619,7 +668,8 @@
                             </StackPanel>
                         </Button>
 
-                        <Button Grid.Column="2" Command="{Binding LimparFilaCommand}" Style="{StaticResource BotaoSecundario}" Padding="12,6">
+                        <Button Grid.Column="2" Command="{Binding LimparFilaCommand}" Style="{StaticResource BotaoSecundario}"
+                                Padding="12,6" IsEnabled="{Binding TemItensNaFila}" Foreground="{StaticResource CorPerigo}">
                             <StackPanel Orientation="Horizontal">
                                 <ui:SymbolIcon Symbol="Delete24" FontSize="15" Margin="0,0,6,0" VerticalAlignment="Center" />
                                 <TextBlock Text="Limpar Toda a Fila" VerticalAlignment="Center" />
@@ -931,7 +981,8 @@
             </Border.Effect>
             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                 <Border Width="32" Height="32" CornerRadius="{StaticResource RaioMedio}"
-                        Background="{StaticResource CorSelecaoSuave}" Margin="0,0,12,0" VerticalAlignment="Center">
+                        Background="{StaticResource CorSucessoFundo}" BorderBrush="{StaticResource CorSucessoBorda}" BorderThickness="1"
+                        Margin="0,0,12,0" VerticalAlignment="Center">
                     <ui:SymbolIcon Symbol="CheckmarkCircle24" FontSize="18" Foreground="{StaticResource CorPositivo}"
                                    HorizontalAlignment="Center" VerticalAlignment="Center" />
                 </Border>

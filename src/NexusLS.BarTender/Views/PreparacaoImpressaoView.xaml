@@ -62,21 +62,22 @@
                 </Grid.ColumnDefinitions>
 
                 <StackPanel Grid.Column="0">
-                    <StackPanel Orientation="Horizontal">
-                        <TextBlock Text="Preparação de Impressão" Style="{StaticResource TituloTela}" />
+                    <WrapPanel VerticalAlignment="Center">
+                        <TextBlock Text="Preparação de Impressão" Style="{StaticResource TituloTela}" Margin="0,0,10,0" />
                         <Border Background="{StaticResource CorSelecaoSuave}" BorderBrush="{StaticResource CorSelecao}"
                                 BorderThickness="1" CornerRadius="{StaticResource RaioPequeno}" Padding="8,2"
-                                Margin="12,4,0,0" VerticalAlignment="Center">
+                                Margin="0,4,6,0" VerticalAlignment="Center">
                             <TextBlock Text="{Binding Selecao.Nome, TargetNullValue='Nenhum produto'}" FontSize="11.5"
-                                       FontWeight="SemiBold" Foreground="{StaticResource CorPrimaria}" />
+                                       FontWeight="SemiBold" Foreground="{StaticResource CorPrimaria}"
+                                       MaxWidth="280" TextTrimming="CharacterEllipsis" />
                         </Border>
                         <Border Background="{StaticResource CorSuperficieSubtil}" BorderBrush="{StaticResource CorBordaCampo}"
                                 BorderThickness="1" CornerRadius="{StaticResource RaioPequeno}" Padding="8,2"
-                                Margin="6,4,0,0" VerticalAlignment="Center">
+                                Margin="0,4,0,0" VerticalAlignment="Center">
                             <TextBlock Text="{Binding Selecao.ReferenciaExibicao, StringFormat='Ref. {0}'}" FontSize="11.5"
                                        Foreground="{StaticResource CorTextoSuave}" />
                         </Border>
-                    </StackPanel>
+                    </WrapPanel>
                     <TextBlock Text="1. Confira as etiquetas e as quantidades.   2. Escolha a impressora.   3. Clique em Imprimir."
                                Style="{StaticResource TextoApoio}" Margin="0,3,0,0" />
                 </StackPanel>
@@ -184,49 +185,6 @@
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>
 
-                            <!-- Grade rápida de tamanhos e quantidades direto na preparação -->
-                            <Border Background="{StaticResource CorSuperficieSuave}" BorderBrush="{StaticResource CorBorda}"
-                                    BorderThickness="1" CornerRadius="{StaticResource RaioMedio}" Padding="12,10" Margin="0,0,0,10">
-                                <StackPanel>
-                                    <TextBlock Text="Ajustar quantidades por tamanho" FontSize="12" FontWeight="Bold"
-                                               Foreground="{StaticResource CorTexto}" Margin="0,0,0,8" />
-                                    <ItemsControl ItemsSource="{Binding Selecao.Linhas}">
-                                        <ItemsControl.ItemsPanel>
-                                            <ItemsPanelTemplate>
-                                                <WrapPanel />
-                                            </ItemsPanelTemplate>
-                                        </ItemsControl.ItemsPanel>
-                                        <ItemsControl.ItemTemplate>
-                                            <DataTemplate>
-                                                <Border Background="{StaticResource CorPainel}" BorderBrush="{StaticResource CorBordaCampo}"
-                                                        BorderThickness="1" CornerRadius="{StaticResource RaioPequeno}"
-                                                        Padding="8,5" Margin="0,0,8,6">
-                                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                                        <Border Background="{StaticResource CorSelecaoSuave}" BorderBrush="{StaticResource CorSelecao}"
-                                                                BorderThickness="1" CornerRadius="4" Padding="7,2" Margin="0,0,6,0" VerticalAlignment="Center">
-                                                            <TextBlock Text="{Binding TamanhoExibicao}" FontSize="11.5" FontWeight="Bold"
-                                                                       Foreground="{StaticResource CorPrimaria}" />
-                                                        </Border>
-                                                        <Button Command="{Binding DiminuirCommand}" Style="{StaticResource BotaoSecundario}"
-                                                                Width="22" Height="24" Padding="0" Margin="0,0,3,0" ToolTip="Diminuir">
-                                                            <ui:SymbolIcon Symbol="Subtract24" FontSize="9.5" />
-                                                        </Button>
-                                                        <TextBox Text="{Binding QuantidadeTexto, UpdateSourceTrigger=PropertyChanged}"
-                                                                 Width="42" Height="24" TextAlignment="Center"
-                                                                 VerticalContentAlignment="Center" Padding="1"
-                                                                 FontSize="11.5" FontWeight="Bold" />
-                                                        <Button Command="{Binding AumentarCommand}" Style="{StaticResource BotaoSecundario}"
-                                                                Width="22" Height="24" Padding="0" Margin="3,0,0,0" ToolTip="Aumentar">
-                                                            <ui:SymbolIcon Symbol="Add24" FontSize="9.5" />
-                                                        </Button>
-                                                    </StackPanel>
-                                                </Border>
-                                            </DataTemplate>
-                                        </ItemsControl.ItemTemplate>
-                                    </ItemsControl>
-                                </StackPanel>
-                            </Border>
-
                             <Border Background="{StaticResource CorSuperficieSubtil}" BorderBrush="{StaticResource CorBorda}"
                                     BorderThickness="1" CornerRadius="{StaticResource RaioMedio}" Padding="12,9">
                                 <StackPanel Orientation="Horizontal">
@@ -323,15 +281,16 @@
 
                             <!-- Ajuste de posição (rolo) e memória da tela -->
                             <TextBlock Text="Descer a impressão (se estiver cortando em cima)" Style="{StaticResource Rotulo}" TextWrapping="Wrap" />
-                            <StackPanel Orientation="Horizontal" Margin="0,3,0,8">
-                                <Button Content="−" Command="{Binding DescerMenosCommand}" Width="36" Height="32" />
+                            <StackPanel Orientation="Horizontal" Margin="0,4,0,10">
+                                <Button Content="−" Command="{Binding DescerMenosCommand}" Style="{StaticResource BotaoSecundario}" Width="36" Height="32" Padding="0" />
                                 <TextBlock Text="{Binding DescerMm, StringFormat='{}{0} mm'}" Width="64" TextAlignment="Center"
                                            VerticalAlignment="Center" FontWeight="SemiBold" Foreground="{StaticResource CorTexto}" />
-                                <Button Content="+" Command="{Binding DescerMaisCommand}" Width="36" Height="32" />
+                                <Button Content="+" Command="{Binding DescerMaisCommand}" Style="{StaticResource BotaoSecundario}" Width="36" Height="32" Padding="0" />
                             </StackPanel>
                             <Button Content="Salvar como padrão" Command="{Binding SalvarPredefinicaoCommand}"
+                                    Style="{StaticResource BotaoSecundario}" Padding="12,7"
                                     HorizontalAlignment="Stretch" Margin="0,0,0,10"
-                                    ToolTip="Guarda impressora, papel e ajuste. Imprimir também salva." />
+                                    ToolTip="Guarda impressora, papel, ajuste, desenho, tipo e quantidades. Imprimir não muda o padrão salvo." />
 
                             <Border Background="{StaticResource CorSelecaoSuave}" BorderBrush="{StaticResource CorSelecao}"
                                     BorderThickness="1" CornerRadius="{StaticResource RaioMedio}" Padding="12,10" Margin="0,0,0,10">
