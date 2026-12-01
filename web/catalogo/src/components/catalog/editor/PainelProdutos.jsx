@@ -16,9 +16,9 @@ import {
 } from "../../../services/vitrineConfig";
 import { formatCurrency } from "../../../utils/formatters";
 
-const ROTULOS_MODO = { todos: "Todos", categorias: "Categorias", produtos: "PeÃ§as" };
+const ROTULOS_MODO = { todos: "Todos", categorias: "Categorias", produtos: "Peças" };
 
-/** Uma peÃ§a: aparece no catÃ¡logo, Ã© destaque, preÃ§o promocional. Cada mudanÃ§a Ã© guardada na hora. */
+/** Uma peça: aparece no catálogo, é destaque, preço promocional. Cada mudança é guardada na hora. */
 function LinhaAjuste({ produto }) {
   const textoPromo = () => (produto.precoPromocional ? String(produto.precoPromocional).replace(".", ",") : "");
   const [promo, setPromo] = useState(textoPromo);
@@ -28,7 +28,7 @@ function LinhaAjuste({ produto }) {
     try {
       await ajustarProdutoCatalogo(produto.id, mudanca);
     } catch (err) {
-      toast.error(err?.message || "NÃ£o foi possÃ­vel guardar o ajuste.");
+      toast.error(err?.message || "Não foi possível guardar o ajuste.");
       setPromo(textoPromo());
     }
   };
@@ -39,19 +39,19 @@ function LinhaAjuste({ produto }) {
   };
 
   return (
-    <li className="flex items-center gap-2 rounded-lg border border-zinc-200 bg-zinc-50 px-2 py-1.5">
-      <input type="checkbox" className="h-4 w-4" checked={visivel} aria-label={`${produto.nome} aparece no catÃ¡logo`} onChange={() => salvar({ ativoNoCatalogo: !visivel })} />
-      <span className={`min-w-0 flex-1 truncate text-sm ${visivel ? "text-zinc-900" : "text-zinc-500 line-through"}`}>{produto.nome}</span>
-      <span className="shrink-0 text-xs text-zinc-500">{formatCurrency(Number(produto.precoVarejo) || 0)}</span>
-      <button type="button" aria-pressed={Boolean(produto.destaque)} aria-label={`Destaque: ${produto.nome}`} title="Destaque" onClick={() => salvar({ destaque: !produto.destaque })} className={`grid h-7 w-7 shrink-0 place-items-center rounded-md hover:bg-zinc-100 ${produto.destaque ? "text-amber-700" : "text-zinc-500"}`}>
+    <li className="flex items-center gap-2 rounded-lg border border-slate-800 bg-slate-950/40 px-2 py-1.5">
+      <input type="checkbox" className="h-4 w-4" checked={visivel} aria-label={`${produto.nome} aparece no catálogo`} onChange={() => salvar({ ativoNoCatalogo: !visivel })} />
+      <span className={`min-w-0 flex-1 truncate text-sm ${visivel ? "text-slate-100" : "text-slate-500 line-through"}`}>{produto.nome}</span>
+      <span className="shrink-0 text-xs text-slate-500">{formatCurrency(Number(produto.precoVarejo) || 0)}</span>
+      <button type="button" aria-pressed={Boolean(produto.destaque)} aria-label={`Destaque: ${produto.nome}`} title="Destaque" onClick={() => salvar({ destaque: !produto.destaque })} className={`grid h-7 w-7 shrink-0 place-items-center rounded-md hover:bg-slate-800 ${produto.destaque ? "text-amber-400" : "text-slate-500"}`}>
         <Star className="h-4 w-4" fill={produto.destaque ? "currentColor" : "none"} />
       </button>
-      <input type="text" inputMode="decimal" value={promo} placeholder="Promo R$" aria-label={`PreÃ§o promocional: ${produto.nome}`} onChange={(e) => setPromo(e.target.value)} onBlur={confirmarPromo} onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()} className="h-8 w-20 shrink-0 rounded-md border border-zinc-300 bg-white px-2 text-right text-xs text-zinc-900 outline-none focus:border-teal-600" />
+      <input type="text" inputMode="decimal" value={promo} placeholder="Promo R$" aria-label={`Preço promocional: ${produto.nome}`} onChange={(e) => setPromo(e.target.value)} onBlur={confirmarPromo} onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()} className="h-8 w-20 shrink-0 rounded-md border border-slate-700 bg-slate-950 px-2 text-right text-xs text-slate-100 outline-none focus:border-sky-400" />
     </li>
   );
 }
 
-/** O que aparece em cada produto, em que ordem, e quais produtos entram no catÃ¡logo e em que sequÃªncia. */
+/** O que aparece em cada produto, em que ordem, e quais produtos entram no catálogo e em que sequência. */
 export default function PainelProdutos({ vitrine, alterar, produtos, todosProdutos = produtos }) {
   const [busca, setBusca] = useState("");
   const [buscaAjuste, setBuscaAjuste] = useState("");
@@ -82,7 +82,7 @@ export default function PainelProdutos({ vitrine, alterar, produtos, todosProdut
     setSel({ [campo]: [...atual] });
   };
 
-  // Ordem manual: parte da ordem gravada e acrescenta as peÃ§as novas no fim
+  // Ordem manual: parte da ordem gravada e acrescenta as peças novas no fim
   const listaManual = useMemo(() => {
     const base = selecionarProdutos(produtos, { ...sel, ordem: "manual" });
     return base;
@@ -109,23 +109,23 @@ export default function PainelProdutos({ vitrine, alterar, produtos, todosProdut
           ))}
         </div>
         <Alternar
-          rotulo="Destacar produtos em promoÃ§Ã£o"
-          ajuda={`Etiqueta "PromoÃ§Ã£o" e preÃ§o na cor promocional. ${promocoes} produto(s) com preÃ§o promocional cadastrado.`}
+          rotulo="Destacar produtos em promoção"
+          ajuda={`Etiqueta "Promoção" e preço na cor promocional. ${promocoes} produto(s) com preço promocional cadastrado.`}
           valor={p.destacarPromocao}
           onChange={(v) => alterar((r) => ({ ...r, produtos: { ...r.produtos, destacarPromocao: v } }))}
         />
       </Secao>
 
-      <Secao titulo="Ordem das informaÃ§Ãµes" resumo="nome, preÃ§o, tamanhos...">
-        <p className="text-xs text-zinc-500">A foto fica sempre em cima. Use as setas para mudar a ordem do que vem abaixo dela.</p>
+      <Secao titulo="Ordem das informações" resumo="nome, preço, tamanhos...">
+        <p className="text-xs text-slate-400">A foto fica sempre em cima. Use as setas para mudar a ordem do que vem abaixo dela.</p>
         <ol className="space-y-1.5">
           {p.ordemInfo.map((k, i) => (
-            <li key={k} className="flex items-center gap-2 rounded-lg border border-zinc-200 bg-zinc-50 px-2 py-1.5">
-              <span className="min-w-0 flex-1 truncate text-sm text-zinc-900">{INFO_PRODUTO_LABELS[k]}</span>
-              <button type="button" aria-label={`Subir ${INFO_PRODUTO_LABELS[k]}`} disabled={i === 0} onClick={() => moverInfo(k, -1)} className="grid h-7 w-7 place-items-center rounded-md text-zinc-700 hover:bg-zinc-100 disabled:opacity-25">
+            <li key={k} className="flex items-center gap-2 rounded-lg border border-slate-800 bg-slate-950/50 px-2 py-1.5">
+              <span className="min-w-0 flex-1 truncate text-sm text-slate-100">{INFO_PRODUTO_LABELS[k]}</span>
+              <button type="button" aria-label={`Subir ${INFO_PRODUTO_LABELS[k]}`} disabled={i === 0} onClick={() => moverInfo(k, -1)} className="grid h-7 w-7 place-items-center rounded-md text-slate-300 hover:bg-slate-800 disabled:opacity-25">
                 <ArrowUp className="h-4 w-4" />
               </button>
-              <button type="button" aria-label={`Descer ${INFO_PRODUTO_LABELS[k]}`} disabled={i === p.ordemInfo.length - 1} onClick={() => moverInfo(k, 1)} className="grid h-7 w-7 place-items-center rounded-md text-zinc-700 hover:bg-zinc-100 disabled:opacity-25">
+              <button type="button" aria-label={`Descer ${INFO_PRODUTO_LABELS[k]}`} disabled={i === p.ordemInfo.length - 1} onClick={() => moverInfo(k, 1)} className="grid h-7 w-7 place-items-center rounded-md text-slate-300 hover:bg-slate-800 disabled:opacity-25">
                 <ArrowDown className="h-4 w-4" />
               </button>
             </li>
@@ -138,61 +138,61 @@ export default function PainelProdutos({ vitrine, alterar, produtos, todosProdut
 
         {sel.modo === "categorias" && (
           <div className="space-y-1.5">
-            {categorias.length === 0 && <p className="text-xs text-zinc-500">Nenhuma categoria cadastrada nos produtos.</p>}
+            {categorias.length === 0 && <p className="text-xs text-slate-500">Nenhuma categoria cadastrada nos produtos.</p>}
             {categorias.map((c) => (
               <Alternar key={c} rotulo={c} valor={sel.categorias.includes(c)} onChange={() => alternarId("categorias", c)} />
             ))}
-            {categorias.length > 0 && sel.categorias.length === 0 && <p className="text-xs text-amber-700">Nenhuma categoria marcada: o catÃ¡logo mostra todos os produtos.</p>}
+            {categorias.length > 0 && sel.categorias.length === 0 && <p className="text-xs text-amber-400">Nenhuma categoria marcada: o catálogo mostra todos os produtos.</p>}
           </div>
         )}
 
         {sel.modo === "produtos" && (
           <div className="space-y-2">
             <div className="relative">
-              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" />
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
               <input
                 type="text"
                 value={busca}
-                placeholder="Buscar por nome ou cÃ³digo"
+                placeholder="Buscar por nome ou código"
                 aria-label="Buscar produto"
                 onChange={(e) => setBusca(e.target.value)}
-                className="h-9 w-full rounded-lg border border-zinc-300 bg-white pl-9 pr-3 text-sm text-zinc-900 outline-none focus:border-teal-600"
+                className="h-9 w-full rounded-lg border border-slate-700 bg-slate-950 pl-9 pr-3 text-sm text-slate-100 outline-none focus:border-sky-400"
               />
             </div>
             <div className="flex gap-2 text-xs">
-              <button type="button" className="text-teal-600 hover:underline" onClick={() => setSel({ produtos: produtos.map((x) => x.id) })}>
+              <button type="button" className="text-sky-400 hover:underline" onClick={() => setSel({ produtos: produtos.map((x) => x.id) })}>
                 Marcar todas
               </button>
-              <button type="button" className="text-zinc-500 hover:underline" onClick={() => setSel({ produtos: [] })}>
+              <button type="button" className="text-slate-400 hover:underline" onClick={() => setSel({ produtos: [] })}>
                 Limpar
               </button>
-              <span className="ml-auto text-zinc-500">{sel.produtos.length} marcada(s)</span>
+              <span className="ml-auto text-slate-500">{sel.produtos.length} marcada(s)</span>
             </div>
             <ul className="max-h-64 space-y-1 overflow-y-auto pr-1">
               {filtradas.map((x) => (
                 <li key={x.id}>
-                  <label className="flex cursor-pointer items-center gap-2 rounded-lg border border-zinc-200 bg-zinc-50 px-2 py-1.5">
+                  <label className="flex cursor-pointer items-center gap-2 rounded-lg border border-slate-800 bg-slate-950/40 px-2 py-1.5">
                     <input type="checkbox" className="h-4 w-4" checked={sel.produtos.includes(x.id)} onChange={() => alternarId("produtos", x.id)} />
-                    <span className="min-w-0 flex-1 truncate text-sm text-zinc-900">{x.nome}</span>
-                    <span className="shrink-0 text-xs text-zinc-500">{formatCurrency(Number(x.precoVarejo) || 0)}</span>
+                    <span className="min-w-0 flex-1 truncate text-sm text-slate-100">{x.nome}</span>
+                    <span className="shrink-0 text-xs text-slate-500">{formatCurrency(Number(x.precoVarejo) || 0)}</span>
                   </label>
                 </li>
               ))}
-              {filtradas.length === 0 && <li className="py-3 text-center text-xs text-zinc-500">Nenhum produto encontrado.</li>}
+              {filtradas.length === 0 && <li className="py-3 text-center text-xs text-slate-500">Nenhum produto encontrado.</li>}
             </ul>
-            {sel.produtos.length === 0 && <p className="text-xs text-amber-700">Nenhuma peÃ§a marcada: o catÃ¡logo mostra todos os produtos.</p>}
+            {sel.produtos.length === 0 && <p className="text-xs text-amber-400">Nenhuma peça marcada: o catálogo mostra todos os produtos.</p>}
           </div>
         )}
       </Secao>
 
-      <Secao titulo="Ajustes por peÃ§a" resumo="visÃ­vel, destaque, promoÃ§Ã£o">
-        <p className="text-xs text-zinc-500">Guardado neste computador na hora; vai para o catÃ¡logo online ao publicar. A promoÃ§Ã£o precisa ser menor que o preÃ§o de varejo (0 = sem promoÃ§Ã£o).</p>
+      <Secao titulo="Ajustes por peça" resumo="visível, destaque, promoção">
+        <p className="text-xs text-slate-400">Guardado neste computador na hora; vai para o catálogo online ao publicar. A promoção precisa ser menor que o preço de varejo (0 = sem promoção).</p>
         <div className="relative">
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" />
-          <input type="text" value={buscaAjuste} placeholder="Buscar peÃ§a" aria-label="Buscar peÃ§a para ajustar" onChange={(e) => setBuscaAjuste(e.target.value)} className="h-9 w-full rounded-lg border border-zinc-300 bg-white pl-9 pr-3 text-sm text-zinc-900 outline-none focus:border-teal-600" />
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
+          <input type="text" value={buscaAjuste} placeholder="Buscar peça" aria-label="Buscar peça para ajustar" onChange={(e) => setBuscaAjuste(e.target.value)} className="h-9 w-full rounded-lg border border-slate-700 bg-slate-950 pl-9 pr-3 text-sm text-slate-100 outline-none focus:border-sky-400" />
         </div>
         <ul className="max-h-80 space-y-1 overflow-y-auto pr-1">
-          {/* inclui as peÃ§as ocultas do catÃ¡logo: Ã© aqui que se volta a exibi-las */}
+          {/* inclui as peças ocultas do catálogo: é aqui que se volta a exibi-las */}
           {todosProdutos
             .filter((x) => x.ativo !== false)
             .filter((x) => !buscaAjuste.trim() || `${x.nome} ${x.referencia || ""}`.toLowerCase().includes(buscaAjuste.toLowerCase()))
@@ -203,12 +203,12 @@ export default function PainelProdutos({ vitrine, alterar, produtos, todosProdut
       </Secao>
 
       <Secao titulo="Ordem dos produtos" resumo={ORDEM_LABELS[sel.ordem]}>
-        <label className="block text-xs text-zinc-500">
+        <label className="block text-xs text-slate-400">
           Ordenar por
           <select
             value={sel.ordem}
             onChange={(e) => setSel({ ordem: e.target.value })}
-            className="mt-1 h-9 w-full rounded-lg border border-zinc-300 bg-white px-3 text-sm text-zinc-900 outline-none focus:border-teal-600"
+            className="mt-1 h-9 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 text-sm text-slate-100 outline-none focus:border-sky-400"
           >
             {ORDENS_PRODUTO.map((o) => (
               <option key={o} value={o}>
@@ -220,19 +220,19 @@ export default function PainelProdutos({ vitrine, alterar, produtos, todosProdut
 
         {sel.ordem === "manual" && (
           <div className="space-y-1.5">
-            <p className="text-xs text-zinc-500">Arraste pela alÃ§a ou use as setas para posicionar cada peÃ§a. PeÃ§as novas entram no fim.</p>
-            <ListaOrdenavel ids={listaManual.map((x) => x.id)} onReordenar={(ids) => setSel({ ordemManual: ids })} rotulo="Ordem das peÃ§as" className="max-h-72 space-y-1 overflow-y-auto pr-1">
+            <p className="text-xs text-slate-400">Arraste pela alça ou use as setas para posicionar cada peça. Peças novas entram no fim.</p>
+            <ListaOrdenavel ids={listaManual.map((x) => x.id)} onReordenar={(ids) => setSel({ ordemManual: ids })} rotulo="Ordem das peças" className="max-h-72 space-y-1 overflow-y-auto pr-1">
               {listaManual.map((x, i) => (
-                <ItemOrdenavel key={x.id} id={x.id} rotuloAlca={`Arrastar ${x.nome}`} className="rounded-lg border border-zinc-200 bg-zinc-50 px-2 py-1.5">
+                <ItemOrdenavel key={x.id} id={x.id} rotuloAlca={`Arrastar ${x.nome}`} className="rounded-lg border border-slate-800 bg-slate-950/50 px-2 py-1.5">
                   {(alca) => (
                     <div className="flex items-center gap-2">
                       {alca}
-                      <span className="w-6 shrink-0 text-center font-mono text-xs text-zinc-500">{i + 1}</span>
-                      <span className="min-w-0 flex-1 truncate text-sm text-zinc-900">{x.nome}</span>
-                      <button type="button" aria-label={`Subir ${x.nome}`} disabled={i === 0} onClick={() => moverManual(x.id, -1)} className="grid h-7 w-7 place-items-center rounded-md text-zinc-700 hover:bg-zinc-100 disabled:opacity-25">
+                      <span className="w-6 shrink-0 text-center font-mono text-xs text-slate-500">{i + 1}</span>
+                      <span className="min-w-0 flex-1 truncate text-sm text-slate-100">{x.nome}</span>
+                      <button type="button" aria-label={`Subir ${x.nome}`} disabled={i === 0} onClick={() => moverManual(x.id, -1)} className="grid h-7 w-7 place-items-center rounded-md text-slate-300 hover:bg-slate-800 disabled:opacity-25">
                         <ArrowUp className="h-4 w-4" />
                       </button>
-                      <button type="button" aria-label={`Descer ${x.nome}`} disabled={i === listaManual.length - 1} onClick={() => moverManual(x.id, 1)} className="grid h-7 w-7 place-items-center rounded-md text-zinc-700 hover:bg-zinc-100 disabled:opacity-25">
+                      <button type="button" aria-label={`Descer ${x.nome}`} disabled={i === listaManual.length - 1} onClick={() => moverManual(x.id, 1)} className="grid h-7 w-7 place-items-center rounded-md text-slate-300 hover:bg-slate-800 disabled:opacity-25">
                         <ArrowDown className="h-4 w-4" />
                       </button>
                     </div>

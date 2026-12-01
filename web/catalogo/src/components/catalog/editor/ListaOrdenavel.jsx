@@ -7,7 +7,7 @@ import { cn } from "../../../utils/cn";
 /**
  * Lista que se reordena arrastando (mouse, toque e teclado) com @dnd-kit (MIT, mesmo usado no ZPLab).
  * O resultado sai por `onReordenar(novaListaDeIds)`; as setas "subir/descer" de cada tela continuam existindo.
- * Teclado: Tab atÃ© a alÃ§a, EspaÃ§o para pegar, setas para mover, EspaÃ§o para soltar, Esc para cancelar.
+ * Teclado: Tab até a alça, Espaço para pegar, setas para mover, Espaço para soltar, Esc para cancelar.
  */
 export function ListaOrdenavel({ ids, onReordenar, rotulo, className, children }) {
   const sensores = useSensors(
@@ -35,7 +35,7 @@ export function ListaOrdenavel({ ids, onReordenar, rotulo, className, children }
   );
 }
 
-/** Item da lista: `children` recebe a alÃ§a de arrastar para o posicionar onde quiser. */
+/** Item da lista: `children` recebe a alça de arrastar para o posicionar onde quiser. */
 export function ItemOrdenavel({ id, rotuloAlca, className, children }) {
   const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({ id });
   const alca = (
@@ -44,7 +44,7 @@ export function ItemOrdenavel({ id, rotuloAlca, className, children }) {
       ref={setActivatorNodeRef}
       aria-label={rotuloAlca}
       title="Arraste para reordenar"
-      className="grid h-7 w-6 shrink-0 cursor-grab touch-none place-items-center rounded text-zinc-500 hover:text-zinc-800 active:cursor-grabbing"
+      className="grid h-7 w-6 shrink-0 cursor-grab touch-none place-items-center rounded text-slate-500 hover:text-slate-200 active:cursor-grabbing"
       {...attributes}
       {...listeners}
     >

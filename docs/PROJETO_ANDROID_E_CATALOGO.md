@@ -63,3 +63,18 @@ Cada etapa sai em versão própria, com testes e sem apagar nada da Gestão ante
 - Quais telas vêm primeiro depois do M1 (estoque, vendas, etiquetas)?
 - Precisa funcionar fora do Wi-Fi da loja? (muda tudo a partir do M3)
 - Que impressora de etiqueta o celular deve usar?
+
+## Nexus Mobile pela nuvem (decidido em 01/12, sem IP)
+
+**Pedido:** o app abrir sem pedir endereço do computador e trazer o que o Nexus normal tem. O Nexus é um programa de Windows, então o celular não roda ele: o celular passa a ler a **nuvem (Firebase da própria empresa)**, que o Nexus já alimenta.
+
+**O que já está na nuvem hoje (não precisa criar):** projeto operacional (`MontadorOperacional`): vendas com itens, turnos/movimentos/fechamentos de caixa, clientes, fornecedores, compras, pedidos, lançamentos e contas financeiras, cheques, matéria-prima, ordens de produção. Projeto do catálogo: produtos (preço, estoque) e resumo por dia/loja.
+
+| Etapa | O que faz | Observação |
+|---|---|---|
+| **N1: parear sem IP** | O Nexus mostra um código (QR) com projeto, chave e conta; o celular lê uma vez e guarda. Nunca mais pede endereço | A senha não vai no código: o usuário digita no celular (ou o código é de uso único) |
+| **N2: telas de leitura** | Produtos/estoque, vendas do dia, caixa, clientes, contas a pagar/receber, painel | Só leitura; funciona fora da loja e com o PC desligado (mostra o que o Nexus enviou por último) |
+| **N3: contagem de estoque** | A contagem grava em coleção própria na nuvem; o Nexus importa em Planilhas > Contagem | Mantém a regra: o celular não altera o estoque direto |
+| **N4: ações com permissão** | Cadastro rápido de cliente, baixa de conta, etc. | Exige regras do Firestore por usuário (tests/regras-firebase) antes |
+
+**Limites honestos:** o que não está na nuvem não aparece (estoque por tamanho precisa ser conferido: hoje o catálogo leva o total); venda/PDV completo no celular não está previsto; as regras do Firestore por loja ainda não foram publicadas (aguarda a lista de e-mails).

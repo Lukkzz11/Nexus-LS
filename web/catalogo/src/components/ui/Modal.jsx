@@ -52,16 +52,16 @@ export function Modal({
     >
       {/* Backdrop */}
       <div
-        className="fixed inset-0 bg-white/75 transition-opacity"
+        className="fixed inset-0 bg-slate-950/75 transition-opacity"
         onClick={closeOnBackdrop ? onClose : undefined}
       />
 
       {/* Modal Surface */}
       <div
         className={cn(
-          "relative w-full z-10 bg-white border border-zinc-200 shadow-2xl rounded-t-2xl sm:rounded-xl flex flex-col max-h-[92vh] sm:max-h-[90vh] overflow-hidden text-zinc-900 animate-in fade-in slide-in-from-bottom-4 sm:slide-in-from-bottom-0 sm:zoom-in-95 duration-150",
-          // Quando o conteÃºdo vem dentro de um <form>, ele tambÃ©m precisa ser flex para o corpo rolar
-          // e o rodapÃ© (botÃµes Salvar/Cancelar) continuar visÃ­vel
+          "relative w-full z-10 bg-slate-900 border border-slate-800 shadow-2xl rounded-t-2xl sm:rounded-xl flex flex-col max-h-[92vh] sm:max-h-[90vh] overflow-hidden text-slate-100 animate-in fade-in slide-in-from-bottom-4 sm:slide-in-from-bottom-0 sm:zoom-in-95 duration-150",
+          // Quando o conteúdo vem dentro de um <form>, ele também precisa ser flex para o corpo rolar
+          // e o rodapé (botões Salvar/Cancelar) continuar visível
           "[&>form]:flex [&>form]:flex-col [&>form]:flex-1 [&>form]:min-h-0",
           sizeClasses[size] || sizeClasses.md,
           className
@@ -77,13 +77,13 @@ export function ModalHeader({ className, title, description, onClose, children }
   return (
     <div
       className={cn(
-        "shrink-0 flex items-start justify-between p-5 border-b border-zinc-200 bg-zinc-50",
+        "shrink-0 flex items-start justify-between p-5 border-b border-slate-800/80 bg-slate-950/50",
         className
       )}
     >
       <div className="space-y-1">
-        {title && <h3 className="text-lg font-semibold text-zinc-900">{title}</h3>}
-        {description && <p className="text-xs text-zinc-500">{description}</p>}
+        {title && <h3 className="text-lg font-semibold text-white">{title}</h3>}
+        {description && <p className="text-xs text-slate-400">{description}</p>}
         {children}
       </div>
 
@@ -91,7 +91,7 @@ export function ModalHeader({ className, title, description, onClose, children }
         <button
           type="button"
           onClick={onClose}
-          className="text-zinc-500 hover:text-zinc-900 p-1.5 -m-1 rounded-lg hover:bg-zinc-100 transition-colors cursor-pointer"
+          className="text-slate-400 hover:text-white p-1.5 -m-1 rounded-lg hover:bg-slate-800 transition-colors cursor-pointer"
           aria-label="Fechar"
         >
           <X className="w-5 h-5" />
@@ -113,7 +113,7 @@ export function ModalFooter({ className, children }) {
   return (
     <div
       className={cn(
-        "shrink-0 flex items-center justify-end gap-3 p-4 border-t border-zinc-200 bg-zinc-50",
+        "shrink-0 flex items-center justify-end gap-3 p-4 border-t border-slate-800/80 bg-slate-950/50",
         className
       )}
     >
