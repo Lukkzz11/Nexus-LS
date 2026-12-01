@@ -35,36 +35,55 @@
             <StackPanel Margin="0,0,0,10">
                 <TextBlock Text="Estoque da loja" Style="{StaticResource TituloTela}" Margin="0,0,0,10" />
                 <WrapPanel Orientation="Horizontal">
-                    <Button Content="Sem baixa (todos)" Style="{StaticResource BotaoSecundario}" Margin="0,0,8,8"
-                            AutomationProperties.Name="Marcar todos para vender sem baixa" ToolTip="Ativa a opção 'Vender sem baixa' em todos os produtos cadastrados de uma só vez."
-                            Command="{Binding AtivarVenderSemBaixaEmTodosCommand}" />
                     <Button Content="Novo produto (Ctrl+N)" Style="{StaticResource BotaoPrimario}" Margin="0,0,8,8"
                             AutomationProperties.Name="Novo produto" ToolTip="Abre a tela de cadastro de produto novo."
                             Command="{Binding NovoProdutoTelaCommand}" />
-                    <Button Content="Escolher produtos..." Style="{StaticResource BotaoSecundario}" Margin="0,0,8,8"
-                            AutomationProperties.Name="Escolher produtos para vender sem baixa" ToolTip="Abre uma caixa para marcar, um a um, quais produtos vendem sem baixa de estoque (ou voltam a contar estoque)."
-                            Command="{Binding EscolherProdutosSemBaixaCommand}" />
                     <Button Content="Adicionar sobra" Style="{StaticResource BotaoSecundario}" Margin="0,0,8,8"
                             AutomationProperties.Name="Adicionar sobra" ToolTip="Cadastra uma peça que sobrou: continua sendo estoque e vende no PDV, só fica separada na lista de Sobras."
                             Command="{Binding NovaSobraTelaCommand}" />
-                    <Button Content="Exportar CSV" Style="{StaticResource BotaoSecundario}" Margin="0,0,8,8"
-                            AutomationProperties.Name="Exportar CSV" ToolTip="Salva o estoque inteiro (uma linha por tamanho) numa planilha CSV para o Excel."
-                            Command="{Binding ExportarCsvCommand}" />
-                    <Button Content="Planilha de custo" Style="{StaticResource BotaoSecundario}" Margin="0,0,8,8"
-                            AutomationProperties.Name="Planilha de custo" ToolTip="Salva a lista de produtos para você preencher o preço de custo no Excel. Depois, traga de volta em Importar CSV: só o custo muda."
-                            Command="{Binding ExportarPlanilhaDeCustoCommand}" />
-                    <Button Content="Mesclar duplicados" Style="{StaticResource BotaoSecundario}" Margin="0,0,8,8"
-                            AutomationProperties.Name="Mesclar produtos duplicados" ToolTip="Procura produtos com o mesmo nome e junta o estoque num só. O repetido fica desativado, e o histórico de vendas é mantido."
-                            Click="MesclarDuplicados_Click" />
-                    <Button Content="Importar CSV" Style="{StaticResource BotaoSecundario}"
-                            AutomationProperties.Name="Importar CSV" ToolTip="Cadastra vários produtos de uma planilha (CSV). Produtos que já existem não são alterados."
-                            Margin="0,0,0,8" IsEnabled="{Binding PodeImportar}" Command="{Binding ImportarCsvCommand}" />
+                    <Button x:Name="BotaoMais" Content="Mais ▾" Style="{StaticResource BotaoSecundario}" Margin="0,0,0,8"
+                            AutomationProperties.Name="Mais ações do estoque" ToolTip="Planilhas, venda sem baixa e produtos duplicados"
+                            Click="Mais_Click">
+                        <Button.ContextMenu>
+                            <ContextMenu DataContext="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}">
+                                <MenuItem Header="Importar CSV…" IsEnabled="{Binding PodeImportar}" Command="{Binding ImportarCsvCommand}"
+                                          ToolTip="Cadastra vários produtos de uma planilha (CSV). Produtos que já existem não são alterados." />
+                                <MenuItem Header="Exportar CSV…" Command="{Binding ExportarCsvCommand}"
+                                          ToolTip="Salva o estoque inteiro (uma linha por tamanho) numa planilha CSV para o Excel." />
+                                <MenuItem Header="Planilha de custo…" Command="{Binding ExportarPlanilhaDeCustoCommand}"
+                                          ToolTip="Salva a lista de produtos para você preencher o preço de custo no Excel. Depois, traga de volta em Importar CSV: só o custo muda." />
+                                <Separator />
+                                <MenuItem Header="Escolher produtos sem baixa…" Command="{Binding EscolherProdutosSemBaixaCommand}"
+                                          ToolTip="Marca, um a um, quais produtos vendem sem baixa de estoque (ou voltam a contar estoque)." />
+                                <MenuItem Header="Vender TODOS sem baixa" Command="{Binding AtivarVenderSemBaixaEmTodosCommand}"
+                                          ToolTip="Ativa a opção 'Vender sem baixa' em todos os produtos cadastrados de uma só vez." />
+                                <Separator />
+                                <MenuItem Header="Mesclar duplicados…" Click="MesclarDuplicados_Click"
+                                          ToolTip="Procura produtos com o mesmo nome e junta o estoque num só. O repetido fica desativado, e o histórico de vendas é mantido." />
+                            </ContextMenu>
+                        </Button.ContextMenu>
+                    </Button>
                 </WrapPanel>
             </StackPanel>
 
             <StackPanel Grid.Row="1" Margin="0,0,0,10">
-                <TextBox Text="{Binding Busca, UpdateSourceTrigger=PropertyChanged}"
-                         ToolTip="Buscar por nome, referência ou código de barras" Margin="0,0,0,8" />
+                <Grid Margin="0,0,0,8">
+                    <TextBox x:Name="CaixaBuscaEstoque" Text="{Binding Busca, UpdateSourceTrigger=PropertyChanged}"
+                             AutomationProperties.Name="Buscar produto" ToolTip="Buscar por nome, referência ou código de barras" />
+                    <TextBlock Text="Buscar por nome, referência ou código de barras" IsHitTestVisible="False"
+                               Foreground="{DynamicResource CorTextoSuave}" VerticalAlignment="Center" Margin="12,0">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding Text, ElementName=CaixaBuscaEstoque}" Value="">
+                                        <Setter Property="Visibility" Value="Visible" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+                </Grid>
                 <WrapPanel>
                     <RadioButton Content="Todos" GroupName="VisaoEstoque" IsChecked="{Binding VisaoTodos, Mode=TwoWay}" Margin="0,0,12,4" VerticalAlignment="Center" />
                     <RadioButton Content="Estoque" GroupName="VisaoEstoque" IsChecked="{Binding VisaoEstoqueNormal, Mode=TwoWay}" Margin="0,0,12,4" VerticalAlignment="Center" />
@@ -261,21 +280,8 @@
                                         <TextBox Text="{Binding Cores, UpdateSourceTrigger=PropertyChanged}"
                                                  ToolTip="Ex.: Preto, Branco, Azul. Só informativo: o estoque é por tamanho."
                                                  AutomationProperties.Name="Cores" />
-                                        <TextBlock Text="NCM (8 números)" Style="{StaticResource Rotulo}" Margin="0,8,0,0" />
-                                        <TextBox Text="{Binding Ncm, UpdateSourceTrigger=PropertyChanged}" MaxLength="10"
-                                                 ToolTip="Vazio = usa o NCM padrão da página Fiscal. Ex.: 61091000"
-                                                 AutomationProperties.Name="NCM" />
-                                        <TextBlock Text="CFOP (4 números)" Style="{StaticResource Rotulo}" Margin="0,8,0,0" />
-                                        <TextBox Text="{Binding Cfop, UpdateSourceTrigger=PropertyChanged}" MaxLength="5"
-                                                 ToolTip="Vazio = usa o CFOP padrão da página Fiscal. Ex.: 5102"
-                                                 AutomationProperties.Name="CFOP" />
-                                        <TextBlock Text="Código interno" Style="{StaticResource Rotulo}" Margin="0,8,0,0" />
-                                        <TextBox Text="{Binding CodigoInterno, Mode=OneWay}" IsReadOnly="True"
-                                                 ToolTip="Gerado pelo sistema (INT-000001...)" />
                                     </StackPanel>
                                 </Grid>
-
-                                <local:FiscalProdutoControl DataContext="{Binding Fiscal}" />
 
                                 <Grid>
                                     <Grid.ColumnDefinitions>
@@ -319,13 +325,6 @@
                                     </StackPanel>
                                 </Grid>
 
-                                <CheckBox Content="Sobra da loja" Margin="0,10,0,0"
-                                          IsChecked="{Binding Sobra}" AutomationProperties.Name="Sobra da loja"
-                                          ToolTip="Peça que sobrou: segue como estoque normal (vende no PDV), só fica separada na lista de Sobras" />
-                                <CheckBox Content="Vender sem baixa de estoque (serviço ou encomenda)" Margin="0,10,0,0"
-                                          IsChecked="{Binding VenderSemBaixa}" AutomationProperties.Name="Vender sem baixa"
-                                          ToolTip="O PDV não confere nem baixa o estoque deste produto" />
-
                                 <!-- Calculadora de preço -->
                                 <TextBlock Text="{Binding TextoMargem}" TextWrapping="Wrap" Margin="0,8,0,0"
                                            Foreground="{DynamicResource CorTextoSuave}" />
@@ -337,6 +336,39 @@
                                             Padding="10,4" Command="{Binding CalcularPrecoCommand}"
                                             ToolTip="Calcula o preço de varejo a partir do custo e da margem" />
                                 </StackPanel>
+
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="12" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel>
+                                        <TextBlock Text="NCM (8 números)" Style="{StaticResource Rotulo}" />
+                                        <TextBox Text="{Binding Ncm, UpdateSourceTrigger=PropertyChanged}" MaxLength="10"
+                                                 ToolTip="Vazio = usa o NCM padrão da página Fiscal. Ex.: 61091000"
+                                                 AutomationProperties.Name="NCM" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="2">
+                                        <TextBlock Text="CFOP (4 números)" Style="{StaticResource Rotulo}" />
+                                        <TextBox Text="{Binding Cfop, UpdateSourceTrigger=PropertyChanged}" MaxLength="5"
+                                                 ToolTip="Vazio = usa o CFOP padrão da página Fiscal. Ex.: 5102"
+                                                 AutomationProperties.Name="CFOP" />
+                                    </StackPanel>
+                                </Grid>
+
+                                <local:FiscalProdutoControl DataContext="{Binding Fiscal}" />
+
+                                <TextBlock Text="Código interno" Style="{StaticResource Rotulo}" />
+                                <TextBox Text="{Binding CodigoInterno, Mode=OneWay}" IsReadOnly="True"
+                                         ToolTip="Gerado pelo sistema (INT-000001...)" />
+
+                                <CheckBox Content="Sobra da loja" Margin="0,10,0,0"
+                                          IsChecked="{Binding Sobra}" AutomationProperties.Name="Sobra da loja"
+                                          ToolTip="Peça que sobrou: segue como estoque normal (vende no PDV), só fica separada na lista de Sobras" />
+                                <CheckBox Content="Vender sem baixa de estoque (serviço ou encomenda)" Margin="0,10,0,0"
+                                          IsChecked="{Binding VenderSemBaixa}" AutomationProperties.Name="Vender sem baixa"
+                                          ToolTip="O PDV não confere nem baixa o estoque deste produto" />
 
                                 <!-- Produto novo: estoque inicial (vai para "Sem tamanho"; tamanhos têm a própria aba) -->
                                 <StackPanel Visibility="{Binding EhNovo, Converter={StaticResource BoolVis}}">

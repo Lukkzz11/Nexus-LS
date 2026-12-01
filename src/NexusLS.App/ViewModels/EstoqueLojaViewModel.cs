@@ -86,7 +86,7 @@ public partial class EstoqueLojaViewModel : ViewModelBase
         MostrarSucesso($"Estoque exportado: {lista.Count} produto(s). Arquivo salvo: {caminho}");
     });
 
-    /// <summary>Gera a planilha dos produtos ativos para preencher o preço de custo; ela volta pelo botão "Importar CSV".</summary>
+    /// <summary>Gera a planilha dos produtos ativos para preencher o preço de custo; ela volta por "Mais > Importar CSV".</summary>
     [RelayCommand]
     private Task ExportarPlanilhaDeCustoAsync() => ExecutarAsync(async () =>
     {
@@ -98,7 +98,7 @@ public partial class EstoqueLojaViewModel : ViewModelBase
         if (caminho is null) return;
 
         ExportadorCsv.Salvar(caminho, ExportadorCsv.Custos(lista));
-        MostrarSucesso($"Planilha salva: {caminho}. Preencha a coluna \"{PlanilhaDeCusto.ColunaCusto}\", salve como CSV e use \"Importar CSV\".");
+        MostrarSucesso($"Planilha salva: {caminho}. Preencha a coluna \"{PlanilhaDeCusto.ColunaCusto}\", salve como CSV e use \"Mais > Importar CSV\".");
     });
 
     private async Task ImportarCustosAsync(AnaliseDeCustos analise)

@@ -12,6 +12,15 @@ public partial class EstoqueLojaView : UserControl
         if (DataContext is EstoqueLojaViewModel vm) await vm.AtualizarListaAsync();
     }
 
+    /// <summary>O botão "Mais" abre o próprio menu logo abaixo dele.</summary>
+    private void Mais_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Button { ContextMenu: { } menu } botao) return;
+        menu.PlacementTarget = botao;
+        menu.Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom;
+        menu.IsOpen = true;
+    }
+
     public EstoqueLojaView()
     {
         InitializeComponent();
