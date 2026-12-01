@@ -56,7 +56,7 @@ Conferido em 01/12/2026, na versão 1.2.113. Reúne os planos que existiam (ajus
 - [ ] Conferir se o backup está chegando no Drive (Loja)
 - [ ] Regras do Storage: o arquivo `firebase/storage.rules` foi escrito; falta trocar o e-mail, colar no console e testar no simulador (Juntos, P)
 - [ ] Regras testadas no emulador (25 casos passam, `tests/regras-firebase`); falta colar as regras no console, com os e-mails reais, e conferir no simulador (Loja, P)
-- [ ] Acesso à nuvem por loja e usuário, App Check; preciso do número de lojas e dos e-mails (Dev, M)
+- [ ] Acesso à nuvem por loja e usuário, App Check. A empresa tem 1 loja (resposta de 01/12), então o essencial é a lista de e-mails de quem entra; falta só você dizer quais (Dev, P)
 - [ ] Validação real da nuvem, em 10 passos (`VALIDACAO_NUVEM.md` e `GUIA_TESTE_REAL.md`); só se for usar a nuvem (Juntos, M)
 - [ ] Prazos de guarda e expurgo de dados antigos (contador ou advogado, M)
 - [ ] Aviso de privacidade e contrato com o fornecedor (jurídico)
@@ -85,8 +85,8 @@ Conferido em 01/12/2026, na versão 1.2.113. Reúne os planos que existiam (ajus
 | **Loja Online** | Fotos, atacado, link ou QR, site público e pedido voltando ao Nexus. Decisões abertas: site completo ou só catálogo com carrinho; fechar o pedido só por WhatsApp ou com Pix e cartão; hospedagem grátis ou domínio próprio; substituir a vitrine do Nexus ou conviver; só varejo ou também atacado; nome. Ver `IDEIA_NEXUS_LOJA_ONLINE.md` | G |
 | **NFC-e** | Hoje só há o XML de conferência. Falta: escolher o provedor (Focus NFe, NFE.io...), certificado A1, CSC, NCM dos produtos, código do município (IBGE) e as respostas do contador (regime, credenciamento, CFOP e CSOSN, IBS e CBS). Ver `DECISAO_NFCE.md` | G |
 | **Estúdio de artes** | Escopo; há trabalho sem commit no Order Separator (`E:\estamparia-manager`, branch `preparar-hub` sem juntar) | G |
-| **Pix SyncPay** | Só a tarifa está no código; a integração não existe. Confirmar as faixas de tarifa nas contas | M |
-| **Maquininha** | Caminho mais simples: Mercado Pago Point pela API Orders. Falta: saber qual maquininha a loja usa, comprar um terminal compatível e um dia de teste. Ver `maquineta-cartao.md` | M/G |
+| **Pix SyncPay** | Só a tarifa está no código; a integração não existe. Você ainda não sabe as faixas de tarifa (01/12): confirmar nas contas antes de seguir | M |
+| **Maquininha** | A loja usa **Cielo** (resposta de 01/12), então o caminho do Mercado Pago Point não serve. Falta ver com a Cielo qual terminal e qual integração (LIO, TEF ou API) aceitam o Nexus, e um dia de teste. Ver `maquineta-cartao.md` | M/G |
 | **Conexão com o Corel** | Combinar o que ligar | — |
 | **Banco local criptografado** | Decisão de produto, com prova de conceito e plano de chave | G |
 | **Assinatura digital dos programas** | Comprar o certificado de assinatura de código | P |
