@@ -41,6 +41,10 @@
                     <Button Content="Adicionar sobra" Style="{StaticResource BotaoSecundario}" Margin="0,0,8,8"
                             AutomationProperties.Name="Adicionar sobra" ToolTip="Cadastra uma peça que sobrou: continua sendo estoque e vende no PDV, só fica separada na lista de Sobras."
                             Command="{Binding NovaSobraTelaCommand}" />
+                    <Button Content="{Binding TextoBotaoDefeitos}" Style="{StaticResource BotaoSecundario}" Margin="0,0,8,8"
+                            AutomationProperties.Name="Peças com defeito" Command="{Binding VerDefeitosCommand}"
+                            Visibility="{Binding PodeVerDefeitos, Converter={StaticResource BoolVis}}"
+                            ToolTip="Peças separadas por defeito: veja o que está com problema, mande ao fornecedor, conserte ou descarte. Também separa uma peça do estoque." />
                     <Button x:Name="BotaoMais" Content="Mais ▾" Style="{StaticResource BotaoSecundario}" Margin="0,0,0,8"
                             AutomationProperties.Name="Mais ações do estoque" ToolTip="Planilhas, venda sem baixa e produtos duplicados"
                             Click="Mais_Click">
@@ -96,11 +100,21 @@
                 </WrapPanel>
             </StackPanel>
 
-            <Border Grid.Row="2" Background="{DynamicResource CorAlerta}" CornerRadius="6" Padding="12,8"
-                    Margin="0,0,0,10"
-                    Visibility="{Binding TemAlerta, Converter={StaticResource BoolVis}}">
-                <TextBlock Text="{Binding TextoAlerta}" FontWeight="SemiBold" />
-            </Border>
+            <StackPanel Grid.Row="2">
+                <Border Background="{DynamicResource CorAlerta}" CornerRadius="6" Padding="12,8"
+                        Margin="0,0,0,10"
+                        Visibility="{Binding TemAlerta, Converter={StaticResource BoolVis}}">
+                    <TextBlock Text="{Binding TextoAlerta}" FontWeight="SemiBold" />
+                </Border>
+                <Border Background="{DynamicResource CorAlerta}" CornerRadius="6" Padding="12,8"
+                        Margin="0,0,0,10" Cursor="Hand"
+                        Visibility="{Binding TemDefeitos, Converter={StaticResource BoolVis}}">
+                    <Border.InputBindings>
+                        <MouseBinding MouseAction="LeftClick" Command="{Binding VerDefeitosCommand}" />
+                    </Border.InputBindings>
+                    <TextBlock Text="{Binding TextoDefeitos}" FontWeight="SemiBold" TextWrapping="Wrap" ToolTip="Clique para ver as peças" />
+                </Border>
+            </StackPanel>
 
             <Border Grid.Row="3" Style="{StaticResource Painel}" Padding="0">
                 <DataGrid ItemsSource="{Binding Produtos}"

@@ -37,6 +37,62 @@ public partial class TrocaService
         return lista.OrderBy(p => p.Situacao != SituacaoDefeito.Aguardando).ThenByDescending(p => p.Id).ToList();
     }
 
+    /// <summary>
+    /// Separa uma peça do estoque porque está com defeito (veio assim do fornecedor, rasgou na loja...). Tira a quantidade do estoque
+    /// do tamanho, deixa a movimentação no histórico e põe a peça na lista de defeitos. Sem troca de origem: <c>DevolucaoId</c> e <c>VendaId</c> ficam 0.
+    /// </summary>
+    public async Task<PecaDefeito> RegistrarDefeitoDoEstoqueAsync(int produtoId, string tamanho, int quantidade, string defeito)
+    {
+        if (quantidade <= 0) throw new RegraDeNegocioException("A quantidade com defeito deve ser maior que zero.");
+        if (string.IsNullOrWhiteSpace(defeito)) throw new RegraDeNegocioException("Descreva o defeito da peça.");
+        tamanho = string.IsNullOrWhiteSpace(tamanho) ? Tamanhos.SemTamanho : tamanho.Trim();
+
+        await using var db = await _fabrica.CreateDbContextAsync();
+        await using var transacao = await db.Database.BeginTransactionAsync();
+        var produto = await db.Produtos.FirstOrDefaultAsync(p => p.Id == produtoId)
+            ?? throw new RegraDeNegocioException("Produto não encontrado.");
+        var linha = await db.TamanhosProduto.FirstOrDefaultAsync(t => t.ProdutoId == produtoId && t.Tamanho == tamanho)
+            ?? throw new RegraDeNegocioException($"O tamanho {tamanho} não está cadastrado neste produto.");
+        if (linha.Estoque < quantidade)
+            throw new RegraDeNegocioException($"Só há {linha.Estoque} peça(s) no estoque deste tamanho.");
+
+        var agora = _agora();
+        var texto = defeito.Trim();
+        linha.Estoque -= quantidade;
+        produto.EstoqueAtual -= quantidade;
+        var peca = new PecaDefeito
+        {
+            ProdutoId = produtoId,
+            NomeProduto = produto.Nome,
+            Tamanho = tamanho,
+            Quantidade = quantidade,
+            Defeito = texto.Length > 300 ? texto[..300] : texto,
+            PodeVoltarAoEstoque = true,
+            CriadoEm = agora,
+            Operador = await NomeDoOperadorAsync(db)
+        };
+        db.PecasDefeito.Add(peca);
+        db.Movimentacoes.Add(new MovimentacaoEstoque
+        {
+            ProdutoId = produtoId,
+            DataHora = agora,
+            Tipo = TipoMovimentacao.Perda,
+            Quantidade = -quantidade,
+            Tamanho = tamanho,
+            Motivo = "Peça com defeito: " + peca.Defeito
+        });
+        await db.SaveChangesAsync();
+        await transacao.CommitAsync();
+        return peca;
+    }
+
+    /// <summary>Quantas peças (somando as quantidades) esperam destino.</summary>
+    public async Task<int> ContarPecasComDefeitoAguardandoAsync()
+    {
+        await using var db = await _fabrica.CreateDbContextAsync();
+        return await db.PecasDefeito.AsNoTracking().Where(p => p.Situacao == SituacaoDefeito.Aguardando).SumAsync(p => (int?)p.Quantidade) ?? 0;
+    }
+
     public async Task<PecaDefeito?> ObterDefeitoAsync(int id)
     {
         await using var db = await _fabrica.CreateDbContextAsync();

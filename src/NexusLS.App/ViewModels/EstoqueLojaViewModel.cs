@@ -34,8 +34,11 @@ public partial class EstoqueLojaViewModel : ViewModelBase
     private int _estoqueMinimoPadrao;
     private int _margemPadrao;
 
-    public EstoqueLojaViewModel(ProdutoService produtos, EstoqueService estoque, FotoProdutoService? fotos = null, ConfiguracaoService? configuracao = null, Func<DateTime>? relogio = null, NexusLS.Core.Vitrine.AjustesProdutoStore? ajustesCatalogo = null)
+    private readonly TrocaService? _trocas;
+
+    public EstoqueLojaViewModel(ProdutoService produtos, EstoqueService estoque, FotoProdutoService? fotos = null, ConfiguracaoService? configuracao = null, Func<DateTime>? relogio = null, NexusLS.Core.Vitrine.AjustesProdutoStore? ajustesCatalogo = null, TrocaService? trocas = null)
     {
+        _trocas = trocas;
         _ajustesCatalogo = ajustesCatalogo;
         _hoje = relogio ?? (() => DateTime.Today);
         _fotos = fotos;
@@ -239,6 +242,30 @@ public partial class EstoqueLojaViewModel : ViewModelBase
     [NotifyPropertyChangedFor(nameof(TextoAlerta))]
     private int _quantidadeAbaixoDoMinimo;
 
+    // ----- Peças com defeito -----
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(TemDefeitos))]
+    [NotifyPropertyChangedFor(nameof(TextoDefeitos))]
+    [NotifyPropertyChangedFor(nameof(TextoBotaoDefeitos))]
+    private int _pecasComDefeito;
+
+    public bool PodeVerDefeitos => _trocas is not null;
+    public bool TemDefeitos => PecasComDefeito > 0;
+    public string TextoDefeitos => $"{PecasComDefeito} peça(s) com defeito esperando destino (conserto, fornecedor ou descarte).";
+    public string TextoBotaoDefeitos => PecasComDefeito > 0 ? $"Defeitos ({PecasComDefeito})" : "Defeitos";
+
+    /// <summary>Abre a lista de peças com defeito (a View preenche; é modal). Recebe o serviço de trocas e o produto escolhido na lista.</summary>
+    public Action<TrocaService, ProdutoService, Produto?> AbrirDefeitos { get; set; } = (_, _, _) => { };
+
+    [RelayCommand]
+    private Task VerDefeitosAsync() => ExecutarAsync(async () =>
+    {
+        if (_trocas is null) return;
+        AbrirDefeitos(_trocas, _produtos, Selecionado);
+        await BuscarAsync();
+        if (IdEditando is int id) await AtualizarDetalhesAsync(id);
+    });
+
     public bool TemAlerta => QuantidadeAbaixoDoMinimo > 0;
     public string TextoAlerta => $"Atenção: {QuantidadeAbaixoDoMinimo} produto(s) abaixo do estoque mínimo.";
 
@@ -362,6 +389,7 @@ public partial class EstoqueLojaViewModel : ViewModelBase
         foreach (var p in lista) Produtos.Add(p);
         QuantidadeAbaixoDoMinimo = abaixo.Count;
         QuantidadeSobras = sobras;
+        if (_trocas is not null) PecasComDefeito = await _trocas.ContarPecasComDefeitoAguardandoAsync();
 
         if (IdEditando is int id) Reselecionar(id);
     });
