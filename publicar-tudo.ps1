@@ -77,12 +77,44 @@ foreach ($nome in $extrasCatalogo) {
     [IO.File]::WriteAllText((Join-Path $saida "$nome.sha256"), "$hashCat  $nome`n", (New-Object Text.UTF8Encoding($false)))
 }
 
+# Nexus Mobile (app Android): gera o NexusMobile.apk assinado com a chave fixa (a mesma de sempre, senao o celular recusa a atualizacao).
+# A chave e a senha ficam FORA do repositorio, em %LOCALAPPDATA%\NexusLS\chaves. Sem SDK ou sem chave, a release sai sem o APK (aviso).
+$extrasMobile = @()
+$chaveMobile = Join-Path $env:LOCALAPPDATA "NexusLS\chaves\nexus-mobile.keystore"
+$senhaMobile = Join-Path $env:LOCALAPPDATA "NexusLS\chaves\nexus-mobile.senha.txt"
+$sdkMobile = if ($env:ANDROID_HOME) { $env:ANDROID_HOME } else { "C:\androidsdk" }
+$jdkMobile = Get-ChildItem "C:\Program Files\Eclipse Adoptium" -Directory -Filter "jdk-21*" -ErrorAction SilentlyContinue | Select-Object -First 1
+if ((Test-Path $chaveMobile) -and (Test-Path $senhaMobile) -and (Test-Path $sdkMobile) -and $jdkMobile) {
+    Write-Host "==> NexusMobile.apk $Versao" -ForegroundColor Cyan
+    $pv = $Versao.Split(".")
+    $codigo = [int]$pv[0] * 1000000 + [int]$pv[1] * 1000 + [int]$pv[2]
+    $env:NEXUS_MOBILE_SENHA = (Get-Content $senhaMobile -Raw).Trim()
+    $tmpApk = Join-Path $saida "_mobile"
+    dotnet build src/NexusLS.Android -c Release -f net10.0-android "-p:AndroidSdkDirectory=$sdkMobile" "-p:JavaSdkDirectory=$($jdkMobile.FullName)" `
+        -p:AndroidPackageFormat=apk "-p:ApplicationDisplayVersion=$Versao" "-p:ApplicationVersion=$codigo" `
+        -p:AndroidKeyStore=true "-p:AndroidSigningKeyStore=$chaveMobile" -p:AndroidSigningKeyAlias=nexusmobile `
+        "-p:AndroidSigningKeyPass=env:NEXUS_MOBILE_SENHA" "-p:AndroidSigningStorePass=env:NEXUS_MOBILE_SENHA" `
+        -o $tmpApk -v q --nologo
+    $env:NEXUS_MOBILE_SENHA = $null
+    if ($LASTEXITCODE -ne 0) { throw "Falha ao gerar o NexusMobile.apk" }
+    $apk = Get-ChildItem $tmpApk -Filter "*-Signed.apk" | Select-Object -First 1
+    if (-not $apk) { throw "NexusMobile.apk nao foi gerado." }
+    Move-Item $apk.FullName (Join-Path $saida "NexusMobile.apk")
+    Remove-Item $tmpApk -Recurse -Force
+    $hashApk = (Get-FileHash (Join-Path $saida "NexusMobile.apk") -Algorithm SHA256).Hash.ToLower()
+    [IO.File]::WriteAllText((Join-Path $saida "NexusMobile.apk.sha256"), "$hashApk  NexusMobile.apk`n", (New-Object Text.UTF8Encoding($false)))
+    $extrasMobile = @("NexusMobile.apk", "NexusMobile.apk.sha256")
+} else {
+    Write-Warning "Sem Android SDK/JDK ou sem a chave do Nexus Mobile: a release sai SEM o NexusMobile.apk."
+}
+
 $arquivoNotas = Join-Path $saida "notas.md"
 [IO.File]::WriteAllText($arquivoNotas, $Notas.Trim() + "`n", (New-Object Text.UTF8Encoding($false)))
 Get-ChildItem $saida | ForEach-Object { "{0,-34} {1,8:N1} MB" -f $_.Name, ($_.Length / 1MB) }
 if ($SoGerar) { Write-Host "Pronto (modo -SoGerar): nada foi enviado. Arquivos em $saida"; exit 0 }
 
 $arquivos = $projetos | ForEach-Object { Join-Path $saida $_.Exe; Join-Path $saida ($_.Exe + ".sha256") }
+$arquivos += $extrasMobile | ForEach-Object { Join-Path $saida $_ }
 $arquivos += $extrasAlinhavo | ForEach-Object { Join-Path $saida $_ }
 $arquivos += $extrasCatalogo | ForEach-Object { Join-Path $saida $_; Join-Path $saida "$_.sha256" }
 gh release create "v$Versao" @arquivos --repo $Repositorio --title "Nexus $Versao" --notes-file $arquivoNotas

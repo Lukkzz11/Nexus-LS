@@ -26,14 +26,15 @@
 		<MauiXamlInflator>SourceGen</MauiXamlInflator>
 
 		<!-- Display name -->
-		<ApplicationTitle>Nexus Móvel</ApplicationTitle>
+		<ApplicationTitle>Nexus Mobile</ApplicationTitle>
 
 		<!-- App Identifier -->
-		<ApplicationId>br.com.nexusls.movel</ApplicationId>
+		<ApplicationId>br.com.nexusls.mobile</ApplicationId>
 
 		<!-- Versions -->
-		<ApplicationDisplayVersion>0.2.0</ApplicationDisplayVersion>
-		<ApplicationVersion>2</ApplicationVersion>
+		<!-- A publicação passa a versão do release (-p:ApplicationDisplayVersion=1.2.119 -p:ApplicationVersion=1002119). -->
+		<ApplicationDisplayVersion>1.2.118</ApplicationDisplayVersion>
+		<ApplicationVersion>1002118</ApplicationVersion>
 
 		<!-- To develop, package, and publish an app to the Microsoft Store, see: https://aka.ms/MauiTemplateUnpackaged -->
 		<WindowsPackageType>None</WindowsPackageType>
@@ -60,6 +61,11 @@
 
 		<!-- Raw Assets (also remove the "Resources\Raw" prefix) -->
 		<MauiAsset Include="Resources\Raw\**" LogicalName="%(RecursiveDir)%(Filename)%(Extension)" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<!-- Só a leitura de versão do Nexus (sem o resto do Core). -->
+		<Compile Include="..\NexusLS.Core\Atualizacao\VersaoPrograma.cs" Link="Atualizacao\VersaoPrograma.cs" />
 	</ItemGroup>
 
 	<ItemGroup>

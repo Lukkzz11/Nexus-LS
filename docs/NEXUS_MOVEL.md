@@ -216,3 +216,10 @@ computador da loja. A versão do projeto fica no `NexusLS.Movel.csproj`; no rele
 2. **Consultar preço e etiqueta**: reimprimir etiqueta do tamanho pelo celular.
 3. ~~**Conferência de estoque**~~: feita como aba Contagem (a contagem vira planilha e o computador aplica).
 4. **Embutir o servidor no Nexus**: abrir e fechar junto com o PDV, sem segunda janela.
+
+## App Android "Nexus Mobile" (instalação e atualização)
+
+- **Instalar**: no celular, abra `https://github.com/Lukkzz11/Nexus-LS---Update/releases/latest/download/NexusMobile.apk`, baixe e instale (o Android pede para liberar "Instalar apps desconhecidos" para o navegador, uma vez). O app antigo "Nexus Móvel" de teste tem outro identificador: desinstale-o.
+- **Atualizar**: ao abrir, o app consulta o último release do GitHub (o mesmo repositório do Nexus). Se houver versão maior, pergunta, baixa o `NexusMobile.apk`, confere o SHA-256 e abre o instalador do Android. Só baixa de endereços HTTPS do GitHub.
+- **Versão**: a mesma do Nexus (`publicar-tudo.ps1` passa a versão do release; o código interno é `maior*1.000.000 + menor*1.000 + correção`).
+- **Assinatura**: o Android só aceita atualizar se o APK novo tiver a MESMA chave. A chave fica em `%LOCALAPPDATA%\NexusLS\chaves\nexus-mobile.keystore` (senha no arquivo ao lado), fora do repositório. **Faça cópia dessas duas coisas**: se perder, é preciso desinstalar e instalar de novo no celular.

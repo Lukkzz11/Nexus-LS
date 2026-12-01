@@ -14,6 +14,38 @@ public partial class MainPage : ContentPage
         base.OnAppearing();
         if (EnderecoSalvo is null) await PedirEnderecoAsync();
         else Abrir();
+        await VerificarAtualizacaoAsync();
+    }
+
+    private bool _verificou;
+
+    /// <summary>Uma vez por abertura do app: se há versão nova no GitHub, oferece instalar.</summary>
+    private async Task VerificarAtualizacaoAsync()
+    {
+        if (_verificou) return;
+        _verificou = true;
+        try
+        {
+            using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(20) };
+            var atual = NexusLS.Core.Atualizacao.VersaoPrograma.TryParse(AppInfo.Current.VersionString, out var v) ? v : default;
+            var nova = await AtualizadorDoApp.VerificarAsync(http, atual);
+            if (nova is null) return;
+            if (!await DisplayAlertAsync("Atualização do Nexus Mobile", $"Chegou a versão {nova.Versao}. Baixar e instalar agora?", "Atualizar", "Depois")) return;
+
+            using var longo = new HttpClient { Timeout = TimeSpan.FromMinutes(5) };
+            var arquivo = Path.Combine(InstaladorDeApk.PastaDoDownload, AtualizadorDoApp.NomeDoApk);
+            await AtualizadorDoApp.BaixarAsync(longo, nova, arquivo);
+            if (!InstaladorDeApk.Instalar(arquivo))
+            {
+                await DisplayAlertAsync("Falta uma permissão", "Libere \"Instalar apps desconhecidos\" para o Nexus Mobile na tela que abriu, volte e abra o app de novo.", "OK");
+                _verificou = false;
+            }
+        }
+        catch (Exception erro)
+        {
+            // Sem internet ou GitHub fora do ar não pode atrapalhar o uso do app.
+            System.Diagnostics.Debug.WriteLine("atualização: " + erro.Message);
+        }
     }
 
     private static string? EnderecoSalvo => Preferences.Default.Get<string?>(ChaveEndereco, null);

@@ -26,6 +26,7 @@ Conferido em 01/12/2026, na versão 1.2.113. Reúne os planos que existiam (ajus
 | **Painel do dono no celular (Antigravity)**: nova aba **Painel** no `NexusLS.Movel` (`GET /api/painel`) mostrando vendas do dia (com comparativo com ontem), situação do caixa, contas a pagar, crediário agregado, estoque baixo e últimos 7 dias — somente leitura e sem dados pessoais | Feito no código e no GitHub (publicado até a 1.2.118) |
 | **App "Nexus Catálogo" no Hub — etapas 1 e 2 (Antigravity)**: cartão **Nexus Catálogo** no Hub (abrir, ver versão/estado, instalar e atualizar `NexusLojaOnline.exe`), inclusão padrão opcional no instalador (`--sem-catalogo`/`--sem-loja`) e atalho **Abrir o Nexus Catálogo** na Gestão (sem apagar a tela Catálogo online) | Feito no código e no GitHub (publicado até a 1.2.118) |
 | **Contagem de estoque pelo celular**: aba Contagem no Nexus Móvel; a contagem fica em arquivo próprio e vira a planilha que o Nexus já importa (não grava no banco). App Android 0.2.0 (`src/NexusLS.Android`) compila o `.apk`; falta testar no celular | Publicado na 1.2.118 |
+| **Nexus Mobile**: app Android com atualização automática pelo GitHub e `NexusMobile.apk` em toda release (chave própria fora do repositório) | Publicado na 1.2.119 |
 
 ## 2. Testar na loja (Loja)
 
