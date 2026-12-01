@@ -20,6 +20,7 @@ Conferido em 01/12/2026, na versão 1.2.113. Reúne os planos que existiam (ajus
 | **Atalho da Gestão (Antigravity)**: entrega direta de `--gestao` pelo Hub e pelo Nexus, foco garantido quando a Gestão já está aberta, preservação de `--gestao` ao atualizar e atalho `Nexus Gestão.lnk` no instalador | Feito no código e no GitHub (ainda não publicado) |
 | **Manutenção**: teste de backup instável (4 classes de teste que soltam as conexões do SQLite rodavam em paralelo com os de backup; agora ficam na mesma coleção). Fila da nuvem com 729 itens: conferido, não é defeito, há no máximo uma linha por registro e tudo sai na primeira ligação da nuvem | Feito, ainda não publicado |
 | **LGPD**: a entrega da cópia dos dados do cliente agora fica na trilha de atividades (a anonimização já ficava), sem o nome da pessoa | Feito, ainda não publicado |
+| **Regras do Firebase**: `storage.rules` escrito e testes das regras do Firestore e do Storage no emulador (25 de 25 passam; JDK 21 instalado neste computador) | Feito, ainda não publicado |
 
 ## 2. Testar na loja (Loja)
 
@@ -53,7 +54,7 @@ Conferido em 01/12/2026, na versão 1.2.113. Reúne os planos que existiam (ajus
 - [ ] Escolher a pasta da segunda cópia, em outro disco ou pen drive, em Configurações > Backup (Loja)
 - [ ] Conferir se o backup está chegando no Drive (Loja)
 - [ ] Regras do Storage: o arquivo `firebase/storage.rules` foi escrito; falta trocar o e-mail, colar no console e testar no simulador (Juntos, P)
-- [ ] Testar no emulador as regras do Firestore, incluindo `firestore.lojas.rules`; precisa de JDK 21 (Dev, P/M). Passo a passo em `REGRAS_FIRESTORE_POR_LOJA.md`
+- [ ] Regras testadas no emulador (25 casos passam, `tests/regras-firebase`); falta colar as regras no console, com os e-mails reais, e conferir no simulador (Loja, P)
 - [ ] Acesso à nuvem por loja e usuário, App Check; preciso do número de lojas e dos e-mails (Dev, M)
 - [ ] Validação real da nuvem, em 10 passos (`VALIDACAO_NUVEM.md` e `GUIA_TESTE_REAL.md`); só se for usar a nuvem (Juntos, M)
 - [ ] Prazos de guarda e expurgo de dados antigos (contador ou advogado, M)

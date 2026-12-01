@@ -1,0 +1,13 @@
+{
+  "name": "nexusls-regras-firebase",
+  "private": true,
+  "description": "Testes das regras de seguranca do Firebase (firebase/*.rules) no emulador. Precisa de JDK 21.",
+  "scripts": {
+    "test": "firebase emulators:exec --only firestore,storage --project demo-nexusls \"node --test\""
+  },
+  "devDependencies": {
+    "@firebase/rules-unit-testing": "4.0.1",
+    "firebase": "11.10.0",
+    "firebase-tools": "14.11.1"
+  }
+}
