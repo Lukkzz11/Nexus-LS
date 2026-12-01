@@ -24,6 +24,9 @@ public class Devolucao : EntidadeSincronizavel
     /// <summary>Quanto o cliente pagou pelas peças devolvidas (o valor do vale), já com o desconto da venda repartido.</summary>
     public long ValorCentavos { get; set; }
 
+    /// <summary>O cliente saiu com o mesmo modelo: só troca a peça (sem vale, valor zero, nada no faturamento).</summary>
+    public bool MesmoModelo { get; set; }
+
     public bool Cancelada { get; set; }
     public DateTime? DataCancelamento { get; set; }
     public string? MotivoCancelamento { get; set; }
@@ -51,6 +54,9 @@ public class ItemDevolucao
 
     /// <summary>A peça voltou ao estoque? (Falso em produto "vender sem baixa", que nunca saiu do estoque.)</summary>
     public bool DevolveuEstoque { get; set; }
+
+    /// <summary>Troca pelo mesmo modelo: o tamanho da peça que o cliente levou. Nulo nas trocas com vale.</summary>
+    public string? TamanhoNovo { get; set; }
 }
 
 /// <summary>

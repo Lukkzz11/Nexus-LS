@@ -21,7 +21,18 @@ public record LinhaDefeito(PecaDefeito Peca)
 /// <summary>Uma linha da venda na tela de troca: quantas peças ainda podem voltar e quantas o operador marcou.</summary>
 public partial class LinhaTrocaViewModel : ObservableObject
 {
-    public LinhaTrocaViewModel(ItemParaTroca item) => Item = item;
+    public LinhaTrocaViewModel(ItemParaTroca item)
+    {
+        Item = item;
+        // O tamanho atual entra na lista mesmo que tenha saído do cadastro.
+        TamanhosDoModelo = item.TamanhosDoModelo.Contains(item.Tamanho) ? item.TamanhosDoModelo : item.TamanhosDoModelo.Prepend(item.Tamanho).ToList();
+        _tamanhoNovo = item.Tamanho;
+    }
+
+    public IReadOnlyList<string> TamanhosDoModelo { get; }
+    public bool TemTamanhos => Item.Tamanho != Tamanhos.SemTamanho && TamanhosDoModelo.Count > 1;
+    /// <summary>Troca pelo mesmo modelo: o tamanho que o cliente leva.</summary>
+    [ObservableProperty] private string _tamanhoNovo;
 
     public ItemParaTroca Item { get; }
     public string Produto => Item.Tamanho == Tamanhos.SemTamanho ? Item.NomeProduto : $"{Item.NomeProduto} ({Item.Tamanho})";

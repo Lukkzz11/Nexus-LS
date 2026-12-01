@@ -194,11 +194,21 @@ public class ImpressoraWindows : IImpressoraCupom
             };
             RenderOptions.SetBitmapScalingMode(imagem, BitmapScalingMode.NearestNeighbor);
             documento.Blocks.Add(new BlockUIContainer(imagem));
+            var folga = new Thickness(0, 0, 0, Math.Max(24, linhasDeCorte * fonte * 1.2)); // folga para o corte do papel
+            // O código de troca da venda leva o aviso ao cliente; a etiqueta de defeito não.
+            var aviso = codigo.StartsWith("TROCA", StringComparison.Ordinal);
             documento.Blocks.Add(new Paragraph(new Run(codigo))
             {
                 TextAlignment = TextAlignment.Center,
-                Margin = new Thickness(0, 0, 0, Math.Max(24, linhasDeCorte * fonte * 1.2)) // folga para o corte do papel
+                Margin = aviso ? new Thickness(0) : folga
             });
+            if (aviso)
+                documento.Blocks.Add(new Paragraph(new Run(MontadorCupom.AvisoDeTroca))
+                {
+                    TextAlignment = TextAlignment.Center,
+                    FontWeight = FontWeights.Bold,
+                    Margin = new Thickness(0, 6, 0, folga.Bottom)
+                });
         }
 
         dialogo.PrintDocument(((IDocumentPaginatorSource)documento).DocumentPaginator, "Cupom Nexus");

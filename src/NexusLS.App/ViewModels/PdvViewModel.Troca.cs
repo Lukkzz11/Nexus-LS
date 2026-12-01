@@ -47,10 +47,24 @@ public partial class PdvViewModel
     [NotifyPropertyChangedFor(nameof(TrocaSoVale))]
     private bool _trocaLevaOutro = true;
 
+    /// <summary>O cliente sai com o mesmo modelo: só o comprovante, sem vale nem abatimento.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(TrocaSoVale))]
+    private bool _trocaMesmoModelo;
+
     public bool TrocaSoVale
     {
-        get => !TrocaLevaOutro;
-        set => TrocaLevaOutro = !value;
+        get => !TrocaLevaOutro && !TrocaMesmoModelo;
+        // Os botões do grupo desmarcam uns aos outros: só a marcação importa.
+        set { if (value) { TrocaLevaOutro = false; TrocaMesmoModelo = false; } }
+    }
+
+    partial void OnTrocaLevaOutroChanged(bool value) { if (value) TrocaMesmoModelo = false; }
+
+    partial void OnTrocaMesmoModeloChanged(bool value)
+    {
+        if (value) TrocaLevaOutro = false;
+        AtualizarTotalDaTroca();
     }
 
     /// <summary>Sai o papel que registra a troca (desmarque para economizar bobina).</summary>
@@ -111,6 +125,7 @@ public partial class PdvViewModel
         MotivoMudou(null, new System.ComponentModel.PropertyChangedEventArgs(null));
         TrocaDetalhe = "";
         TrocaLevaOutro = true;
+        TrocaMesmoModelo = false;
         TrocaImprimeComprovante = true;
         AtualizarTotalDaTroca();
         Mensagem = "";
@@ -127,6 +142,7 @@ public partial class PdvViewModel
         var pecas = LinhasTroca.Sum(l => l.QuantidadeInvalida ? 0 : l.Quantidade);
         TrocaTotalTexto = pecas == 0
             ? "Marque quantas peças voltaram"
+            : TrocaMesmoModelo ? $"{pecas} peça(s) pelo mesmo modelo · sem crédito"
             : $"{pecas} peça(s) voltando · {Dinheiro.Formatar(LinhasTroca.Sum(l => l.ValorCentavos))}";
     }
 
@@ -171,11 +187,18 @@ public partial class PdvViewModel
         if (TrocaDetalhe.Trim().Length > 0) motivo += ": " + TrocaDetalhe.Trim();
 
         var leva = TrocaLevaOutro;
+        var mesmo = TrocaMesmoModelo;
+        if (mesmo)
+            itens = itens.Select(i => i with { TamanhoNovo = LinhasTroca.First(l => l.Item.ItemVendaId == i.ItemVendaId).TamanhoNovo }).ToList();
         var comprovante = TrocaImprimeComprovante;
-        var r = await Trocas.DevolverAsync(_vendaDaTroca, itens, motivo);
+        var r = await Trocas.DevolverAsync(_vendaDaTroca, itens, motivo, mesmo);
         VoltarParaBusca();
 
-        if (r.Vale is null)
+        if (mesmo)
+        {
+            MostrarSucesso("Troca registrada: o cliente levou o mesmo modelo, sem crédito.");
+        }
+        else if (r.Vale is null)
         {
             MostrarSucesso("Troca registrada: as peças voltaram ao estoque (valor zero, sem vale).");
         }

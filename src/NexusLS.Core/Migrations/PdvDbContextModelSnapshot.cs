@@ -774,6 +774,9 @@ namespace NexusLS.Core.Migrations
                     b.Property<Guid>("Guid")
                         .HasColumnType("TEXT");
 
+                    b.Property<bool>("MesmoModelo")
+                        .HasColumnType("INTEGER");
+
                     b.Property<string>("Motivo")
                         .IsRequired()
                         .HasMaxLength(200)
@@ -1203,6 +1206,10 @@ namespace NexusLS.Core.Migrations
 
                     b.Property<string>("Tamanho")
                         .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("TamanhoNovo")
                         .HasMaxLength(30)
                         .HasColumnType("TEXT");
 

@@ -245,7 +245,10 @@ public static class MontadorCupom
     /// O conteúdo do código de barras impresso no cupom. Tem o prefixo TROCA para o PDV não confundir com a referência
     /// de um produto, e só letras e números para o leitor digitar certo em qualquer teclado.
     /// </summary>
-    public static string CodigoDeTroca(Venda venda) => "TROCA" + venda.Id.ToString(CultureInfo.InvariantCulture);
+    /// <summary>Sai embaixo do código de barras de troca.</summary>
+    public const string AvisoDeTroca = "Para trocar a mercadoria, traga este comprovante. A troca não tem prazo.";
+
+    public static string CodigoDeTroca(Venda venda) =>"TROCA" + venda.Id.ToString(CultureInfo.InvariantCulture);
 
     /// <summary>O número da venda de um código de troca ("TROCA6", "troca 6"); nulo se o texto não é um.</summary>
     public static int? LerCodigoDeTroca(string? texto)
@@ -415,10 +418,22 @@ public static class MontadorCupom
         {
             var nome = item.Tamanho == Tamanhos.SemTamanho ? item.NomeProduto : $"{item.NomeProduto} ({item.Tamanho})";
             linhas.AddRange(Quebrar($"{item.Quantidade} x {nome}", largura));
-            linhas.Add(DuasPontas("", Reais(item.ValorCentavos), largura));
+            if (!troca.MesmoModelo) linhas.Add(DuasPontas("", Reais(item.ValorCentavos), largura));
         }
         linhas.Add(traco);
-        linhas.Add(DuasPontas("Total devolvido:", Reais(troca.ValorCentavos), largura));
+        if (troca.MesmoModelo)
+        {
+            linhas.Add("LEVOU NO LUGAR:");
+            foreach (var item in troca.Itens.OrderBy(i => i.Id))
+            {
+                var tamanho = item.TamanhoNovo ?? item.Tamanho;
+                var nome = tamanho == Tamanhos.SemTamanho ? item.NomeProduto : $"{item.NomeProduto} ({tamanho})";
+                linhas.AddRange(Quebrar($"{item.Quantidade} x {nome}", largura));
+            }
+            linhas.Add(traco);
+            linhas.AddRange(Quebrar("Troca pelo mesmo modelo: sem diferença a pagar.", largura));
+        }
+        else linhas.Add(DuasPontas("Total devolvido:", Reais(troca.ValorCentavos), largura));
         if (codigoVale is not null) linhas.Add(DuasPontas("Vale-troca:", codigoVale, largura));
         linhas.Add("");
         foreach (var parte in Paragrafos("Motivo: " + troca.Motivo))

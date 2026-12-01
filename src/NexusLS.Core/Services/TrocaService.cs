@@ -10,6 +10,9 @@ namespace NexusLS.Core.Services;
 public record ItemParaTroca(int ItemVendaId, int ProdutoId, string NomeProduto, string Tamanho, int Vendidos, int JaDevolvidos,
     long ValorLinhaCentavos, long ValorJaDevolvidoCentavos = 0)
 {
+    /// <summary>Os tamanhos cadastrados do produto (para a troca pelo mesmo modelo).</summary>
+    public IReadOnlyList<string> TamanhosDoModelo { get; init; } = Array.Empty<string>();
+
     public int Disponiveis => Vendidos - JaDevolvidos;
 
     /// <summary>Quanto vale devolver <paramref name="quantidade"/> peças agora (o mesmo cálculo da gravação).</summary>
@@ -25,7 +28,8 @@ public record VendaParaTroca(int VendaId, DateTime DataHora, long TotalCentavos,
     IReadOnlyList<ItemParaTroca> Itens);
 
 /// <summary>Quantas peças de cada item da venda voltam. Com <paramref name="Defeito"/>, não vão para o estoque de venda.</summary>
-public record ItemADevolver(int ItemVendaId, int Quantidade, string? Defeito = null);
+/// <param name="TamanhoNovo">Só na troca pelo mesmo modelo: o tamanho que o cliente leva (nulo = o mesmo).</param>
+public record ItemADevolver(int ItemVendaId, int Quantidade, string? Defeito = null, string? TamanhoNovo = null);
 
 public record ResultadoDevolucao(Devolucao Devolucao, ValeTroca? Vale, IReadOnlyList<PecaDefeito>? Defeitos = null);
 
@@ -91,9 +95,15 @@ public partial class TrocaService
         var devolvidos = await DevolvidosPorItemAsync(db, venda.Id);
         var valoresJa = await ValoresDevolvidosPorItemAsync(db, venda.Id);
         var partes = PartesDasLinhas(venda);
+        var atuais = await TamanhosAtuaisAsync(db, venda);
+        var ids = venda.Itens.Select(i => i.ProdutoId).Distinct().ToList();
+        var grades = await db.TamanhosProduto.AsNoTracking().Where(t => ids.Contains(t.ProdutoId)).OrderBy(t => t.Id).ToListAsync();
         var itens = venda.Itens.OrderBy(i => i.Id)
-            .Select(i => new ItemParaTroca(i.Id, i.ProdutoId, i.NomeProduto, i.Tamanho, i.Quantidade,
-                devolvidos.GetValueOrDefault(i.Id), partes[i.Id], valoresJa.GetValueOrDefault(i.Id)))
+            .Select(i => new ItemParaTroca(i.Id, i.ProdutoId, i.NomeProduto, atuais.GetValueOrDefault(i.Id, i.Tamanho), i.Quantidade,
+                devolvidos.GetValueOrDefault(i.Id), partes[i.Id], valoresJa.GetValueOrDefault(i.Id))
+            {
+                TamanhosDoModelo = grades.Where(t => t.ProdutoId == i.ProdutoId).Select(t => t.Tamanho).ToList()
+            })
             .ToList();
         return new VendaParaTroca(venda.Id, venda.DataHora, venda.TotalCentavos, venda.FormaPagamento, venda.Cliente?.Nome, itens);
     }
@@ -178,8 +188,10 @@ public partial class TrocaService
 
     /// <summary>
     /// Registra a devolução: as peças voltam ao estoque e o valor vira um vale-troca (com código único). Tudo ou nada.
+    /// Com <paramref name="mesmoModelo"/>, o cliente sai com outra peça do mesmo produto: a nova sai do estoque, não há
+    /// vale nem valor, e a peça continua podendo ser trocada depois.
     /// </summary>
-    public async Task<ResultadoDevolucao> DevolverAsync(int vendaId, IReadOnlyList<ItemADevolver> itens, string motivo)
+    public async Task<ResultadoDevolucao> DevolverAsync(int vendaId, IReadOnlyList<ItemADevolver> itens, string motivo, bool mesmoModelo = false)
     {
         var texto = (motivo ?? "").Trim();
         if (texto.Length < 3) throw new RegraDeNegocioException("Informe o motivo da troca (pelo menos 3 letras).");
@@ -202,6 +214,7 @@ public partial class TrocaService
         var devolvidos = await DevolvidosPorItemAsync(db, venda.Id);
         var valoresJa = await ValoresDevolvidosPorItemAsync(db, venda.Id);
         var partes = PartesDasLinhas(venda);
+        var atuais = await TamanhosAtuaisAsync(db, venda);
         var agora = _agora();
         var operador = await NomeDoOperadorAsync(db);
 
@@ -211,7 +224,8 @@ public partial class TrocaService
             ClienteId = venda.ClienteId,
             DataHora = agora,
             Operador = operador,
-            Motivo = texto
+            Motivo = texto,
+            MesmoModelo = mesmoModelo
         };
 
         var ids = venda.Itens.Select(i => i.ProdutoId).Distinct().ToList();
@@ -228,7 +242,9 @@ public partial class TrocaService
                 throw new RegraDeNegocioException(
                     $"\"{item.NomeProduto}\" {item.Tamanho}: foram vendidas {item.Quantidade} e já voltaram {ja}. Dá para devolver no máximo {item.Quantidade - ja}.");
 
-            var valor = ValorDaDevolucao(partes[item.Id], item.Quantidade, ja, pedido.Quantidade, valoresJa.GetValueOrDefault(item.Id));
+            var tamanho = atuais.GetValueOrDefault(item.Id, item.Tamanho);
+            var novo = !mesmoModelo ? null : string.IsNullOrWhiteSpace(pedido.TamanhoNovo) ? tamanho : pedido.TamanhoNovo.Trim();
+            var valor = mesmoModelo ? 0 : ValorDaDevolucao(partes[item.Id], item.Quantidade, ja, pedido.Quantidade, valoresJa.GetValueOrDefault(item.Id));
             // Peça com defeito não volta para o estoque de venda: vai para a lista de defeitos.
             var volta = item.BaixouEstoque && pedido.Defeito is null;
             if (pedido.Defeito is not null)
@@ -237,7 +253,7 @@ public partial class TrocaService
                     VendaId = venda.Id,
                     ProdutoId = item.ProdutoId,
                     NomeProduto = item.NomeProduto,
-                    Tamanho = item.Tamanho,
+                    Tamanho = tamanho,
                     Quantidade = pedido.Quantidade,
                     Defeito = pedido.Defeito.Trim(),
                     PodeVoltarAoEstoque = item.BaixouEstoque,
@@ -249,23 +265,36 @@ public partial class TrocaService
                 ItemVendaId = item.Id,
                 ProdutoId = item.ProdutoId,
                 NomeProduto = item.NomeProduto,
-                Tamanho = item.Tamanho,
+                Tamanho = tamanho,
+                TamanhoNovo = novo,
                 Quantidade = pedido.Quantidade,
                 ValorCentavos = valor,
                 CustoUnitarioCentavos = item.CustoUnitarioCentavos,
                 DevolveuEstoque = volta
             });
 
-            if (!volta || !produtos.TryGetValue(item.ProdutoId, out var produto)) continue;
-            produto.EstoqueAtual += pedido.Quantidade;
-            var linha = grades.FirstOrDefault(t => t.ProdutoId == item.ProdutoId && t.Tamanho == item.Tamanho);
-            if (linha is null)
+            if (!produtos.TryGetValue(item.ProdutoId, out var produto)) continue;
+            if (volta)
             {
-                linha = new ProdutoTamanho { ProdutoId = item.ProdutoId, Tamanho = item.Tamanho, Estoque = 0 };
-                db.TamanhosProduto.Add(linha);
-                grades.Add(linha);
+                produto.EstoqueAtual += pedido.Quantidade;
+                var linha = grades.FirstOrDefault(t => t.ProdutoId == item.ProdutoId && t.Tamanho == tamanho);
+                if (linha is null)
+                {
+                    linha = new ProdutoTamanho { ProdutoId = item.ProdutoId, Tamanho = tamanho, Estoque = 0 };
+                    db.TamanhosProduto.Add(linha);
+                    grades.Add(linha);
+                }
+                linha.Estoque += pedido.Quantidade;
             }
-            linha.Estoque += pedido.Quantidade;
+
+            // A peça que o cliente leva no lugar sai do estoque (a que voltou boa já foi somada acima).
+            if (novo is null || !item.BaixouEstoque) continue;
+            var sai = grades.FirstOrDefault(t => t.ProdutoId == item.ProdutoId && t.Tamanho == novo);
+            if (sai is null || sai.Estoque < pedido.Quantidade)
+                throw new RegraDeNegocioException(
+                    $"Não há \"{item.NomeProduto}\" {novo} no estoque para entregar. Escolha outro tamanho ou faça a troca com vale.");
+            sai.Estoque -= pedido.Quantidade;
+            produto.EstoqueAtual -= pedido.Quantidade;
         }
 
         devolucao.ValorCentavos = devolucao.Itens.Sum(i => i.ValorCentavos);
@@ -286,6 +315,18 @@ public partial class TrocaService
                 VendaId = venda.Id
             });
 
+        foreach (var i in devolucao.Itens.Where(i => i.TamanhoNovo is not null && venda.Itens.Any(v => v.Id == i.ItemVendaId && v.BaixouEstoque)))
+            db.Movimentacoes.Add(new MovimentacaoEstoque
+            {
+                ProdutoId = i.ProdutoId,
+                DataHora = agora,
+                Tipo = TipoMovimentacao.Devolucao,
+                Quantidade = -i.Quantidade,
+                Tamanho = i.TamanhoNovo!,
+                Motivo = $"Troca #{devolucao.Id} da venda #{venda.Id}: peça entregue no lugar",
+                VendaId = venda.Id
+            });
+
         ValeTroca? vale = null;
         if (devolucao.ValorCentavos > 0)
         {
@@ -303,7 +344,7 @@ public partial class TrocaService
 
         var pecas = devolucao.Itens.Sum(i => i.Quantidade);
         AtividadeService.Registrar(db, TipoAtividade.DevolucaoRegistrada,
-            $"Troca #{devolucao.Id}: {pecas} peça(s) da venda #{venda.Id} voltaram"
+            $"Troca #{devolucao.Id}: {pecas} peça(s) da venda #{venda.Id} voltaram" + (mesmoModelo ? "; trocadas pelo mesmo modelo" : "")
             + (vale is null ? "" : $"; vale-troca {vale.Codigo} de {Dinheiro.Formatar(vale.ValorCentavos)}") + $": {texto}",
             $"Venda #{venda.Id}", operador, agora);
 
@@ -346,6 +387,28 @@ public partial class TrocaService
         var produtos = await db.Produtos.Where(p => ids.Contains(p.Id)).ToDictionaryAsync(p => p.Id);
         var grades = await db.TamanhosProduto.Where(t => ids.Contains(t.ProdutoId)).ToListAsync();
         var agora = _agora();
+
+        // Troca pelo mesmo modelo: primeiro a peça entregue no lugar volta ao estoque.
+        var idsItens = devolucao.Itens.Select(i => i.ItemVendaId).ToList();
+        var baixaram = await db.Vendas.AsNoTracking().Where(v => v.Id == devolucao.VendaId).SelectMany(v => v.Itens)
+            .Where(i => idsItens.Contains(i.Id) && i.BaixouEstoque).Select(i => i.Id).ToListAsync();
+        foreach (var i in devolucao.Itens.Where(i => i.TamanhoNovo is not null && baixaram.Contains(i.ItemVendaId)))
+        {
+            var entregue = grades.FirstOrDefault(t => t.ProdutoId == i.ProdutoId && t.Tamanho == i.TamanhoNovo);
+            if (entregue is null || !produtos.TryGetValue(i.ProdutoId, out var produto)) continue;
+            entregue.Estoque += i.Quantidade;
+            produto.EstoqueAtual += i.Quantidade;
+            db.Movimentacoes.Add(new MovimentacaoEstoque
+            {
+                ProdutoId = i.ProdutoId,
+                DataHora = agora,
+                Tipo = TipoMovimentacao.CancelamentoDevolucao,
+                Quantidade = i.Quantidade,
+                Tamanho = i.TamanhoNovo!,
+                Motivo = $"Cancelamento da troca #{devolucao.Id}: {texto}",
+                VendaId = devolucao.VendaId
+            });
+        }
 
         foreach (var i in devolucao.Itens.Where(i => i.DevolveuEstoque))
         {
@@ -506,15 +569,29 @@ public partial class TrocaService
 
     private static async Task<Dictionary<int, int>> DevolvidosPorItemAsync(PdvDbContext db, int vendaId) =>
         await db.ItensDevolucao.AsNoTracking()
-            .Where(i => db.Devolucoes.Any(d => d.Id == i.DevolucaoId && d.VendaId == vendaId && !d.Cancelada))
+            .Where(i => db.Devolucoes.Any(d => d.Id == i.DevolucaoId && d.VendaId == vendaId && !d.Cancelada && !d.MesmoModelo))
             .GroupBy(i => i.ItemVendaId).Select(g => new { g.Key, Qtd = g.Sum(i => i.Quantidade) })
             .ToDictionaryAsync(x => x.Key, x => x.Qtd);
 
     private static async Task<Dictionary<int, long>> ValoresDevolvidosPorItemAsync(PdvDbContext db, int vendaId) =>
         await db.ItensDevolucao.AsNoTracking()
-            .Where(i => db.Devolucoes.Any(d => d.Id == i.DevolucaoId && d.VendaId == vendaId && !d.Cancelada))
+            .Where(i => db.Devolucoes.Any(d => d.Id == i.DevolucaoId && d.VendaId == vendaId && !d.Cancelada && !d.MesmoModelo))
             .GroupBy(i => i.ItemVendaId).Select(g => new { g.Key, Valor = g.Sum(i => i.ValorCentavos) })
             .ToDictionaryAsync(x => x.Key, x => x.Valor);
+
+    /// <summary>
+    /// O tamanho que está com o cliente depois de trocas pelo mesmo modelo. Só em linhas de uma peça (com várias, não dá
+    /// para saber qual delas mudou).
+    /// </summary>
+    private static async Task<Dictionary<int, string>> TamanhosAtuaisAsync(PdvDbContext db, Venda venda)
+    {
+        var umaPeca = venda.Itens.Where(i => i.Quantidade == 1).Select(i => i.Id).ToList();
+        var trocados = await db.ItensDevolucao.AsNoTracking()
+            .Where(i => umaPeca.Contains(i.ItemVendaId) && i.TamanhoNovo != null
+                        && db.Devolucoes.Any(d => d.Id == i.DevolucaoId && !d.Cancelada))
+            .OrderBy(i => i.Id).Select(i => new { i.ItemVendaId, i.TamanhoNovo }).ToListAsync();
+        return trocados.GroupBy(x => x.ItemVendaId).ToDictionary(g => g.Key, g => g.Last().TamanhoNovo!);
+    }
 
     private static async Task<Dictionary<int, string>> NomesDosClientesAsync(PdvDbContext db, IEnumerable<int?> ids)
     {

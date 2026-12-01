@@ -245,6 +245,7 @@ public class PdvDbContext : DbContext
         {
             e.Property(i => i.NomeProduto).IsRequired().HasMaxLength(200);
             e.Property(i => i.Tamanho).IsRequired().HasMaxLength(30);
+            e.Property(i => i.TamanhoNovo).HasMaxLength(30);
             e.HasIndex(i => i.ItemVendaId);
         });
 

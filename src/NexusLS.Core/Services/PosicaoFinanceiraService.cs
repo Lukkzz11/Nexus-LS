@@ -213,7 +213,7 @@ public class PosicaoFinanceiraService
 
         // ---- trocas do período: a peça voltou, o valor virou vale (devolução da receita) e o custo sai do CMV ----
         var devolucoes = await db.Devolucoes.AsNoTracking().Include(d => d.Itens)
-            .Where(d => !d.Cancelada && d.DataHora >= inicio && d.DataHora < fimExclusivo).ToListAsync();
+            .Where(d => !d.Cancelada && !d.MesmoModelo && d.DataHora >= inicio && d.DataHora < fimExclusivo).ToListAsync();
         var semCusto = devolucoes.SelectMany(d => d.Itens).Select(i => i.ProdutoId).Distinct().Where(id => !custosAtuais.ContainsKey(id)).ToList();
         foreach (var prod in await db.Produtos.AsNoTracking().Where(p => semCusto.Contains(p.Id)).Select(p => new { p.Id, p.PrecoCustoCentavos }).ToListAsync())
             custosAtuais[prod.Id] = prod.PrecoCustoCentavos;

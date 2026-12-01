@@ -631,6 +631,30 @@
                                             <ColumnDefinition Width="64" />
                                             <ColumnDefinition Width="110" />
                                         </Grid.ColumnDefinitions>
+                                        <Grid.RowDefinitions>
+                                            <RowDefinition Height="Auto" />
+                                            <RowDefinition Height="Auto" />
+                                        </Grid.RowDefinitions>
+                                        <!-- Troca pelo mesmo modelo: qual tamanho o cliente leva -->
+                                        <StackPanel Grid.Row="1" Grid.ColumnSpan="4" Orientation="Horizontal" Margin="0,4,0,0">
+                                            <StackPanel.Style>
+                                                <Style TargetType="StackPanel">
+                                                    <Setter Property="Visibility" Value="Collapsed" />
+                                                    <Style.Triggers>
+                                                        <MultiDataTrigger>
+                                                            <MultiDataTrigger.Conditions>
+                                                                <Condition Binding="{Binding TemTamanhos}" Value="True" />
+                                                                <Condition Binding="{Binding DataContext.TrocaMesmoModelo, RelativeSource={RelativeSource AncestorType=ItemsControl}}" Value="True" />
+                                                            </MultiDataTrigger.Conditions>
+                                                            <Setter Property="Visibility" Value="Visible" />
+                                                        </MultiDataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </StackPanel.Style>
+                                            <TextBlock Text="Leva o tamanho" VerticalAlignment="Center" Margin="0,0,8,0" />
+                                            <ComboBox ItemsSource="{Binding TamanhosDoModelo}" SelectedItem="{Binding TamanhoNovo}" MinWidth="90"
+                                                      AutomationProperties.Name="Tamanho que o cliente leva" />
+                                        </StackPanel>
                                         <StackPanel VerticalAlignment="Center">
                                             <TextBlock Text="{Binding Produto}" FontSize="17" TextWrapping="Wrap" />
                                             <TextBlock FontSize="12" Foreground="{DynamicResource CorTextoSuave}">
@@ -672,7 +696,9 @@
                         <RadioButton GroupName="DestinoTroca" Content="Vai levar outro produto agora (abate no pagamento)"
                                      IsChecked="{Binding TrocaLevaOutro}" FontSize="16" Margin="0,0,0,4" />
                         <RadioButton GroupName="DestinoTroca" Content="Só imprimir o vale-troca para usar depois"
-                                     IsChecked="{Binding TrocaSoVale}" FontSize="16" />
+                                     IsChecked="{Binding TrocaSoVale}" FontSize="16" Margin="0,0,0,4" />
+                        <RadioButton GroupName="DestinoTroca" Content="Trocou pelo mesmo modelo (sem crédito, só o comprovante)"
+                                     IsChecked="{Binding TrocaMesmoModelo}" FontSize="16" />
                         <CheckBox Content="Imprimir o comprovante da troca" IsChecked="{Binding TrocaImprimeComprovante}" Margin="0,10,0,0" />
 
                         <TextBlock Text="{Binding TrocaTotalTexto}" FontSize="22" FontWeight="Bold" Margin="0,12,0,0"
