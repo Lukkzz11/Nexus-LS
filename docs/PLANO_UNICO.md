@@ -77,7 +77,7 @@ Conferido em 01/12/2026, na versão 1.2.113. Reúne os planos que existiam (ajus
 |---|---|---|---|
 | 1 | ~~Mensagens para clientes (aniversário, cobrança, sumidos) em um lugar só; o envio continua manual~~ | Feito no código (ainda não publicado; textos padrão editáveis direto na tela) | M |
 | 2 | ~~Painel do dono no celular~~ | Feito no código (ainda não publicado; funciona no Wi-Fi da loja via `NexusMovel.exe`, acesso fora da loja fica para etapa futura) | M/G |
-| 2b | **App Android** (pedido de 01/12; **fica para depois**), instalado por fora da Play Store, baixando o arquivo `.apk`. Deve fazer quase o mesmo que o Nexus e ter as etiquetas embutidas. Hoje há o Nexus Móvel, que é uma página no navegador do celular, só na rede da loja | Quais telas vêm primeiro, se funciona fora do Wi-Fi da loja e como o celular é atualizado | G |
+| 2b | **App Android** (pedido de 01/12; **M1 começou**: `src/NexusLS.Android` compila o `.apk`, falta testar no celular, assinar e publicar; ver `PROJETO_ANDROID_E_CATALOGO.md`), instalado por fora da Play Store, baixando o arquivo `.apk`. Deve fazer quase o mesmo que o Nexus e ter as etiquetas embutidas. Hoje há o Nexus Móvel, que é uma página no navegador do celular, só na rede da loja | Quais telas vêm primeiro, se funciona fora do Wi-Fi da loja e como o celular é atualizado | G |
 | 3 | Licença por aplicativo | Preço e regra de cada um | M |
 
 ## 7. Projetos grandes

@@ -39,6 +39,12 @@ Cada etapa sai em versão própria, com testes e sem apagar nada da Gestão ante
 | **M4: etiquetas** | escolher produto e tamanho e imprimir etiqueta em impressora Bluetooth/Wi-Fi, ou mandar imprimir no computador | G |
 | **M5: venda e demais telas** | só depois, uma tela por vez | G |
 
+### Estado do M1 (01/12/2026)
+- Projeto `src/NexusLS.Android` (.NET MAUI, só Android; fora de `NexusLS.slnx` de propósito, para não pesar no CI). Gera `br.com.nexusls.movel.apk` (cerca de 30 MB): abre o Nexus Móvel dentro do app, guarda o endereço do computador, botão **Ler código** com a câmera (ZXing) que escreve o código no campo da página, e aviso quando o computador não responde.
+- Compila. **Não foi testado num aparelho**: não havia celular nem emulador. Falta: instalar o `.apk` no celular, conferir o PIN, a câmera e o aviso de computador fora do ar.
+- Falta para entregar: chave de assinatura própria e fixa (hoje usa a chave de depuração; trocar a chave obriga a desinstalar o app), ícone próprio, e o `.apk` na release do GitHub.
+- Build: `dotnet build src/NexusLS.Android -c Release -f net10.0-android -p:AndroidSdkDirectory=C:ndroidsdk -p:AndroidPackageFormat=apk` (precisa da carga `maui-android` e do SDK em `C:ndroidsdk`, instalados neste computador).
+
 ### Decisão técnica recomendada
 - **.NET MAUI (Android)**, em C#, para reaproveitar o `NexusLS.Core` (regras de código de barras, tamanhos, dinheiro). O app conversa com o computador da loja pela API do Nexus Móvel; o banco continua **só no computador** (uma fonte da verdade, sem sincronização nova).
 - Alternativa mais leve para M1: Kotlin com WebView. Perde o reaproveitamento do Core e a mesma linguagem do resto; só vale se o MAUI der problema.
