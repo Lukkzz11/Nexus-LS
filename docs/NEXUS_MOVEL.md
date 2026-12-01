@@ -126,6 +126,19 @@ dívida FIFO). Endpoint: `GET /api/painel` (atrás do mesmo PIN de `/api`; sem P
 nomes de clientes, contrapartes nem funcionários). A tela usa apenas `textContent`
 (`wwwroot/painel.js`), sem `innerHTML`.
 
+## Aba Contagem (conferência de estoque)
+
+Quarta aba, ao lado de Painel. Serve para contar as peças andando pela loja:
+
+1. Bipe ou digite o código; aparece a grade com o estoque de cada tamanho "no sistema".
+2. Digite a quantidade contada de cada tamanho e toque em **Salvar contagem**. Dá para contar vários produtos.
+3. **Gerar planilha** cria um arquivo `.csv` no computador, em `%LOCALAPPDATA%\NexusLS\contagens-movel\`, e zera a lista do celular.
+4. No computador, em **Planilhas > Contagem**, importe esse arquivo. É a mesma importação de sempre: mostra o que vai mudar e **não grava** o que mudou no sistema depois da contagem (uma venda, por exemplo).
+
+**A contagem não muda o estoque.** O celular não grava no banco da loja: a contagem fica num arquivo próprio (`contagem-movel.json`) e só o computador aplica. O "no sistema" é o estoque no momento da primeira contagem de cada tamanho.
+
+Endpoints (atrás do PIN): `GET /api/contagem`, `POST /api/contagem` (`{produtoId, tamanhos:[{tamanho, contado}]}`, de 0 a 100.000 por tamanho), `POST /api/contagem/limpar`, `POST /api/contagem/finalizar`.
+
 ## Câmera
 
 A câmera tem dois caminhos, porque navegador não entrega câmera ao vivo em página HTTP fora
@@ -144,8 +157,8 @@ funciona sempre, e é o caminho mais rápido no balcão.
 
 ## Segurança
 
-- **Somente leitura**: o servidor não cria, não altera e não apaga nada. Nem a configuração
-  padrão da loja ele cria (lê a tabela direto).
+- **O banco da loja é só leitura**: o servidor não cria, não altera e não apaga nada nele. Nem a configuração
+  padrão da loja ele cria (lê a tabela direto). A única coisa que ele grava é a contagem de estoque, em arquivo próprio (veja a aba Contagem).
 - **PIN de 6 dígitos**: comparado em tempo constante. Depois de 8 erros do mesmo aparelho,
   aquele IP fica bloqueado por 60 segundos.
 - O PIN fica em `%LOCALAPPDATA%\NexusLS\movel.json` (junto com a porta). Nada de senha em
@@ -201,6 +214,5 @@ computador da loja. A versão do projeto fica no `NexusLS.Movel.csproj`; no rele
 1. **HTTPS local** com certificado confiável no celular, para câmera ao vivo e instalação
    completa como PWA.
 2. **Consultar preço e etiqueta**: reimprimir etiqueta do tamanho pelo celular.
-3. **Conferência de estoque**: contar peças e comparar com o sistema (aí sim gravando, com
-   trilha de atividade e permissão própria).
+3. ~~**Conferência de estoque**~~: feita como aba Contagem (a contagem vira planilha e o computador aplica).
 4. **Embutir o servidor no Nexus**: abrir e fechar junto com o PDV, sem segunda janela.

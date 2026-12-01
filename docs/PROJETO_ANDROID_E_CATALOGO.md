@@ -35,7 +35,7 @@ Cada etapa sai em versão própria, com testes e sem apagar nada da Gestão ante
 |---|---|---|
 | **M1: app instalável** | `.apk` que abre o Nexus Móvel (Produtos, Vendas, Painel) dentro do app, com **câmera ao vivo para ler código de barras** (hoje o navegador não deixa em HTTP), guarda endereço e PIN, avisa quando o computador está fora do ar | M |
 | **M2: HTTPS local e atualização** | certificado local para câmera e instalação completa; o app confere uma versão nova e baixa o `.apk` do GitHub (mesmo esquema de release do Nexus) | M |
-| **M3: conferência de estoque** | contar peças pelo celular e mandar ao Nexus (aí o servidor passa a gravar, com PIN, trilha de atividades e permissão própria) | M/G |
+| **M3: conferência de estoque** | **Feito em 01/12** como aba Contagem do Nexus Móvel: o celular conta, o servidor guarda num arquivo próprio e gera a planilha que o Nexus já importa (sem gravar no banco). Funciona no app e no navegador | M/G |
 | **M4: etiquetas** | escolher produto e tamanho e imprimir etiqueta em impressora Bluetooth/Wi-Fi, ou mandar imprimir no computador | G |
 | **M5: venda e demais telas** | só depois, uma tela por vez | G |
 
