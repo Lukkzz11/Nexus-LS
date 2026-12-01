@@ -5,11 +5,20 @@
              Title="Nexus Mobile"
              BackgroundColor="#F4F5F7">
     <Grid RowDefinitions="Auto,*">
-        <Grid x:Name="Barra" Grid.Row="0" ColumnDefinitions="*,Auto,Auto" Padding="12,8" ColumnSpacing="8" BackgroundColor="White">
+        <Grid x:Name="Barra" Grid.Row="0" IsVisible="False" ColumnDefinitions="*,Auto,Auto,Auto" Padding="12,8" ColumnSpacing="8" BackgroundColor="White">
             <Label x:Name="Endereco" Grid.Column="0" VerticalOptions="Center" FontSize="13" TextColor="#555" LineBreakMode="MiddleTruncation" />
             <Button x:Name="BotaoLer" Grid.Column="1" Text="Ler código" Clicked="AoLerCodigo" Padding="14,0" HeightRequest="40" />
+            <Button x:Name="BotaoInicio" Grid.Column="3" Text="Início" Clicked="AoVoltarAoInicio" Padding="14,0" HeightRequest="40" BackgroundColor="#E4E6EB" TextColor="#222" />
             <Button x:Name="BotaoTrocar" Grid.Column="2" Text="Trocar" Clicked="AoTrocarEndereco" Padding="14,0" HeightRequest="40" BackgroundColor="#E4E6EB" TextColor="#222" />
         </Grid>
+        <VerticalStackLayout x:Name="Inicio" Grid.Row="0" Grid.RowSpan="2" Padding="24" Spacing="14" VerticalOptions="Center">
+            <Label Text="Nexus Mobile" FontSize="28" FontAttributes="Bold" HorizontalTextAlignment="Center" />
+            <Label x:Name="TextoInicio" FontSize="16" HorizontalTextAlignment="Center" />
+            <Button x:Name="BotaoParear" Text="Ler QR do Nexus" Clicked="AoParear" />
+            <Button x:Name="BotaoEntrar" Text="Entrar" Clicked="AoEntrar" />
+            <Button x:Name="BotaoRede" Text="Abrir na rede da loja" Clicked="AoAbrirRede" BackgroundColor="#E4E6EB" TextColor="#222" />
+            <Button x:Name="BotaoSair" Text="Desparear este celular" Clicked="AoDesparear" BackgroundColor="#E4E6EB" TextColor="#222" />
+        </VerticalStackLayout>
         <WebView x:Name="Pagina" Grid.Row="1" IsVisible="False" Navigated="AoNavegar" />
         <VerticalStackLayout x:Name="Aviso" Grid.Row="1" Padding="24" Spacing="14" VerticalOptions="Center">
             <Label x:Name="TextoAviso" FontSize="16" HorizontalTextAlignment="Center" />

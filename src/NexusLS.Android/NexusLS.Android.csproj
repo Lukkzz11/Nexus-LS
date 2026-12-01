@@ -66,6 +66,7 @@
 	<ItemGroup>
 		<!-- Só a leitura de versão do Nexus (sem o resto do Core). -->
 		<Compile Include="..\NexusLS.Core\Atualizacao\VersaoPrograma.cs" Link="Atualizacao\VersaoPrograma.cs" />
+		<Compile Include="..\NexusLS.Core\Sincronizacao\Operacional\DadosDePareamento.cs" Link="Nuvem\DadosDePareamento.cs" />
 	</ItemGroup>
 
 	<ItemGroup>

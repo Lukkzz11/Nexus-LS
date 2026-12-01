@@ -223,3 +223,12 @@ computador da loja. A versão do projeto fica no `NexusLS.Movel.csproj`; no rele
 - **Atualizar**: ao abrir, o app consulta o último release do GitHub (o mesmo repositório do Nexus). Se houver versão maior, pergunta, baixa o `NexusMobile.apk`, confere o SHA-256 e abre o instalador do Android. Só baixa de endereços HTTPS do GitHub.
 - **Versão**: a mesma do Nexus (`publicar-tudo.ps1` passa a versão do release; o código interno é `maior*1.000.000 + menor*1.000 + correção`).
 - **Assinatura**: o Android só aceita atualizar se o APK novo tiver a MESMA chave. A chave fica em `%LOCALAPPDATA%\NexusLS\chaves\nexus-mobile.keystore` (senha no arquivo ao lado), fora do repositório. **Faça cópia dessas duas coisas**: se perder, é preciso desinstalar e instalar de novo no celular.
+
+### Parear o Nexus Mobile sem IP (etapa N1)
+
+1. No Nexus do computador: **Conexão com a nuvem > Nuvem operacional > Parear o celular (QR)**. O QR leva só projeto, chave pública da API e código da loja. **Nunca leva senha.**
+2. No celular, abra o Nexus Mobile e toque em **Ler QR do Nexus**; depois entre com o e-mail e a senha do seu usuário (o mesmo usuário que o Nexus usa nessa nuvem).
+3. O celular guarda só o token de renovação, no cofre do Android; a senha não é guardada. **Sair e desparear** apaga tudo.
+4. A rede da loja (endereço do computador) continua disponível em **Abrir na rede da loja**, mas não é mais obrigatória.
+
+Por enquanto o app só pareia e entra; as telas de leitura da nuvem são a etapa N2.

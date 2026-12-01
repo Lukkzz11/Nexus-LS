@@ -72,7 +72,7 @@ Cada etapa sai em versão própria, com testes e sem apagar nada da Gestão ante
 
 | Etapa | O que faz | Observação |
 |---|---|---|
-| **N1: parear sem IP** | O Nexus mostra um código (QR) com projeto, chave e conta; o celular lê uma vez e guarda. Nunca mais pede endereço | A senha não vai no código: o usuário digita no celular (ou o código é de uso único) |
+| **N1: parear sem IP** | **Feito (v1.2.120)**: o Nexus mostra um código (QR) com projeto, chave e conta; o celular lê uma vez e guarda. Nunca mais pede endereço | A senha não vai no código: o usuário digita no celular (ou o código é de uso único) |
 | **N2: telas de leitura** | Produtos/estoque, vendas do dia, caixa, clientes, contas a pagar/receber, painel | Só leitura; funciona fora da loja e com o PC desligado (mostra o que o Nexus enviou por último) |
 | **N3: contagem de estoque** | A contagem grava em coleção própria na nuvem; o Nexus importa em Planilhas > Contagem | Mantém a regra: o celular não altera o estoque direto |
 | **N4: ações com permissão** | Cadastro rápido de cliente, baixa de conta, etc. | Exige regras do Firestore por usuário (tests/regras-firebase) antes |

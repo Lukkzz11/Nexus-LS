@@ -12,10 +12,70 @@ public partial class MainPage : ContentPage
     protected override async void OnAppearing()
     {
         base.OnAppearing();
-        if (EnderecoSalvo is null) await PedirEnderecoAsync();
-        else Abrir();
+        if (!Pagina.IsVisible) MostrarInicio();
         await VerificarAtualizacaoAsync();
     }
+
+    /// <summary>Tela de abertura: pareamento com o Nexus (QR), entrada do usuário e, se preferir, a rede da loja.</summary>
+    private void MostrarInicio()
+    {
+        Barra.IsVisible = false;
+        Pagina.IsVisible = false;
+        Aviso.IsVisible = false;
+        Inicio.IsVisible = true;
+        var pareado = NuvemDaLoja.Pareamento is not null;
+        var entrou = NuvemDaLoja.Entrou;
+        TextoInicio.Text = !pareado
+            ? "Para começar, abra no Nexus do computador (Conexão com a nuvem > Parear o celular (QR)) e leia o QR."
+            : entrou ? $"Conectado à nuvem da loja.\nUsuário: {NuvemDaLoja.Email}"
+                     : "Celular pareado. Falta entrar com o seu usuário do Nexus.";
+        BotaoParear.IsVisible = !pareado;
+        BotaoEntrar.IsVisible = pareado && !entrou;
+        BotaoSair.IsVisible = pareado;
+        BotaoSair.Text = entrou ? "Sair e desparear" : "Desparear este celular";
+    }
+
+    private async void AoParear(object? sender, EventArgs e)
+    {
+        var pagina = new LeitorPage();
+        await Navigation.PushModalAsync(pagina);
+        var texto = await pagina.Resultado;
+        await Navigation.PopModalAsync();
+        if (string.IsNullOrWhiteSpace(texto)) return;
+        var dados = NexusLS.Core.Sincronizacao.Operacional.DadosDePareamento.Ler(texto);
+        if (dados is null)
+        {
+            await DisplayAlertAsync("QR não reconhecido", "Esse não é o QR do Nexus. No Nexus do computador abra Conexão com a nuvem > Parear o celular (QR).", "OK");
+            return;
+        }
+        NuvemDaLoja.Parear(dados);
+        MostrarInicio();
+        AoEntrar(sender, e);
+    }
+
+    private async void AoEntrar(object? sender, EventArgs e)
+    {
+        var pagina = new EntrarPage();
+        await Navigation.PushModalAsync(pagina);
+        await pagina.Resultado;
+        await Navigation.PopModalAsync();
+        MostrarInicio();
+    }
+
+    private async void AoDesparear(object? sender, EventArgs e)
+    {
+        if (!await DisplayAlertAsync("Desparear", "Este celular deixa de acessar a nuvem da loja. Continuar?", "Sim", "Não")) return;
+        NuvemDaLoja.Sair();
+        MostrarInicio();
+    }
+
+    private async void AoAbrirRede(object? sender, EventArgs e)
+    {
+        if (EnderecoSalvo is null) await PedirEnderecoAsync();
+        else Abrir();
+    }
+
+    private void AoVoltarAoInicio(object? sender, EventArgs e) => MostrarInicio();
 
     private bool _verificou;
 
@@ -85,6 +145,8 @@ public partial class MainPage : ContentPage
         var endereco = EnderecoSalvo;
         if (endereco is null) return;
         Endereco.Text = endereco;
+        Inicio.IsVisible = false;
+        Barra.IsVisible = true;
         Mostrar(null);
         Pagina.Source = new UrlWebViewSource { Url = endereco };
         Pagina.IsVisible = true;
