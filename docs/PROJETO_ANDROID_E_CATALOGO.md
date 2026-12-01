@@ -1,0 +1,54 @@
+# Projeto: app Android e app Catálogo no Hub
+
+Desenho de 01/12/2026, pedido pelo Lucas. Dois projetos separados. Nada aqui foi construído ainda; este arquivo fixa o caminho e as etapas.
+
+---
+
+## A. App Catálogo dentro do Nexus Hub
+
+**Pedido:** o editor do catálogo e o publicador de catálogo saem da Gestão e viram um app próprio, com cartão no Hub (como o BarTender e a Gestão).
+
+### Situação hoje
+- Já existe o programa `NexusLojaOnline.exe` (`src/NexusLS.LojaOnline`): abre o **editor do catálogo e da vitrine** (a página de `web/catalogo` dentro do WebView2), lê os produtos do banco do Nexus e **publica no Firebase** quando o dono clica.
+- O Hub só **atualiza** esse programa se ele já estiver instalado. Não há cartão para abri-lo, e o instalador não o coloca no computador.
+- Na Gestão ainda existem duas coisas: o item **Editor do catálogo** e a tela **Catálogo online** (configurar o Firebase, "Atualizar Firestore", fila de envio, importar do ERP Life).
+
+### Etapas
+1. **Cartão no Hub** ("Nexus Catálogo"): abrir o programa, mostrar versão e estado, instalar ou atualizar como os outros apps. O instalador passa a incluir o `NexusLojaOnline.exe` (com opção para não instalar).
+2. **Gestão aponta para o app:** o item "Editor do catálogo" vira um botão "Abrir o Nexus Catálogo" (abre o app, ou avisa que falta instalar). Nada é apagado ainda.
+3. **Mover a tela "Catálogo online"** (Firebase, Atualizar Firestore, fila, importar do Life) para dentro do app Catálogo. É a parte grande: as telas hoje vivem em `NexusLS.App`; é preciso compartilhar os ViewModels (projeto comum) ou levar as telas para o app novo. Só depois disso se tira da Gestão.
+4. **Nome e ícone próprios** ("Nexus Catálogo"), e a Loja Online (fotos, atacado, link, QR, site público, pedido de volta) segue como evolução desse mesmo app.
+
+Cada etapa sai em versão própria, com testes e sem apagar nada da Gestão antes de a nova tela estar testada na loja.
+
+### Risco
+- A Gestão e o app Catálogo abrem o mesmo banco. O app já abre o banco só para ler produtos; a publicação usa o Firebase do catálogo, nunca o do ERP (regra `GuardaErp`).
+
+---
+
+## B. App Android
+
+**Pedido:** app para o celular, **fora da Play Store** (arquivo `.apk` baixado e instalado por fora). Deve fazer quase o mesmo que o Nexus e ter as etiquetas embutidas. Hoje existe o Nexus Móvel (página no navegador, só leitura, só no Wi-Fi da loja).
+
+### Caminho em marcos (cada um já é útil)
+| Marco | O que entrega | Esforço |
+|---|---|---|
+| **M1: app instalável** | `.apk` que abre o Nexus Móvel (Produtos, Vendas, Painel) dentro do app, com **câmera ao vivo para ler código de barras** (hoje o navegador não deixa em HTTP), guarda endereço e PIN, avisa quando o computador está fora do ar | M |
+| **M2: HTTPS local e atualização** | certificado local para câmera e instalação completa; o app confere uma versão nova e baixa o `.apk` do GitHub (mesmo esquema de release do Nexus) | M |
+| **M3: conferência de estoque** | contar peças pelo celular e mandar ao Nexus (aí o servidor passa a gravar, com PIN, trilha de atividades e permissão própria) | M/G |
+| **M4: etiquetas** | escolher produto e tamanho e imprimir etiqueta em impressora Bluetooth/Wi-Fi, ou mandar imprimir no computador | G |
+| **M5: venda e demais telas** | só depois, uma tela por vez | G |
+
+### Decisão técnica recomendada
+- **.NET MAUI (Android)**, em C#, para reaproveitar o `NexusLS.Core` (regras de código de barras, tamanhos, dinheiro). O app conversa com o computador da loja pela API do Nexus Móvel; o banco continua **só no computador** (uma fonte da verdade, sem sincronização nova).
+- Alternativa mais leve para M1: Kotlin com WebView. Perde o reaproveitamento do Core e a mesma linguagem do resto; só vale se o MAUI der problema.
+- Fora do Wi-Fi da loja: só quando houver nuvem validada (hoje não). Vira marco próprio.
+
+### O que precisa no computador de desenvolvimento
+- Carga de trabalho MAUI do .NET e Android SDK (alguns GB; o JDK 21 já está instalado). Hoje **não há** carga de trabalho nem Android SDK neste computador.
+- Um celular Android para testar (ou o emulador do Android Studio).
+
+### Perguntas que continuam abertas (não bloqueiam o M1)
+- Quais telas vêm primeiro depois do M1 (estoque, vendas, etiquetas)?
+- Precisa funcionar fora do Wi-Fi da loja? (muda tudo a partir do M3)
+- Que impressora de etiqueta o celular deve usar?

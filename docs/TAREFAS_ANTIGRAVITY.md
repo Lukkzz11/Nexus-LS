@@ -52,6 +52,13 @@ Parte do Nexus Móvel (`src/NexusLS.Movel`, descrito em `docs/NEXUS_MOVEL.md`): 
 ### 5. Loja Online (tamanho G)
 Ver `docs/IDEIA_NEXUS_LOJA_ONLINE.md` (as decisões abertas estão na seção 7: pergunte ao Lucas) e o código em `src/NexusLS.LojaOnline` e `web/catalogo`. Falta: fotos dos produtos, atacado, link ou QR, site público e pedido voltando ao Nexus.
 
+### 5b. App "Nexus Catálogo" no Hub (pedido de 01/12, tamanho M, em etapas)
+O Lucas quer o **editor e o publicador de catálogo fora da Gestão**, como um app com cartão no Nexus Hub. Leia `docs/PROJETO_ANDROID_E_CATALOGO.md`, parte A. Faça **a etapa 1 e a etapa 2** e pare para o Lucas conferir antes da 3:
+1. Cartão "Nexus Catálogo" no Hub (abrir `NexusLojaOnline.exe`, mostrar versão, instalar ou atualizar, como o cartão do BarTender e o da Gestão; veja `MainWindow.LojaOnline.cs`, que hoje só atualiza). O instalador (`src/NexusLS.Setup/Instalador.cs`) passa a incluir o programa, com opção para não instalar.
+2. Na Gestão, o item "Editor do catálogo" vira "Abrir o Nexus Catálogo" (abre o app; se não estiver instalado, avisa e manda abrir o Hub). **Não apague** a tela "Catálogo online" nem nada dela.
+- Pronto quando: o Hub abre o Catálogo, o instalador novo instala o programa, a Gestão abre o app, e as três suítes passam.
+- Etapa 3 (mover a tela "Catálogo online" para o app) é grande e mexe em ViewModels compartilhados: **não faça** sem combinar com o Lucas e comigo.
+
 ### 6. Fica para depois, não comece
 - App Android (o `.apk` instalado por fora da Play Store). Deve fazer quase o mesmo que o Nexus e ter as etiquetas embutidas.
 - Estúdio de artes.
