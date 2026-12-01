@@ -39,7 +39,7 @@ public partial class GestaoViewModel : ObservableObject
         ItemMenu.Agenda or ItemMenu.Secretaria => true,
         ItemMenu.Planilhas => Sessao.Pode(Permissao.Estoque) || Sessao.Pode(Permissao.Relatorios)
             || Sessao.Pode(Permissao.Financeiro) || Sessao.Pode(Permissao.Clientes),
-        ItemMenu.Clientes => Sessao.Pode(Permissao.Clientes),
+        ItemMenu.Clientes or ItemMenu.MensagensClientes => Sessao.Pode(Permissao.Clientes),
         ItemMenu.Financeiro or ItemMenu.ContasESaldos => Sessao.Pode(Permissao.Financeiro),
         ItemMenu.EntradasESaidas or ItemMenu.RelatorioFinanceiro => Sessao.Pode(Permissao.Financeiro),
         ItemMenu.Relatorios or ItemMenu.RelatorioProdutos or ItemMenu.Gaveta => Sessao.Pode(Permissao.Relatorios),
@@ -52,7 +52,7 @@ public partial class GestaoViewModel : ObservableObject
     };
 
     /// <summary>Itens que esta janela sabe abrir (o MainViewModel manda para cá os atalhos do Início).</summary>
-    public static bool EhDaGestao(ItemMenu item) => item is ItemMenu.Agenda or ItemMenu.Secretaria or ItemMenu.Clientes or ItemMenu.Financeiro or ItemMenu.ContasESaldos
+    public static bool EhDaGestao(ItemMenu item) => item is ItemMenu.Agenda or ItemMenu.Secretaria or ItemMenu.Clientes or ItemMenu.MensagensClientes or ItemMenu.Financeiro or ItemMenu.ContasESaldos
         or ItemMenu.Relatorios or ItemMenu.Funcionarios or ItemMenu.Configuracoes or ItemMenu.CatalogoOnline or ItemMenu.Atividades
         or ItemMenu.Compras or ItemMenu.Fornecedores or ItemMenu.CalculadoraPrecos
         or ItemMenu.RelatorioFinanceiro or ItemMenu.RelatorioProdutos or ItemMenu.GestaoEmpresa or ItemMenu.EntradasESaidas or ItemMenu.Gaveta or ItemMenu.Planilhas;
@@ -83,6 +83,7 @@ public partial class GestaoViewModel : ObservableObject
         switch (item)
         {
             case ItemMenu.Clientes: IrParaClientes(); break;
+            case ItemMenu.MensagensClientes: IrParaMensagensClientes(); break;
             case ItemMenu.Financeiro: IrParaFinanceiro(); break;
             case ItemMenu.ContasESaldos: IrParaContasESaldos(); break;
             case ItemMenu.Relatorios: IrParaRelatorios(); break;
@@ -158,6 +159,19 @@ public partial class GestaoViewModel : ObservableObject
         var clientes = new ClientesViewModel(_servicos.Clientes, _servicos.TitulosPrazo);
         _ = CarregarNomeLojaAsync(clientes);
         Abrir(clientes, ItemMenu.Clientes);
+    }
+
+    [RelayCommand] private void IrParaMensagensClientes()
+    {
+        var mensagens = new MensagensClientesViewModel(
+            _servicos.MensagensClientes,
+            _servicos.ModelosMensagens,
+            _servicos.Seguranca,
+            async () => (await _servicos.Configuracao.ObterAsync()).NomeLoja)
+        {
+            AbrirWhatsApp = (telefone, texto) => NexusLS.App.Views.WhatsAppWindow.Abrir(null, telefone, texto)
+        };
+        Abrir(mensagens, ItemMenu.MensagensClientes);
     }
 
     private async Task CarregarNomeLojaAsync(ClientesViewModel clientes)

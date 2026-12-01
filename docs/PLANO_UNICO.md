@@ -22,6 +22,7 @@ Conferido em 01/12/2026, na versão 1.2.113. Reúne os planos que existiam (ajus
 | **Manutenção**: teste de backup instável (4 classes de teste que soltam as conexões do SQLite rodavam em paralelo com os de backup; agora ficam na mesma coleção). Fila da nuvem com 729 itens: conferido, não é defeito, há no máximo uma linha por registro e tudo sai na primeira ligação da nuvem | Feito e publicado na 1.2.116 |
 | **LGPD**: a entrega da cópia dos dados do cliente agora fica na trilha de atividades (a anonimização já ficava), sem o nome da pessoa | Feito e publicado na 1.2.116 |
 | **Regras do Firebase**: `storage.rules` escrito e testes das regras do Firestore e do Storage no emulador (25 de 25 passam; JDK 21 instalado neste computador) | Feito e publicado na 1.2.116 |
+| **Mensagens para clientes (Antigravity)**: tela na Gestão reunindo aniversariantes, cobranças vencidas e clientes sumidos, com textos editáveis, prévia ao vivo e abertura manual no WhatsApp | Feito no código e no GitHub (ainda não publicado) |
 
 ## 2. Testar na loja (Loja)
 
@@ -73,7 +74,7 @@ Conferido em 01/12/2026, na versão 1.2.113. Reúne os planos que existiam (ajus
 
 | Ordem | Recurso | Decidir antes | Esforço |
 |---|---|---|---|
-| 1 | Mensagens para clientes (aniversário, cobrança, sumidos) em um lugar só; o envio continua manual | Os textos | M |
+| 1 | ~~Mensagens para clientes (aniversário, cobrança, sumidos) em um lugar só; o envio continua manual~~ | Feito no código (ainda não publicado; textos padrão editáveis direto na tela) | M |
 | 2 | Painel do dono no celular | O que mostrar e se funciona fora da loja | M/G |
 | 2b | **App Android** (pedido de 01/12; **fica para depois**), instalado por fora da Play Store, baixando o arquivo `.apk`. Deve fazer quase o mesmo que o Nexus e ter as etiquetas embutidas. Hoje há o Nexus Móvel, que é uma página no navegador do celular, só na rede da loja | Quais telas vêm primeiro, se funciona fora do Wi-Fi da loja e como o celular é atualizado | G |
 | 3 | Licença por aplicativo | Preço e regra de cada um | M |
@@ -150,3 +151,23 @@ Referência, não plano: `MANUAL.md`, `MANUAL_LICENSE_MANAGER.md`, `NEXUS_MOVEL.
 
 **O que o Lucas precisa testar na loja:**
 - Apenas conferência rápida após a próxima publicação: abrir o Hub (abas Início, Atualizações, Licença e Diagnóstico) e o Estúdio do BarTender (arrastar elemento, zoom, selecionar por retângulo) para confirmar que tudo segue idêntico.
+
+### 01/12/2026 — Tarefa 3: Mensagens para clientes (ainda não publicado)
+
+**O que foi feito (arquivo por arquivo):**
+- `src/NexusLS.Core/Services/MensagensCliente.cs`: adicionados textos padrão e montadores puros `MontarAniversario` (`{cliente}`, `{loja}`, `{idade}`) e `MontarSumido` (`{cliente}`, `{loja}`, `{dias}`).
+- `src/NexusLS.Core/Services/MensagensClientesService.cs`: novo serviço somente leitura que monta as 3 listas (`AniversariantesAsync`, `CobrancasAsync` com FIFO de `ContaCorrente`, `SumidosAsync` com a mesma regra do Consultor) e `ModelosMensagensStore` salvando os textos editáveis em `%LOCALAPPDATA%\NexusLS\mensagens-clientes.json`.
+- `src/NexusLS.App/ViewModels/MensagensClientesViewModel.cs` e `src/NexusLS.App/Views/MensagensClientesView.xaml(.cs)`: tela **Mensagens para clientes** com abas com contadores (`Aniversário`, `Cobrança`, `Sumidos`), busca por nome/telefone, editor de texto com prévia ao vivo, filtro de dias sem comprar para sumidos, sincronização do texto de cobrança com `Configurações > Comunicação` e botão **WhatsApp** por cliente (envio sempre manual).
+- `src/NexusLS.App/Servicos.cs`, `ViewModels/MainViewModel.cs`, `ViewModels/GestaoViewModel.cs`, `Views/GestaoWindow.xaml`, `App.xaml`: registro dos serviços, do item `MensagensClientes` no menu da Gestão (permissão `Clientes`) e do `DataTemplate`.
+- `tests/NexusLS.Tests/MensagensClientesTests.cs`, `tests/NexusLS.App.Tests/MensagensClientesViewModelTests.cs` e `tests/NexusLS.App.Tests/GestaoJanelaTests.cs`: testes unitários e de ViewModel cobrindo as 3 listas, persistência de modelos, prévia, abertura manual do WhatsApp e menu da Gestão.
+
+**Validação:** `dotnet build NexusLS.slnx` (0 erros) · `NexusLS.Tests` (1.716/1.716) · `NexusLS.App.Tests` (829/829) · `NexusLS.Movel.Tests` (29/29).
+
+**O que não foi feito e por quê:**
+- Envio automático em massa (regra: o envio é sempre manual no WhatsApp).
+- Tarefas 4 e 5 (`Painel do dono no celular`, `Loja Online`) aguardam as decisões do Lucas antes de começar.
+
+**O que o Lucas precisa testar na loja (após publicação):**
+1. Abrir **Nexus Gestão > Mensagens** (abaixo de Clientes).
+2. Navegar entre **Aniversário**, **Cobrança** e **Sumidos**, ajustar os textos padrão do jeito da loja e clicar em **Salvar texto**.
+3. Clicar em **WhatsApp** em um cliente para conferir que o WhatsApp abre com a mensagem preenchida e sem enviar sozinho.

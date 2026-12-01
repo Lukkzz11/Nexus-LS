@@ -28,6 +28,8 @@ public sealed class ContainerDeServicos
     public NexusLS.Core.Pagamentos.ReceptorWebhookPix WebhookPix { get; }
     public NexusLS.Core.Services.MesclaProdutos Mescla { get; }
     public ClienteService Clientes { get; }
+    public MensagensClientesService MensagensClientes { get; }
+    public ModelosMensagensStore ModelosMensagens { get; }
     public TituloPrazoService TitulosPrazo { get; }
     public ConfiguracaoService Configuracao { get; }
     public InicioService Inicio { get; }
@@ -124,6 +126,8 @@ public sealed class ContainerDeServicos
         WebhookPix = new(Pix, PagamentosConfig.Ler().WebhookPorta);
         WebhookPix.Iniciar();   // se a porta estiver ocupada o Pix segue funcionando pela consulta periódica
         Clientes = new(fabrica) { ExigirDocumentoNaTela = true };
+        MensagensClientes = new(fabrica);
+        ModelosMensagens = new(ModelosMensagensStore.CaminhoPadrao());
         TitulosPrazo = new(fabrica);
         Configuracao = new(fabrica);
         Inicio = new(fabrica);

@@ -65,6 +65,12 @@
                                 <TextBlock Text="Clientes" VerticalAlignment="Center" />
                             </StackPanel>
                         </Button>
+                        <Button Tag="MensagensClientes" Visibility="{Binding VerClientes, Converter={StaticResource BoolVis}}" AutomationProperties.Name="Mensagens para clientes" ToolTip="Aniversariantes, cobrança vencida e clientes sumidos (envio manual no WhatsApp)" Style="{StaticResource ItemDoMenu}" Command="{Binding IrParaMensagensClientesCommand}">
+                            <StackPanel Orientation="Horizontal">
+                                <ui:SymbolIcon Symbol="Mail24" Style="{StaticResource IconeDoMenu}" />
+                                <TextBlock Text="Mensagens" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Button>
                         <Button Tag="Relatorios" Visibility="{Binding VerRelatorios, Converter={StaticResource BoolVis}}" AutomationProperties.Name="Relatórios" ToolTip="Gráficos, vendas e demonstrativo de resultado (DRE)" Style="{StaticResource ItemDoMenu}" Command="{Binding IrParaRelatoriosCommand}">
                             <StackPanel Orientation="Horizontal">
                                 <ui:SymbolIcon Symbol="DataBarVertical24" Style="{StaticResource IconeDoMenu}" />
