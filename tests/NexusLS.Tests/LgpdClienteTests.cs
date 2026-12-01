@@ -36,6 +36,20 @@ public sealed class LgpdClienteTests : IDisposable
     }
 
     [Fact]
+    public async Task Entrega_e_anonimizacao_ficam_na_trilha_sem_o_nome()
+    {
+        var c = await Maria();
+        await _clientes.RegistrarEntregaDeDadosAsync(c.Id);
+        await _clientes.AnonimizarAsync(c.Id);
+
+        var lista = await new AtividadeService(_banco.Fabrica).ListarAsync();
+        Assert.Contains(lista, a => a.Tipo == TipoAtividade.DadosEntreguesAoTitular && a.Referencia == $"Cliente nº {c.Id}");
+        Assert.Contains(lista, a => a.Tipo == TipoAtividade.ClienteAnonimizado);
+        Assert.DoesNotContain(lista, a => a.Descricao.Contains("Maria"));
+        await Assert.ThrowsAsync<RegraDeNegocioException>(() => _clientes.RegistrarEntregaDeDadosAsync(9999));
+    }
+
+    [Fact]
     public async Task Cliente_com_credito_a_favor_nao_e_anonimizado()
     {
         var c = await Maria();

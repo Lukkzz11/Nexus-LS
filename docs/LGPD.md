@@ -207,7 +207,7 @@ Cenários para ensaiar: notebook/Pen drive perdido, conta Google comprometida, u
 - Criptografia do banco local (`nexus.db`).
 - Criptografia dos backups anteriores à senha (e dos feitos com ela desligada).
 - Expurgo/anonimização automática e política de retenção aplicada pelo programa.
-- Fluxo de registro de solicitações LGPD.
+- Fluxo completo de solicitações LGPD (protocolo, prazo, resposta). Hoje a trilha de atividades anota a cópia dos dados entregue e a anonimização, sem o nome da pessoa.
 - App Check, permissões por loja, auditoria de leituras e retenção no Firebase operacional.
 - Assinatura de código obrigatória (o script suporta, mas falta o certificado e a decisão de exigir).
 - Aviso de privacidade dentro do produto e registro de consentimento de marketing.

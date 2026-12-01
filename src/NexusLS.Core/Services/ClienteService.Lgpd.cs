@@ -67,6 +67,17 @@ public partial class ClienteService
         return dados;
     }
 
+    /// <summary>Anota na trilha de atividades que a cópia dos dados foi entregue ao titular (pedido de acesso, LGPD). Não repete o nome.</summary>
+    public async Task RegistrarEntregaDeDadosAsync(int clienteId)
+    {
+        await using var db = await _fabrica.CreateDbContextAsync();
+        if (!await db.Clientes.AnyAsync(x => x.Id == clienteId))
+            throw new RegraDeNegocioException("Cliente não encontrado.");
+        AtividadeService.Registrar(db, TipoAtividade.DadosEntreguesAoTitular,
+            $"Entregou a cópia dos dados do cliente nº {clienteId} (LGPD)", $"Cliente nº {clienteId}", null, _agora());
+        await db.SaveChangesAsync();
+    }
+
     /// <summary>
     /// Retira os dados pessoais do cadastro (e o nome/telefone copiados em orçamentos e pedidos) e desativa o cliente. As
     /// vendas, pagamentos e a trilha de atividades continuam, porque a loja precisa guardá-los. Não tem volta.

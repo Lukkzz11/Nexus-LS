@@ -269,6 +269,7 @@ public partial class ClientesViewModel : ViewModelBase
         var caminho = EscolherArquivoParaSalvar($"dados-cliente-{id}-{_hoje():yyyy-MM-dd}.csv");
         if (caminho is null) return;
         ExportadorCsv.Salvar(caminho, ExportadorCsv.DadosDoTitular(dados));
+        await _clientes.RegistrarEntregaDeDadosAsync(id);
         MostrarSucesso($"Dados do cliente salvos: {caminho}");
     });
 

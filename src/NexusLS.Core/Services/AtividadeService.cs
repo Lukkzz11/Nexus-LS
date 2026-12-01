@@ -60,6 +60,7 @@ public class AtividadeService
         TipoAtividade.CreditoClienteAjustado => "Crédito de cliente ajustado",
         TipoAtividade.ClientesImportados => "Clientes importados",
         TipoAtividade.ClienteAnonimizado => "Cliente anonimizado",
+        TipoAtividade.DadosEntreguesAoTitular => "Cópia dos dados entregue (LGPD)",
         _ => tipo.ToString()
     };
 

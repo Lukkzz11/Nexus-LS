@@ -18,6 +18,7 @@ Conferido em 01/12/2026, na versão 1.2.113. Reúne os planos que existiam (ajus
 | **Hub de apps**: Order Separator, Secretária (Meu dia), Orçamentos, Agenda de produção, Planilhas, Gestão como app à parte | Feito |
 | **Hoje**: segunda cópia do backup em outro disco, com aviso quando ela ou o envio ao Drive falham | Feito no código e no GitHub (1.2.113 é a anterior; a próxima versão a leva) |
 | **Manutenção**: teste de backup instável (4 classes de teste que soltam as conexões do SQLite rodavam em paralelo com os de backup; agora ficam na mesma coleção). Fila da nuvem com 729 itens: conferido, não é defeito, há no máximo uma linha por registro e tudo sai na primeira ligação da nuvem | Feito, ainda não publicado |
+| **LGPD**: a entrega da cópia dos dados do cliente agora fica na trilha de atividades (a anonimização já ficava), sem o nome da pessoa | Feito, ainda não publicado |
 
 ## 2. Testar na loja (Loja)
 
@@ -55,7 +56,6 @@ Conferido em 01/12/2026, na versão 1.2.113. Reúne os planos que existiam (ajus
 - [ ] Acesso à nuvem por loja e usuário, App Check; preciso do número de lojas e dos e-mails (Dev, M)
 - [ ] Validação real da nuvem, em 10 passos (`VALIDACAO_NUVEM.md` e `GUIA_TESTE_REAL.md`); só se for usar a nuvem (Juntos, M)
 - [ ] Prazos de guarda e expurgo de dados antigos (contador ou advogado, M)
-- [ ] Registro dos pedidos de clientes sobre os dados, LGPD (Dev, P)
 - [ ] Aviso de privacidade e contrato com o fornecedor (jurídico)
 - [ ] Proteger o computador: BitLocker, usuário do Windows e bloqueio de tela (Loja)
 

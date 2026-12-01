@@ -34,7 +34,8 @@ public enum TipoAtividade
     LoginEfetuado = 29,
     LoginFalhou = 30,
     AutorizacaoGerente = 31,
-    ClienteAnonimizado = 32
+    ClienteAnonimizado = 32,
+    DadosEntreguesAoTitular = 33
 }
 
 /// <summary>
