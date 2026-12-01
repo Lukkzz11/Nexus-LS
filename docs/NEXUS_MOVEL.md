@@ -108,6 +108,24 @@ Privacidade: nenhuma rota de vendas devolve nome de cliente, vendedor/operador, 
 No navegador, tudo que vem do banco é escrito com `textContent` (`wwwroot/vendas.js`), nunca
 como HTML.
 
+## Aba Painel (Painel do dono)
+
+Ao lado de **Produtos** e **Vendas**, a aba **Painel** dá um resumo rápido do dia para o dono
+acompanhar a loja pelo celular:
+
+- **Caixa**: indica se o caixa está aberto (e desde quando) ou fechado;
+- **Vendas de hoje**: total vendido, comparação percentual com ontem, nº de vendas, peças,
+  ticket médio e canceladas;
+- **Contas a pagar**: total atrasado e a vencer nos próximos 7 dias, com lista resumida;
+- **Crediário (a receber)**: totais agregados de dívida total e vencida (sem nome de clientes);
+- **Estoque baixo**: contagem de produtos abaixo do mínimo e os 5 mais críticos;
+- **Últimos 7 dias**: vendas e valor de cada dia.
+
+Usa o mesmo `InicioService` do computador (somente leitura, mesmas regras de estoque mínimo e
+dívida FIFO). Endpoint: `GET /api/painel` (atrás do mesmo PIN de `/api`; sem PIN = 401; sem
+nomes de clientes, contrapartes nem funcionários). A tela usa apenas `textContent`
+(`wwwroot/painel.js`), sem `innerHTML`.
+
 ## Câmera
 
 A câmera tem dois caminhos, porque navegador não entrega câmera ao vivo em página HTTP fora

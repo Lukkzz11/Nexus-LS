@@ -45,6 +45,7 @@ public static class ServidorMovel
         builder.Services.AddSingleton(new ProdutoService(fabrica));
         builder.Services.AddSingleton<ConsultaDeProduto>();
         builder.Services.AddSingleton(new ResumoVendasService(fabrica));
+        builder.Services.AddSingleton(new InicioService(fabrica));
         builder.Services.AddSingleton(new AutenticacaoMovel(pin));
 
         var app = builder.Build();
@@ -175,6 +176,7 @@ public static class ServidorMovel
             Results.Ok(new { itens = await consulta.BuscarAsync(texto, ct) }));
 
         VendasMovel.Mapear(app);
+        PainelDonoMovel.Mapear(app);
 
         app.MapGet("/api/foto/{id:int}", async (int id, ProdutoService produtos) =>
         {

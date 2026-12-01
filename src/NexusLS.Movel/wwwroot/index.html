@@ -41,6 +41,7 @@
     <nav class="abas" aria-label="Seções">
       <button id="aba-btn-consulta" class="aba ativa" type="button" role="tab" aria-selected="true" aria-controls="aba-consulta">Produtos</button>
       <button id="aba-btn-vendas" class="aba" type="button" role="tab" aria-selected="false" aria-controls="aba-vendas">Vendas</button>
+      <button id="aba-btn-painel" class="aba" type="button" role="tab" aria-selected="false" aria-controls="aba-painel">Painel</button>
     </nav>
 
     <main id="aba-consulta" role="tabpanel">
@@ -93,6 +94,14 @@
 
       <div id="vendas-busca" aria-live="polite"></div>
     </main>
+
+    <main id="aba-painel" class="vendas" role="tabpanel" hidden>
+      <div class="titulo-linha">
+        <span id="painel-atualizado" class="vazio-texto"></span>
+        <button id="painel-atualizar" class="link" type="button">Atualizar</button>
+      </div>
+      <div id="painel-conteudo" aria-live="polite"></div>
+    </main>
   </div>
 
   <!-- Leitura ao vivo da câmera (quando o navegador permite) -->
@@ -108,5 +117,6 @@
   <script src="/vendor/zxing.min.js" defer></script>
   <script src="/app.js" defer></script>
   <script src="/vendas.js" defer></script>
+  <script src="/painel.js" defer></script>
 </body>
 </html>

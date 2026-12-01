@@ -23,6 +23,7 @@ Conferido em 01/12/2026, na versão 1.2.113. Reúne os planos que existiam (ajus
 | **LGPD**: a entrega da cópia dos dados do cliente agora fica na trilha de atividades (a anonimização já ficava), sem o nome da pessoa | Feito e publicado na 1.2.116 |
 | **Regras do Firebase**: `storage.rules` escrito e testes das regras do Firestore e do Storage no emulador (25 de 25 passam; JDK 21 instalado neste computador) | Feito e publicado na 1.2.116 |
 | **Mensagens para clientes (Antigravity)**: tela na Gestão reunindo aniversariantes, cobranças vencidas e clientes sumidos, com textos editáveis, prévia ao vivo e abertura manual no WhatsApp | Feito no código e no GitHub (ainda não publicado) |
+| **Painel do dono no celular (Antigravity)**: nova aba **Painel** no `NexusLS.Movel` (`GET /api/painel`) mostrando vendas do dia (com comparativo com ontem), situação do caixa, contas a pagar, crediário agregado, estoque baixo e últimos 7 dias — somente leitura e sem dados pessoais | Feito no código e no GitHub (ainda não publicado) |
 
 ## 2. Testar na loja (Loja)
 
@@ -75,7 +76,7 @@ Conferido em 01/12/2026, na versão 1.2.113. Reúne os planos que existiam (ajus
 | Ordem | Recurso | Decidir antes | Esforço |
 |---|---|---|---|
 | 1 | ~~Mensagens para clientes (aniversário, cobrança, sumidos) em um lugar só; o envio continua manual~~ | Feito no código (ainda não publicado; textos padrão editáveis direto na tela) | M |
-| 2 | Painel do dono no celular | O que mostrar e se funciona fora da loja | M/G |
+| 2 | ~~Painel do dono no celular~~ | Feito no código (ainda não publicado; funciona no Wi-Fi da loja via `NexusMovel.exe`, acesso fora da loja fica para etapa futura) | M/G |
 | 2b | **App Android** (pedido de 01/12; **fica para depois**), instalado por fora da Play Store, baixando o arquivo `.apk`. Deve fazer quase o mesmo que o Nexus e ter as etiquetas embutidas. Hoje há o Nexus Móvel, que é uma página no navegador do celular, só na rede da loja | Quais telas vêm primeiro, se funciona fora do Wi-Fi da loja e como o celular é atualizado | G |
 | 3 | Licença por aplicativo | Preço e regra de cada um | M |
 
@@ -171,3 +172,29 @@ Referência, não plano: `MANUAL.md`, `MANUAL_LICENSE_MANAGER.md`, `NEXUS_MOVEL.
 1. Abrir **Nexus Gestão > Mensagens** (abaixo de Clientes).
 2. Navegar entre **Aniversário**, **Cobrança** e **Sumidos**, ajustar os textos padrão do jeito da loja e clicar em **Salvar texto**.
 3. Clicar em **WhatsApp** em um cliente para conferir que o WhatsApp abre com a mensagem preenchida e sem enviar sozinho.
+
+### 01/12/2026 — Tarefa 4: Painel do dono no celular (ainda não publicado)
+
+**Resumo:** adicionada a aba **Painel** no `NexusLS.Movel` (ao lado de **Produtos** e **Vendas**), com os indicadores principais da loja para o dono acompanhar pelo celular no Wi-Fi da loja, somente leitura e reaproveitando exatamente o `InicioService` do computador (sem dados pessoais de clientes, contrapartes ou funcionários).
+
+**Arquivos alterados/criados:**
+- `src/NexusLS.Movel/PainelDonoMovel.cs`: novo endpoint `GET /api/painel` (atrás do PIN de `/api`, `no-store`) retornando vendas de hoje (com variação vs ontem, peças, ticket médio e canceladas), situação do caixa, contas a pagar (atrasadas e próximos 7 dias), crediário agregado, produtos abaixo do estoque mínimo e últimos 7 dias.
+- `src/NexusLS.Movel/ServidorMovel.cs`: registro de `InicioService` e mapeamento de `PainelDonoMovel.Mapear(app)`.
+- `src/NexusLS.Movel/wwwroot/index.html`, `src/NexusLS.Movel/wwwroot/vendas.js`, `src/NexusLS.Movel/wwwroot/painel.js`: nova aba **Painel** com botão **Atualizar**, renderização 100% via DOM (`textContent`, sem `innerHTML`, compatível com CSP).
+- `tests/NexusLS.Movel.Tests/PainelDonoMovelTests.cs`: 4 testes de ponta a ponta contra o servidor HTTP real (401 sem PIN, cálculo completo dos indicadores, garantia de não vazamento de nomes pessoais e assets embutidos).
+- `docs/NEXUS_MOVEL.md`: documentada a aba **Painel** e a rota `GET /api/painel`.
+
+**Validação:**
+- `dotnet build NexusLS.slnx`: **0 erros, 0 avisos**.
+- `NexusLS.Tests`: **1716/1716 aprovados**.
+- `NexusLS.App.Tests`: **829/829 aprovados**.
+- `NexusLS.Movel.Tests`: **33/33 aprovados** (29 existentes + 4 novos).
+
+**O que não foi feito e por quê:**
+- Acesso fora do Wi-Fi da loja (internet/HTTPS/túnel): depende de decisão de segurança/infraestrutura com o Lucas; a aba já nasce pronta na rede local via `NexusMovel.exe`.
+- Publicação de nova versão: não foi feita (o Claude cuida das releases).
+
+**O que o Lucas precisa testar na loja (após publicação):**
+1. Abrir o `NexusMovel.exe` no computador da loja e acessar o endereço no celular com o PIN.
+2. Tocar na aba **Painel** e conferir: situação do caixa, vendas de hoje (e comparação com ontem), contas a pagar, crediário, estoque baixo e últimos 7 dias.
+3. Tocar em **Atualizar** após fazer uma venda de teste no PDV para confirmar a atualização imediata.

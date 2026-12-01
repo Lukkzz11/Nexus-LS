@@ -165,20 +165,28 @@
   }
 
   function mostrarAba(nome) {
-    const vendas = nome === "vendas";
-    el("aba-consulta").hidden = vendas;
-    el("aba-vendas").hidden = !vendas;
-    [["consulta", !vendas], ["vendas", vendas]].forEach(([id, ativa]) => {
+    const abas = ["consulta", "vendas", "painel"];
+    abas.forEach((id) => {
+      const ativa = nome === id;
+      const painel = el("aba-" + id);
+      if (painel) painel.hidden = !ativa;
       const b = el("aba-btn-" + id);
-      b.classList.toggle("ativa", ativa);
-      b.setAttribute("aria-selected", String(ativa));
+      if (b) {
+        b.classList.toggle("ativa", ativa);
+        b.setAttribute("aria-selected", String(ativa));
+      }
     });
-    if (vendas) atualizar();
+    if (nome === "vendas") atualizar();
+    if (nome === "painel" && window.NexusMovel && typeof window.NexusMovel.aoAbrirPainel === "function") {
+      window.NexusMovel.aoAbrirPainel();
+    }
   }
 
   document.addEventListener("DOMContentLoaded", () => {
     el("aba-btn-consulta").addEventListener("click", () => mostrarAba("consulta"));
     el("aba-btn-vendas").addEventListener("click", () => mostrarAba("vendas"));
+    const btnPainel = el("aba-btn-painel");
+    if (btnPainel) btnPainel.addEventListener("click", () => mostrarAba("painel"));
 
     document.querySelectorAll(".periodo").forEach((b) => b.addEventListener("click", () => {
       periodo = b.dataset.periodo;
