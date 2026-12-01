@@ -165,7 +165,7 @@
   }
 
   function mostrarAba(nome) {
-    const abas = ["consulta", "vendas", "painel"];
+    const abas = ["consulta", "vendas", "painel", "contagem"];
     abas.forEach((id) => {
       const ativa = nome === id;
       const painel = el("aba-" + id);
@@ -177,6 +177,9 @@
       }
     });
     if (nome === "vendas") atualizar();
+    if (nome === "contagem" && window.NexusMovel && typeof window.NexusMovel.aoAbrirContagem === "function") {
+      window.NexusMovel.aoAbrirContagem();
+    }
     if (nome === "painel" && window.NexusMovel && typeof window.NexusMovel.aoAbrirPainel === "function") {
       window.NexusMovel.aoAbrirPainel();
     }
@@ -187,6 +190,8 @@
     el("aba-btn-vendas").addEventListener("click", () => mostrarAba("vendas"));
     const btnPainel = el("aba-btn-painel");
     if (btnPainel) btnPainel.addEventListener("click", () => mostrarAba("painel"));
+    const btnContagem = el("aba-btn-contagem");
+    if (btnContagem) btnContagem.addEventListener("click", () => mostrarAba("contagem"));
 
     document.querySelectorAll(".periodo").forEach((b) => b.addEventListener("click", () => {
       periodo = b.dataset.periodo;

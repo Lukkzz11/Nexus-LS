@@ -42,6 +42,7 @@
       <button id="aba-btn-consulta" class="aba ativa" type="button" role="tab" aria-selected="true" aria-controls="aba-consulta">Produtos</button>
       <button id="aba-btn-vendas" class="aba" type="button" role="tab" aria-selected="false" aria-controls="aba-vendas">Vendas</button>
       <button id="aba-btn-painel" class="aba" type="button" role="tab" aria-selected="false" aria-controls="aba-painel">Painel</button>
+      <button id="aba-btn-contagem" class="aba" type="button" role="tab" aria-selected="false" aria-controls="aba-contagem">Contagem</button>
     </nav>
 
     <main id="aba-consulta" role="tabpanel">
@@ -102,6 +103,25 @@
       </div>
       <div id="painel-conteudo" aria-live="polite"></div>
     </main>
+
+    <main id="aba-contagem" class="vendas" role="tabpanel" hidden>
+      <section class="busca" aria-label="Contar estoque">
+        <label for="contagem-codigo">Código, referência ou nome</label>
+        <div class="campo">
+          <input id="contagem-codigo" type="search" enterkeyhint="search" autocomplete="off"
+                 autocapitalize="characters" spellcheck="false" placeholder="Bipe ou digite o código">
+        </div>
+      </section>
+      <p id="contagem-aviso" class="vazio-texto" role="alert"></p>
+      <section id="contagem-produto" aria-live="polite"></section>
+      <div class="titulo-linha"><strong>Contado neste aparelho</strong><span id="contagem-total" class="vazio-texto"></span></div>
+      <div id="contagem-lista"></div>
+      <div class="titulo-linha">
+        <button id="contagem-finalizar" class="botao primario" type="button">Gerar planilha</button>
+        <button id="contagem-limpar" class="link" type="button">Limpar contagem</button>
+      </div>
+      <p class="vazio-texto">A contagem não muda o estoque. A planilha gerada é aplicada no computador, em Planilhas &gt; Contagem.</p>
+    </main>
   </div>
 
   <!-- Leitura ao vivo da câmera (quando o navegador permite) -->
@@ -118,5 +138,6 @@
   <script src="/app.js" defer></script>
   <script src="/vendas.js" defer></script>
   <script src="/painel.js" defer></script>
+  <script src="/contagem.js" defer></script>
 </body>
 </html>

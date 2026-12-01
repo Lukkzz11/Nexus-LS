@@ -49,9 +49,12 @@
     estado.timerAviso = setTimeout(() => { caixa.hidden = true; }, 3200);
   }
 
-  async function api(caminho) {
+  async function api(caminho, corpo) {
+    const enviar = corpo !== undefined;
     const resposta = await fetch(caminho, {
-      headers: { "X-Pin": estado.pin },
+      method: enviar ? "POST" : "GET",
+      headers: enviar ? { "X-Pin": estado.pin, "Content-Type": "application/json" } : { "X-Pin": estado.pin },
+      body: enviar ? JSON.stringify(corpo) : undefined,
       cache: "no-store"
     });
 
@@ -62,7 +65,8 @@
     }
 
     if (!resposta.ok) {
-      throw new Error("O computador respondeu com erro " + resposta.status + ".");
+      const detalhe = enviar ? await resposta.json().catch(() => ({})) : {};
+      throw new Error(detalhe.erro || "O computador respondeu com erro " + resposta.status + ".");
     }
 
     return resposta.json();

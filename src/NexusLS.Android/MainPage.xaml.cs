@@ -83,7 +83,7 @@ public partial class MainPage : ContentPage
         if (string.IsNullOrWhiteSpace(codigo)) return;
 
         // Escreve o código no campo da página e aperta Enter, como se tivesse sido digitado.
-        var js = "(function(c){var i=document.getElementById('codigo');if(!i)return;i.value=c;" +
+        var js = "(function(c){var cx=document.getElementById('aba-contagem');var i=document.getElementById(cx&&!cx.hidden?'contagem-codigo':'codigo');if(!i)return;i.value=c;" +
                  "i.dispatchEvent(new Event('input',{bubbles:true}));" +
                  "i.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true}));})(" +
                  System.Text.Json.JsonSerializer.Serialize(codigo.Trim()) + ");";

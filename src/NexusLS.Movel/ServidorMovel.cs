@@ -28,7 +28,8 @@ public static class ServidorMovel
         IDbContextFactory<PdvDbContext> fabrica,
         string pin,
         int porta = PortaPadrao,
-        string? url = null)
+        string? url = null,
+        string? pastaDosDados = null)
     {
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions
         {
@@ -47,6 +48,7 @@ public static class ServidorMovel
         builder.Services.AddSingleton(new ResumoVendasService(fabrica));
         builder.Services.AddSingleton(new InicioService(fabrica));
         builder.Services.AddSingleton(new AutenticacaoMovel(pin));
+        builder.Services.AddSingleton(new ContagemMovel(fabrica, pastaDosDados));
 
         var app = builder.Build();
 
@@ -94,9 +96,8 @@ public static class ServidorMovel
             }
 
             contexto.Response.ContentType = arquivo.Tipo;
-            contexto.Response.Headers.CacheControl = contexto.Request.Path == "/"
-                ? "no-store"
-                : "public, max-age=3600";
+            // Sem cache de uma hora: o celular precisa ver a versão nova da tela assim que o computador atualiza.
+            contexto.Response.Headers.CacheControl = contexto.Request.Path == "/" ? "no-store" : "no-cache";
 
             contexto.Response.Headers["X-Content-Type-Options"] = "nosniff";
             contexto.Response.Headers["Referrer-Policy"] = "no-referrer";
@@ -140,7 +141,7 @@ public static class ServidorMovel
             await proximo();
         });
 
-        // Somente leitura: o celular nunca cria nem altera nada no banco da loja.
+        // O celular nunca cria nem altera nada no banco da loja. A conferência de estoque grava só num arquivo próprio.
         app.MapGet("/api/saude", async (IDbContextFactory<PdvDbContext> fabrica) =>
         {
             try
@@ -177,6 +178,7 @@ public static class ServidorMovel
 
         VendasMovel.Mapear(app);
         PainelDonoMovel.Mapear(app);
+        ContagemMovel.Mapear(app);
 
         app.MapGet("/api/foto/{id:int}", async (int id, ProdutoService produtos) =>
         {
@@ -202,9 +204,10 @@ public static class ServidorMovel
         string pin,
         int porta = PortaPadrao,
         string? url = null,
-        CancellationToken ct = default)
+        CancellationToken ct = default,
+        string? pastaDosDados = null)
     {
-        var app = Criar(fabrica, pin, porta, url);
+        var app = Criar(fabrica, pin, porta, url, pastaDosDados);
         await app.StartAsync(ct);
 
         var servidor = app.Services.GetRequiredService<IServer>();
