@@ -166,6 +166,42 @@ public sealed class AtualizadorTests : IDisposable
         Assert.False(FonteGitHub.EnderecoDoGitHub(new Uri("https://evilgithub.com/x")));
     }
 
+    [Fact]
+    public async Task Fonte_reaproveita_cache_do_mesmo_httpclient_sem_repetir_chamada_na_api()
+    {
+        var falso = new ManipuladorFalso();
+        falso.Json(Api, Release("v1.3.0",
+            AssetExe(tamanho: 5000, digest: "sha256:aa") + "," +
+            """{ "name": "NexusLojaOnline.exe", "size": 4000, "digest": "sha256:bb", "browser_download_url": "https://github.com/Loja/Nexus-Releases/releases/download/v1.3.0/NexusLojaOnline.exe" }"""));
+        using var http = new HttpClient(falso);
+
+        var nexus = await new FonteGitHub(http, "Loja/Nexus-Releases", "NexusLS.exe", "NexusLS.exe.sha256").UltimaAsync();
+        var catalogo = await new FonteGitHub(http, "Loja/Nexus-Releases", "NexusLojaOnline.exe", "NexusLojaOnline.exe.sha256").UltimaAsync();
+
+        Assert.NotNull(nexus);
+        Assert.NotNull(catalogo);
+        Assert.Single(falso.Pedidos); // compartilhou o cache da mesma chamada releases/latest
+    }
+
+    [Fact]
+    public async Task Baixar_cai_para_url_web_quando_api_github_retorna_403()
+    {
+        var falso = new ManipuladorFalso();
+        var urlApi = "https://api.github.com/repos/Loja/Nexus-Releases/releases/assets/99";
+        var urlWeb = "https://github.com/Loja/Nexus-Releases/releases/download/v1.3.0/NexusLojaOnline.exe";
+        falso.Json(urlApi, """{"message":"API rate limit exceeded"}""", HttpStatusCode.Forbidden);
+        var bytesEsperados = Encoding.UTF8.GetBytes("MZ-CONTEUDO-CATALOGO");
+        falso.Bytes(urlWeb, bytesEsperados);
+
+        var fonte = new FonteGitHub(new HttpClient(falso), "Loja/Nexus-Releases", "NexusLojaOnline.exe", "NexusLojaOnline.exe.sha256");
+        var info = new InfoVersao(new VersaoPrograma(1, 3, 0), "", new Uri(urlApi), bytesEsperados.Length, "aa", null);
+        using var destino = new MemoryStream();
+
+        await fonte.BaixarAsync(info, destino, progresso: null);
+
+        Assert.Equal(bytesEsperados, destino.ToArray());
+    }
+
     // ---------- verificar ----------
 
     private sealed class FonteFalsa : IFonteAtualizacao

@@ -1,5 +1,7 @@
 using NexusLS.Core.Diagnostico;
+using System.Collections.Concurrent;
 using System.Net;
+using System.Runtime.CompilerServices;
 using System.Text.Json;
 
 namespace NexusLS.Core.Atualizacao;
@@ -29,6 +31,13 @@ public class FonteGitHub : IFonteAtualizacao
 
     private static readonly string[] SufixosPermitidos = { "github.com", "githubusercontent.com" };
 
+    /// <summary>
+    /// Cache curto por HttpClient (60s) do JSON de releases/latest para que o Hub não dispare 6+ chamadas
+    /// simultâneas à API pública do GitHub (limite de 60 req/hora por IP sem token).
+    /// </summary>
+    private static readonly ConditionalWeakTable<HttpClient, ConcurrentDictionary<string, (DateTimeOffset Expira, string Json)>> CacheReleases = new();
+    private static readonly TimeSpan DuracaoCacheRelease = TimeSpan.FromSeconds(60);
+
     private readonly HttpClient _http;
     private readonly string _repositorio;
     private readonly string _nomeDoExecutavel;
@@ -52,17 +61,34 @@ public class FonteGitHub : IFonteAtualizacao
     public static bool EnderecoDoGitHub(Uri url) =>
         url.Scheme == Uri.UriSchemeHttps && SufixosPermitidos.Any(s => url.Host == s || url.Host.EndsWith("." + s, StringComparison.OrdinalIgnoreCase));
 
-    public async Task<InfoVersao?> UltimaAsync(CancellationToken ct = default)
+    private async Task<string?> ObterJsonUltimaReleaseAsync(CancellationToken ct)
     {
+        var mapa = CacheReleases.GetOrCreateValue(_http);
+        var agora = DateTimeOffset.UtcNow;
+        if (mapa.TryGetValue(_repositorio, out var entrada) && entrada.Expira > agora)
+            return entrada.Json;
+
         using var pedido = new HttpRequestMessage(HttpMethod.Get, $"https://api.github.com/repos/{_repositorio}/releases/latest");
         pedido.Headers.UserAgent.ParseAdd("NexusLS-Atualizador");
         pedido.Headers.Accept.ParseAdd("application/vnd.github+json");
 
         using var resposta = await _http.SendAsync(pedido, ct).ConfigureAwait(false);
         if (resposta.StatusCode == HttpStatusCode.NotFound) return null; // repositório sem nenhuma versão publicada
+        if (resposta.StatusCode is HttpStatusCode.Forbidden or HttpStatusCode.TooManyRequests)
+            throw new RegraDeAtualizacaoException("O GitHub limitou temporariamente as consultas neste IP (limite por hora). Aguarde alguns minutos e tente novamente.");
         resposta.EnsureSuccessStatusCode();
 
-        using var json = await JsonDocument.ParseAsync(await resposta.Content.ReadAsStreamAsync(ct).ConfigureAwait(false), cancellationToken: ct).ConfigureAwait(false);
+        var corpo = await resposta.Content.ReadAsStringAsync(ct).ConfigureAwait(false);
+        mapa[_repositorio] = (agora + DuracaoCacheRelease, corpo);
+        return corpo;
+    }
+
+    public async Task<InfoVersao?> UltimaAsync(CancellationToken ct = default)
+    {
+        var corpoJson = await ObterJsonUltimaReleaseAsync(ct).ConfigureAwait(false);
+        if (corpoJson is null) return null;
+
+        using var json = JsonDocument.Parse(corpoJson);
         var raiz = json.RootElement;
         if (raiz.TryGetProperty("draft", out var rascunho) && rascunho.GetBoolean()) return null;
         if (raiz.TryGetProperty("prerelease", out var previa) && previa.GetBoolean()) return null;
@@ -95,11 +121,13 @@ public class FonteGitHub : IFonteAtualizacao
         {
             var urlHashApi = arquivoHash.TryGetProperty("url", out var uh) && uh.ValueKind == JsonValueKind.String ? uh.GetString() : null;
             var urlHashDl = arquivoHash.TryGetProperty("browser_download_url", out var bh) ? bh.GetString() : null;
-            var urlHashEscolhida = !string.IsNullOrWhiteSpace(urlHashApi) ? urlHashApi : urlHashDl;
+            var candidatosHash = new[] { urlHashApi, urlHashDl }
+                .Where(s => !string.IsNullOrWhiteSpace(s))
+                .Distinct(StringComparer.OrdinalIgnoreCase);
 
-            if (!string.IsNullOrWhiteSpace(urlHashEscolhida))
+            foreach (var candidato in candidatosHash)
             {
-                var urlHash = new Uri(urlHashEscolhida);
+                var urlHash = new Uri(candidato!);
                 if (!_urlPermitida(urlHash)) throw new InvalidDataException("O endereço do hash da atualização foi recusado.");
 
                 using var pedidoHash = new HttpRequestMessage(HttpMethod.Get, urlHash);
@@ -111,6 +139,7 @@ public class FonteGitHub : IFonteAtualizacao
                 {
                     var texto = await respHash.Content.ReadAsStringAsync(ct).ConfigureAwait(false);
                     sha = texto.Split(new[] { ' ', '\t', '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries).FirstOrDefault()?.ToLowerInvariant();
+                    if (!string.IsNullOrWhiteSpace(sha)) break;
                 }
             }
         }
@@ -125,11 +154,17 @@ public class FonteGitHub : IFonteAtualizacao
     {
         if (!_urlPermitida(versao.UrlExe)) throw new InvalidDataException("O endereço do arquivo da atualização foi recusado.");
 
-        // Se por algum motivo o UrlExe for o endpoint web direto do GitHub (/releases/download/) que costuma
-        // dar 504 Time-out em conexões do Brasil, montamos a lista de URLs candidatas (API primeiro, web depois, ou vice-versa).
+        // Monta a lista de URLs candidatas: se a API do GitHub der 403 (rate limit), cai para o link web
+        // (/releases/download/v...) que não entra no limite de 60 req/hora da API; se o link web der 504, tenta a API.
         var urlsParaTentar = new List<Uri> { versao.UrlExe };
 
-        if (versao.UrlExe.Host.Equals("github.com", StringComparison.OrdinalIgnoreCase) &&
+        if (versao.UrlExe.Host.Equals("api.github.com", StringComparison.OrdinalIgnoreCase))
+        {
+            var urlWeb = new Uri($"https://github.com/{_repositorio}/releases/download/v{versao.Versao}/{_nomeDoExecutavel}");
+            if (_urlPermitida(urlWeb) && !urlsParaTentar.Contains(urlWeb))
+                urlsParaTentar.Add(urlWeb);
+        }
+        else if (versao.UrlExe.Host.Equals("github.com", StringComparison.OrdinalIgnoreCase) &&
             versao.UrlExe.AbsolutePath.Contains("/releases/download/"))
         {
             try
@@ -159,6 +194,13 @@ public class FonteGitHub : IFonteAtualizacao
                     pedido.Headers.Accept.ParseAdd("application/octet-stream");
 
                     using var resposta = await _http.SendAsync(pedido, HttpCompletionOption.ResponseHeadersRead, ct).ConfigureAwait(false);
+
+                    // Rate limit na API do GitHub (403/429): pula direto para a próxima URL candidata (link web sem limite).
+                    if (resposta.StatusCode is HttpStatusCode.Forbidden or HttpStatusCode.TooManyRequests)
+                    {
+                        ultimoErro = new RegraDeAtualizacaoException("O GitHub limitou temporariamente as consultas neste IP (limite por hora). Aguarde alguns minutos e tente novamente.");
+                        break;
+                    }
 
                     // Se recebeu erro transitório do gateway (ex: 502, 503, 504), tenta novamente
                     if ((int)resposta.StatusCode is 502 or 503 or 504)
