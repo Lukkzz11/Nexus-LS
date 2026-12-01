@@ -17,15 +17,15 @@ Conferido em 01/12/2026, na versão 1.2.113. Reúne os planos que existiam (ajus
 | **Lista de trabalhos**: planilhas, limpeza de instaladores, correções de tela, Estoque, quadro "Falta configurar", registro das falhas no log, documentos atualizados | Feito |
 | **Hub de apps**: Order Separator, Secretária (Meu dia), Orçamentos, Agenda de produção, Planilhas, Gestão como app à parte | Feito |
 | **Hoje**: segunda cópia do backup em outro disco, com aviso quando ela ou o envio ao Drive falham | Feito no código e no GitHub (1.2.113 é a anterior; a próxima versão a leva) |
-| **Atalho da Gestão (Antigravity)**: entrega direta de `--gestao` pelo Hub e pelo Nexus, foco garantido quando a Gestão já está aberta, preservação de `--gestao` ao atualizar e atalho `Nexus Gestão.lnk` no instalador | Feito no código e no GitHub (ainda não publicado) |
-| **Divisão de arquivos grandes (Antigravity)**: `Atualizador/MainWindow.xaml.cs` e `BarTender/DesignerView.xaml.cs` separados em arquivos `partial` por responsabilidade, sem mudar comportamento | Feito no código e no GitHub (ainda não publicado) |
-| **Manutenção**: teste de backup instável (4 classes de teste que soltam as conexões do SQLite rodavam em paralelo com os de backup; agora ficam na mesma coleção). Fila da nuvem com 729 itens: conferido, não é defeito, há no máximo uma linha por registro e tudo sai na primeira ligação da nuvem | Feito, ainda não publicado |
-| **LGPD**: a entrega da cópia dos dados do cliente agora fica na trilha de atividades (a anonimização já ficava), sem o nome da pessoa | Feito, ainda não publicado |
-| **Regras do Firebase**: `storage.rules` escrito e testes das regras do Firestore e do Storage no emulador (25 de 25 passam; JDK 21 instalado neste computador) | Feito, ainda não publicado |
+| **Atalho da Gestão (Antigravity)**: entrega direta de `--gestao` pelo Hub e pelo Nexus, foco garantido quando a Gestão já está aberta, preservação de `--gestao` ao atualizar e atalho `Nexus Gestão.lnk` no instalador | Feito e publicado na 1.2.116 |
+| **Divisão de arquivos grandes (Antigravity)**: `Atualizador/MainWindow.xaml.cs` e `BarTender/DesignerView.xaml.cs` separados em arquivos `partial` por responsabilidade, sem mudar comportamento | Feito e publicado na 1.2.116 |
+| **Manutenção**: teste de backup instável (4 classes de teste que soltam as conexões do SQLite rodavam em paralelo com os de backup; agora ficam na mesma coleção). Fila da nuvem com 729 itens: conferido, não é defeito, há no máximo uma linha por registro e tudo sai na primeira ligação da nuvem | Feito e publicado na 1.2.116 |
+| **LGPD**: a entrega da cópia dos dados do cliente agora fica na trilha de atividades (a anonimização já ficava), sem o nome da pessoa | Feito e publicado na 1.2.116 |
+| **Regras do Firebase**: `storage.rules` escrito e testes das regras do Firestore e do Storage no emulador (25 de 25 passam; JDK 21 instalado neste computador) | Feito e publicado na 1.2.116 |
 
 ## 2. Testar na loja (Loja)
 
-- [ ] Atualizar pelo Nexus Hub (instalado: Nexus 1.2.111 e Hub 1.2.109; publicado: 1.2.113)
+- [ ] Atualizar pelo Nexus Hub (instalado: Nexus 1.2.111 e Hub 1.2.109; publicado: 1.2.116)
 - [ ] BarTender: "Salvar como padrão", fechar, abrir e conferir
 - [ ] PDV: ref. 828 na ordem P, M, G, GG, G1, G2, G3, G4
 - [ ] Conferir as peças das refs. 1014, 1020, 1013, 828 e 08261
@@ -64,8 +64,8 @@ Conferido em 01/12/2026, na versão 1.2.113. Reúne os planos que existiam (ajus
 
 ## 5. Manutenção (Dev)
 
-- [x] ~~**Defeito (pedido de 01/12):** o atalho da Gestão no Nexus Hub abre o Nexus, e não a Gestão direto~~ — corrigido no código (ainda não publicado; ver Relatório do Antigravity abaixo)
-- [x] ~~Dividir os arquivos grandes, como o do Hub com cerca de 2.000 linhas (M)~~ — feito no código (ainda não publicado; ver Relatório do Antigravity abaixo)
+- [x] ~~**Defeito (pedido de 01/12):** o atalho da Gestão no Nexus Hub abre o Nexus, e não a Gestão direto~~ — corrigido no código (publicado na 1.2.116; ver Relatório do Antigravity abaixo)
+- [x] ~~Dividir os arquivos grandes, como o do Hub com cerca de 2.000 linhas (M)~~ — feito no código (publicado na 1.2.116; ver Relatório do Antigravity abaixo)
 - [ ] Apagar instaladores antigos de `publicar` e `publicar_release`, cerca de 3 GB (só com o seu OK)
 - [ ] Conferir se o envio do ERP Life disparou publicação automática (Vercel ou Firebase)
 
@@ -105,7 +105,7 @@ Referência, não plano: `MANUAL.md`, `MANUAL_LICENSE_MANAGER.md`, `NEXUS_MOVEL.
 
 ## Relatório do Antigravity
 
-### 01/12/2026 — Tarefa 1: Atalho da Gestão no Nexus Hub (ainda não publicado)
+### 01/12/2026 — Tarefa 1: Atalho da Gestão no Nexus Hub (publicado na 1.2.116)
 
 **O que foi feito (arquivo por arquivo):**
 - `src/NexusLS.Atualizador/MainWindow.xaml.cs`: `IniciarNexus` agora inicia o executável com `UseShellExecute = false` e `ArgumentList` (entrega direta de `--gestao`, sem passar pelo Shell do Windows), chama `AllowSetForegroundWindow(-1)` para permitir foco na Gestão já aberta, grava no log o comando disparado e marca `e.Handled = true` nos cliques dos cartões (`CardAppNexus`, `CardAppGestao`, `CardAppBarTender`).
@@ -129,7 +129,7 @@ Referência, não plano: `MANUAL.md`, `MANUAL_LICENSE_MANAGER.md`, `NEXUS_MOVEL.
 **Problemas encontrados e não resolvidos (fora do código):**
 - Na Área de Trabalho deste PC existe uma cópia antiga avulsa `Nexus Hub.exe` (v1.2.8, de 19/11/2026) ao lado do atalho `Nexus Hub.lnk` (que aponta para `C:\NexusLS\publicar\atualizador.exe`, ainda na v1.2.109). Vale apagar o `.exe` antigo da Área de Trabalho e usar só o atalho após atualizar o Hub.
 
-### 01/12/2026 — Tarefa 2: Dividir arquivos grandes em parciais (ainda não publicado)
+### 01/12/2026 — Tarefa 2: Dividir arquivos grandes em parciais (publicado na 1.2.116)
 
 **O que foi feito (arquivo por arquivo):**
 - `src/NexusLS.Atualizador/MainWindow.xaml.cs` (1.996 → 466 linhas): mantidos campos, inicialização, navegação, localização/versões e abertura de apps (inclusive `IniciarNexus("--gestao", ...)`).
