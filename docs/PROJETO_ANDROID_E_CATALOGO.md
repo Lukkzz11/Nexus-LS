@@ -45,6 +45,11 @@ Cada etapa sai em versão própria, com testes e sem apagar nada da Gestão ante
 - Falta para entregar: chave de assinatura própria e fixa (hoje usa a chave de depuração; trocar a chave obriga a desinstalar o app), ícone próprio, e o `.apk` na release do GitHub.
 - Build: `dotnet build src/NexusLS.Android -c Release -f net10.0-android -p:AndroidSdkDirectory=C:ndroidsdk -p:AndroidPackageFormat=apk` (precisa da carga `maui-android` e do SDK em `C:ndroidsdk`, instalados neste computador).
 
+### Ambiente de teste neste computador (01/12/2026)
+- Android Studio instalado; SDK em `C:ndroidsdk` (variáveis `ANDROID_HOME` e `ANDROID_SDK_ROOT` do usuário apontam para ele); JDK 21 em `C:\Program Files\Eclipse Adoptium`.
+- Aparelho virtual **Edge_40** (perfil do Motorola Edge 40: 1080x2400, 402 dpi, 4 GB, Android 14 com serviços Google, câmera traseira = webcam do computador). Abrir: `C:ndroidsdk\emulator\emulator.exe -avd Edge_40`.
+- **O emulador ainda não abre**: a virtualização está desligada no BIOS (VT-x ou SVM) e o driver do hipervisor não está instalado. Depois de ligar no BIOS, ativar "Plataforma do Hipervisor do Windows" e reiniciar. Alternativa: celular de verdade por cabo USB com depuração ligada.
+
 ### Decisão técnica recomendada
 - **.NET MAUI (Android)**, em C#, para reaproveitar o `NexusLS.Core` (regras de código de barras, tamanhos, dinheiro). O app conversa com o computador da loja pela API do Nexus Móvel; o banco continua **só no computador** (uma fonte da verdade, sem sincronização nova).
 - Alternativa mais leve para M1: Kotlin com WebView. Perde o reaproveitamento do Core e a mesma linguagem do resto; só vale se o MAUI der problema.
