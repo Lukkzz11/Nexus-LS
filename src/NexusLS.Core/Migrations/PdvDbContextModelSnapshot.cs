@@ -629,6 +629,10 @@ namespace NexusLS.Core.Migrations
                     b.Property<bool>("CupomTituloEmCaixa")
                         .HasColumnType("INTEGER");
 
+                    b.Property<string>("CuponsPersonalizadosJson")
+                        .HasMaxLength(8000)
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("Documento")
                         .HasMaxLength(30)
                         .HasColumnType("TEXT");
