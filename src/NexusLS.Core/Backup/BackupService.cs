@@ -1,3 +1,4 @@
+using NexusLS.Core.Diagnostico;
 using System.IO.Compression;
 using Microsoft.Data.Sqlite;
 using NexusLS.Core.Services;
@@ -355,7 +356,7 @@ public class BackupService
     private static void ApagarPastaSeExistir(string pasta)
     {
         try { if (Directory.Exists(pasta)) Directory.Delete(pasta, recursive: true); }
-        catch (IOException) { /* pasta presa: não derruba a operação */ }
+        catch (IOException erro) { /* pasta presa: não derruba a operação */ RegistroDeLog.Falha("apagar a pasta temporária do backup", erro); }
     }
 
     private static void CopiarComApiDoSqlite(string origem, string destino)
@@ -386,6 +387,6 @@ public class BackupService
     private static void ApagarSeExistir(string caminho)
     {
         try { if (File.Exists(caminho)) File.Delete(caminho); }
-        catch (IOException) { /* arquivo temporário preso: não derruba a operação */ }
+        catch (IOException erro) { /* arquivo temporário preso: não derruba a operação */ RegistroDeLog.Falha("apagar o arquivo temporário do backup", erro); }
     }
 }

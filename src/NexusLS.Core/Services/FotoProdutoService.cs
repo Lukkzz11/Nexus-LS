@@ -1,3 +1,4 @@
+using NexusLS.Core.Diagnostico;
 using Microsoft.EntityFrameworkCore;
 using NexusLS.Core.Data;
 
@@ -132,6 +133,6 @@ public class FotoProdutoService
     {
         var caminho = CaminhoDe(fotoArquivo);
         if (caminho is null) return;
-        try { File.Delete(caminho); } catch (IOException) { } catch (UnauthorizedAccessException) { }
+        try { File.Delete(caminho); } catch (IOException erro) { RegistroDeLog.Falha("apagar foto", erro); } catch (UnauthorizedAccessException erro) { RegistroDeLog.Falha("apagar foto", erro); }
     }
 }

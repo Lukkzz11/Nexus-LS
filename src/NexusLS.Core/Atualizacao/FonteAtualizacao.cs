@@ -1,3 +1,4 @@
+using NexusLS.Core.Diagnostico;
 using System.Net;
 using System.Text.Json;
 
@@ -139,9 +140,10 @@ public class FonteGitHub : IFonteAtualizacao
                     urlsParaTentar.Insert(0, infoApi.UrlExe); // Coloca o endpoint da API na frente
                 }
             }
-            catch
+            catch (Exception erro)
             {
                 // Ignora se não conseguir consultar e segue com a lista existente
+                RegistroDeLog.Falha("consultar outro endereço de download", erro);
             }
         }
 

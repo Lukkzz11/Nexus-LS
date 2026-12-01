@@ -1,3 +1,4 @@
+using NexusLS.Core.Diagnostico;
 using System.IO;
 using System.Windows;
 using System.Windows.Input;
@@ -72,7 +73,7 @@ public partial class ConfiguracoesWindow : Window
         var limpar = new LimparDadosViewModel(servicos.Limpeza, souAdministrador, dialogos.Confirmar, () =>
         {
             // O carrinho guardado aponta para produtos que acabaram de ser apagados: sai junto.
-            try { File.Delete(RascunhoStore.CaminhoPadrao()); } catch (IOException) { }
+            try { File.Delete(RascunhoStore.CaminhoPadrao()); } catch (IOException erro) { RegistroDeLog.Falha("apagar o rascunho", erro); }
             dialogos.Reiniciar();
         });
         var config = new ConfiguracoesViewModel(servicos.Configuracao, servicos.Cupons, servicos.Backup, dialogos, limpar, servicos.Atualizacao);

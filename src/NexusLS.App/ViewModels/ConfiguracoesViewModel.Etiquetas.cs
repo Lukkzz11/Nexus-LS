@@ -1,3 +1,4 @@
+using NexusLS.Core.Diagnostico;
 using System.IO;
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -21,7 +22,7 @@ public partial class ConfiguracoesViewModel
         FormatosEtiqueta.Clear();
         foreach (var f in FormatoEtiqueta.Todos) FormatosEtiqueta.Add(f.Nome);
         try { foreach (var f in modelos.Carregar()) if (!FormatosEtiqueta.Contains(f.Nome)) FormatosEtiqueta.Add(f.Nome); }
-        catch (Exception ex) when (ex is IOException or System.Text.Json.JsonException) { /* sem os modelos próprios, ficam só os de fábrica */ }
+        catch (Exception ex) when (ex is IOException or System.Text.Json.JsonException) { /* sem os modelos próprios, ficam só os de fábrica */ RegistroDeLog.Falha("carregar os modelos de etiqueta", ex); }
 
         if (_seguranca is null) return;
         var c = _seguranca.Carregar();

@@ -25,6 +25,7 @@ public sealed class RegistroDeLogEmArquivo
     private readonly Func<DateTime> _agora;
     private readonly object _trava = new();
     private DateTime? _ultimaLimpeza;
+    private readonly Dictionary<string, DateTime> _falhasRecentes = new();
 
     /// <param name="pasta">Pasta dos logs. Nula/vazia usa <see cref="PastaPadrao"/>.</param>
     /// <param name="agora">Relógio injetável para os testes. Nulo usa <see cref="DateTime.Now"/>.</param>
@@ -43,6 +44,30 @@ public sealed class RegistroDeLogEmArquivo
     public void Aviso(string mensagem) => Escrever("AVISO", mensagem, null);
 
     public void Erro(string mensagem, Exception? excecao = null) => Escrever("ERRO", mensagem, excecao);
+
+    /// <summary>
+    /// Falha que o programa contorna e segue em frente: vira um AVISO com o tipo e a mensagem, sem pilha.
+    /// A mesma falha só volta a ser gravada depois de uma hora, para rotinas repetidas não encherem o log.
+    /// </summary>
+    public void Falha(string oQue, Exception excecao)
+    {
+        try
+        {
+            var texto = $"Não deu para {oQue}: {excecao.GetType().Name}: {excecao.Message}";
+            var agora = _agora();
+            lock (_trava)
+            {
+                if (_falhasRecentes.TryGetValue(texto, out var quando) && agora - quando < TimeSpan.FromHours(1)) return;
+                if (_falhasRecentes.Count >= 200) _falhasRecentes.Clear();
+                _falhasRecentes[texto] = agora;
+            }
+            Escrever("AVISO", texto, null);
+        }
+        catch (Exception)
+        {
+            // Registrar a falha nunca pode virar outra falha.
+        }
+    }
 
     /// <summary>
     /// Grava uma linha. Qualquer falha (pasta inexistente, disco cheio, caminho inválido, falta de permissão)
@@ -120,6 +145,8 @@ public static class RegistroDeLog
     public static void Info(string mensagem) => Padrao.Info(mensagem);
 
     public static void Aviso(string mensagem) => Padrao.Aviso(mensagem);
+
+    public static void Falha(string oQue, Exception excecao) => Padrao.Falha(oQue, excecao);
 
     public static void Erro(string mensagem, Exception? excecao = null) => Padrao.Erro(mensagem, excecao);
 }

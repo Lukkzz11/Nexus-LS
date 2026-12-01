@@ -1,3 +1,4 @@
+using NexusLS.Core.Diagnostico;
 using Microsoft.EntityFrameworkCore;
 using NexusLS.Core.Data;
 using NexusLS.Core.Models;
@@ -310,7 +311,7 @@ public class ProcessadorFila
             var ativos = await db.Produtos.CountAsync(p => p.Ativo, ct);
             await _destino.RegistrarAtualizacaoAsync(_agora(), ativos, ct);
         }
-        catch (FalhaDestinoException) { } // o catálogo em si foi enviado; a data se acerta no próximo ciclo
+        catch (FalhaDestinoException erro) { RegistroDeLog.Falha("registrar a data do catálogo na nuvem", erro); } // o catálogo em si foi enviado; a data se acerta no próximo ciclo
     }
 
     private async Task<ResultadoFila> Concluir(DateTime inicio, string? operador, ResultadoFila r, int criados, int desativados)

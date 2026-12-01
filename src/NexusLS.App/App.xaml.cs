@@ -1,3 +1,4 @@
+using NexusLS.Core.Diagnostico;
 using System.Windows;
 using Microsoft.EntityFrameworkCore;
 using NexusLS.Core.Backup;
@@ -109,7 +110,7 @@ public partial class App : Application
             if (Environment.ProcessPath is { } exe)
                 NexusLS.Core.Atualizacao.AtualizadorService.LimparRestos(exe, NexusLS.Core.Atualizacao.AtualizadorService.PastaPadrao());
         }
-        catch (Exception) { /* limpeza é só higiene: nunca impede de abrir */ }
+        catch (Exception erro) { /* limpeza é só higiene: nunca impede de abrir */ RegistroDeLog.Falha("limpar restos da atualização", erro); }
 
         base.OnStartup(e);
         if (EhGestao)

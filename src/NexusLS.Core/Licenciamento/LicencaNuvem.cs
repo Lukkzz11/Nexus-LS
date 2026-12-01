@@ -1,3 +1,4 @@
+using NexusLS.Core.Diagnostico;
 using System.Diagnostics;
 using System.Globalization;
 using System.Net;
@@ -153,9 +154,10 @@ public class FonteLicencaFirestore : IFonteLicenca
 
             await SincronizarDocumentoDispositivoAsync(chave, maquina, ativo: false, ct).ConfigureAwait(false);
         }
-        catch
+        catch (Exception erro)
         {
             // Se o Firestore restringir escrita direta ou estiver sem internet, não impede a remoção local.
+            RegistroDeLog.Falha("desvincular a máquina na nuvem", erro);
         }
     }
 
@@ -184,9 +186,10 @@ public class FonteLicencaFirestore : IFonteLicenca
             };
             using var _ = await _http.SendAsync(pedido, ct).ConfigureAwait(false);
         }
-        catch
+        catch (Exception erro)
         {
             // Silencioso caso o projeto ainda esteja com regras antigas sem permissão em /dispositivos
+            RegistroDeLog.Falha("registrar o dispositivo na nuvem", erro);
         }
     }
 
@@ -354,9 +357,10 @@ public class FonteLicencaCloudFunction : IFonteLicenca
             };
             using var _ = await _http.SendAsync(request, ct).ConfigureAwait(false);
         }
-        catch
+        catch (Exception erro)
         {
             // Se estiver sem internet, prossegue com a remoção local.
+            RegistroDeLog.Falha("desvincular a licença", erro);
         }
     }
 }
@@ -731,9 +735,10 @@ public class ServicoLicencaNuvem
             {
                 await _fonte.DesvincularMaquinaAsync(salva.Chave, _maquina(), ct).ConfigureAwait(false);
             }
-            catch
+            catch (Exception erro)
             {
                 // Segue para remoção local mesmo sem conexão
+                RegistroDeLog.Falha("desvincular a máquina", erro);
             }
         }
         Remover();

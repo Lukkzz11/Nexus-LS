@@ -1,3 +1,4 @@
+using NexusLS.Core.Diagnostico;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Documents;
@@ -96,6 +97,7 @@ internal static class ImpressoraEtiquetas
         catch (Exception ex) when (ex is System.Printing.PrintSystemException or InvalidOperationException or ArgumentException)
         {
             // Alguns drivers não aceitam trocar o papel por aqui: imprime com o que a impressora já tem configurado.
+            RegistroDeLog.Falha("ajustar o papel da etiqueta", ex);
         }
 
         dialogo.PrintDocument(new EtiquetaPaginator(itens, formato, primeiraPosicao), "Etiquetas Nexus");

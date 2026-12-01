@@ -1,3 +1,4 @@
+using NexusLS.Core.Diagnostico;
 using System.IO.Compression;
 using System.Net.Http;
 using System.Text;
@@ -116,7 +117,7 @@ public static class InstalacaoAlinhavo
         }
         catch
         {
-            try { if (File.Exists(destino)) File.Delete(destino); } catch (IOException) { } catch (UnauthorizedAccessException) { }
+            try { if (File.Exists(destino)) File.Delete(destino); } catch (IOException erro) { RegistroDeLog.Falha("apagar o pacote baixado", erro); } catch (UnauthorizedAccessException erro) { RegistroDeLog.Falha("apagar o pacote baixado", erro); }
             throw;
         }
     }
@@ -187,14 +188,14 @@ public static class InstalacaoAlinhavo
             if (!string.IsNullOrEmpty(raiz) && new DriveInfo(raiz).AvailableFreeSpace < necessario)
                 throw new RegraDeAtualizacaoException($"Não há espaço livre suficiente no disco para {acao} o {nomeDoApp} (precisa de cerca de {necessario / 1048576 + 1} MB).");
         }
-        catch (ArgumentException) { }
-        catch (IOException) { }
+        catch (ArgumentException erro) { RegistroDeLog.Falha("conferir o espaço em disco", erro); }
+        catch (IOException erro) { RegistroDeLog.Falha("conferir o espaço em disco", erro); }
     }
 
     private static void ApagarPasta(string pasta)
     {
         try { if (Directory.Exists(pasta)) Directory.Delete(pasta, true); }
-        catch (IOException) { }
-        catch (UnauthorizedAccessException) { }
+        catch (IOException erro) { RegistroDeLog.Falha("apagar a pasta do pacote", erro); }
+        catch (UnauthorizedAccessException erro) { RegistroDeLog.Falha("apagar a pasta do pacote", erro); }
     }
 }

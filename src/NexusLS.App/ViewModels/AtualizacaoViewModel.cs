@@ -1,3 +1,4 @@
+using NexusLS.Core.Diagnostico;
 using System.IO;
 using System.Net.Http;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -48,7 +49,7 @@ public partial class AtualizacaoViewModel : ViewModelBase
     public async Task VerificarAoAbrirAsync()
     {
         try { await VerificarAsync(manual: false); }
-        catch (Exception) { /* o atualizador nunca pode atrapalhar a abertura */ }
+        catch (Exception erro) { /* o atualizador nunca pode atrapalhar a abertura */ RegistroDeLog.Falha("verificar atualização ao abrir", erro); }
     }
 
     [RelayCommand]

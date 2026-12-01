@@ -1,3 +1,4 @@
+using NexusLS.Core.Diagnostico;
 using System.Collections.ObjectModel;
 using System.IO;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -83,6 +84,7 @@ public partial class PdvViewModel
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             // Falha ao gravar o rascunho (disco cheio, pasta bloqueada) não pode atrapalhar a venda.
+            RegistroDeLog.Falha("salvar o rascunho da venda", ex);
         }
     }
 

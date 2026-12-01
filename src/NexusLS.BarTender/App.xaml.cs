@@ -1,3 +1,4 @@
+using NexusLS.Core.Diagnostico;
 using System.IO;
 using System.Windows;
 using NexusLS.Core.Atualizacao;
@@ -69,9 +70,10 @@ public partial class App : Application
                     "Continuar",
                     "Fechar Programa");
             }
-            catch
+            catch (Exception erro)
             {
                 // Se nem a mensagem abrir, cai no encerramento abaixo.
+                RegistroDeLog.Falha("mostrar o erro inesperado", erro);
             }
 
             args.Handled = continuar;

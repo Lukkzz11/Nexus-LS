@@ -1,3 +1,4 @@
+using NexusLS.Core.Diagnostico;
 using System.Globalization;
 using System.Windows;
 using System.Windows.Controls;
@@ -139,7 +140,7 @@ public sealed class ConfiguracaoPagamentosWindow : Window
             foreach (var c in _lista)
                 _historico.Items.Add($"{c.CriadaEm:dd/MM HH:mm} · {Dinheiro.Formatar(c.ValorCentavos)} · {c.Status}" + (c.VendaId is int v ? $" · venda #{v}" : ""));
         }
-        catch (Exception) { /* histórico é só informativo */ }
+        catch (Exception erro) { /* histórico é só informativo */ RegistroDeLog.Falha("ler o histórico do Pix", erro); }
     }
 
     private async Task EstornarAsync()

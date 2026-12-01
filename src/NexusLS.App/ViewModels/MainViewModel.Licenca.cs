@@ -1,3 +1,4 @@
+using NexusLS.Core.Diagnostico;
 using System.Diagnostics;
 using System.IO;
 using System.Net.Http;
@@ -40,7 +41,7 @@ public partial class MainViewModel
             }
             Process.Start(psi);
         }
-        catch { }
+        catch (Exception erro) { RegistroDeLog.Falha("abrir programa ou endereço", erro); }
     };
 
     [ObservableProperty] private string _licencaTexto = "";
@@ -88,9 +89,10 @@ public partial class MainViewModel
                 AoDetectarLicencaInvalidaNaNuvem?.Invoke(agora.Mensagem);
             }
         }
-        catch
+        catch (Exception erro)
         {
             // Falha transitória de rede não interrompe a operação local dentro do prazo de tolerância offline.
+            RegistroDeLog.Falha("verificar a licença", erro);
         }
     }
 

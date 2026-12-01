@@ -1,3 +1,4 @@
+using NexusLS.Core.Diagnostico;
 using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
@@ -53,7 +54,7 @@ public partial class MainWindow
             var arquivo = CaminhoCatalogoGuardado();
             if (File.Exists(arquivo)) guardado = File.ReadAllText(arquivo);
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { RegistroDeLog.Falha("ler o catálogo guardado", ex); }
         MostrarCatalogo(CatalogoDeApps.Ler(guardado));
 
         try
@@ -66,9 +67,10 @@ public partial class MainWindow
             Directory.CreateDirectory(Path.GetDirectoryName(CaminhoCatalogoGuardado())!);
             File.WriteAllText(CaminhoCatalogoGuardado(), nuvem);
         }
-        catch (Exception)
+        catch (Exception erro)
         {
             // Sem internet ou catálogo recusado: segue com o que já está na tela.
+            RegistroDeLog.Falha("baixar o catálogo de apps", erro);
         }
     }
 
@@ -174,7 +176,7 @@ public partial class MainWindow
         finally
         {
             try { if (Directory.Exists(temp)) Directory.Delete(temp, true); }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { RegistroDeLog.Falha("apagar a pasta temporária", ex); }
             AtualizarCartao(cartao);
         }
     }

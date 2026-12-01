@@ -1,3 +1,4 @@
+using NexusLS.Core.Diagnostico;
 using System.IO;
 using System.Collections.ObjectModel;
 using System.Globalization;
@@ -58,7 +59,7 @@ public partial class EstoqueLojaViewModel : ViewModelBase
             _margemPadrao = c.MargemPadraoPercentual;
             if (IdEditando is null && EstoqueMinimo == "0" && string.IsNullOrEmpty(MargemDesejada)) AplicarPadroes();
         }
-        catch (Exception) { /* sem os padrões o cadastro continua normal */ }
+        catch (Exception erro) { /* sem os padrões o cadastro continua normal */ RegistroDeLog.Falha("ler os padrões do cadastro", erro); }
     }
 
     private void AplicarPadroes()
@@ -639,7 +640,7 @@ public partial class EstoqueLojaViewModel : ViewModelBase
             todos[id] = (todos.GetValueOrDefault(id) ?? new NexusLS.Core.Vitrine.AjusteProdutoCatalogo()) with { Visivel = false };
             _ajustesCatalogo.Salvar(todos);
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { /* o produto já foi salvo; o ajuste se refaz no Editor do catálogo */ }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { /* o produto já foi salvo; o ajuste se refaz no Editor do catálogo */ RegistroDeLog.Falha("salvar o ajuste do catálogo", ex); }
     }
 
     private (DadosProduto dados, int estoqueInicial) LerFormulario()

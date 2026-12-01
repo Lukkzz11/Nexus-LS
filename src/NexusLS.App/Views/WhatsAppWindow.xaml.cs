@@ -1,3 +1,4 @@
+using NexusLS.Core.Diagnostico;
 using System.Collections.ObjectModel;
 using System.Collections.Specialized;
 using System.Text.Json;
@@ -71,7 +72,7 @@ public partial class WhatsAppWindow : Window
         ChkAutomatico.IsChecked = _config.EnviarAutomatico;
         TxtLink.Text = _config.LinkCatalogo;
         CmbGrupo.ItemsSource = _config.Grupos.ToList();
-        try { _nomeLoja = (await App.Servicos.Configuracao.ObterAsync()).NomeLoja; } catch (Exception) { }
+        try { _nomeLoja = (await App.Servicos.Configuracao.ObterAsync()).NomeLoja; } catch (Exception erro) { RegistroDeLog.Falha("ler o nome da loja (WhatsApp)", erro); }
 
         try
         {

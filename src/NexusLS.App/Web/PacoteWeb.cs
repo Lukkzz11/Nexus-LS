@@ -1,3 +1,4 @@
+using NexusLS.Core.Diagnostico;
 using System.IO;
 using System.IO.Compression;
 using System.Reflection;
@@ -52,6 +53,6 @@ public static class PacoteWeb
                 if (!string.Equals(outra, atual, StringComparison.OrdinalIgnoreCase))
                     Directory.Delete(outra, true);
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { /* fica para a próxima */ }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { /* fica para a próxima */ RegistroDeLog.Falha("apagar o catálogo antigo", ex); }
     }
 }

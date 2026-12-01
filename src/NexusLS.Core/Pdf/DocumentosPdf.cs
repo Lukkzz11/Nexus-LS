@@ -1,3 +1,4 @@
+using NexusLS.Core.Diagnostico;
 using System.Globalization;
 using NexusLS.Core.Models;
 using NexusLS.Core.Services;
@@ -19,7 +20,7 @@ public static class DocumentosPdf
     public static void Registrar(string nomeArquivo, byte[] bytes)
     {
         try { CsvParaPdf.AoGerar?.Invoke(nomeArquivo, bytes); }
-        catch (Exception) { }
+        catch (Exception erro) { RegistroDeLog.Falha("guardar a cópia do PDF na gaveta", erro); }
     }
 
     public const string DeclaracaoRecebimento =

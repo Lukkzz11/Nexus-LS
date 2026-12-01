@@ -1,3 +1,4 @@
+using NexusLS.Core.Diagnostico;
 using System.Text.Json;
 
 namespace NexusLS.Core.Consultor;
@@ -68,6 +69,6 @@ public sealed class DispensasConsultorStore
             File.WriteAllText(tmp, JsonSerializer.Serialize(a, new JsonSerializerOptions { WriteIndented = true }));
             File.Move(tmp, _caminho, overwrite: true);
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { /* não conseguiu guardar: o cartão volta na próxima abertura, sem travar o programa */ }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { /* não conseguiu guardar: o cartão volta na próxima abertura, sem travar o programa */ RegistroDeLog.Falha("guardar as dispensas do consultor", ex); }
     }
 }

@@ -1,3 +1,4 @@
+using NexusLS.Core.Diagnostico;
 using System.Diagnostics;
 using System.IO;
 using System.Net.Http;
@@ -281,7 +282,7 @@ public sealed class Instalador
         }
         finally
         {
-            try { Directory.Delete(temp, true); } catch { }
+            try { Directory.Delete(temp, true); } catch (Exception erro) { RegistroDeLog.Falha("apagar a pasta temporária do instalador", erro); }
         }
     }
 

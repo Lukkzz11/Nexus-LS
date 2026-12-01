@@ -1,3 +1,4 @@
+using NexusLS.Core.Diagnostico;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using NexusLS.Core.Data;
@@ -66,7 +67,7 @@ public class RascunhoStore
             }
             catch (Exception ex) when (ex is JsonException or IOException)
             {
-                try { File.Move(_caminho, _caminho + ".corrompido", overwrite: true); } catch (IOException) { }
+                try { File.Move(_caminho, _caminho + ".corrompido", overwrite: true); } catch (IOException erro) { RegistroDeLog.Falha("separar o rascunho corrompido", erro); }
                 return null;
             }
         }

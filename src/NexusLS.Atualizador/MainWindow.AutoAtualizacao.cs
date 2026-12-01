@@ -1,3 +1,4 @@
+using NexusLS.Core.Diagnostico;
 using System.Diagnostics;
 using System.IO;
 using System.Windows;
@@ -40,9 +41,10 @@ public partial class MainWindow
                 Application.Current.Shutdown();
             });
         }
-        catch
+        catch (Exception erro)
         {
             // Sem internet ou arquivo recusado: o atualizador atual continua funcionando normalmente.
+            RegistroDeLog.Falha("atualizar o próprio Hub", erro);
         }
     }
 }

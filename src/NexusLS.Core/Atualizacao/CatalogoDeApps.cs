@@ -1,3 +1,4 @@
+using NexusLS.Core.Diagnostico;
 using System.Net.Http;
 using System.Security.Cryptography;
 using System.Text;
@@ -45,7 +46,7 @@ public static class CatalogoDeApps
             foreach (var item in lista.EnumerateArray())
                 if (LerApp(item) is { } app && vistos.Add(app.Id)) apps.Add(app);
         }
-        catch (JsonException) { }
+        catch (JsonException erro) { RegistroDeLog.Falha("ler o catálogo de apps", erro); }
         return apps;
     }
 

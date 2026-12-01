@@ -1,3 +1,4 @@
+using NexusLS.Core.Diagnostico;
 using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Interop;
@@ -46,6 +47,6 @@ internal static class TelasPix
             var y = alvo.Top + (alvo.Bottom - alvo.Top - (r.Bottom - r.Top)) / 2;
             SetWindowPos(hwnd, IntPtr.Zero, x, y, 0, 0, SemTamanho | SemZ | SemAtivar);
         }
-        catch (Exception) { /* sem isso o Pix ainda abre no monitor atual */ }
+        catch (Exception erro) { /* sem isso o Pix ainda abre no monitor atual */ RegistroDeLog.Falha("mover a tela do Pix de monitor", erro); }
     }
 }

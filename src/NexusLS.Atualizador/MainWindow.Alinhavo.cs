@@ -1,3 +1,4 @@
+using NexusLS.Core.Diagnostico;
 using System.Diagnostics;
 using System.IO;
 using System.Windows;
@@ -93,8 +94,8 @@ public partial class MainWindow
             var v = (vi.ProductVersion ?? vi.FileVersion ?? "").Split('+')[0].Trim();
             if (v.Length > 0 && v != "0.0.0.0") return v;
         }
-        catch (IOException) { }
-        catch (UnauthorizedAccessException) { }
+        catch (IOException erro) { RegistroDeLog.Falha("ler a versão do Alinhavo", erro); }
+        catch (UnauthorizedAccessException erro) { RegistroDeLog.Falha("ler a versão do Alinhavo", erro); }
         return "0.1.0";
     }
 
@@ -328,7 +329,7 @@ public partial class MainWindow
         }
         finally
         {
-            try { if (Directory.Exists(temp)) Directory.Delete(temp, true); } catch (IOException) { } catch (UnauthorizedAccessException) { }
+            try { if (Directory.Exists(temp)) Directory.Delete(temp, true); } catch (IOException erro) { RegistroDeLog.Falha("apagar a pasta temporária", erro); } catch (UnauthorizedAccessException erro) { RegistroDeLog.Falha("apagar a pasta temporária", erro); }
             _ocupadoAlinhavo = false;
             PrgAlinhavo.Visibility = Visibility.Collapsed;
             CarregarStatusVersaoAlinhavo();
@@ -354,7 +355,7 @@ public partial class MainWindow
                 s.Save();
             }
         }
-        catch (Exception) { }
+        catch (Exception erro) { RegistroDeLog.Falha("criar o atalho", erro); }
     }
 
     private void BtnAbrirPastaAlinhavo_Click(object sender, RoutedEventArgs e)

@@ -1,3 +1,4 @@
+using NexusLS.Core.Diagnostico;
 using System.Security.Cryptography;
 
 namespace NexusLS.Core.Atualizacao;
@@ -76,9 +77,10 @@ public class AtualizadorService
                             $"Você já está com a versão mais recente instalada (v{ultima.Versao} sincronizada com o GitHub).");
                     }
                 }
-                catch
+                catch (Exception erro)
                 {
                     // Falha ao ler ou calcular hash não bloqueia o fluxo principal
+                    RegistroDeLog.Falha("conferir o programa instalado", erro);
                 }
             }
 
@@ -248,8 +250,8 @@ public class AtualizadorService
     private static void ApagarSilencioso(string caminho)
     {
         try { if (File.Exists(caminho)) File.Delete(caminho); }
-        catch (IOException) { }
-        catch (UnauthorizedAccessException) { }
+        catch (IOException erro) { RegistroDeLog.Falha("apagar arquivo da atualização", erro); }
+        catch (UnauthorizedAccessException erro) { RegistroDeLog.Falha("apagar arquivo da atualização", erro); }
     }
 }
 

@@ -1,3 +1,4 @@
+using NexusLS.Core.Diagnostico;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Diagnostics;
@@ -560,9 +561,10 @@ public partial class MainViewModel : ObservableObject
             ZplCodigo = DesenhoEtiquetaService.GerarZpl(prod, Config, 1, tamanhoPreview);
             AtualizarTotaisFila();
         }
-        catch
+        catch (Exception erro)
         {
             // Evita crash na prévia se algum dado for inválido
+            RegistroDeLog.Falha("montar a prévia da etiqueta", erro);
         }
     }
 }

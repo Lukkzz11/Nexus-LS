@@ -1,3 +1,4 @@
+using NexusLS.Core.Diagnostico;
 using System.Text.Json;
 using NexusLS.Core.Services;
 
@@ -196,7 +197,7 @@ public class ConfiguracaoSegurancaStore
         if (mudou && gravar)
         {
             try { Salvar(c); }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or RegraDeNegocioException) { /* sem permissão agora: tenta de novo na próxima leitura */ }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or RegraDeNegocioException) { /* sem permissão agora: tenta de novo na próxima leitura */ RegistroDeLog.Falha("salvar a configuração de segurança", ex); }
         }
         return c;
     }

@@ -1,3 +1,4 @@
+using NexusLS.Core.Diagnostico;
 using System.IO;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -162,7 +163,7 @@ public partial class GestaoViewModel : ObservableObject
     private async Task CarregarNomeLojaAsync(ClientesViewModel clientes)
     {
         try { clientes.NomeLoja = (await _servicos.Configuracao.ObterAsync()).NomeLoja; }
-        catch (Exception ex) when (ex is not OutOfMemoryException) { /* sem o nome, a mensagem usa "nossa loja" */ }
+        catch (Exception ex) when (ex is not OutOfMemoryException) { /* sem o nome, a mensagem usa "nossa loja" */ RegistroDeLog.Falha("ler o nome da loja (clientes)", ex); }
     }
     [RelayCommand] private void IrParaFinanceiro() => Abrir(new FinanceiroViewModel(_servicos.Financeiro, null, _servicos.CategoriasFinanceiras), ItemMenu.Financeiro);
     [RelayCommand] private void IrParaContasESaldos() => Abrir(new ContasESaldosViewModel(_servicos.Posicao, _servicos.ContasFinanceiras, _servicos.Cartoes, _servicos.Cheques, chequesEmitidos: _servicos.ChequesEmitidos), ItemMenu.ContasESaldos);

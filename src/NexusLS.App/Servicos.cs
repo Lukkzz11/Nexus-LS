@@ -1,4 +1,5 @@
-﻿using Microsoft.EntityFrameworkCore;
+﻿using NexusLS.Core.Diagnostico;
+using Microsoft.EntityFrameworkCore;
 using NexusLS.App.Impressao;
 using NexusLS.Core.Data;
 using NexusLS.Core.Services;
@@ -228,7 +229,7 @@ public sealed class ContainerDeServicos
             while (await relogio.WaitForNextTickAsync())
             {
                 try { await EnvioErpAuto.TentarAsync(); }
-                catch { /* o envio automático nunca derruba o programa; a próxima volta tenta de novo */ }
+                catch (Exception erro) { /* o envio automático nunca derruba o programa; a próxima volta tenta de novo */ RegistroDeLog.Falha("envio automático ao ERP", erro); }
             }
         });
         Rascunho = new(new RascunhoStore(RascunhoStore.CaminhoPadrao()), fabrica);

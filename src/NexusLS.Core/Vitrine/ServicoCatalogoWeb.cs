@@ -1,4 +1,5 @@
-﻿using System.Text.Json;
+﻿using NexusLS.Core.Diagnostico;
+using System.Text.Json;
 using System.Text.Json.Nodes;
 using NexusLS.Core.Services;
 
@@ -162,7 +163,7 @@ public class ServicoCatalogoWeb
         if (nome.Length == 0) return;
         var caminho = System.IO.Path.Combine(_pastaImagens, nome);
         try { if (File.Exists(caminho)) File.Delete(caminho); }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { /* fica no disco; não atrapalha */ }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { /* fica no disco; não atrapalha */ RegistroDeLog.Falha("apagar imagem do catálogo", ex); }
     }
 
     /// <summary>Guarda o rascunho neste computador (sem internet).</summary>

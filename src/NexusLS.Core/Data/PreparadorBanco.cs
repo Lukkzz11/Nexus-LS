@@ -1,3 +1,4 @@
+using NexusLS.Core.Diagnostico;
 using Microsoft.Data.Sqlite;
 
 namespace NexusLS.Core.Data;
@@ -77,8 +78,8 @@ public static class PreparadorBanco
                 File.Move(arquivo, destino, overwrite: true);
                 postos.Add(destino);
             }
-            catch (IOException) { }
-            catch (UnauthorizedAccessException) { }
+            catch (IOException erro) { RegistroDeLog.Falha("mover arquivo do banco", erro); }
+            catch (UnauthorizedAccessException erro) { RegistroDeLog.Falha("mover arquivo do banco", erro); }
         }
         return postos;
     }

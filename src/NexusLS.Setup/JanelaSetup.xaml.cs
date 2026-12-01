@@ -1,3 +1,4 @@
+using NexusLS.Core.Diagnostico;
 using System.Diagnostics;
 using System.IO;
 using System.Windows;
@@ -337,7 +338,7 @@ public partial class JanelaSetup : Window
                 }
             }
         }
-        catch { }
+        catch (Exception erro) { RegistroDeLog.Falha("ler o disco de destino", erro); }
     }
 
     // ==================== EVENTOS DO PASSO 4 (APPS) ====================
@@ -414,7 +415,7 @@ public partial class JanelaSetup : Window
                     {
                         Process.Start(new ProcessStartInfo(caminhoAtualizador) { UseShellExecute = true });
                     }
-                    catch { }
+                    catch (Exception erro) { RegistroDeLog.Falha("abrir o Hub", erro); }
                 }
             }
             Close();
@@ -597,7 +598,7 @@ public partial class JanelaSetup : Window
                 encDiag.Save(fsDiag);
                 diag.Close();
             }
-            catch { }
+            catch (Exception erro) { RegistroDeLog.Falha("mostrar a confirmação da licença", erro); }
 
             Close();
         }

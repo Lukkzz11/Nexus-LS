@@ -1,3 +1,4 @@
+using NexusLS.Core.Diagnostico;
 using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
@@ -234,7 +235,7 @@ public sealed class ServicoNuvemLoja
                 foreach (var d in await cliente.ListarAsync($"empresas/{empresa}/lojas", ct))
                 {
                     try { lojas.Add(SerializadorPacoteLoja.LojaDeCampos(d.Campos) with { LojaId = CaminhosNuvem.ValidarId(d.Id, "lojaId") }); }
-                    catch (Exception ex) when (ex is FormatException or RegraDeNegocioException) { /* documento fora do padrão: ignora */ }
+                    catch (Exception ex) when (ex is FormatException or RegraDeNegocioException) { /* documento fora do padrão: ignora */ RegistroDeLog.Falha("ler uma loja da nuvem", ex); }
                 }
             }
             else
@@ -254,7 +255,7 @@ public sealed class ServicoNuvemLoja
                         var r = SerializadorPacoteLoja.DiaDeCampos(doc.Campos);
                         dias.Add(new DiaLido { Dia = r.Id, FaturamentoCentavos = r.FaturamentoCentavos, NumeroDeVendas = r.NumeroDeVendas, Pecas = r.Pecas });
                     }
-                    catch (Exception ex) when (ex is FormatException or ArgumentException) { }
+                    catch (Exception ex) when (ex is FormatException or ArgumentException) { RegistroDeLog.Falha("ler um dia da nuvem", ex); }
                 }
                 novas.Add(new LojaLida { LojaId = l.LojaId, Nome = l.Nome, VersaoNexus = l.VersaoNexus, AtualizadoEmUtc = l.AtualizadoEmUtc, Dias = dias });
             }
@@ -354,7 +355,7 @@ public sealed class ServicoNuvemLoja
                     var loja = d.Caminho.Split('/')[5];
                     mapa[loja] = SerializadorPacoteLoja.PrecoDeCampos(d.Campos) with { ProdutoGuid = produto.ToString("D"), LojaId = loja };
                 }
-                catch (FormatException) { }
+                catch (FormatException erro) { RegistroDeLog.Falha("ler um preço da nuvem", erro); }
             }
             return mapa;
         });

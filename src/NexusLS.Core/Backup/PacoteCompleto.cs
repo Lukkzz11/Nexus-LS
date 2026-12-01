@@ -1,3 +1,4 @@
+using NexusLS.Core.Diagnostico;
 using System.IO.Compression;
 using System.Security.Cryptography;
 using System.Text;
@@ -79,7 +80,7 @@ public class PacoteCompleto
                 {
                     var rel = Path.GetRelativePath(_raiz, f).Replace(Path.DirectorySeparatorChar, '/');
                     try { zip.CreateEntryFromFile(f, PrefixoDados + rel, CompressionLevel.Fastest); }
-                    catch (IOException) { /* arquivo preso por outro programa: o resto do backup segue */ }
+                    catch (IOException erro) { /* arquivo preso por outro programa: o resto do backup segue */ RegistroDeLog.Falha("incluir um arquivo no backup", erro); }
                 }
                 var manifesto = new Manifesto { CriadoEm = momento, VersaoApp = _versaoApp, Arquivos = arquivos.Count };
                 var e = zip.CreateEntry(EntradaManifesto);
@@ -262,7 +263,7 @@ public class PacoteCompleto
 
     private static void Apagar(string caminho)
     {
-        try { if (File.Exists(caminho)) File.Delete(caminho); } catch (IOException) { }
+        try { if (File.Exists(caminho)) File.Delete(caminho); } catch (IOException erro) { RegistroDeLog.Falha("apagar arquivo do backup", erro); }
     }
 
     private class Manifesto

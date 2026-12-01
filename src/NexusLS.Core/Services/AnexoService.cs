@@ -1,3 +1,4 @@
+using NexusLS.Core.Diagnostico;
 using System.Security.Cryptography;
 using Microsoft.EntityFrameworkCore;
 using NexusLS.Core.Data;
@@ -229,6 +230,6 @@ public class AnexoService
     private static void ApagarSeExistir(string caminho)
     {
         try { if (File.Exists(caminho)) File.Delete(caminho); }
-        catch (IOException) { /* arquivo preso: não derruba a operação */ }
+        catch (IOException erro) { /* arquivo preso: não derruba a operação */ RegistroDeLog.Falha("apagar anexo", erro); }
     }
 }

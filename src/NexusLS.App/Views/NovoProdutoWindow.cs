@@ -1,3 +1,4 @@
+using NexusLS.Core.Diagnostico;
 using System.Globalization;
 using System.Windows;
 using System.Windows.Controls;
@@ -250,7 +251,7 @@ public sealed class NovoProdutoWindow : Window
             _categoria.ItemsSource = todas;
             _categoria.Text = texto;
         }
-        catch (Exception) { /* a lista fixa basta */ }
+        catch (Exception erro) { /* a lista fixa basta */ RegistroDeLog.Falha("listar categorias", erro); }
     }
 
     // ----- ações -----

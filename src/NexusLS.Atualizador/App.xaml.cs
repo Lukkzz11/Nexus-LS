@@ -1,5 +1,6 @@
 using System.IO;
 using System.Windows;
+using NexusLS.Core.Diagnostico;
 
 namespace NexusLS.Atualizador;
 
@@ -9,12 +10,12 @@ public partial class App : Application
     {
         AppDomain.CurrentDomain.UnhandledException += (s, e) =>
         {
-            try { File.WriteAllText(@"C:\NexusLS\crash_atualizador.txt", e.ExceptionObject?.ToString() ?? "Unhandled null"); } catch { }
+            RegistroDeLog.Erro("Hub: falha não tratada.", e.ExceptionObject as Exception);
         };
 
         DispatcherUnhandledException += (s, e) =>
         {
-            try { File.WriteAllText(@"C:\NexusLS\crash_atualizador.txt", e.Exception?.ToString() ?? "Dispatcher null"); } catch { }
+            RegistroDeLog.Erro("Hub: falha na interface.", e.Exception);
         };
     }
 
@@ -36,7 +37,7 @@ public partial class App : Application
             }
             catch (Exception ex)
             {
-                try { File.WriteAllText(@"C:\NexusLS\crash_atualizador.txt", ex.ToString()); } catch { }
+                RegistroDeLog.Erro("Hub: falha ao gerar os prints.", ex);
             }
             Shutdown(0);
             return;

@@ -1,3 +1,4 @@
+using NexusLS.Core.Diagnostico;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
@@ -43,7 +44,7 @@ public partial class PdvView : UserControl
         if (Vm is not { } vm) return;
         var nome = "";
         try { nome = (await App.Servicos.Configuracao.ObterAsync()).NomeLoja; }
-        catch (Exception ex) when (ex is not OutOfMemoryException) { /* sem o nome a tela abre assim mesmo */ }
+        catch (Exception ex) when (ex is not OutOfMemoryException) { /* sem o nome a tela abre assim mesmo */ RegistroDeLog.Falha("ler o nome da loja (tela do cliente)", ex); }
         TelaDoClienteWindow.Alternar(vm, nome, Window.GetWindow(this));
     }
 

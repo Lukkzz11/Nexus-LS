@@ -1,3 +1,4 @@
+using NexusLS.Core.Diagnostico;
 using NexusLS.App.ViewModels;
 using Wpf.Ui.Controls;
 
@@ -103,9 +104,10 @@ public partial class MainWindow : FluentWindow
                     "Fechar o caixa", System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Information);
                 vm.IrParaCaixaCommand.Execute(null);
             }
-            catch (Exception)
+            catch (Exception erro)
             {
                 // Sem conseguir consultar o caixa, nunca prende o operador dentro do programa.
+                RegistroDeLog.Falha("consultar o caixa ao fechar", erro);
             }
         };
         vm.AbrirConexaoBanco = () => new Views.ConexaoBancoWindow(App.Servicos.Firebase, App.Servicos.Operacional) { Owner = this }.ShowDialog() == true;
@@ -193,9 +195,10 @@ public partial class MainWindow : FluentWindow
                 System.Windows.MessageBox.Show(this, texto, "Avisos do Nexus", System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Information);
             }
         }
-        catch (Exception)
+        catch (Exception erro)
         {
             // Os avisos são só lembretes: se não der para consultar, o Nexus abre normalmente.
+            RegistroDeLog.Falha("montar os avisos de abertura", erro);
         }
     }
 }

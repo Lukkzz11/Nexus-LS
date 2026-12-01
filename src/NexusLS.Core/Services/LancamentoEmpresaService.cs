@@ -1,3 +1,4 @@
+using NexusLS.Core.Diagnostico;
 using Microsoft.EntityFrameworkCore;
 using NexusLS.Core.Data;
 using NexusLS.Core.Models;
@@ -78,7 +79,7 @@ public class LancamentoEmpresaService
                 var caminho = _anexos!.CaminhoCompleto(a.CaminhoRelativo);
                 if (File.Exists(caminho)) File.Delete(caminho);
             }
-            catch (Exception ex) when (ex is IOException or RegraDeNegocioException or UnauthorizedAccessException) { /* sobra um arquivo solto: não desfaz a exclusão */ }
+            catch (Exception ex) when (ex is IOException or RegraDeNegocioException or UnauthorizedAccessException) { /* sobra um arquivo solto: não desfaz a exclusão */ RegistroDeLog.Falha("apagar anexo do lançamento", ex); }
         }
     }
 

@@ -1,3 +1,4 @@
+using NexusLS.Core.Diagnostico;
 using System.Diagnostics;
 using System.IO;
 using System.Net.Http;
@@ -1967,7 +1968,7 @@ public partial class MainWindow : Window
                 encDiag.Save(fsDiag);
                 diag.Close();
             }
-            catch { }
+            catch (Exception erro) { RegistroDeLog.Falha("mostrar o aviso de atualização", erro); }
 
             Close();
         }

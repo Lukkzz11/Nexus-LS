@@ -1,4 +1,5 @@
-﻿using System.Globalization;
+﻿using NexusLS.Core.Diagnostico;
+using System.Globalization;
 using System.Text;
 using NexusLS.Core.Models;
 
@@ -262,7 +263,7 @@ public static class ExportadorCsv
             var bytes = Pdf.CsvParaPdf.Gerar(conteudo, titulo, periodo, loja);
             File.WriteAllBytes(caminho, bytes);
             try { Pdf.CsvParaPdf.AoGerar?.Invoke(Path.GetFileName(caminho), bytes); }
-            catch (Exception) { /* a cópia na gaveta é um extra: nunca derruba a exportação */ }
+            catch (Exception erro) { /* a cópia na gaveta é um extra: nunca derruba a exportação */ RegistroDeLog.Falha("guardar a cópia do CSV na gaveta", erro); }
             return;
         }
         File.WriteAllText(caminho, conteudo, new UTF8Encoding(encoderShouldEmitUTF8Identifier: true));

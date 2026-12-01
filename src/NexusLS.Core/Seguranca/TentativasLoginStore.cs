@@ -1,3 +1,4 @@
+using NexusLS.Core.Diagnostico;
 using System.Globalization;
 using System.Text.Json;
 
@@ -157,6 +158,7 @@ public sealed class TentativasLoginStore : ITentativasLoginStore
         {
             // Disco cheio ou pasta sem permissão: não derruba o login. O bloqueio em memória da
             // chamada atual já foi aplicado; na pior das hipóteses ele não sobrevive ao reinício.
+            RegistroDeLog.Falha("salvar as tentativas de login", ex);
         }
     }
 
