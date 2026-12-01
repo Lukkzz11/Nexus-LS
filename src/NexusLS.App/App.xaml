@@ -4,8 +4,7 @@
              xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
              xmlns:conv="clr-namespace:NexusLS.App.Converters"
              xmlns:vm="clr-namespace:NexusLS.App.ViewModels"
-             xmlns:views="clr-namespace:NexusLS.App.Views"
-             StartupUri="MainWindow.xaml">
+             xmlns:views="clr-namespace:NexusLS.App.Views">
     <Application.Resources>
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>

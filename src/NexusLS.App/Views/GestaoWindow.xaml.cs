@@ -39,7 +39,9 @@ public partial class GestaoWindow : Window
             if (entrou is null) return; // desistiu
             if (!entrou.PodeAlguma(Permissoes.Gestao))
             {
-                MessageBox.Show(dono, $"{entrou.Nome} não tem acesso à gestão. Peça a um gerente ou administrador.", "Gestão", MessageBoxButton.OK, MessageBoxImage.Information);
+                var aviso = $"{entrou.Nome} não tem acesso ao escritório. Peça a um gerente ou administrador.";
+                if (dono is null) MessageBox.Show(aviso, "Escritório", MessageBoxButton.OK, MessageBoxImage.Information);
+                else MessageBox.Show(dono, aviso, "Escritório", MessageBoxButton.OK, MessageBoxImage.Information);
                 return;
             }
             Sessao.Entrar(entrou);
@@ -57,7 +59,10 @@ public partial class GestaoWindow : Window
                 return;
             }
             vm.Ir(inicial);
-            new GestaoWindow(vm) { Owner = dono }.ShowDialog();
+            var janela = new GestaoWindow(vm) { Owner = dono };
+            // Sozinho (sem balcão), esta é a janela principal: senhas e autorizações se prendem a ela.
+            if (dono is null && Application.Current is { } programa) programa.MainWindow = janela;
+            janela.ShowDialog();
         }
         finally
         {

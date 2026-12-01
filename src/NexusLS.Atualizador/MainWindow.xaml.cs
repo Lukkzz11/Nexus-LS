@@ -789,8 +789,8 @@ public partial class MainWindow : Window
 
     private void BtnIniciarNexus_Click(object sender, RoutedEventArgs e) => IniciarNexus("", "Nexus LS");
 
-    /// <summary>A Gestão é o mesmo programa e o mesmo banco, aberto direto na área de gestão.</summary>
-    private void BtnIniciarGestao_Click(object sender, RoutedEventArgs e) => IniciarNexus("--gestao", "Nexus Gestão");
+    /// <summary>O Escritório é o mesmo programa e o mesmo banco, aberto à parte, sem a tela do balcão.</summary>
+    private void BtnIniciarGestao_Click(object sender, RoutedEventArgs e) => IniciarNexus("--gestao", "Escritório");
 
     private void IniciarNexus(string argumento, string nome)
     {

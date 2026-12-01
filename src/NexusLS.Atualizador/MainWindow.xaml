@@ -217,9 +217,9 @@
             <Grid x:Name="PageInicio" Grid.Row="1" Margin="28,20,28,16" Visibility="Visible">
                 <Grid.RowDefinitions>
                     <!-- Área dos Dois Grandes Aplicativos -->
-                    <RowDefinition Height="*" MinHeight="320" />
-                    <!-- Espaçamento -->
-                    <RowDefinition Height="18" />
+                    <RowDefinition Height="*" MinHeight="286" />
+                    <!-- Escritório -->
+                    <RowDefinition Height="Auto" />
                     <!-- Painel Compacto de Informações da Instalação -->
                     <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
@@ -277,8 +277,8 @@
                             </StackPanel>
 
                             <!-- Descrição e Detalhes da Versão -->
-                            <StackPanel Grid.Row="2" VerticalAlignment="Center" Margin="0,0,0,20">
-                                <TextBlock Text="Vendas, caixa, estoque e clientes, com a Gestão à parte."
+                            <StackPanel Grid.Row="2" VerticalAlignment="Center" Margin="0,0,0,8">
+                                <TextBlock Text="Vendas, caixa, estoque e clientes: o dia a dia do balcão."
                                            FontSize="13" Foreground="#475569" TextWrapping="Wrap" LineHeight="20" Margin="0,0,0,14" />
 
                                 <Border Background="#F8FAFC" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="8" Padding="12,8">
@@ -295,9 +295,6 @@
 
                             <!-- Linha de Ações: ABRIR NEXUS LS + Atalho de Pasta -->
                             <StackPanel Grid.Row="3">
-                                <Button x:Name="BtnIniciarGestao" Height="38" Margin="0,0,0,8" Style="{StaticResource BotaoSecundario}"
-                                        Content="ABRIR GESTÃO" FontWeight="Bold" Click="BtnIniciarGestao_Click"
-                                        ToolTip="Relatórios, financeiro, compras, funcionários e empresa. Mesmos dados e mesmo PIN do Nexus." />
                             <Grid>
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*" />
@@ -378,7 +375,7 @@
                             </StackPanel>
 
                             <!-- Descrição e Detalhes da Versão -->
-                            <StackPanel Grid.Row="2" VerticalAlignment="Center" Margin="0,0,0,20">
+                            <StackPanel Grid.Row="2" VerticalAlignment="Center" Margin="0,0,0,8">
                                 <TextBlock Text="Impressão autônoma de etiquetas térmicas, código de barras (EAN-13, Code 128), gôndolas de produtos e personalização com logotipo."
                                            FontSize="13" Foreground="#475569" TextWrapping="Wrap" LineHeight="20" Margin="0,0,0,14" />
 
@@ -474,7 +471,7 @@
                             </StackPanel>
 
                             <!-- Descrição e Detalhes da Versão -->
-                            <StackPanel Grid.Row="2" VerticalAlignment="Center" Margin="0,0,0,20">
+                            <StackPanel Grid.Row="2" VerticalAlignment="Center" Margin="0,0,0,8">
                                 <TextBlock Text="Criação de moldes de costura, simulação do caimento da roupa no manequim 3D e exportação para impressão e corte."
                                            FontSize="13" Foreground="#475569" TextWrapping="Wrap" LineHeight="20" Margin="0,0,0,14" />
 
@@ -529,6 +526,43 @@
                         </Grid>
                     </Border>
                 </Grid>
+
+                <!-- ESCRITÓRIO: mesmo programa e mesmos dados do Nexus, aberto à parte com um clique -->
+                <Button x:Name="BtnIniciarGestao" Grid.Row="1" Margin="0,12,0,12" Cursor="Hand" Click="BtnIniciarGestao_Click"
+                        AutomationProperties.Name="Abrir o Escritório"
+                        ToolTip="Relatórios, financeiro, compras, funcionários e empresa. Mesmos dados e mesmo PIN do Nexus.">
+                    <Button.Template>
+                        <ControlTemplate TargetType="Button">
+                            <Border x:Name="b" Background="#FFFFFF" BorderBrush="#CBD5E1" BorderThickness="1" CornerRadius="8" Padding="16,10">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <Border Width="40" Height="40" CornerRadius="10" Background="#FFF7ED" BorderBrush="#FFEDD5" BorderThickness="1" Margin="0,0,14,0">
+                                        <Path Data="M3,3 H11 V11 H3 Z M13,3 H21 V11 H13 Z M3,13 H11 V21 H3 Z M13,13 H21 V21 H13 Z" Fill="#C2410C" Width="18" Height="18" Stretch="Uniform" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                    </Border>
+                                    <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,12,0">
+                                        <TextBlock Text="Escritório" FontSize="16" FontWeight="Bold" Foreground="#0F172A" />
+                                        <TextBlock Text="Financeiro, compras, relatórios, funcionários e empresa" FontSize="12.5" Foreground="#64748B" TextTrimming="CharacterEllipsis" />
+                                    </StackPanel>
+                                    <Border Grid.Column="2" Background="#C2410C" CornerRadius="6" Padding="18,10" VerticalAlignment="Center">
+                                        <TextBlock Text="ABRIR ESCRITÓRIO" Foreground="#FFFFFF" FontWeight="Bold" FontSize="13" />
+                                    </Border>
+                                </Grid>
+                            </Border>
+                            <ControlTemplate.Triggers>
+                                <Trigger Property="IsMouseOver" Value="True">
+                                    <Setter TargetName="b" Property="Background" Value="#FFF7ED" />
+                                </Trigger>
+                                <Trigger Property="IsKeyboardFocused" Value="True">
+                                    <Setter TargetName="b" Property="BorderBrush" Value="#C2410C" />
+                                </Trigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </Button.Template>
+                </Button>
 
                 <!-- FICHA TÉCNICA UNIFICADA: PROPRIEDADES DA ESTAÇÃO E LICENÇA (PADRÃO WINDOWS ENTERPRISE) -->
                 <Border Grid.Row="2" Background="#FFFFFF" BorderBrush="#CBD5E1" BorderThickness="1" CornerRadius="6">

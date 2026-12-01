@@ -37,7 +37,7 @@ public partial class App : Application
     // Trava de instância única: dois Nexus abertos gravariam no mesmo banco ao mesmo tempo.
     private static Mutex? _instanciaUnica;
 
-    // "Nexus Gestão" no Hub abre este mesmo programa com --gestao. Se o balcão já está aberto, só o avisa.
+    // O "Escritório" no Hub abre este mesmo programa com --gestao. Se o balcão já está aberto, só o avisa.
     private const string NomeDoPedidoDeGestao = @"Local\NexusLS.AbrirGestao";
     private static EventWaitHandle? _pedidoDeGestao;
 
@@ -62,7 +62,12 @@ public partial class App : Application
     {
         if (_pedidoDeGestao is null) return;
         ThreadPool.RegisterWaitForSingleObject(_pedidoDeGestao,
-            (_, _) => Dispatcher.BeginInvoke(() => Windows.OfType<NexusLS.App.MainWindow>().FirstOrDefault()?.MostrarGestao()),
+            (_, _) => Dispatcher.BeginInvoke(() =>
+            {
+                // Com o balcão aberto, ele mostra o Escritório; só o Escritório aberto, traz a janela para a frente.
+                if (Windows.OfType<NexusLS.App.MainWindow>().FirstOrDefault() is { } balcao) balcao.MostrarGestao();
+                else Windows.OfType<Window>().LastOrDefault(w => w.IsVisible)?.Activate();
+            }),
             null, Timeout.Infinite, executeOnlyOnce: false);
     }
 
@@ -105,6 +110,13 @@ public partial class App : Application
             return;
         }
 
+        // Com o Escritório aberto sozinho, pedir o balcão faz o próprio programa abri-lo.
+        if (!AbrirNaGestao && PedirBalcaoAoEscritorioAberto())
+        {
+            Shutdown();
+            return;
+        }
+
         if (!ObterInstanciaUnica())
         {
             MessageBox.Show("O Nexus já está aberto neste computador. Use a janela que já existe.", "Nexus",
@@ -131,7 +143,8 @@ public partial class App : Application
             UIElement.GotKeyboardFocusEvent,
             new System.Windows.Input.KeyboardFocusChangedEventHandler((s, _) => ((System.Windows.Controls.TextBox)s).SelectAll()));
 
-        if (!EntrarNoSistema()) { Shutdown(); return; }
+        // O Escritório sozinho pede o PIN na própria abertura dele.
+        if (!AbrirNaGestao && !EntrarNoSistema()) { Shutdown(); return; }
 
         // Depois de uma atualização, o programa antigo e o arquivo baixado ficaram ao lado: apaga os restos.
         try
@@ -143,7 +156,16 @@ public partial class App : Application
 
         base.OnStartup(e);
         OuvirPedidosDeGestao();
-        _ = Dispatcher.BeginInvoke(MostrarPrimeiroUsoAsync, System.Windows.Threading.DispatcherPriority.ApplicationIdle);
+        if (AbrirNaGestao)
+        {
+            ShutdownMode = ShutdownMode.OnExplicitShutdown;
+            _ = Dispatcher.BeginInvoke(AbrirSoOEscritorio);
+        }
+        else
+        {
+            AbrirBalcao();
+            _ = Dispatcher.BeginInvoke(MostrarPrimeiroUsoAsync, System.Windows.Threading.DispatcherPriority.ApplicationIdle);
+        }
         IniciarBackupAutomatico();
         IniciarRetencao();
     }

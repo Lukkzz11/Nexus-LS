@@ -165,7 +165,7 @@
                 <TabItem Header="Produto" Padding="14,6">
                     <Border Style="{StaticResource Painel}" Margin="0,8,0,0">
                         <ScrollViewer VerticalScrollBarVisibility="Auto">
-                            <StackPanel>
+                            <StackPanel Margin="0,0,16,0">
                                 <!-- Enter em qualquer campo do formulário salva (o evento de tecla "sobe" dos TextBox até aqui) -->
                                 <StackPanel.InputBindings>
                                     <KeyBinding Key="Enter" Command="{Binding SalvarCommand}" />
@@ -368,7 +368,7 @@
                 <TabItem Header="Tamanhos e estoque" Padding="14,6">
                     <Border Style="{StaticResource Painel}" Margin="0,8,0,0">
                         <ScrollViewer VerticalScrollBarVisibility="Auto">
-                            <StackPanel>
+                            <StackPanel Margin="0,0,16,0">
                                 <TextBlock Text="Escolha ou salve um produto primeiro (aba &quot;Produto&quot;)."
                                            Foreground="{DynamicResource CorTextoSuave}" TextWrapping="Wrap"
                                            Visibility="{Binding EhNovo, Converter={StaticResource BoolVis}}" />

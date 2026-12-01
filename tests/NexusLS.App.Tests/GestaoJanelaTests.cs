@@ -101,7 +101,7 @@ public sealed class GestaoJanelaTests : IDisposable
             foreach (var b in Botoes(janela))
             {
                 if (b.Tag is string t) tags.Add(t);
-                else if ((b.Content as string) == "Fechar a gestão") { botaoFechar = "ok"; b.RaiseEvent(new RoutedEventArgs(Button.ClickEvent)); }
+                else if ((b.Content as string) == "Fechar o escritório") { botaoFechar = "ok"; b.RaiseEvent(new RoutedEventArgs(Button.ClickEvent)); }
             }
         });
         Assert.Equal(new[]
