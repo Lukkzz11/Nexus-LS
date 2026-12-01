@@ -22,9 +22,10 @@ Conferido em 01/12/2026, na versão 1.2.113. Reúne os planos que existiam (ajus
 | **Manutenção**: teste de backup instável (4 classes de teste que soltam as conexões do SQLite rodavam em paralelo com os de backup; agora ficam na mesma coleção). Fila da nuvem com 729 itens: conferido, não é defeito, há no máximo uma linha por registro e tudo sai na primeira ligação da nuvem | Feito e publicado na 1.2.116 |
 | **LGPD**: a entrega da cópia dos dados do cliente agora fica na trilha de atividades (a anonimização já ficava), sem o nome da pessoa | Feito e publicado na 1.2.116 |
 | **Regras do Firebase**: `storage.rules` escrito e testes das regras do Firestore e do Storage no emulador (25 de 25 passam; JDK 21 instalado neste computador) | Feito e publicado na 1.2.116 |
-| **Mensagens para clientes (Antigravity)**: tela na Gestão reunindo aniversariantes, cobranças vencidas e clientes sumidos, com textos editáveis, prévia ao vivo e abertura manual no WhatsApp | Feito no código e no GitHub (ainda não publicado) |
-| **Painel do dono no celular (Antigravity)**: nova aba **Painel** no `NexusLS.Movel` (`GET /api/painel`) mostrando vendas do dia (com comparativo com ontem), situação do caixa, contas a pagar, crediário agregado, estoque baixo e últimos 7 dias — somente leitura e sem dados pessoais | Feito no código e no GitHub (ainda não publicado) |
-| **App "Nexus Catálogo" no Hub — etapas 1 e 2 (Antigravity)**: cartão **Nexus Catálogo** no Hub (abrir, ver versão/estado, instalar e atualizar `NexusLojaOnline.exe`), inclusão padrão opcional no instalador (`--sem-catalogo`/`--sem-loja`) e atalho **Abrir o Nexus Catálogo** na Gestão (sem apagar a tela Catálogo online) | Feito no código e no GitHub (ainda não publicado) |
+| **Mensagens para clientes (Antigravity)**: tela na Gestão reunindo aniversariantes, cobranças vencidas e clientes sumidos, com textos editáveis, prévia ao vivo e abertura manual no WhatsApp | Feito no código e no GitHub (publicado até a 1.2.118) |
+| **Painel do dono no celular (Antigravity)**: nova aba **Painel** no `NexusLS.Movel` (`GET /api/painel`) mostrando vendas do dia (com comparativo com ontem), situação do caixa, contas a pagar, crediário agregado, estoque baixo e últimos 7 dias — somente leitura e sem dados pessoais | Feito no código e no GitHub (publicado até a 1.2.118) |
+| **App "Nexus Catálogo" no Hub — etapas 1 e 2 (Antigravity)**: cartão **Nexus Catálogo** no Hub (abrir, ver versão/estado, instalar e atualizar `NexusLojaOnline.exe`), inclusão padrão opcional no instalador (`--sem-catalogo`/`--sem-loja`) e atalho **Abrir o Nexus Catálogo** na Gestão (sem apagar a tela Catálogo online) | Feito no código e no GitHub (publicado até a 1.2.118) |
+| **Contagem de estoque pelo celular**: aba Contagem no Nexus Móvel; a contagem fica em arquivo próprio e vira a planilha que o Nexus já importa (não grava no banco). App Android 0.2.0 (`src/NexusLS.Android`) compila o `.apk`; falta testar no celular | Publicado na 1.2.118 |
 
 ## 2. Testar na loja (Loja)
 
@@ -76,8 +77,8 @@ Conferido em 01/12/2026, na versão 1.2.113. Reúne os planos que existiam (ajus
 
 | Ordem | Recurso | Decidir antes | Esforço |
 |---|---|---|---|
-| 1 | ~~Mensagens para clientes (aniversário, cobrança, sumidos) em um lugar só; o envio continua manual~~ | Feito no código (ainda não publicado; textos padrão editáveis direto na tela) | M |
-| 2 | ~~Painel do dono no celular~~ | Feito no código (ainda não publicado; funciona no Wi-Fi da loja via `NexusMovel.exe`, acesso fora da loja fica para etapa futura) | M/G |
+| 1 | ~~Mensagens para clientes (aniversário, cobrança, sumidos) em um lugar só; o envio continua manual~~ | Feito no código (publicado até a 1.2.118; textos padrão editáveis direto na tela) | M |
+| 2 | ~~Painel do dono no celular~~ | Feito no código (publicado até a 1.2.118; funciona no Wi-Fi da loja via `NexusMovel.exe`, acesso fora da loja fica para etapa futura) | M/G |
 | 2b | **App Android** (pedido de 01/12; **M1 começou**: `src/NexusLS.Android` compila o `.apk`, falta testar no celular, assinar e publicar; ver `PROJETO_ANDROID_E_CATALOGO.md`), instalado por fora da Play Store, baixando o arquivo `.apk`. Deve fazer quase o mesmo que o Nexus e ter as etiquetas embutidas. Hoje há o Nexus Móvel, que é uma página no navegador do celular, só na rede da loja | Quais telas vêm primeiro, se funciona fora do Wi-Fi da loja e como o celular é atualizado | G |
 | 3 | Licença por aplicativo | Preço e regra de cada um | M |
 
@@ -154,7 +155,7 @@ Referência, não plano: `MANUAL.md`, `MANUAL_LICENSE_MANAGER.md`, `NEXUS_MOVEL.
 **O que o Lucas precisa testar na loja:**
 - Apenas conferência rápida após a próxima publicação: abrir o Hub (abas Início, Atualizações, Licença e Diagnóstico) e o Estúdio do BarTender (arrastar elemento, zoom, selecionar por retângulo) para confirmar que tudo segue idêntico.
 
-### 01/12/2026 — Tarefa 3: Mensagens para clientes (ainda não publicado)
+### 01/12/2026 — Tarefa 3: Mensagens para clientes (publicado até a 1.2.118)
 
 **O que foi feito (arquivo por arquivo):**
 - `src/NexusLS.Core/Services/MensagensCliente.cs`: adicionados textos padrão e montadores puros `MontarAniversario` (`{cliente}`, `{loja}`, `{idade}`) e `MontarSumido` (`{cliente}`, `{loja}`, `{dias}`).
@@ -174,7 +175,7 @@ Referência, não plano: `MANUAL.md`, `MANUAL_LICENSE_MANAGER.md`, `NEXUS_MOVEL.
 2. Navegar entre **Aniversário**, **Cobrança** e **Sumidos**, ajustar os textos padrão do jeito da loja e clicar em **Salvar texto**.
 3. Clicar em **WhatsApp** em um cliente para conferir que o WhatsApp abre com a mensagem preenchida e sem enviar sozinho.
 
-### 01/12/2026 — Tarefa 4: Painel do dono no celular (ainda não publicado)
+### 01/12/2026 — Tarefa 4: Painel do dono no celular (publicado até a 1.2.118)
 
 **Resumo:** adicionada a aba **Painel** no `NexusLS.Movel` (ao lado de **Produtos** e **Vendas**), com os indicadores principais da loja para o dono acompanhar pelo celular no Wi-Fi da loja, somente leitura e reaproveitando exatamente o `InicioService` do computador (sem dados pessoais de clientes, contrapartes ou funcionários).
 
@@ -200,7 +201,7 @@ Referência, não plano: `MANUAL.md`, `MANUAL_LICENSE_MANAGER.md`, `NEXUS_MOVEL.
 2. Tocar na aba **Painel** e conferir: situação do caixa, vendas de hoje (e comparação com ontem), contas a pagar, crediário, estoque baixo e últimos 7 dias.
 3. Tocar em **Atualizar** após fazer uma venda de teste no PDV para confirmar a atualização imediata.
 
-### 01/12/2026 — Tarefa 5b: App "Nexus Catálogo" no Hub (etapas 1 e 2, ainda não publicado)
+### 01/12/2026 — Tarefa 5b: App "Nexus Catálogo" no Hub (etapas 1 e 2, publicado até a 1.2.118)
 
 **Resumo:** adicionadas as etapas 1 e 2 de `docs/PROJETO_ANDROID_E_CATALOGO.md`: cartão **Nexus Catálogo** no Nexus Hub (abrir, ver versão/estado, instalar e atualizar pela nuvem), inclusão padrão (desmarcável) no instalador e atalho **Abrir o Nexus Catálogo** na Gestão, mantendo intacta a tela **Catálogo online**.
 
