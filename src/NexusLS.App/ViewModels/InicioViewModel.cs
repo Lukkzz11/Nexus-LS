@@ -322,6 +322,17 @@ public partial class InicioViewModel : ViewModelBase
             _ => "Backup em dia"
         };
         BackupDetalhe = c.UltimoBackup is { } u ? $"Último: {u.ToString("dd/MM/yyyy HH:mm", PtBr)}" : "Faça um em Configurações";
+
+        // O backup principal pode estar em dia e a cópia de fora não: isso também é alerta.
+        var falha = c.FalhaSegundaCopia.Length > 0 ? ("A segunda cópia do backup falhou", c.FalhaSegundaCopia)
+            : c.EnviarAoDrive && c.FalhaEnvioDrive.Length > 0 ? ("O envio do backup ao Drive falhou", c.FalhaEnvioDrive)
+            : default;
+        if (falha.Item1 is not null && !BackupAlerta)
+        {
+            BackupAlerta = true;
+            BackupTexto = falha.Item1;
+            BackupDetalhe = falha.Item2;
+        }
     }
 
     // Atalhos: cada um só pede ao menu principal para abrir a tela.

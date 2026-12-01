@@ -214,11 +214,13 @@ public static class MontadorCupom
         var linhas = new List<string>();
         var traco = new string('-', largura);
 
+        var p = Pers(loja, PersonalizacaoCupons.Presente);
         linhas.AddRange(Centralizar(loja.NomeLoja.ToUpper(new CultureInfo("pt-BR")), largura));
         var endereco = EnderecoCompleto(loja);
         if (endereco.Length > 0) linhas.AddRange(Centralizar(endereco, largura));
         if (!string.IsNullOrWhiteSpace(loja.Telefone)) linhas.AddRange(Centralizar($"WhatsApp / Tel: {loja.Telefone}", largura));
-        linhas.AddRange(Centralizar("*** PARA PRESENTE ***", largura));
+        linhas.AddRange(Centralizar(TituloDe(p, "*** PARA PRESENTE ***"), largura));
+        MensagemCentral(linhas, p.Topo, largura);
         linhas.Add(traco);
         linhas.Add($"Venda / Pedido: #{venda.Id}");
         linhas.Add($"Data/Hora: {venda.DataHora.ToString("dd/MM/yyyy HH:mm", CultureInfo.InvariantCulture)}");
@@ -235,9 +237,38 @@ public static class MontadorCupom
                 linhas.AddRange(Quebrar(parte, largura));
             linhas.Add(traco);
         }
-        linhas.AddRange(Centralizar("PARA TROCAR, APRESENTE ESTE", largura));
-        linhas.AddRange(Centralizar("COMPROVANTE NA LOJA", largura));
+        if (string.IsNullOrWhiteSpace(p.Rodape))
+        {
+            linhas.AddRange(Centralizar("PARA TROCAR, APRESENTE ESTE", largura));
+            linhas.AddRange(Centralizar("COMPROVANTE NA LOJA", largura));
+        }
+        else MensagemCentral(linhas, p.Rodape, largura);
         linhas.AddRange(Centralizar($"Troca nº {venda.Id}", largura));
+        LinhasDoFim(linhas, p, 0);
+        return string.Join("\n", linhas);
+    }
+
+    /// <summary>Sai embaixo do código de barras de troca (a loja pode trocar o texto ou desligar em Configurações).</summary>
+    public const string AvisoDeTroca = "Para trocar a mercadoria, traga este comprovante. A troca não tem prazo.";
+
+    /// <summary>O aviso a imprimir embaixo deste código de barras; nulo se não é código de troca ou a loja desligou o aviso.</summary>
+    public static string? AvisoSobBarras(ConfiguracaoLoja loja, string codigo)
+    {
+        if (!codigo.StartsWith("TROCA", StringComparison.Ordinal)) return null;
+        var p = PersonalizacaoCupons.Ler(loja.CuponsPersonalizadosJson);
+        if (!p.AvisoTrocaLigado) return null;
+        return string.IsNullOrWhiteSpace(p.AvisoTroca) ? AvisoDeTroca : p.AvisoTroca.Trim();
+    }
+
+    /// <summary>Como o código de barras e o aviso aparecem na prévia (o código de barras de verdade só sai na impressora).</summary>
+    public static string BlocoDoCodigo(ConfiguracaoLoja loja, string codigo)
+    {
+        var largura = Math.Clamp(loja.LarguraCupom, ConfiguracaoService.LarguraMinima, ConfiguracaoService.LarguraMaxima);
+        var linhas = new List<string> { "" };
+        linhas.AddRange(Centralizar("||| || ||| | |||| || |||", largura));
+        linhas.AddRange(Centralizar(codigo, largura));
+        if (AvisoSobBarras(loja, codigo) is { } aviso)
+            foreach (var parte in Paragrafos(aviso)) linhas.AddRange(Centralizar(parte, largura));
         return string.Join("\n", linhas);
     }
 
@@ -245,10 +276,7 @@ public static class MontadorCupom
     /// O conteúdo do código de barras impresso no cupom. Tem o prefixo TROCA para o PDV não confundir com a referência
     /// de um produto, e só letras e números para o leitor digitar certo em qualquer teclado.
     /// </summary>
-    /// <summary>Sai embaixo do código de barras de troca.</summary>
-    public const string AvisoDeTroca = "Para trocar a mercadoria, traga este comprovante. A troca não tem prazo.";
-
-    public static string CodigoDeTroca(Venda venda) =>"TROCA" + venda.Id.ToString(CultureInfo.InvariantCulture);
+    public static string CodigoDeTroca(Venda venda) => "TROCA" + venda.Id.ToString(CultureInfo.InvariantCulture);
 
     /// <summary>O número da venda de um código de troca ("TROCA6", "troca 6"); nulo se o texto não é um.</summary>
     public static int? LerCodigoDeTroca(string? texto)
@@ -256,6 +284,22 @@ public static class MontadorCupom
         var limpo = (texto ?? "").Trim();
         if (!limpo.StartsWith("TROCA", StringComparison.OrdinalIgnoreCase)) return null;
         return int.TryParse(limpo[5..].Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out var id) && id > 0 ? id : null;
+    }
+
+    private static PersonalizacaoDocumento Pers(ConfiguracaoLoja loja, string chave) =>
+        PersonalizacaoCupons.Ler(loja.CuponsPersonalizadosJson).Doc(chave);
+
+    private static string TituloDe(PersonalizacaoDocumento p, string padrao) => string.IsNullOrWhiteSpace(p.Titulo) ? padrao : p.Titulo.Trim();
+
+    private static void MensagemCentral(List<string> linhas, string? texto, int largura)
+    {
+        if (string.IsNullOrWhiteSpace(texto)) return;
+        foreach (var parte in Paragrafos(texto)) linhas.AddRange(Centralizar(parte, largura));
+    }
+
+    private static void LinhasDoFim(List<string> linhas, PersonalizacaoDocumento p, int padrao)
+    {
+        for (var i = 0; i < Math.Clamp(p.LinhasFinais ?? padrao, 0, 15); i++) linhas.Add("");
     }
 
     private static readonly string[] RotulosEmNegrito =
@@ -329,9 +373,11 @@ public static class MontadorCupom
         var linhas = new List<string>();
         var traco = new string('-', largura);
 
+        var p = Pers(loja, PersonalizacaoCupons.Separacao);
         linhas.AddRange(Centralizar(loja.NomeLoja, largura));
         linhas.Add(traco);
-        linhas.AddRange(Centralizar("LISTA DE SEPARAÇÃO", largura));
+        linhas.AddRange(Centralizar(TituloDe(p, "LISTA DE SEPARAÇÃO"), largura));
+        MensagemCentral(linhas, p.Topo, largura);
         linhas.Add(DuasPontas($"Pedido {pedido.Numero}", pedido.CriadoEm.ToString("dd/MM/yyyy HH:mm", CultureInfo.InvariantCulture), largura));
         linhas.Add($"Etapa: {RegrasPedido.Nome(pedido.Status)}  ({RegrasPedido.Nome(pedido.Origem)})");
         linhas.AddRange(Quebrar($"Cliente: {pedido.ClienteNome}", largura));
@@ -350,9 +396,14 @@ public static class MontadorCupom
             linhas.Add(traco);
             linhas.AddRange(Quebrar($"Obs: {pedido.Observacao}", largura));
         }
+        if (!string.IsNullOrWhiteSpace(p.Rodape))
+        {
+            linhas.Add(traco);
+            MensagemCentral(linhas, p.Rodape, largura);
+        }
         linhas.Add("");
         linhas.Add("Separado por: ____________________");
-        linhas.Add("");
+        LinhasDoFim(linhas, p, 1);
         return string.Join("\n", linhas);
     }
 
@@ -366,9 +417,11 @@ public static class MontadorCupom
         var linhas = new List<string>();
         var traco = new string('-', largura);
 
+        var p = Pers(loja, PersonalizacaoCupons.Vale);
         linhas.AddRange(Centralizar(loja.NomeLoja, largura));
         linhas.Add(traco);
-        linhas.AddRange(Centralizar("VALE-TROCA", largura));
+        linhas.AddRange(Centralizar(TituloDe(p, "VALE-TROCA"), largura));
+        MensagemCentral(linhas, p.Topo, largura);
         linhas.Add("");
         linhas.AddRange(Centralizar(vale.Codigo, largura));
         linhas.Add("");
@@ -387,9 +440,11 @@ public static class MontadorCupom
             }
         }
         linhas.Add(traco);
-        foreach (var parte in Paragrafos("Apresente este vale no caixa. Vale como pagamento, no todo ou em parte. Não é trocado por dinheiro."))
+        foreach (var parte in Paragrafos(string.IsNullOrWhiteSpace(p.Rodape)
+                     ? "Apresente este vale no caixa. Vale como pagamento, no todo ou em parte. Não é trocado por dinheiro."
+                     : p.Rodape))
             linhas.AddRange(Quebrar(parte, largura));
-        linhas.Add("");
+        LinhasDoFim(linhas, p, 1);
         return string.Join("\n", linhas);
     }
 
@@ -403,10 +458,12 @@ public static class MontadorCupom
         var linhas = new List<string>();
         var traco = new string('-', largura);
 
+        var p = Pers(loja, PersonalizacaoCupons.Troca);
         linhas.AddRange(Centralizar(loja.NomeLoja, largura));
         linhas.Add(traco);
-        linhas.AddRange(Centralizar("COMPROVANTE DE TROCA", largura));
+        linhas.AddRange(Centralizar(TituloDe(p, "COMPROVANTE DE TROCA"), largura));
         linhas.AddRange(Centralizar($"Troca #{troca.Id}", largura));
+        MensagemCentral(linhas, p.Topo, largura);
         linhas.Add("");
         linhas.Add(DuasPontas("Data:", troca.DataHora.ToString("dd/MM/yyyy HH:mm", CultureInfo.InvariantCulture), largura));
         linhas.Add($"Venda / Pedido: #{troca.VendaId}");
@@ -438,11 +495,16 @@ public static class MontadorCupom
         linhas.Add("");
         foreach (var parte in Paragrafos("Motivo: " + troca.Motivo))
             linhas.AddRange(Quebrar(parte, largura));
+        if (!string.IsNullOrWhiteSpace(p.Rodape))
+        {
+            linhas.Add("");
+            MensagemCentral(linhas, p.Rodape, largura);
+        }
         linhas.Add("");
         linhas.Add("");
         linhas.Add(new string('_', largura));
         linhas.AddRange(Centralizar("Assinatura do cliente", largura));
-        linhas.Add("");
+        LinhasDoFim(linhas, p, 1);
         return string.Join("\n", linhas);
     }
 
@@ -453,10 +515,12 @@ public static class MontadorCupom
         var linhas = new List<string>();
         var traco = new string('-', largura);
 
+        var p = Pers(loja, PersonalizacaoCupons.Defeito);
         linhas.AddRange(Centralizar(loja.NomeLoja, largura));
         linhas.Add(traco);
-        linhas.AddRange(Centralizar("*** PEÇA COM DEFEITO ***", largura));
+        linhas.AddRange(Centralizar(TituloDe(p, "*** PEÇA COM DEFEITO ***"), largura));
         linhas.AddRange(Centralizar(TrocaService.CodigoDeDefeito(peca.Id), largura));
+        MensagemCentral(linhas, p.Topo, largura);
         linhas.Add(traco);
         var nome = peca.Tamanho == Tamanhos.SemTamanho ? peca.NomeProduto : $"{peca.NomeProduto} ({peca.Tamanho})";
         linhas.AddRange(Quebrar($"{peca.Quantidade} x {nome}", largura));
@@ -470,6 +534,8 @@ public static class MontadorCupom
         if (!string.IsNullOrWhiteSpace(peca.Operador)) linhas.AddRange(Quebrar($"Quem recebeu: {peca.Operador}", largura));
         linhas.Add("");
         linhas.AddRange(Centralizar("NÃO COLOCAR À VENDA", largura));
+        MensagemCentral(linhas, p.Rodape, largura);
+        LinhasDoFim(linhas, p, 0);
         return string.Join("\n", linhas);
     }
 
@@ -490,6 +556,35 @@ public static class MontadorCupom
         {
             new ItemVenda { NomeProduto = "Camiseta Básica", Referencia = "CAM-001", Tamanho = "M", PrecoUnitarioCentavos = 5990, Quantidade = 2, TotalCentavos = 11980 },
             new ItemVenda { NomeProduto = "Boné Aba Reta", Tamanho = Tamanhos.SemTamanho, PrecoUnitarioCentavos = 4000, Quantidade = 1, TotalCentavos = 4000 }
+        }
+    };
+
+    // ----- Exemplos para a prévia e o teste de impressão de cada documento -----
+
+    public static Devolucao TrocaDeExemplo() => new()
+    {
+        Id = 45, VendaId = 123, DataHora = DateTime.Now, Operador = "Caixa", Motivo = "Tamanho: ficou grande", ValorCentavos = 5990,
+        Itens = { new ItemDevolucao { NomeProduto = "Camiseta Básica", Tamanho = "M", Quantidade = 1, ValorCentavos = 5990 } }
+    };
+
+    public static (SaldoVale vale, List<ItemDevolucao> itens) ValeDeExemplo() =>
+        (new SaldoVale(1, "VT7K3M9Q2A", 5990, 0, false, DateTime.Now, "Consumidor Final", 123),
+         new List<ItemDevolucao> { new() { NomeProduto = "Camiseta Básica", Tamanho = "M", Quantidade = 1, ValorCentavos = 5990 } });
+
+    public static PecaDefeito DefeitoDeExemplo() => new()
+    {
+        Id = 7, VendaId = 123, NomeProduto = "Camiseta Básica", Tamanho = "M", Quantidade = 1, Defeito = "Falha na costura da barra",
+        CriadoEm = DateTime.Now, Operador = "Caixa"
+    };
+
+    public static Pedido PedidoDeExemplo() => new()
+    {
+        Numero = "PED-2612-0001", ClienteNome = "Consumidor Final", ClienteTelefone = "(81) 99999-0000", CriadoEm = DateTime.Now,
+        Observacao = "Entregar até sexta.",
+        Itens =
+        {
+            new ItemPedido { Nome = "Camiseta Básica", Tamanho = "M", Quantidade = 2, PrecoUnitarioCentavos = 5990 },
+            new ItemPedido { Nome = "Boné Aba Reta", Tamanho = Tamanhos.SemTamanho, Quantidade = 1, PrecoUnitarioCentavos = 4000 }
         }
     };
 

@@ -84,7 +84,8 @@ public partial class MainViewModel : ObservableObject
     private EstadoDaProtecao EstadoDaProtecaoAtual() => new(
         _servicos.SenhaDosBackups.Ligada,
         _servicos.Google.Configuracao.Conectado && _servicos.Backup.Configuracao.EnviarAoDrive,
-        _servicos.Firebase.Carregar().EstaCompleta);
+        _servicos.Firebase.Carregar().EstaCompleta,
+        _servicos.Backup.Configuracao.SegundaPasta.Length > 0);
 
     // Vendas
     [RelayCommand] private void IrParaPdv() => Abrir(_pdv, ItemMenu.Pdv);

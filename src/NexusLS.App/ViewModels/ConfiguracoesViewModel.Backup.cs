@@ -60,6 +60,8 @@ public partial class ConfiguracoesViewModel
     public bool TemLimparDados => LimparDados?.Visivel ?? false;
 
     [ObservableProperty] private string _pastaBackup = "";
+    [ObservableProperty] private string _segundaPastaBackup = "";
+    [ObservableProperty] private string _avisoSegundaCopia = "";
     [ObservableProperty] private OpcaoIntervaloBackup _intervaloSelecionado = null!;
     [ObservableProperty] private string _manterTexto = "20";
     [ObservableProperty] private string _ultimoBackupTexto = "";
@@ -131,6 +133,7 @@ public partial class ConfiguracoesViewModel
 
         var c = _backup.Configuracao;
         PastaBackup = c.Pasta;
+        SegundaPastaBackup = c.SegundaPasta;
         ManterTexto = c.Manter.ToString();
         EnviarAoDrive = c.EnviarAoDrive;
         IntervaloSelecionado = IntervalosBackup.FirstOrDefault(i => i.Horas == c.IntervaloHoras)
@@ -139,6 +142,20 @@ public partial class ConfiguracoesViewModel
     }
 
     partial void OnPastaBackupChanged(string value) => AtualizarAvisoDisco();
+
+    partial void OnSegundaPastaBackupChanged(string value) => AtualizarAvisoSegundaCopia();
+
+    private void AtualizarAvisoSegundaCopia()
+    {
+        var pasta = SegundaPastaBackup?.Trim() ?? "";
+        var salva = _backup?.Configuracao;
+        if (pasta.Length == 0) AvisoSegundaCopia = "";
+        else if (salva is not null && salva.FalhaSegundaCopia.Length > 0 && string.Equals(salva.SegundaPasta, pasta, StringComparison.OrdinalIgnoreCase))
+            AvisoSegundaCopia = "A última segunda cópia não saiu: " + salva.FalhaSegundaCopia;
+        else if (RegrasBackup.MesmoDisco(CaminhoBanco.Padrao(), pasta))
+            AvisoSegundaCopia = "Esta pasta fica no mesmo disco do banco, então não protege contra defeito no disco.";
+        else AvisoSegundaCopia = "";
+    }
 
     private void AtualizarAvisoDisco() =>
         AvisoBackup = !string.IsNullOrWhiteSpace(PastaBackup) && RegrasBackup.MesmoDisco(CaminhoBanco.Padrao(), PastaBackup)
@@ -151,6 +168,7 @@ public partial class ConfiguracoesViewModel
         var c = _backup.Configuracao;
         Backups.Clear();
         foreach (var b in _backup.Servico.Listar(c.Pasta)) Backups.Add(new ItemBackup(b));
+        AtualizarAvisoSegundaCopia();
         UltimoBackupTexto = c.UltimoBackup is { } u ? $"Último backup: {u:dd/MM/yyyy HH:mm}" : "Ainda não foi feito nenhum backup.";
     }
 
@@ -172,7 +190,7 @@ public partial class ConfiguracoesViewModel
     {
         if (!int.TryParse(ManterTexto.Trim(), out var manter))
             throw new RegraDeNegocioException("Informe quantos backups guardar (um número inteiro).");
-        return new ConfiguracaoBackup { Pasta = PastaBackup.Trim(), IntervaloHoras = IntervaloSelecionado.Horas, Manter = manter, EnviarAoDrive = EnviarAoDrive };
+        return new ConfiguracaoBackup { Pasta = PastaBackup.Trim(), IntervaloHoras = IntervaloSelecionado.Horas, Manter = manter, EnviarAoDrive = EnviarAoDrive, SegundaPasta = SegundaPastaBackup.Trim() };
     }
 
     [RelayCommand]
@@ -180,6 +198,13 @@ public partial class ConfiguracoesViewModel
     {
         var escolhida = _dialogos?.EscolherPasta(PastaBackup);
         if (!string.IsNullOrWhiteSpace(escolhida)) PastaBackup = escolhida;
+    }
+
+    [RelayCommand]
+    private void EscolherSegundaPastaBackup()
+    {
+        var escolhida = _dialogos?.EscolherPasta(SegundaPastaBackup);
+        if (!string.IsNullOrWhiteSpace(escolhida)) SegundaPastaBackup = escolhida;
     }
 
     [RelayCommand]
@@ -197,7 +222,9 @@ public partial class ConfiguracoesViewModel
         _backup!.SalvarConfiguracao(LerPreferenciasBackup()); // usa a pasta que está na tela
         var info = await _backup.FazerAsync(MotivoBackup.Manual);
         AtualizarListaBackup();
-        MostrarBackup($"Backup feito: {info.Nome}", false);
+        var falha = _backup.Configuracao.FalhaSegundaCopia;
+        if (falha.Length > 0) MostrarBackup($"Backup feito: {info.Nome}. Mas a segunda cópia não saiu: {falha}", true);
+        else MostrarBackup($"Backup feito: {info.Nome}" + (SegundaPastaBackup.Trim().Length > 0 ? " (com a segunda cópia)" : ""), false);
     });
 
     [RelayCommand]

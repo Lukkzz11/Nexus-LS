@@ -90,6 +90,9 @@ public class ConfiguracaoLoja
     public string? CupomMensagemCabecalho { get; set; }
     /// <summary>Linhas em branco depois do cupom, para o corte da impressora não pegar o texto (0 a 15).</summary>
     public int CupomLinhasFinais { get; set; } = 1;
+    /// <summary>Ajustes dos outros documentos impressos (troca, vale, presente, defeito, separação) e do aviso de troca, em JSON. Ver <see cref="NexusLS.Core.Services.PersonalizacaoCupons"/>.</summary>
+    [System.ComponentModel.DataAnnotations.MaxLength(8000)]
+    public string? CuponsPersonalizadosJson { get; set; }
 
     // ----- Parâmetros de operação -----
     /// <summary>Troco inicial que a tela de abertura do caixa já sugere (centavos).</summary>

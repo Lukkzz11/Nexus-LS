@@ -28,6 +28,15 @@ public class ConfiguracaoBackup
     /// <summary>Horário local do último backup concluído (qualquer motivo comum).</summary>
     public DateTime? UltimoBackup { get; set; }
 
+    /// <summary>Outra pasta (de preferência em outro disco) que recebe uma cópia de cada backup. Vazio = desligado.</summary>
+    public string SegundaPasta { get; set; } = "";
+
+    /// <summary>Por que a última cópia para a segunda pasta não saiu. Vazio = saiu (ou está desligada).</summary>
+    public string FalhaSegundaCopia { get; set; } = "";
+
+    /// <summary>Por que o último envio ao Google Drive não saiu. Vazio = saiu.</summary>
+    public string FalhaEnvioDrive { get; set; } = "";
+
     public static string PastaPadrao() => Path.Combine(
         NexusLS.Core.Data.PastasDoUsuario.Documentos, "Nexus LS", "Backups");
 
@@ -35,10 +44,18 @@ public class ConfiguracaoBackup
     {
         if (string.IsNullOrWhiteSpace(Pasta))
             throw new RegraDeNegocioException("Escolha a pasta dos backups.");
+        if (!string.IsNullOrWhiteSpace(SegundaPasta) && MesmaPasta(Pasta, SegundaPasta))
+            throw new RegraDeNegocioException("A segunda cópia precisa ir para uma pasta diferente da principal.");
         if (IntervaloHoras < 0 || IntervaloHoras > IntervaloMaximoHoras)
             throw new RegraDeNegocioException($"O intervalo do backup deve ficar entre 0 (desligado) e {IntervaloMaximoHoras} horas.");
         if (Manter < ManterMinimo || Manter > ManterMaximo)
             throw new RegraDeNegocioException($"Guarde entre {ManterMinimo} e {ManterMaximo} backups.");
+    }
+
+    private static bool MesmaPasta(string a, string b)
+    {
+        static string Normal(string p) => p.Trim().Replace('/', '\\').TrimEnd('\\');
+        return string.Equals(Normal(a), Normal(b), StringComparison.OrdinalIgnoreCase);
     }
 }
 

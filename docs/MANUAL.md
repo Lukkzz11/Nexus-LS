@@ -44,6 +44,10 @@ Lista completa de atalhos: Configurações > Atalhos do teclado.
 - **Atividades**: trilha de ações (autorizações de gerente, cancelamentos etc.). Não é apagada.
 - **Configurações**: veja abaixo.
 
+## Segunda cópia do backup
+
+Em **Configurações > Backup**, preencha **Segunda cópia** com uma pasta em outro disco ou pen drive e salve as preferências. Cada backup manual ou automático passa a ser copiado também para lá, com o mesmo limite de arquivos. Se a cópia falhar (pen drive fora, disco cheio), o backup principal é feito assim mesmo, aparece um aviso e o Início continua mostrando a falha até uma cópia dar certo.
+
 ## Planilhas
 
 Em **Gestão > Planilhas**. São arquivos CSV, que o Excel abre direto.

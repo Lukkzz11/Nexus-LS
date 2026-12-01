@@ -7,7 +7,7 @@ using NexusLS.Core.Services;
 namespace NexusLS.App.ViewModels;
 
 /// <summary>Como estão as proteções deste computador (o que o banco não sabe responder).</summary>
-public sealed record EstadoDaProtecao(bool SenhaDoBackup, bool BackupNoDrive, bool NuvemConfigurada);
+public sealed record EstadoDaProtecao(bool SenhaDoBackup, bool BackupNoDrive, bool NuvemConfigurada, bool SegundaCopia = true);
 
 /// <summary>Um item do quadro "Falta configurar": o que falta, por que importa e o atalho para resolver.</summary>
 public sealed record Pendencia(string Texto, string Dica, System.Windows.Input.ICommand Resolver);
@@ -34,6 +34,8 @@ public partial class InicioViewModel
                 Adicionar("Backup sem senha", "Quem pegar o arquivo do backup consegue abrir. Defina em Configurações > Backup.", ItemMenu.Configuracoes);
             if (!estado.BackupNoDrive)
                 Adicionar("Backup não vai para o Google Drive", "As cópias ficam só neste computador. Conecte em Configurações > Google Drive.", ItemMenu.Configuracoes);
+            if (!estado.SegundaCopia)
+                Adicionar("Sem segunda cópia do backup", "Escolha outro disco ou pen drive em Configurações > Backup.", ItemMenu.Configuracoes);
             if (!estado.NuvemConfigurada)
                 Adicionar("Nuvem do Nexus não configurada", "Necessária para o catálogo online. Preencha o Firebase em Catálogo online.", ItemMenu.CatalogoOnline);
         }

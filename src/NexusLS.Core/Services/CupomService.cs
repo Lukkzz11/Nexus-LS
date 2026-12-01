@@ -158,6 +158,35 @@ public class CupomService
         return _impressora.ImprimirComCodigoAsync(MontadorCupom.Montar(venda, loja), loja, MontadorCupom.CodigoDeTroca(venda));
     }
 
+    /// <summary>Teste de um documento com dados de exemplo e os ajustes da tela (mesmo antes de salvar).</summary>
+    public Task ImprimirTesteDocumentoAsync(ConfiguracaoLoja loja, string documento)
+    {
+        switch (documento)
+        {
+            case PersonalizacaoCupons.Presente:
+            {
+                var venda = MontadorCupom.VendaDeExemplo();
+                return _impressora.ImprimirComCodigoAsync(MontadorCupom.MontarPresente(venda, loja), loja, MontadorCupom.CodigoDeTroca(venda));
+            }
+            case PersonalizacaoCupons.Troca:
+                return _impressora.ImprimirAsync(MontadorCupom.MontarComprovanteTroca(MontadorCupom.TrocaDeExemplo(), null, "Consumidor Final", loja), loja);
+            case PersonalizacaoCupons.Vale:
+            {
+                var (vale, itens) = MontadorCupom.ValeDeExemplo();
+                return _impressora.ImprimirComCodigoAsync(MontadorCupom.MontarValeTroca(vale, itens, loja), loja, vale.Codigo);
+            }
+            case PersonalizacaoCupons.Defeito:
+            {
+                var peca = MontadorCupom.DefeitoDeExemplo();
+                return _impressora.ImprimirComCodigoAsync(MontadorCupom.MontarDefeito(peca, loja), loja, TrocaService.CodigoDeDefeito(peca.Id));
+            }
+            case PersonalizacaoCupons.Separacao:
+                return _impressora.ImprimirAsync(MontadorCupom.MontarListaSeparacao(MontadorCupom.PedidoDeExemplo(), loja), loja);
+            default:
+                return ImprimirTesteAsync(loja);
+        }
+    }
+
     private async Task<(string texto, ConfiguracaoLoja loja)> GerarAsync(int vendaId)
     {
         var (venda, loja) = await CarregarVendaAsync(vendaId);

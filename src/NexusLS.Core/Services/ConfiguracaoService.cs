@@ -49,7 +49,9 @@ public record DadosLoja(
     bool CupomTituloEmCaixa = false,
     bool CupomMostrarAssinaturaCliente = false,
     string? CupomTextoGarantia = null,
-    int CupomModelo = 0);
+    int CupomModelo = 0,
+    // Nulo = não mexe nos ajustes dos documentos; "" = volta tudo ao padrão.
+    string? CuponsPersonalizadosJson = null);
 
 /// <summary>Dados da loja e do cupom. Só existe uma configuração; ela é criada na primeira leitura.</summary>
 public class ConfiguracaoService
@@ -85,6 +87,8 @@ public class ConfiguracaoService
             throw new RegraDeNegocioException("As linhas em branco no fim do cupom devem ficar entre 0 e 15.");
         if ((dados.CupomMensagemCabecalho?.Length ?? 0) > MensagemCabecalhoMaxima)
             throw new RegraDeNegocioException($"A mensagem do cabeçalho do cupom aceita até {MensagemCabecalhoMaxima} letras.");
+        if ((dados.CuponsPersonalizadosJson?.Length ?? 0) > PersonalizacaoCupons.JsonMaximo)
+            throw new RegraDeNegocioException("Os textos dos cupons estão grandes demais. Encurte alguns.");
         if (dados.FundoTrocoPadraoCentavos < 0)
             throw new RegraDeNegocioException("O troco inicial padrão não pode ser negativo.");
         if (dados.EstoqueMinimoPadrao < 0)
@@ -147,6 +151,7 @@ public class ConfiguracaoService
         config.CupomTituloEmCaixa = dados.CupomTituloEmCaixa;
         config.CupomMostrarAssinaturaCliente = dados.CupomMostrarAssinaturaCliente;
         config.CupomTextoGarantia = Limpar(dados.CupomTextoGarantia);
+        if (dados.CuponsPersonalizadosJson is not null) config.CuponsPersonalizadosJson = Limpar(dados.CuponsPersonalizadosJson);
         if (dados.LogoAlterado) config.LogoCupom = dados.LogoCupom is { Length: > 0 } ? dados.LogoCupom : null;
         config.NomeOperador = string.IsNullOrWhiteSpace(dados.NomeOperador) ? "Caixa" : dados.NomeOperador.Trim();
 

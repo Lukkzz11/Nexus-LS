@@ -145,6 +145,7 @@ public partial class ConfiguracoesViewModel
             ?? throw new RegraDeNegocioException("Ainda não há backup. Clique em Fazer backup agora e depois envie.");
         MostrarGoogle($"Enviando {item.Info.Nome}...", false);
         var pasta = await _google!.EnviarBackupAsync(item.Info.Caminho);
+        _backup?.AnotarEnvioDrive(null);
         MostrarGoogle($"Backup enviado para a pasta \"{pasta}\" do seu Google Drive.", false);
     });
 }

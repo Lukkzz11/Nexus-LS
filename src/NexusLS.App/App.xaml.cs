@@ -261,6 +261,7 @@ public partial class App : Application
     }
 
     private static bool _avisouFalhaBackup;
+    private static bool _avisouFalhaSegundaCopia;
 
     /// <summary>Faz o backup automático ao abrir (se já passou o intervalo) e confere de novo a cada 15 minutos.</summary>
     private void IniciarBackupAutomatico()
@@ -278,11 +279,26 @@ public partial class App : Application
         {
             if (feito is null || !Servicos.Backup.Configuracao.EnviarAoDrive || !Servicos.Google.Configuracao.Conectado) return;
             await Servicos.Google.EnviarBackupAsync(feito.Caminho);
+            Servicos.Backup.AnotarEnvioDrive(null);
         }
         catch (Exception ex)
         {
             NexusLS.Core.Diagnostico.RegistroDeLog.Erro("Backup feito, mas o envio ao Google Drive falhou.", ex);
+            try { Servicos.Backup.AnotarEnvioDrive(ex.Message); }
+            catch (Exception outro) { NexusLS.Core.Diagnostico.RegistroDeLog.Falha("anotar a falha do Drive", outro); }
         }
+    }
+
+    /// <summary>A segunda cópia falhou: avisa uma vez por sessão (o aviso continua no Início até dar certo).</summary>
+    private static void AvisarSegundaCopia(NexusLS.Core.Backup.InfoBackup? feito)
+    {
+        if (feito is null || _avisouFalhaSegundaCopia) return;
+        var falha = Servicos.Backup.Configuracao.FalhaSegundaCopia;
+        if (string.IsNullOrEmpty(falha)) return;
+        _avisouFalhaSegundaCopia = true;
+        MessageBox.Show("O backup foi feito, mas a segunda cópia não saiu:" + Environment.NewLine + falha +
+                        Environment.NewLine + Environment.NewLine + "Confira se o disco ou pen drive está ligado (Configurações > Backup).",
+            "Nexus", MessageBoxButton.OK, MessageBoxImage.Warning);
     }
 
     private static async Task VerificarBackupAutomaticoAsync()
@@ -291,6 +307,7 @@ public partial class App : Application
         {
             var feito = await Servicos.Backup.FazerSeEstiverNaHoraAsync();
             await EnviarAoDriveSeConfiguradoAsync(feito);
+            AvisarSegundaCopia(feito);
         }
         catch (Exception ex)
         {

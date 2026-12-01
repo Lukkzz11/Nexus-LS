@@ -841,6 +841,21 @@
                         </Grid>
                         <TextBlock Text="{Binding AvisoBackup}" Foreground="{DynamicResource CorAviso}" TextWrapping="Wrap" Margin="0,6,0,0" />
 
+                        <TextBlock Text="Segunda cópia (opcional)" Style="{StaticResource Rotulo}" />
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBox Text="{Binding SegundaPastaBackup, UpdateSourceTrigger=PropertyChanged}"
+                                     AutomationProperties.Name="Pasta da segunda cópia do backup" />
+                            <Button Grid.Column="1" Content="Escolher..." Style="{StaticResource BotaoSecundario}" Margin="8,0,0,0"
+                                    Command="{Binding EscolherSegundaPastaBackupCommand}" />
+                        </Grid>
+                        <TextBlock Text="Cada backup manual ou automático também é copiado para cá. Escolha outro disco ou um pen drive e salve as preferências; vazio desliga."
+                                   Foreground="{DynamicResource CorTextoSuave}" FontSize="13" TextWrapping="Wrap" Margin="0,6,0,0" />
+                        <TextBlock Text="{Binding AvisoSegundaCopia}" Foreground="{DynamicResource CorAviso}" TextWrapping="Wrap" Margin="0,4,0,0" />
+
                         <TextBlock Text="Backup automático" Style="{StaticResource Rotulo}" />
                         <ComboBox ItemsSource="{Binding IntervalosBackup}" DisplayMemberPath="Texto"
                                   SelectedItem="{Binding IntervaloSelecionado}" Padding="8,7" />
