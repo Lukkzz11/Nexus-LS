@@ -67,7 +67,7 @@ const DISPOSITIVOS = [
 /** Ferramentas do painel lateral, agrupadas por assunto. */
 const GRUPOS_PAINEL = [
   {
-    titulo: "Aparência",
+    titulo: "AparÃªncia",
     itens: [
       { id: "modelos", rotulo: "Modelos" },
       { id: "cores", rotulo: "Cores" },
@@ -75,24 +75,24 @@ const GRUPOS_PAINEL = [
     ]
   },
   {
-    titulo: "Conteúdo",
+    titulo: "ConteÃºdo",
     itens: [
       { id: "produtos", rotulo: "Produtos" },
-      { id: "loja", rotulo: "Loja e rodapé" },
-      { id: "blocos", rotulo: "Blocos da página" },
+      { id: "loja", rotulo: "Loja e rodapÃ©" },
+      { id: "blocos", rotulo: "Blocos da pÃ¡gina" },
       { id: "banners", rotulo: "Banners" }
     ]
   },
   {
-    titulo: "Vendas e saída",
+    titulo: "Vendas e saÃ­da",
     itens: [
       { id: "regras", rotulo: "Atacado" },
-      { id: "pdf", rotulo: "Catálogo em PDF" }
+      { id: "pdf", rotulo: "CatÃ¡logo em PDF" }
     ]
   }
 ];
 
-const ID_PASTA_BANNERS = "_vitrine"; // produtos/{loja}/_vitrine/... segue a regra de Storage já publicada
+const ID_PASTA_BANNERS = "_vitrine"; // produtos/{loja}/_vitrine/... segue a regra de Storage jÃ¡ publicada
 
 function BotaoIcone({ rotulo, onClick, disabled, children }) {
   return (
@@ -102,14 +102,14 @@ function BotaoIcone({ rotulo, onClick, disabled, children }) {
       disabled={disabled}
       aria-label={rotulo}
       title={rotulo}
-      className="grid h-8 w-8 shrink-0 place-items-center rounded-full text-slate-300 transition hover:bg-slate-800 hover:text-white disabled:opacity-25"
+      className="grid h-8 w-8 shrink-0 cursor-pointer place-items-center rounded-md text-zinc-500 transition hover:bg-zinc-100 hover:text-zinc-900 disabled:opacity-25"
     >
       {children}
     </button>
   );
 }
 
-/** Mostra a vitrine real num iframe, na largura do aparelho escolhido, com a configuração em edição. */
+/** Mostra a vitrine real num iframe, na largura do aparelho escolhido, com a configuraÃ§Ã£o em ediÃ§Ã£o. */
 function Previa({ tenantId, vitrine, selecionado, largura, onSelecionar, onEnquadrar }) {
   const caixaRef = useRef(null);
   const frameRef = useRef(null);
@@ -128,7 +128,7 @@ function Previa({ tenantId, vitrine, selecionado, largura, onSelecionar, onEnqua
     frameRef.current?.contentWindow?.postMessage(mensagem, window.location.origin);
   }, []);
 
-  // A configuração segue por mensagem (sem recarregar o iframe) depois de uma pausa curta
+  // A configuraÃ§Ã£o segue por mensagem (sem recarregar o iframe) depois de uma pausa curta
   useEffect(() => {
     if (!pronta) return undefined;
     const t = setTimeout(() => enviar({ type: "nexus:vitrine-preview", vitrine }), 60);
@@ -155,11 +155,11 @@ function Previa({ tenantId, vitrine, selecionado, largura, onSelecionar, onEnqua
   const altura = 760;
 
   return (
-    <div ref={caixaRef} className="overflow-hidden rounded-2xl border border-slate-800 bg-slate-950" style={{ height: altura * escala + 2 }}>
+    <div ref={caixaRef} className="overflow-hidden rounded-xl border border-zinc-200 bg-white shadow-[0_2px_12px_rgba(15,23,42,0.06)]" style={{ height: altura * escala + 2 }}>
       <iframe
         ref={frameRef}
         src={`${window.location.pathname}#/catalogo/${encodeURIComponent(tenantId)}?preview=1`}
-        title="Pré-visualização da vitrine"
+        title="PrÃ©-visualizaÃ§Ã£o da vitrine"
         className="mx-auto block origin-top-left border-0 bg-white"
         style={{
           width: largura,
@@ -172,7 +172,7 @@ function Previa({ tenantId, vitrine, selecionado, largura, onSelecionar, onEnqua
   );
 }
 
-/** Produtos que o catálogo realmente mostra (mesmo filtro da vitrine pública). */
+/** Produtos que o catÃ¡logo realmente mostra (mesmo filtro da vitrine pÃºblica). */
 function produtosVisiveis(produtos) {
   return produtos.filter((p) => p.ativo !== false && p.ativoNoCatalogo !== false && p.ocultoNoCatalogo !== true);
 }
@@ -194,7 +194,7 @@ export default function VitrineEditor({ tenantId, vitrineSalva, produtos, catego
   const [exportando, setExportando] = useState(false);
   const [publicadoEm, setPublicadoEm] = useState(null);
   const arquivoRef = useRef(null);
-  // Imagens enviadas nesta sessão (apagadas se descartadas) e imagens salvas que foram trocadas (apagadas ao publicar)
+  // Imagens enviadas nesta sessÃ£o (apagadas se descartadas) e imagens salvas que foram trocadas (apagadas ao publicar)
   const enviadosNaSessao = useRef(new Set());
   const trocadasParaApagar = useRef(new Set());
 
@@ -249,7 +249,7 @@ export default function VitrineEditor({ tenantId, vitrineSalva, produtos, catego
     setSlideId(novo.id);
   };
 
-  /** Imagem que saiu do rascunho: se foi enviada agora vai para a lista de "apagar se não for usada", senão idem. */
+  /** Imagem que saiu do rascunho: se foi enviada agora vai para a lista de "apagar se nÃ£o for usada", senÃ£o idem. */
   const largarImagem = (path) => {
     if (path) trocadasParaApagar.current.add(path);
   };
@@ -271,7 +271,7 @@ export default function VitrineEditor({ tenantId, vitrineSalva, produtos, catego
       enviadosNaSessao.current.add(res.path);
       largarImagem(slide.imagePath);
       atualizarSlide({ image: res.url, imagePath: res.path, ...ENQUADRAMENTO_PADRAO });
-      toast.success("Imagem enviada. Dê duplo clique na prévia do slide para enquadrar.");
+      toast.success("Imagem enviada. DÃª duplo clique na prÃ©via do slide para enquadrar.");
     } catch (err) {
       console.error("[VitrineEditor] Erro no envio da imagem do banner:", err);
       toast.error(err?.message || "Falha no envio da imagem.");
@@ -308,7 +308,7 @@ export default function VitrineEditor({ tenantId, vitrineSalva, produtos, catego
     setRascunho((r) => ({ ...r, loja: { ...r.loja, logoUrl: "", logoPath: "" } }));
   };
 
-  /** Apaga do Storage só o que nenhuma versão (publicada ou em edição) usa mais. */
+  /** Apaga do Storage sÃ³ o que nenhuma versÃ£o (publicada ou em ediÃ§Ã£o) usa mais. */
   const limparImagensSemUso = async (emUso) => {
     const candidatas = new Set([...trocadasParaApagar.current, ...enviadosNaSessao.current]);
     await Promise.all([...candidatas].filter((p) => !emUso.has(p)).map((p) => deleteProductImage(p)));
@@ -320,23 +320,23 @@ export default function VitrineEditor({ tenantId, vitrineSalva, produtos, catego
 
   const publicar = async () => {
     if (erroValidacao) return toast.error(erroValidacao);
-    if (!isPdvOnline()) return toast.error("Sem conexão com a internet. Conecte-se para publicar a vitrine.");
+    if (!isPdvOnline()) return toast.error("Sem conexÃ£o com a internet. Conecte-se para publicar a vitrine.");
     setSalvando(true);
     try {
       const gravado = await salvarVitrine(tenantId, rascunho);
-      // Só agora (com o novo layout gravado) apaga do Storage o que ficou de fora
+      // SÃ³ agora (com o novo layout gravado) apaga do Storage o que ficou de fora
       await limparImagensSemUso(imagensDe(gravado));
       setSalvo(gravado);
       aoSalvar?.(gravado);
       historico.reiniciar(gravado);
       setPublicadoEm(new Date());
-      toast.success("Vitrine publicada! O catálogo online já mostra as mudanças.");
+      toast.success("Vitrine publicada! O catÃ¡logo online jÃ¡ mostra as mudanÃ§as.");
     } catch (err) {
       console.error("[VitrineEditor] Erro ao publicar a vitrine:", err);
       toast.error(
         err?.code === "permission-denied"
-          ? "Sem permissão para gravar. Entre com um usuário autorizado e confira as regras do Firestore."
-          : "Não foi possível publicar: " + (err?.message || "tente novamente.")
+          ? "Sem permissÃ£o para gravar. Entre com um usuÃ¡rio autorizado e confira as regras do Firestore."
+          : "NÃ£o foi possÃ­vel publicar: " + (err?.message || "tente novamente.")
       );
     } finally {
       setSalvando(false);
@@ -344,8 +344,8 @@ export default function VitrineEditor({ tenantId, vitrineSalva, produtos, catego
   };
 
   const descartar = () => {
-    if (!window.confirm("Descartar todas as alterações não publicadas e voltar ao que está no ar? Você ainda pode desfazer.")) return;
-    // Imagens enviadas e não publicadas não ficam órfãs no Storage (as que o publicado usa são mantidas)
+    if (!window.confirm("Descartar todas as alteraÃ§Ãµes nÃ£o publicadas e voltar ao que estÃ¡ no ar? VocÃª ainda pode desfazer.")) return;
+    // Imagens enviadas e nÃ£o publicadas nÃ£o ficam Ã³rfÃ£s no Storage (as que o publicado usa sÃ£o mantidas)
     const emUsoPublicado = imagensDe(salvo);
     enviadosNaSessao.current.forEach((p) => {
       if (!emUsoPublicado.has(p)) deleteProductImage(p);
@@ -357,7 +357,7 @@ export default function VitrineEditor({ tenantId, vitrineSalva, produtos, catego
   };
 
   const restaurarPadrao = () => {
-    if (!window.confirm("Restaurar o catálogo inteiro ao modelo padrão (cores, layout, textos, blocos e banners)? Nada é publicado até você clicar em Salvar e publicar, e dá para desfazer.")) return;
+    if (!window.confirm("Restaurar o catÃ¡logo inteiro ao modelo padrÃ£o (cores, layout, textos, blocos e banners)? Nada Ã© publicado atÃ© vocÃª clicar em Salvar e publicar, e dÃ¡ para desfazer.")) return;
     setRascunho(criarVitrinePadrao());
     setSlideId("novidades");
   };
@@ -386,7 +386,7 @@ export default function VitrineEditor({ tenantId, vitrineSalva, produtos, catego
     }
   }, [painelPedido]);
 
-  // Atalhos: Ctrl+Z desfaz, Ctrl+Y (ou Ctrl+Shift+Z) refaz. Não interfere ao digitar em campos de texto.
+  // Atalhos: Ctrl+Z desfaz, Ctrl+Y (ou Ctrl+Shift+Z) refaz. NÃ£o interfere ao digitar em campos de texto.
   useEffect(() => {
     const aoTeclar = (e) => {
       if (!(e.ctrlKey || e.metaKey)) return;
@@ -406,7 +406,7 @@ export default function VitrineEditor({ tenantId, vitrineSalva, produtos, catego
     return () => window.removeEventListener("keydown", aoTeclar);
   }, [historico]);
 
-  // Avisa antes de fechar a aba com alterações não publicadas
+  // Avisa antes de fechar a aba com alteraÃ§Ãµes nÃ£o publicadas
   useEffect(() => {
     if (!sujo) return undefined;
     const aviso = (e) => {
@@ -421,54 +421,54 @@ export default function VitrineEditor({ tenantId, vitrineSalva, produtos, catego
 
   return (
     <div className="space-y-4">
-      {/* BARRA SUPERIOR: situação, desfazer/refazer, restaurar, exportar e publicar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-800 bg-slate-900/70 px-4 py-3">
+      {/* BARRA SUPERIOR: situaÃ§Ã£o, desfazer/refazer, restaurar, exportar e publicar */}
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-zinc-200 bg-white px-4 py-2.5 shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
         <div className="flex flex-wrap items-center gap-2">
-          <h2 className="mr-1 text-sm font-semibold text-white">Editor do catálogo</h2>
+          <h2 className="mr-1 text-sm font-semibold text-zinc-900">Vitrine</h2>
           {sujo ? (
-            <Badge variant="warning" size="sm">Alterações não publicadas</Badge>
+            <Badge variant="warning" size="sm">AlteraÃ§Ãµes nÃ£o publicadas</Badge>
           ) : (
             <Badge variant="success" size="sm">
-              {publicadoEm ? `Publicado às ${publicadoEm.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}` : "Tudo publicado"}
+              {publicadoEm ? `Publicado Ã s ${publicadoEm.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}` : "Tudo publicado"}
             </Badge>
           )}
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <Button variant="ghost" size="sm" onClick={historico.desfazer} disabled={!historico.podeDesfazer} title="Desfazer (Ctrl+Z)" leftIcon={<Undo2 className="h-4 w-4" />}>
+        <div className="flex flex-wrap items-center gap-1.5">
+          <Button variant="ghost" size="sm" onClick={historico.desfazer} disabled={!historico.podeDesfazer} title="Desfazer (Ctrl+Z)" leftIcon={<Undo2 className="h-3.5 w-3.5" />}>
             Desfazer
           </Button>
-          <Button variant="ghost" size="sm" onClick={historico.refazer} disabled={!historico.podeRefazer} title="Refazer (Ctrl+Y)" leftIcon={<Redo2 className="h-4 w-4" />}>
+          <Button variant="ghost" size="sm" onClick={historico.refazer} disabled={!historico.podeRefazer} title="Refazer (Ctrl+Y)" leftIcon={<Redo2 className="h-3.5 w-3.5" />}>
             Refazer
           </Button>
-          <Button variant="ghost" size="sm" onClick={restaurarPadrao} leftIcon={<RotateCcw className="h-4 w-4" />}>
-            Restaurar padrão
+          <Button variant="ghost" size="sm" onClick={restaurarPadrao} leftIcon={<RotateCcw className="h-3.5 w-3.5" />}>
+            Restaurar padrÃ£o
           </Button>
           {sujo && (
             <Button variant="outline" size="sm" onClick={descartar}>
-              Descartar alterações
+              Descartar
             </Button>
           )}
-          <Button variant="outline" size="sm" onClick={() => escolherPainel("pdf")} leftIcon={<FileDown className="h-4 w-4" />}>
-            Exportar PDF
+          <Button variant="outline" size="sm" onClick={() => escolherPainel("pdf")} leftIcon={<FileDown className="h-3.5 w-3.5" />}>
+            PDF
           </Button>
-          <Button variant="primary" size="sm" onClick={publicar} isLoading={salvando} disabled={!sujo || Boolean(erroValidacao)} leftIcon={<Save className="h-4 w-4" />}>
+          <Button variant="primary" size="sm" onClick={publicar} isLoading={salvando} disabled={!sujo || Boolean(erroValidacao)} leftIcon={<Save className="h-3.5 w-3.5" />}>
             Salvar e publicar
           </Button>
         </div>
       </div>
       {erroValidacao && sujo && (
-        <p role="alert" className="text-sm text-rose-400">
+        <p role="alert" className="text-sm font-medium text-red-600">
           {erroValidacao}
         </p>
       )}
 
-      <div className="grid gap-5 lg:grid-cols-[380px_minmax(0,1fr)]">
+      <div className="grid gap-5 lg:grid-cols-[360px_minmax(0,1fr)]">
         {/* PAINEL LATERAL: ferramentas */}
-        <aside className="space-y-4 lg:max-h-[calc(100vh-11rem)] lg:overflow-y-auto lg:pr-1">
-          <nav aria-label="Ferramentas do editor" className="space-y-2">
+        <aside className="space-y-4 lg:max-h-[calc(100vh-9.5rem)] lg:overflow-y-auto lg:pr-1">
+          <nav aria-label="Ferramentas do editor" className="space-y-2.5 rounded-xl border border-zinc-200 bg-white p-3">
             {GRUPOS_PAINEL.map((g) => (
               <div key={g.titulo}>
-                <p className="mb-1 text-[11px] text-slate-500">{g.titulo}</p>
+                <p className="mb-1.5 text-[10.5px] font-semibold uppercase tracking-wider text-zinc-400">{g.titulo}</p>
                 <div className="flex flex-wrap gap-1.5">
                   {g.itens.map((item) => (
                     <button
@@ -477,8 +477,10 @@ export default function VitrineEditor({ tenantId, vitrineSalva, produtos, catego
                       onClick={() => escolherPainel(item.id)}
                       aria-pressed={painel === item.id}
                       className={cn(
-                        "rounded-full border px-3 py-1.5 text-xs font-medium transition",
-                        painel === item.id ? "border-sky-400 bg-sky-500 text-slate-950" : "border-slate-700 bg-slate-900 text-slate-300 hover:text-white"
+                        "cursor-pointer rounded-md border px-2.5 py-1 text-xs font-medium transition",
+                        painel === item.id
+                          ? "border-zinc-900 bg-zinc-900 text-white"
+                          : "border-zinc-200 bg-zinc-50 text-zinc-700 hover:border-zinc-300 hover:bg-zinc-100 hover:text-zinc-900"
                       )}
                     >
                       {item.rotulo}
@@ -516,15 +518,15 @@ export default function VitrineEditor({ tenantId, vitrineSalva, produtos, catego
           {painel === "blocos" && (
             <>
               <Card className="space-y-3 p-4">
-                <h3 className="flex items-center gap-2 px-1 text-sm font-semibold text-white">
-                  <Layers className="h-4 w-4 text-sky-400" />
-                  Blocos da página
+                <h3 className="flex items-center gap-2 px-1 text-sm font-semibold text-zinc-900">
+                  <Layers className="h-4 w-4 text-teal-600" />
+                  Blocos da pÃ¡gina
                 </h3>
-                <p className="px-1 text-xs text-slate-400">Arraste para mudar a ordem. Clique num bloco (aqui ou na prévia) para ajustá-lo.</p>
+                <p className="px-1 text-xs text-zinc-500">Arraste para mudar a ordem. Clique num bloco (aqui ou na prÃ©via) para ajustÃ¡-lo.</p>
                 <ListaOrdenavel
                   ids={rascunho.layout.blocks.map((b) => b.id)}
                   onReordenar={(ids) => setRascunho((r) => ({ ...r, layout: { blocks: ids.map((id) => r.layout.blocks.find((b) => b.id === id)) } }))}
-                  rotulo="Blocos da página"
+                  rotulo="Blocos da pÃ¡gina"
                   className="space-y-2"
                 >
                   {rascunho.layout.blocks.map((b, i) => (
@@ -534,7 +536,7 @@ export default function VitrineEditor({ tenantId, vitrineSalva, produtos, catego
                       rotuloAlca={`Arrastar ${BLOCK_LABELS[b.id]}`}
                       className={cn(
                         "rounded-xl border p-2 transition",
-                        blocoId === b.id ? "border-sky-400 bg-sky-500/10" : "border-slate-800 bg-slate-950/50"
+                        blocoId === b.id ? "border-teal-600 bg-teal-50/60" : "border-zinc-200 bg-zinc-50"
                       )}
                     >
                       {(alca) => (
@@ -542,7 +544,7 @@ export default function VitrineEditor({ tenantId, vitrineSalva, produtos, catego
                           {alca}
                           <button
                             type="button"
-                            className={cn("min-w-0 flex-1 truncate text-left text-sm", b.visible ? "text-slate-100" : "text-slate-500 line-through")}
+                            className={cn("min-w-0 flex-1 truncate text-left text-sm", b.visible ? "text-zinc-900" : "text-zinc-500 line-through")}
                             onClick={() => setBlocoId(b.id)}
                           >
                             {i + 1}. {BLOCK_LABELS[b.id]}
@@ -567,9 +569,9 @@ export default function VitrineEditor({ tenantId, vitrineSalva, produtos, catego
               </Card>
 
               <Card className="space-y-4 p-5">
-                <h3 className="text-sm font-semibold text-white">Ajustes: {BLOCK_LABELS[bloco.id]}</h3>
+                <h3 className="text-sm font-semibold text-zinc-900">Ajustes: {BLOCK_LABELS[bloco.id]}</h3>
                 <Segmentado rotulo="Largura" opcoes={WIDTHS} rotulos={WIDTH_LABELS} valor={bloco.width} onChange={(width) => atualizarBloco(bloco.id, { width })} />
-                <Segmentado rotulo="Espaço acima" opcoes={SPACINGS} rotulos={SPACING_LABELS} valor={bloco.spacing} onChange={(spacing) => atualizarBloco(bloco.id, { spacing })} />
+                <Segmentado rotulo="EspaÃ§o acima" opcoes={SPACINGS} rotulos={SPACING_LABELS} valor={bloco.spacing} onChange={(spacing) => atualizarBloco(bloco.id, { spacing })} />
                 <Segmentado rotulo="Alinhamento" opcoes={ALIGNS} rotulos={ALIGN_LABELS} valor={bloco.align} onChange={(align) => atualizarBloco(bloco.id, { align })} />
                 {bloco.id === "banner" && (
                   <Segmentado rotulo="Lado das fotos (PC)" opcoes={IMAGE_SIDES} rotulos={IMAGE_SIDE_LABELS} valor={bloco.imageSide} onChange={(imageSide) => atualizarBloco(bloco.id, { imageSide })} />
@@ -581,8 +583,8 @@ export default function VitrineEditor({ tenantId, vitrineSalva, produtos, catego
           {painel === "banners" && (
             <>
               <Card className="space-y-3 p-4">
-                <h3 className="px-1 text-sm font-semibold text-white">
-                  Slides <span className="font-normal text-slate-500">({rascunho.banners.length}/{MAX_SLIDES})</span>
+                <h3 className="px-1 text-sm font-semibold text-zinc-900">
+                  Slides <span className="font-normal text-zinc-500">({rascunho.banners.length}/{MAX_SLIDES})</span>
                 </h3>
                 <ListaOrdenavel
                   ids={rascunho.banners.map((b) => b.id)}
@@ -595,16 +597,16 @@ export default function VitrineEditor({ tenantId, vitrineSalva, produtos, catego
                       key={s.id}
                       id={s.id}
                       rotuloAlca={`Arrastar slide ${i + 1}`}
-                      className={cn("rounded-xl border p-2", s.id === slide?.id ? "border-sky-400 bg-sky-500/10" : "border-slate-800 bg-slate-950/50")}
+                      className={cn("rounded-xl border p-2", s.id === slide?.id ? "border-teal-600 bg-teal-50/60" : "border-zinc-200 bg-zinc-50")}
                     >
                       {(alca) => (
                         <div className="flex items-center gap-1.5">
                           {alca}
                       <button type="button" className="min-w-0 flex-1 text-left" onClick={() => setSlideId(s.id)}>
-                            <span className="block truncate text-sm text-slate-100">
+                            <span className="block truncate text-sm text-zinc-900">
                               {i + 1}. {s.title} {s.highlight}
                             </span>
-                            <span className="text-xs text-slate-500">{s.image ? "Imagem própria" : "Colagem das novidades"}</span>
+                            <span className="text-xs text-zinc-500">{s.image ? "Imagem prÃ³pria" : "Colagem das novidades"}</span>
                           </button>
                           <BotaoIcone rotulo={`Subir slide ${i + 1}`} disabled={i === 0} onClick={() => moverSlide(s.id, -1)}>
                             <ArrowUp className="h-4 w-4" />
@@ -627,13 +629,13 @@ export default function VitrineEditor({ tenantId, vitrineSalva, produtos, catego
 
               {slide && (
                 <Card className="space-y-3 p-5">
-                  <h3 className="text-sm font-semibold text-white">Texto e botão do slide</h3>
+                  <h3 className="text-sm font-semibold text-zinc-900">Texto e botÃ£o do slide</h3>
                   <Input label="Selo (opcional)" value={slide.badge} maxLength={40} onChange={(e) => atualizarSlide({ badge: limparTexto(e.target.value, 40) }, slideId, `slide:${slideId}:badge`)} />
-                  <Input label="Título" required value={slide.title} maxLength={60} onChange={(e) => atualizarSlide({ title: e.target.value.slice(0, 60) }, slideId, `slide:${slideId}:title`)} />
-                  <Input label="Destaque no fim do título (opcional)" value={slide.highlight} maxLength={30} onChange={(e) => atualizarSlide({ highlight: e.target.value.slice(0, 30) }, slideId, `slide:${slideId}:highlight`)} />
-                  <Input label="Subtítulo (opcional)" value={slide.subtitle} maxLength={160} onChange={(e) => atualizarSlide({ subtitle: e.target.value.slice(0, 160) }, slideId, `slide:${slideId}:subtitle`)} />
-                  <Input label="Texto do botão" required value={slide.ctaLabel} maxLength={30} onChange={(e) => atualizarSlide({ ctaLabel: e.target.value.slice(0, 30) }, slideId, `slide:${slideId}:cta`)} />
-                  <Select label="O botão leva para" value={slide.ctaDestino} onChange={(e) => atualizarSlide({ ctaDestino: e.target.value })}>
+                  <Input label="TÃ­tulo" required value={slide.title} maxLength={60} onChange={(e) => atualizarSlide({ title: e.target.value.slice(0, 60) }, slideId, `slide:${slideId}:title`)} />
+                  <Input label="Destaque no fim do tÃ­tulo (opcional)" value={slide.highlight} maxLength={30} onChange={(e) => atualizarSlide({ highlight: e.target.value.slice(0, 30) }, slideId, `slide:${slideId}:highlight`)} />
+                  <Input label="SubtÃ­tulo (opcional)" value={slide.subtitle} maxLength={160} onChange={(e) => atualizarSlide({ subtitle: e.target.value.slice(0, 160) }, slideId, `slide:${slideId}:subtitle`)} />
+                  <Input label="Texto do botÃ£o" required value={slide.ctaLabel} maxLength={30} onChange={(e) => atualizarSlide({ ctaLabel: e.target.value.slice(0, 30) }, slideId, `slide:${slideId}:cta`)} />
+                  <Select label="O botÃ£o leva para" value={slide.ctaDestino} onChange={(e) => atualizarSlide({ ctaDestino: e.target.value })}>
                     {DESTINOS_BOTAO.map((d) => (
                       <option key={d} value={d}>{DESTINO_LABELS[d]}</option>
                     ))}
@@ -647,9 +649,9 @@ export default function VitrineEditor({ tenantId, vitrineSalva, produtos, catego
                     </Select>
                   )}
 
-                  <div className="space-y-2 rounded-xl border border-slate-800 bg-slate-950/50 p-3">
-                    <p className="text-sm font-semibold text-white">Imagem de fundo</p>
-                    <p className="text-xs text-slate-400">JPG, PNG ou WebP, de preferência na horizontal (ex.: 1920×900). Sem imagem, o slide mostra a colagem das novidades.</p>
+                  <div className="space-y-2 rounded-xl border border-zinc-200 bg-zinc-50 p-3">
+                    <p className="text-sm font-semibold text-zinc-900">Imagem de fundo</p>
+                    <p className="text-xs text-zinc-500">JPG, PNG ou WebP, de preferÃªncia na horizontal (ex.: 1920Ã—900). Sem imagem, o slide mostra a colagem das novidades.</p>
                     <input ref={arquivoRef} type="file" accept="image/jpeg,image/png,image/webp" className="hidden" onChange={(e) => e.target.files?.[0] && enviarImagem(e.target.files[0])} />
                     <div className="flex flex-wrap gap-2">
                       <Button variant="outline" size="sm" isLoading={enviando} onClick={() => arquivoRef.current?.click()} leftIcon={<ImagePlus className="h-4 w-4" />}>
@@ -666,7 +668,7 @@ export default function VitrineEditor({ tenantId, vitrineSalva, produtos, catego
               )}
 
               <Card className="space-y-3 p-5">
-                <h3 className="text-sm font-semibold text-white">Carrossel</h3>
+                <h3 className="text-sm font-semibold text-zinc-900">Carrossel</h3>
                 <Input
                   label="Trocar de slide a cada (segundos)"
                   type="number"
@@ -674,16 +676,16 @@ export default function VitrineEditor({ tenantId, vitrineSalva, produtos, catego
                   max="120"
                   value={rascunho.carrossel.intervaloSeg}
                   onChange={(e) => setRascunho((r) => ({ ...r, carrossel: { ...r.carrossel, intervaloSeg: e.target.value } }), "carrossel:intervalo")}
-                  helperText="Padrão: 40 s. Pausa quando o cliente passa o mouse e reinicia quando ele interage."
+                  helperText="PadrÃ£o: 40 s. Pausa quando o cliente passa o mouse e reinicia quando ele interage."
                 />
                 <Input
-                  label="Peças no carrossel de novidades"
+                  label="PeÃ§as no carrossel de novidades"
                   type="number"
                   min="3"
                   max="16"
                   value={rascunho.carrossel.novidadesQtd}
                   onChange={(e) => setRascunho((r) => ({ ...r, carrossel: { ...r.carrossel, novidadesQtd: e.target.value } }), "carrossel:qtd")}
-                  helperText="Mostra primeiro as peças em destaque e depois as cadastradas mais recentemente."
+                  helperText="Mostra primeiro as peÃ§as em destaque e depois as cadastradas mais recentemente."
                 />
               </Card>
             </>
@@ -691,30 +693,30 @@ export default function VitrineEditor({ tenantId, vitrineSalva, produtos, catego
 
           {painel === "regras" && (
             <Card className="space-y-3 p-5">
-              <h3 className="flex items-center gap-2 text-sm font-semibold text-white">
-                <Sparkles className="h-4 w-4 text-sky-400" />
+              <h3 className="flex items-center gap-2 text-sm font-semibold text-zinc-900">
+                <Sparkles className="h-4 w-4 text-teal-600" />
                 Atacado
               </h3>
               <Input
-                label="Mínimo de peças do pedido de atacado"
+                label="MÃ­nimo de peÃ§as do pedido de atacado"
                 type="number"
                 min="1"
                 max="1000"
                 value={rascunho.atacado.minPecas}
                 onChange={(e) => setRascunho((r) => ({ ...r, atacado: { minPecas: e.target.value } }), "atacado:min")}
-                helperText="O atacado é um pedido separado do varejo: só pode ser finalizado a partir deste total de peças, já com o preço de atacado."
+                helperText="O atacado Ã© um pedido separado do varejo: sÃ³ pode ser finalizado a partir deste total de peÃ§as, jÃ¡ com o preÃ§o de atacado."
               />
             </Card>
           )}
         </aside>
 
-        {/* ÁREA CENTRAL: pré-visualização */}
+        {/* ÃREA CENTRAL: prÃ©-visualizaÃ§Ã£o */}
         <div className="min-w-0 space-y-4">
           <div className="flex flex-wrap items-center gap-2">
-            <div className="flex rounded-full border border-slate-700 bg-slate-950/60 p-1" role="tablist" aria-label="Tipo de pré-visualização">
+            <div className="flex rounded-lg border border-zinc-200 bg-zinc-100/80 p-0.5" role="tablist" aria-label="Tipo de prÃ©-visualizaÃ§Ã£o">
               {[
                 ["online", "Vitrine online"],
-                ["pdf", "Catálogo em PDF"]
+                ["pdf", "CatÃ¡logo em PDF"]
               ].map(([id, rotulo]) => (
                 <button
                   key={id}
@@ -722,29 +724,35 @@ export default function VitrineEditor({ tenantId, vitrineSalva, produtos, catego
                   role="tab"
                   aria-selected={vista === id}
                   onClick={() => setVista(id)}
-                  className={cn("rounded-full px-3.5 py-1.5 text-xs transition", vista === id ? "bg-sky-500 font-semibold text-slate-950" : "text-slate-300 hover:text-white")}
+                  className={cn(
+                    "cursor-pointer rounded-md px-3 py-1.5 text-xs transition",
+                    vista === id ? "bg-white font-semibold text-zinc-900 shadow-[0_1px_2px_rgba(0,0,0,0.06)]" : "text-zinc-600 hover:text-zinc-900"
+                  )}
                 >
                   {rotulo}
                 </button>
               ))}
             </div>
-            {vista === "online" &&
-              DISPOSITIVOS.map((d) => (
-                <button
-                  key={d.id}
-                  type="button"
-                  onClick={() => setDispositivo(d.id)}
-                  aria-pressed={dispositivo === d.id}
-                  className={cn(
-                    "rounded-full border px-3 py-1.5 text-xs transition",
-                    dispositivo === d.id ? "border-sky-400 bg-sky-500 text-slate-950" : "border-slate-700 bg-slate-900 text-slate-300 hover:text-white"
-                  )}
-                >
-                  {d.rotulo}
-                </button>
-              ))}
-            <span className="ml-auto hidden text-xs text-slate-500 xl:inline">
-              {vista === "online" ? "Clique num bloco da prévia para selecioná-lo; duplo clique no banner para enquadrar a imagem." : "As páginas abaixo são as mesmas que serão exportadas."}
+            {vista === "online" && (
+              <div className="flex rounded-lg border border-zinc-200 bg-zinc-100/80 p-0.5">
+                {DISPOSITIVOS.map((d) => (
+                  <button
+                    key={d.id}
+                    type="button"
+                    onClick={() => setDispositivo(d.id)}
+                    aria-pressed={dispositivo === d.id}
+                    className={cn(
+                      "cursor-pointer rounded-md px-3 py-1.5 text-xs transition",
+                      dispositivo === d.id ? "bg-white font-semibold text-zinc-900 shadow-[0_1px_2px_rgba(0,0,0,0.06)]" : "text-zinc-600 hover:text-zinc-900"
+                    )}
+                  >
+                    {d.rotulo}
+                  </button>
+                ))}
+              </div>
+            )}
+            <span className="ml-auto hidden text-xs text-zinc-500 xl:inline">
+              {vista === "online" ? "Clique num bloco da prÃ©via para selecionÃ¡-lo." : "As pÃ¡ginas abaixo sÃ£o as mesmas que serÃ£o exportadas."}
             </span>
           </div>
 
@@ -764,8 +772,8 @@ export default function VitrineEditor({ tenantId, vitrineSalva, produtos, catego
           {painel === "banners" && vista === "online" && slide && (
             <Card className="space-y-3 p-5">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <h3 className="text-sm font-semibold text-white">Enquadramento do slide</h3>
-                <span className="text-xs text-slate-500">
+                <h3 className="text-sm font-semibold text-zinc-900">Enquadramento do slide</h3>
+                <span className="text-xs text-zinc-500">
                   {slide.image ? "Arraste a imagem e use o zoom." : "Envie uma imagem para poder enquadrar."}
                 </span>
               </div>

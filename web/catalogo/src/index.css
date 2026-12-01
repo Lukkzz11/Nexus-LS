@@ -9,15 +9,15 @@
 
 @layer base {
   :root {
-    --bg-main: #090d16;
-    --bg-card: rgba(15, 23, 42, 0.85);
-    --bg-card-hover: rgba(30, 41, 59, 0.95);
-    --border-subtle: rgba(255, 255, 255, 0.08);
+    --bg-main: #f8fafc;
+    --bg-card: #ffffff;
+    --bg-card-hover: #f4f4f5;
+    --border-subtle: #e4e4e7;
     --border-glow: rgba(56, 189, 248, 0.3);
-    --brand-primary: #0284c7;
+    --brand-primary: #0f172a;
     --brand-primary-rgb: 2, 132, 199;
     --brand-primary-hover: #38bdf8;
-    --brand-accent: #38bdf8;
+    --brand-accent: #0d9488;
     --brand-accent-rgb: 56, 189, 248;
     --brand-glow: rgba(56, 189, 248, 0.25);
   }
@@ -67,7 +67,7 @@
     --bg-card-hover: #f1f5f9;
     --border-subtle: rgba(0, 0, 0, 0.08);
     --border-glow: rgba(2, 132, 199, 0.25);
-    --brand-primary: #0284c7;
+    --brand-primary: #0f172a;
     --brand-primary-rgb: 2, 132, 199;
     --brand-accent: #0369a1;
     --brand-accent-rgb: 3, 105, 161;
@@ -76,7 +76,7 @@
 
   body {
     background-color: var(--bg-main);
-    color: #f8fafc;
+    color: #09090b;
     font-family: var(--font-family, "Barlow", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif);
     font-variant-numeric: tabular-nums;
     font-feature-settings: "tnum" 1, "lnum" 1;
@@ -96,7 +96,7 @@
     background: var(--bg-main);
   }
   ::-webkit-scrollbar-thumb {
-    background: #334155;
+    background: #d4d4d8;
     border-radius: 9999px;
   }
   ::-webkit-scrollbar-thumb:hover {
@@ -123,12 +123,12 @@
 }
 
 /* ==========================================================================
-   PROPAGAÇÃO UNIVERSAL DE TEMA: FUNDOS, CARDS, BORDAS E SUPERFÍCIES
-   Garante que qualquer alteração de cor, fundo ou tema escolhida pelo usuário
+   PROPAGAÃ‡ÃƒO UNIVERSAL DE TEMA: FUNDOS, CARDS, BORDAS E SUPERFÃCIES
+   Garante que qualquer alteraÃ§Ã£o de cor, fundo ou tema escolhida pelo usuÃ¡rio
    seja refletida instantaneamente no Painel Geral e em todo o ERP.
    ========================================================================== */
 
-/* Fundo Geral da Aplicação */
+/* Fundo Geral da AplicaÃ§Ã£o */
 html,
 body,
 .bg-slate-950,
@@ -137,7 +137,7 @@ body,
   background-color: var(--bg-main) !important;
 }
 
-/* Superfícies de Cards, Painéis, Blocos e Tabelas */
+/* SuperfÃ­cies de Cards, PainÃ©is, Blocos e Tabelas */
 .card-themed,
 .bg-slate-900,
 [class~="bg-slate-900"],
@@ -145,14 +145,14 @@ body,
   background-color: var(--bg-card) !important;
 }
 
-/* Superfícies Secundárias e Cards Sutis / Menus */
+/* SuperfÃ­cies SecundÃ¡rias e Cards Sutis / Menus */
 .bg-slate-850,
 [class~="bg-slate-850"],
 [class*="bg-slate-850/"] {
   background-color: var(--bg-card-hover, var(--bg-card)) !important;
 }
 
-/* Bordas Sutis e Divisórias Gerais */
+/* Bordas Sutis e DivisÃ³rias Gerais */
 .border-slate-800,
 .border-slate-800\/60,
 .border-slate-800\/80,
@@ -162,7 +162,7 @@ body,
   border-color: var(--border-subtle) !important;
 }
 
-/* Estados de Hover em superfícies e bordas */
+/* Estados de Hover em superfÃ­cies e bordas */
 [class*="hover:bg-slate-900"]:hover,
 [class*="hover:bg-slate-850"]:hover {
   background-color: var(--bg-card-hover, var(--bg-card)) !important;
@@ -173,7 +173,7 @@ body,
   border-color: var(--brand-border, var(--border-subtle)) !important;
 }
 
-/* Títulos e Cabeçalhos Dinâmicos */
+/* TÃ­tulos e CabeÃ§alhos DinÃ¢micos */
 [data-theme] h1,
 [data-theme] h2,
 [data-theme] h3,
@@ -181,7 +181,7 @@ body,
   color: var(--text-heading);
 }
 
-/* Adaptação inteligente para Modo Claro */
+/* AdaptaÃ§Ã£o inteligente para Modo Claro */
 [data-mode="light"] h1.text-white,
 [data-mode="light"] h2.text-white,
 [data-mode="light"] h3.text-white,
@@ -198,7 +198,7 @@ body,
 }
 
 /* ==========================================================================
-   PROPAGAÇÃO UNIVERSAL DE CORES (ACOMPANHA QUALQUER TEMA OU COR ESCOLHIDA)
+   PROPAGAÃ‡ÃƒO UNIVERSAL DE CORES (ACOMPANHA QUALQUER TEMA OU COR ESCOLHIDA)
    ========================================================================== */
 
 /* Cores de Texto da Marca */
@@ -224,7 +224,7 @@ body,
   color: var(--brand-accent) !important;
 }
 
-/* Fundos Sólidos Primários (Botões, Badges Sólidos, Indicadores) */
+/* Fundos SÃ³lidos PrimÃ¡rios (BotÃµes, Badges SÃ³lidos, Indicadores) */
 [class~="bg-sky-500"],
 [class~="bg-sky-600"],
 [class~="bg-sky-700"],
@@ -235,12 +235,12 @@ a.bg-sky-500,
   background-color: var(--brand-primary) !important;
 }
 
-/* (removido) A regra por substring pintava de azul cheio qualquer botão com "hover:bg-sky-500/10".
-   A classe pura bg-sky-500/600/700 já é tratada pelo seletor [class~="..."] acima. */
+/* (removido) A regra por substring pintava de azul cheio qualquer botÃ£o com "hover:bg-sky-500/10".
+   A classe pura bg-sky-500/600/700 jÃ¡ Ã© tratada pelo seletor [class~="..."] acima. */
 
 /* ==========================================================================
    GARANTIA DE CONTRASTE TOTAL: ABAS E ELEMENTOS SELECIONADOS
-   Evita que o texto fique na mesma cor do fundo sólido, forçando contraste branco nítido.
+   Evita que o texto fique na mesma cor do fundo sÃ³lido, forÃ§ando contraste branco nÃ­tido.
    ========================================================================== */
 button[class*="rounded-t-xl"][class*="border-sky-500"],
 button[class*="rounded-t-xl"][class*="bg-sky-500"],
@@ -291,21 +291,21 @@ button[class*="rounded-t-xl"][class*="bg-emerald-500"] span[class*="rounded-full
   color: #ffffff !important;
 }
 
-/* Estados de Hover em Fundos Sólidos */
+/* Estados de Hover em Fundos SÃ³lidos */
 [class*="hover:bg-sky-400"]:hover,
 [class*="hover:bg-sky-500"]:hover,
 [class*="hover:bg-sky-600"]:hover {
   background-color: var(--brand-primary-hover, var(--brand-accent)) !important;
 }
 
-/* Bordas Sólidas */
+/* Bordas SÃ³lidas */
 [class~="border-sky-400"],
 [class~="border-sky-500"],
 [class~="border-sky-600"] {
   border-color: var(--brand-primary) !important;
 }
 
-/* Anéis de Foco e Destaque */
+/* AnÃ©is de Foco e Destaque */
 [class*="ring-sky-400"],
 [class*="ring-sky-500"],
 [class*="ring-sky-600"] {
@@ -323,7 +323,7 @@ button[class*="rounded-t-xl"][class*="bg-emerald-500"] span[class*="rounded-full
   --tw-ring-color: var(--brand-accent) !important;
 }
 
-/* Opacidades Dinâmicas de Fundo (/10, /15, /20, /30) para Menus Ativos e Badges */
+/* Opacidades DinÃ¢micas de Fundo (/10, /15, /20, /30) para Menus Ativos e Badges */
 [class^="bg-sky-500/"],
 [class*=" bg-sky-500/"],
 [class^="bg-sky-400/"],
@@ -353,7 +353,7 @@ button[class*="rounded-t-xl"][class*="bg-emerald-500"] span[class*="rounded-full
   border-color: rgba(var(--brand-primary-rgb, 2, 132, 199), 0.6) !important;
 }
 
-/* Sombras da marca: sem brilho colorido, só profundidade discreta */
+/* Sombras da marca: sem brilho colorido, sÃ³ profundidade discreta */
 [class^="shadow-sky-"],
 [class*=" shadow-sky-"] {
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35) !important;
@@ -369,7 +369,7 @@ button[class*="rounded-t-xl"][class*="bg-emerald-500"] span[class*="rounded-full
 }
 
 /* ==========================================================================
-   PADRÃO ERP MODERNO: TABELAS FLUIDAS & CARDS DE KPIS
+   PADRÃƒO ERP MODERNO: TABELAS FLUIDAS & CARDS DE KPIS
    ========================================================================== */
 .erp-fluid-table {
   border-collapse: separate;
@@ -499,13 +499,13 @@ button[class*="rounded-t-xl"][class*="bg-emerald-500"] span[class*="rounded-full
   color: #0f172a !important;
 }
 
-/* Logo da Sidebar no modo claro fica nítido */
+/* Logo da Sidebar no modo claro fica nÃ­tido */
 [data-theme="light-clean"] aside img,
 [data-mode="light"] aside img {
   filter: brightness(0);
 }
 
-/* Superfícies Brancas (Cards, Headers, Modais, Dropdowns, Painéis, Aside) */
+/* SuperfÃ­cies Brancas (Cards, Headers, Modais, Dropdowns, PainÃ©is, Aside) */
 [data-theme="light-clean"] [class*="bg-slate-950"]:not([class*="hover:"]):not([class*="focus:"]),
 [data-theme="light-clean"] [class*="bg-slate-900"]:not([class*="hover:"]):not([class*="focus:"]),
 [data-theme="light-clean"] [class*="bg-slate-850"]:not([class*="hover:"]):not([class*="focus:"]),
@@ -532,7 +532,7 @@ button[class*="rounded-t-xl"][class*="bg-emerald-500"] span[class*="rounded-full
   box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.06), 0 1px 2px -1px rgba(0, 0, 0, 0.04) !important;
 }
 
-/* Superfícies Secundárias / Cinza Claro Suave */
+/* SuperfÃ­cies SecundÃ¡rias / Cinza Claro Suave */
 [data-theme="light-clean"] [class*="bg-slate-800"]:not([class*="hover:"]):not([class*="focus:"]),
 [data-mode="light"] [class*="bg-slate-800"]:not([class*="hover:"]):not([class*="focus:"]),
 .light [class*="bg-slate-800"]:not([class*="hover:"]):not([class*="focus:"]) {
@@ -604,7 +604,7 @@ button[class*="rounded-t-xl"][class*="bg-emerald-500"] span[class*="rounded-full
   color: #0f172a !important;
 }
 
-/* Converte qualquer variante de text-white, text-slate-50, text-slate-100, text-slate-200 para tom escuro nítido */
+/* Converte qualquer variante de text-white, text-slate-50, text-slate-100, text-slate-200 para tom escuro nÃ­tido */
 [data-theme="light-clean"] [class*="text-white"],
 [data-theme="light-clean"] [class*="text-slate-50"],
 [data-theme="light-clean"] [class*="text-slate-100"],
@@ -641,7 +641,7 @@ button[class*="rounded-t-xl"][class*="bg-emerald-500"] span[class*="rounded-full
   border-color: #cbd5e1 !important;
 }
 
-/* Abas de Navegação em Modo Claro */
+/* Abas de NavegaÃ§Ã£o em Modo Claro */
 [data-mode="light"] button[class*="border-transparent"][class*="text-slate-400"],
 [data-theme="light-clean"] button[class*="border-transparent"][class*="text-slate-400"],
 .light button[class*="border-transparent"][class*="text-slate-400"] {
@@ -667,7 +667,7 @@ button[class*="rounded-t-xl"][class*="bg-emerald-500"] span[class*="rounded-full
   box-shadow: none !important;
 }
 
-/* Botões Secundários, Outline e Ghost no Modo Claro SEMPRE com texto e ícones escuros */
+/* BotÃµes SecundÃ¡rios, Outline e Ghost no Modo Claro SEMPRE com texto e Ã­cones escuros */
 [data-theme="light-clean"] button[class*="bg-slate-800"],
 [data-theme="light-clean"] button[class*="bg-slate-900"],
 [data-theme="light-clean"] button[class*="border-slate-700"],
@@ -700,7 +700,7 @@ button[class*="rounded-t-xl"][class*="bg-emerald-500"] span[class*="rounded-full
   color: #0f172a !important;
 }
 
-/* EXCEÇÕES CRÍTICAS: Elementos com fundo sólido colorido (Primário, Sucesso, Perigo) MANTÊM texto branco */
+/* EXCEÃ‡Ã•ES CRÃTICAS: Elementos com fundo sÃ³lido colorido (PrimÃ¡rio, Sucesso, Perigo) MANTÃŠM texto branco */
 [data-theme="light-clean"] button.bg-rose-600,
 [data-theme="light-clean"] button.bg-rose-500,
 [data-theme="light-clean"] button.bg-emerald-600,
@@ -856,10 +856,10 @@ button[class*="rounded-t-xl"][class*="bg-emerald-500"] span[class*="rounded-full
 }
 
 /* ==========================================================================
-   SISTEMA VISUAL v2 — superfícies planas, bordas finas e números alinhados
+   SISTEMA VISUAL v2 â€” superfÃ­cies planas, bordas finas e nÃºmeros alinhados
    ========================================================================== */
 
-/* Escala de raios única para todo o sistema (cards 10px, controles 8px) */
+/* Escala de raios Ãºnica para todo o sistema (cards 10px, controles 8px) */
 @theme {
   --radius-md: 0.375rem;
   --radius-lg: 0.5rem;
@@ -887,14 +887,14 @@ button[class*="rounded-t-xl"][class*="bg-emerald-500"] span[class*="rounded-full
     color-scheme: dark;
   }
 
-  /* Foco visível por teclado (o PDV é operado pelo teclado) */
+  /* Foco visÃ­vel por teclado (o PDV Ã© operado pelo teclado) */
   :where(button, a, [role="button"], [role="link"], summary, [tabindex="0"]):focus-visible {
     outline: 2px solid var(--brand-accent, #38bdf8);
     outline-offset: 2px;
   }
 }
 
-/* Títulos e números usam a família de exibição; peso 600 em vez de 800/900 */
+/* TÃ­tulos e nÃºmeros usam a famÃ­lia de exibiÃ§Ã£o; peso 600 em vez de 800/900 */
 h1,
 h2,
 h3,
@@ -923,20 +923,20 @@ h3.font-extrabold {
   font-weight: 600;
 }
 
-/* Cabeçalhos de coluna e rótulos de campo em caixa normal (menos grito, mais leitura) */
+/* CabeÃ§alhos de coluna e rÃ³tulos de campo em caixa normal (menos grito, mais leitura) */
 th,
 label {
   text-transform: none;
   letter-spacing: normal;
 }
 
-/* Números de apoio nunca em monoespaçada: alinham em colunas pela fonte de exibição */
+/* NÃºmeros de apoio nunca em monoespaÃ§ada: alinham em colunas pela fonte de exibiÃ§Ã£o */
 .font-mono {
   font-variant-numeric: tabular-nums;
   letter-spacing: 0;
 }
 
-/* Quem prefere menos movimento não recebe animações de entrada nem transições */
+/* Quem prefere menos movimento nÃ£o recebe animaÃ§Ãµes de entrada nem transiÃ§Ãµes */
 @media (prefers-reduced-motion: reduce) {
   *,
   ::before,
@@ -949,12 +949,12 @@ label {
 }
 
 /* =========================================================================
-   VITRINE PÚBLICA (catálogo online) — glassmorphism na paleta neutra atual
-   Vidro = superfície branca translúcida com desfoque sobre fundo suave.
-   Sem "vidro" (Editor visual > Estilo) as superfícies voltam a ser brancas sólidas.
+   VITRINE PÃšBLICA (catÃ¡logo online) â€” glassmorphism na paleta neutra atual
+   Vidro = superfÃ­cie branca translÃºcida com desfoque sobre fundo suave.
+   Sem "vidro" (Editor visual > Estilo) as superfÃ­cies voltam a ser brancas sÃ³lidas.
    ========================================================================= */
-/* As cores, a fonte e o layout dos cartões vêm das variáveis --vt-* (Editor visual > Cores, Layout...).
-   Os valores depois da vírgula são o visual padrão e valem quando a variável não existe. */
+/* As cores, a fonte e o layout dos cartÃµes vÃªm das variÃ¡veis --vt-* (Editor visual > Cores, Layout...).
+   Os valores depois da vÃ­rgula sÃ£o o visual padrÃ£o e valem quando a variÃ¡vel nÃ£o existe. */
 .vt-bg {
   background-color: var(--vt-bg, #fafafa);
   background-image: var(
@@ -992,7 +992,7 @@ label {
   color: #fff;
 }
 
-/* Sem vidro: mesma estrutura, superfície sólida na cor do cartão */
+/* Sem vidro: mesma estrutura, superfÃ­cie sÃ³lida na cor do cartÃ£o */
 .vt-flat .vt-glass,
 .vt-flat .vt-glass-strong {
   background: var(--vt-card, #ffffff);
@@ -1011,7 +1011,7 @@ label {
   background-image: none;
 }
 
-/* Cartão de produto: arredondamento, borda e sombra vêm do layout escolhido */
+/* CartÃ£o de produto: arredondamento, borda e sombra vÃªm do layout escolhido */
 .vt-bg .vt-produto {
   border-radius: var(--vt-radius, 16px);
   border-width: var(--vt-border-w, 1px);
@@ -1044,7 +1044,7 @@ label {
   }
 }
 
-/* Cabeçalho e rodapé */
+/* CabeÃ§alho e rodapÃ© */
 .vt-bg .vt-header {
   background: color-mix(in srgb, var(--vt-header, #ffffff) 88%, transparent);
   color: var(--vt-header-text, #171717);
@@ -1063,7 +1063,7 @@ label {
   border-color: var(--vt-divider, #e5e5e5);
 }
 
-/* Textos e botões (cada um com a sua cor no Editor visual) */
+/* Textos e botÃµes (cada um com a sua cor no Editor visual) */
 .vt-bg .vt-title {
   color: var(--vt-title, #171717);
   font-weight: var(--vt-title-weight, 800);
@@ -1130,7 +1130,7 @@ label {
   flex: 0 0 auto;
 }
 
-/* Pré-visualização do Editor visual: contorno do bloco selecionado */
+/* PrÃ©-visualizaÃ§Ã£o do Editor visual: contorno do bloco selecionado */
 .vt-selecionado {
   outline: 2px solid #2563eb;
   outline-offset: 6px;
@@ -1141,7 +1141,7 @@ label {
 }
 
 /* Vitrine: o tema escuro do ERP pinta h1-h3 de branco (regra fora das camadas do Tailwind); na vitrine clara
-   os títulos herdam a cor do texto, exceto dentro de janelas (modais têm fundo escuro próprio) */
+   os tÃ­tulos herdam a cor do texto, exceto dentro de janelas (modais tÃªm fundo escuro prÃ³prio) */
 .vt-bg :is(h1, h2, h3, h4):not([role="dialog"] *) {
   color: inherit;
 }
@@ -1150,8 +1150,8 @@ label {
 }
 
 /* =========================================================================
-   CATÁLOGO EM PDF (Editor visual > Exportar PDF)
-   As páginas usam as mesmas variáveis --vt-* da vitrine; a impressão guarda as cores exatas.
+   CATÃLOGO EM PDF (Editor visual > Exportar PDF)
+   As pÃ¡ginas usam as mesmas variÃ¡veis --vt-* da vitrine; a impressÃ£o guarda as cores exatas.
    ========================================================================= */
 .vt-pdf-raiz.vt-bg {
   background: transparent;
@@ -1207,7 +1207,7 @@ label {
   }
 }
 
-/* Gráficos do painel Gestão (paleta de dataviz validada: azul para magnitude, cinza para o período anterior) */
+/* GrÃ¡ficos do painel GestÃ£o (paleta de dataviz validada: azul para magnitude, cinza para o perÃ­odo anterior) */
 .viz-root {
   --viz-surface: #fcfcfb;
   --viz-text-1: #0b0b0b;
@@ -1225,8 +1225,8 @@ label {
   --viz-neutral: #9a9992;
 }
 
-/* Logo da Life: cor original só no tema azul padrão; nos demais temas fica branca (fundos escuros).
-   Em fundo claro (.logo-life-fundo-claro no modo claro) mantém a cor original, senão sumiria. */
+/* Logo da Life: cor original sÃ³ no tema azul padrÃ£o; nos demais temas fica branca (fundos escuros).
+   Em fundo claro (.logo-life-fundo-claro no modo claro) mantÃ©m a cor original, senÃ£o sumiria. */
 .logo-life { filter: brightness(0) invert(1); }
 :root[data-theme="lifesurf-blue"] .logo-life { filter: none; }
 :root[data-mode="light"] .logo-life-fundo-claro { filter: none; }

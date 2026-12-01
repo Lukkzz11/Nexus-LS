@@ -5,13 +5,13 @@ export const Card = forwardRef(
   ({ className, variant = "default", style, children, ...props }, ref) => {
     const variants = {
       default:
-        "card-themed border shadow-sm rounded-xl transition-colors duration-200",
+        "bg-white border border-zinc-200 shadow-[0_1px_2px_rgba(15,23,42,0.04)] rounded-xl transition-colors duration-150",
       interactive:
-        "card-themed border shadow-sm rounded-xl hover:border-sky-500/50 transition-colors duration-150 cursor-pointer",
+        "bg-white border border-zinc-200 shadow-[0_1px_2px_rgba(15,23,42,0.04)] rounded-xl hover:border-zinc-300 transition-colors duration-150 cursor-pointer",
       subtle:
-        "card-themed border rounded-xl transition-colors duration-200",
+        "bg-white border border-zinc-200 rounded-xl transition-colors duration-150",
       flat:
-        "card-themed border rounded-xl transition-colors duration-200"
+        "bg-zinc-50 border border-zinc-200 rounded-xl transition-colors duration-150"
     };
 
     return (

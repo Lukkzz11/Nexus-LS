@@ -31,7 +31,7 @@ export const Input = forwardRef(
         {label && (
           <label
             htmlFor={inputId}
-            className="text-[13px] font-medium text-slate-300 flex items-center justify-between"
+            className="text-[13px] font-medium text-zinc-700 flex items-center justify-between"
           >
             <span>
               {label}
@@ -53,9 +53,9 @@ export const Input = forwardRef(
             type={type}
             required={required}
             className={cn(
-              "w-full bg-slate-950/80 text-white placeholder-slate-500 border border-slate-700/80 transition-colors duration-150 outline-none",
-              "focus:border-sky-500 focus:ring-2 focus:ring-sky-500/20",
-              "disabled:bg-slate-900 disabled:text-slate-500 disabled:border-slate-800 disabled:cursor-not-allowed",
+              "w-full bg-white text-zinc-900 placeholder-zinc-400 border border-zinc-300 transition-colors duration-150 outline-none",
+              "focus:border-teal-600 focus:ring-2 focus:ring-teal-600/15",
+              "disabled:bg-zinc-100 disabled:text-zinc-400 disabled:border-zinc-200 disabled:cursor-not-allowed",
               sizeClasses[size] || sizeClasses.md,
               leftIcon && "pl-9",
               rightIcon && "pr-9",

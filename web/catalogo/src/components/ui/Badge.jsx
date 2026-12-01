@@ -2,17 +2,17 @@ import { forwardRef } from "react";
 import { cn } from "../../utils/cn";
 
 const badgeVariants = {
-  success: "bg-emerald-500/10 text-emerald-400 border-emerald-500/25",
-  warning: "bg-amber-500/10 text-amber-400 border-amber-500/25",
-  amber: "bg-amber-500/10 text-amber-400 border-amber-500/25",
-  danger: "bg-rose-500/10 text-rose-400 border-rose-500/25",
-  info: "bg-sky-500/10 text-sky-400 border-sky-500/25",
-  purple: "bg-violet-500/10 text-violet-300 border-violet-500/25",
-  indigo: "bg-indigo-500/10 text-indigo-300 border-indigo-500/25",
-  pink: "bg-pink-500/10 text-pink-300 border-pink-500/25",
-  subtle: "bg-white/[0.04] text-slate-300 border-white/10",
-  neutral: "bg-slate-800 text-slate-300 border-slate-700",
-  outline: "bg-transparent text-slate-300 border-slate-600"
+  success: "bg-emerald-50 text-emerald-700 border-emerald-200",
+  warning: "bg-amber-50 text-amber-800 border-amber-200",
+  amber: "bg-amber-50 text-amber-800 border-amber-200",
+  danger: "bg-red-50 text-red-700 border-red-200",
+  info: "bg-teal-50 text-teal-800 border-teal-200",
+  purple: "bg-violet-50 text-violet-700 border-violet-200",
+  indigo: "bg-indigo-50 text-indigo-700 border-indigo-200",
+  pink: "bg-pink-50 text-pink-700 border-pink-200",
+  subtle: "bg-zinc-100 text-zinc-700 border-zinc-200",
+  neutral: "bg-zinc-100 text-zinc-700 border-zinc-200",
+  outline: "bg-white text-zinc-700 border-zinc-300"
 };
 
 const dotColors = {

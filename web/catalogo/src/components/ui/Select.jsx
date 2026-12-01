@@ -25,7 +25,7 @@ export const Select = forwardRef(
         {label && (
           <label
             htmlFor={selectId}
-            className="text-[13px] font-medium text-slate-300 flex items-center justify-between"
+            className="text-[13px] font-medium text-zinc-700 flex items-center justify-between"
           >
             <span>
               {label}
@@ -40,16 +40,16 @@ export const Select = forwardRef(
             ref={ref}
             required={required}
             className={cn(
-              "w-full h-10 pointer-coarse:h-11 appearance-none bg-slate-950/80 text-white border border-slate-700/80 rounded-lg px-3.5 pr-10 text-sm transition-colors duration-150 outline-none",
-              "focus:border-sky-500 focus:ring-2 focus:ring-sky-500/20",
-              "disabled:bg-slate-900 disabled:text-slate-500 disabled:cursor-not-allowed",
+              "w-full h-10 pointer-coarse:h-11 appearance-none bg-white text-zinc-900 border border-zinc-300 rounded-lg px-3.5 pr-10 text-sm transition-colors duration-150 outline-none",
+              "focus:border-teal-600 focus:ring-2 focus:ring-teal-600/15",
+              "disabled:bg-zinc-100 disabled:text-zinc-400 disabled:cursor-not-allowed",
               error && "border-rose-500/80 focus:border-rose-500 focus:ring-rose-500/20",
               className
             )}
             {...props}
           >
             {placeholder && (
-              <option value="" disabled className="bg-slate-900 text-slate-500">
+              <option value="" disabled className="bg-white text-zinc-400">
                 {placeholder}
               </option>
             )}
@@ -58,7 +58,7 @@ export const Select = forwardRef(
                   <option
                     key={opt.value}
                     value={opt.value}
-                    className="bg-slate-900 text-white py-1"
+                    className="bg-white text-zinc-900 py-1"
                   >
                     {opt.label}
                   </option>

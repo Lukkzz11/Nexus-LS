@@ -6,19 +6,19 @@ import { Loader2 } from "lucide-react";
 // ghost = ações discretas; danger = destrutivas; success = confirmações finais (ex.: finalizar venda).
 const buttonVariants = {
   primary:
-    "bg-sky-500 hover:bg-sky-400 text-white font-semibold border border-transparent",
+    "bg-zinc-900 hover:bg-zinc-800 text-white font-medium border border-zinc-900 shadow-[0_1px_2px_rgba(0,0,0,0.06)]",
   secondary:
-    "bg-slate-800 hover:bg-slate-700 text-slate-100 font-medium border border-slate-700",
+    "bg-zinc-100 hover:bg-zinc-200/80 text-zinc-900 font-medium border border-zinc-200",
   outline:
-    "bg-transparent hover:bg-slate-800/60 text-slate-200 font-medium border border-slate-700 hover:border-slate-600",
+    "bg-white hover:bg-zinc-50 text-zinc-800 font-medium border border-zinc-300 hover:border-zinc-400",
   ghost:
-    "bg-transparent hover:bg-slate-800/50 text-slate-300 hover:text-slate-100 font-medium border border-transparent",
+    "bg-transparent hover:bg-zinc-100 text-zinc-600 hover:text-zinc-900 font-medium border border-transparent",
   danger:
-    "bg-rose-600 hover:bg-rose-500 text-white font-semibold border border-transparent",
+    "bg-red-600 hover:bg-red-700 text-white font-medium border border-transparent",
   warning:
-    "bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 font-semibold border border-amber-500/40",
+    "bg-amber-50 hover:bg-amber-100 text-amber-800 font-medium border border-amber-200",
   success:
-    "bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold border border-transparent"
+    "bg-teal-600 hover:bg-teal-700 text-white font-medium border border-transparent"
 };
 
 // Em telas de toque (tablet/celular) os alvos têm no mínimo 40 px
@@ -54,7 +54,7 @@ export const Button = forwardRef(
         type={type}
         disabled={isActuallyDisabled}
         className={cn(
-          "inline-flex items-center justify-center whitespace-nowrap transition-colors duration-150 select-none cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-sky-400 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950",
+          "inline-flex items-center justify-center whitespace-nowrap transition-colors duration-150 select-none cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-teal-600/40 focus-visible:ring-offset-1 focus-visible:ring-offset-white active:scale-[0.99]",
           buttonVariants[variant] || buttonVariants.primary,
           buttonSizes[size] || buttonSizes.md,
           isActuallyDisabled && "opacity-50 cursor-not-allowed pointer-events-none",

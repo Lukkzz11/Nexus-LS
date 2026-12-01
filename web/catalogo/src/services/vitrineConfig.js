@@ -157,7 +157,9 @@ export function criarPersonalizacaoPadrao() {
     loja: {
       nome: "", apresentacao: "", logoUrl: "", logoPath: "", logoAltura: 32, mostrarLogo: true, mostrarNome: false,
       alinhamento: "esquerda", telefone: "", whatsapp: "", instagram: "", facebook: "", endereco: "", email: "",
-      mostrarTelefone: true, mostrarWhatsapp: true, mostrarRedes: true, mostrarEndereco: true, mostrarEmail: false
+      dominio: "", slug: "", mensagemPedido: "",
+      mostrarTelefone: true, mostrarWhatsapp: true, mostrarRedes: true, mostrarEndereco: true, mostrarEmail: false,
+      mostrarPrecos: true, mostrarEsgotados: false
     },
     rodape: { texto: "", mostrarContato: true, mostrarCopyright: true },
     textos: {
@@ -356,11 +358,16 @@ function sanitizarPersonalizacao(r, padrao) {
       facebook: limparTexto(lj.facebook, 60),
       endereco: limparTexto(lj.endereco, 160),
       email: limparTexto(lj.email, 80),
+      dominio: limparTexto(lj.dominio, 160),
+      slug: limparTexto(lj.slug, 60).toLowerCase().replace(/[^a-z0-9-]/g, ""),
+      mensagemPedido: limparTexto(lj.mensagemPedido, 300),
       mostrarTelefone: bool(lj.mostrarTelefone, bl.mostrarTelefone),
       mostrarWhatsapp: bool(lj.mostrarWhatsapp, bl.mostrarWhatsapp),
       mostrarRedes: bool(lj.mostrarRedes, bl.mostrarRedes),
       mostrarEndereco: bool(lj.mostrarEndereco, bl.mostrarEndereco),
-      mostrarEmail: bool(lj.mostrarEmail, bl.mostrarEmail)
+      mostrarEmail: bool(lj.mostrarEmail, bl.mostrarEmail),
+      mostrarPrecos: bool(lj.mostrarPrecos, bl.mostrarPrecos),
+      mostrarEsgotados: bool(lj.mostrarEsgotados, bl.mostrarEsgotados)
     },
     rodape: {
       texto: limparTexto(ft.texto, 300),
@@ -659,6 +666,15 @@ export function medidasPdf(pdf, vitrine) {
     proporcaoFoto: alturaFoto ? celulaL / alturaFoto : 1,
     porPagina: pdf.colunas * pdf.linhas
   };
+}
+
+/** Monta a URL pública do catálogo a partir do domínio e slug configurados em Ajustes. */
+export function montarLinkCatalogo(loja) {
+  const dom = String(loja?.dominio || "").trim().replace(/\/+$/, "");
+  const slug = String(loja?.slug || "").trim().replace(/^\/+|\/+$/g, "");
+  if (!dom) return "";
+  const base = /^https?:\/\//i.test(dom) ? dom : `https://${dom}`;
+  return slug ? `${base}/${slug}` : base;
 }
 
 /** Quantidade de páginas: capa (se ligada) + páginas de produtos (mínimo 1). */

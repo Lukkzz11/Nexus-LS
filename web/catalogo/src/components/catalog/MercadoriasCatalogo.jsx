@@ -29,16 +29,16 @@ const textoPromo = (valor) => (Number(valor) > 0 ? Number(valor).toFixed(2).repl
 const numero = (texto) => Number(String(texto ?? "").replace(",", ".")) || 0;
 const totalGrade = (grade) => Object.values(grade || {}).reduce((s, q) => s + (Number(q) || 0), 0);
 
-/** Foto do produto ou um quadro vazio (sem internet nem imagem externa: o catálogo do Nexus funciona offline). */
+/** Foto do produto ou um quadro vazio (sem internet nem imagem externa: o catÃ¡logo do Nexus funciona offline). */
 function Foto({ produto, className }) {
   const [falhou, setFalhou] = useState(false);
   const url = getProductImageUrl(produto);
   return (
-    <div className={cn("grid shrink-0 place-items-center overflow-hidden rounded-lg border border-slate-800/90 bg-slate-900", className)}>
+    <div className={cn("grid shrink-0 place-items-center overflow-hidden rounded-lg border border-zinc-200 bg-white", className)}>
       {url && !falhou ? (
         <img src={url} alt={produto.nome} className="h-full w-full object-cover" onError={() => setFalhou(true)} />
       ) : (
-        <ImageIcon className="h-5 w-5 text-slate-600" />
+        <ImageIcon className="h-5 w-5 text-zinc-400" />
       )}
     </div>
   );
@@ -46,13 +46,13 @@ function Foto({ produto, className }) {
 
 function Metrica({ rotulo, valor, legenda, Icone, tom }) {
   const tons = {
-    sky: ["border-slate-800/80", "text-slate-400", "text-white", "text-slate-500", "bg-sky-500/10 border-sky-500/20 text-sky-400"],
-    emerald: ["border-emerald-500/20", "text-emerald-400/90", "text-emerald-400", "text-emerald-500/80", "bg-emerald-500/10 border-emerald-500/25 text-emerald-400"],
-    amber: ["border-amber-500/20", "text-amber-400/90", "text-amber-400", "text-amber-500/80", "bg-amber-500/10 border-amber-500/25 text-amber-400"],
-    yellow: ["border-yellow-500/20", "text-yellow-400/90", "text-yellow-400", "text-yellow-500/80", "bg-yellow-500/10 border-yellow-500/25 text-yellow-400"]
+    sky: ["border-zinc-200", "text-zinc-500", "text-zinc-900", "text-zinc-500", "bg-teal-50 border-zinc-200 text-teal-600"],
+    emerald: ["border-emerald-500/20", "text-emerald-700", "text-emerald-700", "text-emerald-500/80", "bg-emerald-500/10 border-emerald-500/25 text-emerald-700"],
+    amber: ["border-amber-500/20", "text-amber-700", "text-amber-700", "text-amber-500/80", "bg-amber-500/10 border-amber-500/25 text-amber-700"],
+    yellow: ["border-yellow-500/20", "text-amber-700", "text-amber-700", "text-yellow-500/80", "bg-yellow-500/10 border-yellow-500/25 text-amber-700"]
   }[tom];
   return (
-    <Card variant="subtle" className={cn("flex items-center justify-between rounded-xl border bg-slate-900/40 p-4", tons[0])}>
+    <Card variant="subtle" className={cn("flex items-center justify-between rounded-xl border bg-white p-4", tons[0])}>
       <div className="space-y-1">
         <span className={cn("block text-[11px] font-semibold uppercase tracking-wider", tons[1])}>{rotulo}</span>
         <div className={cn("text-2xl font-black tracking-tight", tons[2])}>{valor}</div>
@@ -65,7 +65,7 @@ function Metrica({ rotulo, valor, legenda, Icone, tom }) {
   );
 }
 
-/** Resumo da identidade da loja no catálogo. Os campos se editam no Editor visual (painel Loja). */
+/** Resumo da identidade da loja no catÃ¡logo. Os campos se editam no Editor visual (painel Loja). */
 function IdentificacaoDaLoja({ vitrine, empresa, aoEditar }) {
   const l = vitrine?.loja || {};
   const e = empresa || {};
@@ -76,24 +76,24 @@ function IdentificacaoDaLoja({ vitrine, empresa, aoEditar }) {
   const apresentacao = l.apresentacao || e.mensagemCatalogo || "";
   const Campo = ({ Icone, rotulo, valor, ajuda }) => (
     <div>
-      <label className="mb-1 block text-xs font-bold text-slate-300">{rotulo}</label>
-      <div className="flex h-10 items-center gap-2 rounded-lg border border-slate-700/80 bg-slate-950/80 px-3.5 text-sm text-white">
-        <Icone className="h-4 w-4 shrink-0 text-slate-400" />
-        <span className={cn("truncate", !valor && "text-slate-500")}>{valor || "Não informado"}</span>
+      <label className="mb-1 block text-xs font-bold text-zinc-700">{rotulo}</label>
+      <div className="flex h-10 items-center gap-2 rounded-lg border border-zinc-300 bg-zinc-50 px-3.5 text-sm text-zinc-900">
+        <Icone className="h-4 w-4 shrink-0 text-zinc-500" />
+        <span className={cn("truncate", !valor && "text-zinc-500")}>{valor || "NÃ£o informado"}</span>
       </div>
-      <span className="mt-0.5 block text-[11px] text-slate-500">{ajuda}</span>
+      <span className="mt-0.5 block text-[11px] text-zinc-500">{ajuda}</span>
     </div>
   );
   return (
-    <Card variant="subtle" className="space-y-4 border-sky-500/20 p-5 shadow-lg">
-      <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+    <Card variant="subtle" className="space-y-4 border-zinc-200 p-5 shadow-lg">
+      <div className="flex items-center justify-between border-b border-zinc-200 pb-3">
         <div className="flex items-center gap-2.5">
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-sky-500/20 bg-sky-500/10 text-sky-400">
+          <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-zinc-200 bg-teal-50 text-teal-600">
             <Store className="h-5 w-5" />
           </div>
           <div>
-            <h2 className="text-sm font-bold text-white sm:text-base">Identificação da Loja no Catálogo</h2>
-            <p className="text-xs text-slate-400">Estes dados aparecem no cabeçalho e no rodapé do catálogo público visto pelo cliente.</p>
+            <h2 className="text-sm font-bold text-zinc-900 sm:text-base">IdentificaÃ§Ã£o da Loja no CatÃ¡logo</h2>
+            <p className="text-xs text-zinc-500">Estes dados aparecem no cabeÃ§alho e no rodapÃ© do catÃ¡logo pÃºblico visto pelo cliente.</p>
           </div>
         </div>
         <Button variant="primary" size="sm" onClick={aoEditar} leftIcon={<Edit2 className="h-4 w-4" />}>
@@ -101,22 +101,22 @@ function IdentificacaoDaLoja({ vitrine, empresa, aoEditar }) {
         </Button>
       </div>
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
-        <Campo Icone={Store} rotulo="Nome da Loja na Vitrine" valor={nome} ajuda="Nome de destaque exibido no topo do catálogo." />
-        <Campo Icone={MessageCircle} rotulo="WhatsApp para Receber Pedidos" valor={whatsapp} ajuda="Os pedidos da sacola abrem direto neste número." />
-        <Campo Icone={Phone} rotulo="Telefone" valor={telefone} ajuda="Mostrado no cabeçalho e no rodapé, se ligado." />
-        <Campo Icone={MapPin} rotulo="Endereço de Retirada / Cidade" valor={endereco} ajuda="Exibido na opção de retirada no balcão." />
+        <Campo Icone={Store} rotulo="Nome da Loja na Vitrine" valor={nome} ajuda="Nome de destaque exibido no topo do catÃ¡logo." />
+        <Campo Icone={MessageCircle} rotulo="WhatsApp para Receber Pedidos" valor={whatsapp} ajuda="Os pedidos da sacola abrem direto neste nÃºmero." />
+        <Campo Icone={Phone} rotulo="Telefone" valor={telefone} ajuda="Mostrado no cabeÃ§alho e no rodapÃ©, se ligado." />
+        <Campo Icone={MapPin} rotulo="EndereÃ§o de Retirada / Cidade" valor={endereco} ajuda="Exibido na opÃ§Ã£o de retirada no balcÃ£o." />
       </div>
       <div>
-        <label className="mb-1 block text-xs font-bold text-slate-300">Mensagem do Banner de Boas-Vindas</label>
-        <p className={cn("rounded-xl border border-slate-800 bg-slate-900 p-2.5 text-xs", apresentacao ? "text-white" : "text-slate-500")}>
-          {apresentacao || "Sem mensagem. Escreva a apresentação da loja no painel Loja do editor visual."}
+        <label className="mb-1 block text-xs font-bold text-zinc-700">Mensagem do Banner de Boas-Vindas</label>
+        <p className={cn("rounded-xl border border-zinc-200 bg-white p-2.5 text-xs", apresentacao ? "text-zinc-900" : "text-zinc-500")}>
+          {apresentacao || "Sem mensagem. Escreva a apresentaÃ§Ã£o da loja no painel Loja do editor visual."}
         </p>
       </div>
     </Card>
   );
 }
 
-/** Edição de uma mercadoria no catálogo: os ajustes do catálogo valem aqui; nome, preço, foto e grade vêm do Estoque. */
+/** EdiÃ§Ã£o de uma mercadoria no catÃ¡logo: os ajustes do catÃ¡logo valem aqui; nome, preÃ§o, foto e grade vÃªm do Estoque. */
 function ModalMercadoria({ produto, aoFechar }) {
   const [visivel, setVisivel] = useState(produto.ativoNoCatalogo !== false);
   const [destaque, setDestaque] = useState(Boolean(produto.destaque));
@@ -126,15 +126,15 @@ function ModalMercadoria({ produto, aoFechar }) {
   const salvar = async (e) => {
     e.preventDefault();
     const valor = numero(promo);
-    if (valor < 0) return toast.error("O preço promocional não pode ser negativo.");
-    if (valor > 0 && valor >= (Number(produto.precoVarejo) || 0)) return toast.error("O preço promocional precisa ser menor que o preço de varejo.");
+    if (valor < 0) return toast.error("O preÃ§o promocional nÃ£o pode ser negativo.");
+    if (valor > 0 && valor >= (Number(produto.precoVarejo) || 0)) return toast.error("O preÃ§o promocional precisa ser menor que o preÃ§o de varejo.");
     setSalvando(true);
     try {
       await ajustarProdutoCatalogo(produto.id, { ativoNoCatalogo: visivel, destaque, precoPromocional: valor });
       toast.success(`Mercadoria "${produto.nome}" atualizada!`);
       aoFechar();
     } catch (err) {
-      toast.error(err?.message || "Não foi possível guardar o ajuste.");
+      toast.error(err?.message || "NÃ£o foi possÃ­vel guardar o ajuste.");
     } finally {
       setSalvando(false);
     }
@@ -142,8 +142,8 @@ function ModalMercadoria({ produto, aoFechar }) {
 
   const Somente = ({ rotulo, valor }) => (
     <div>
-      <span className="mb-1 block text-xs font-bold text-slate-300">{rotulo}</span>
-      <div className="flex h-10 items-center rounded-lg border border-slate-800 bg-slate-900/60 px-3.5 text-sm text-slate-300">{valor || "-"}</div>
+      <span className="mb-1 block text-xs font-bold text-zinc-700">{rotulo}</span>
+      <div className="flex h-10 items-center rounded-lg border border-zinc-200 bg-zinc-50 px-3.5 text-sm text-zinc-700">{valor || "-"}</div>
     </div>
   );
 
@@ -152,8 +152,8 @@ function ModalMercadoria({ produto, aoFechar }) {
     <Modal isOpen onClose={aoFechar} size="lg">
       <ModalHeader onClose={aoFechar}>
         <div className="flex items-center gap-2">
-          <ShoppingBag className="h-5 w-5 text-sky-400" />
-          <span>Editar Mercadoria do Catálogo</span>
+          <ShoppingBag className="h-5 w-5 text-teal-600" />
+          <span>Editar Mercadoria do CatÃ¡logo</span>
         </div>
       </ModalHeader>
       <form onSubmit={salvar}>
@@ -163,69 +163,69 @@ function ModalMercadoria({ produto, aoFechar }) {
             <div className="grid min-w-0 flex-1 grid-cols-1 gap-3 sm:grid-cols-2">
               <div className="sm:col-span-2"><Somente rotulo="Nome da Mercadoria" valor={produto.nome} /></div>
               <Somente rotulo="Categoria" valor={produto.categoria} />
-              <Somente rotulo="Código / Referência" valor={produto.referencia} />
-              <Somente rotulo="Preço Varejo (Consumidor)" valor={formatCurrency(produto.precoVarejo)} />
-              <Somente rotulo="Preço Atacado (Lojistas)" valor={formatCurrency(produto.precoAtacado)} />
+              <Somente rotulo="CÃ³digo / ReferÃªncia" valor={produto.referencia} />
+              <Somente rotulo="PreÃ§o Varejo (Consumidor)" valor={formatCurrency(produto.precoVarejo)} />
+              <Somente rotulo="PreÃ§o Atacado (Lojistas)" valor={formatCurrency(produto.precoAtacado)} />
             </div>
           </div>
-          <p className="rounded-lg border border-sky-500/25 bg-sky-500/10 px-3 py-2 text-xs text-sky-300">
-            Nome, preços, foto e grade de tamanhos são cadastrados no Estoque da loja (valem para o PDV e para o catálogo). Aqui você escolhe como a peça aparece no catálogo online.
+          <p className="rounded-lg border border-sky-500/25 bg-teal-50 px-3 py-2 text-xs text-sky-300">
+            Nome, preÃ§os, foto e grade de tamanhos sÃ£o cadastrados no Estoque da loja (valem para o PDV e para o catÃ¡logo). Aqui vocÃª escolhe como a peÃ§a aparece no catÃ¡logo online.
           </p>
           <div>
-            <span className="mb-1 block text-xs font-bold text-slate-300">Estoque por tamanho</span>
+            <span className="mb-1 block text-xs font-bold text-zinc-700">Estoque por tamanho</span>
             <div className="flex flex-wrap gap-1.5">
               {grade.length === 0 ? (
-                <span className="text-xs text-slate-500">Sem grade de tamanhos.</span>
+                <span className="text-xs text-zinc-500">Sem grade de tamanhos.</span>
               ) : (
                 grade.map(([tam, qtd]) => (
-                  <span key={tam} className="rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1 text-xs text-slate-200">
-                    {tam}: <strong className="text-white">{qtd}</strong>
+                  <span key={tam} className="rounded-lg border border-zinc-300 bg-white px-2.5 py-1 text-xs text-zinc-800">
+                    {tam}: <strong className="text-zinc-900">{qtd}</strong>
                   </span>
                 ))
               )}
-              {grade.length > 0 && <span className="px-1 py-1 text-xs text-slate-400">Total: {totalGrade(produto.gradeTamanhos)}</span>}
+              {grade.length > 0 && <span className="px-1 py-1 text-xs text-zinc-500">Total: {totalGrade(produto.gradeTamanhos)}</span>}
             </div>
           </div>
           <Input
             type="text"
             inputMode="decimal"
-            label="Preço promocional no catálogo online (opcional)"
-            placeholder="Deixe vazio se não estiver em promoção"
+            label="PreÃ§o promocional no catÃ¡logo online (opcional)"
+            placeholder="Deixe vazio se nÃ£o estiver em promoÃ§Ã£o"
             value={promo}
             onChange={(e) => setPromo(e.target.value)}
-            leftIcon={<span className="font-mono text-xs font-bold text-slate-400">R$</span>}
-            helperText="Vale para o varejo do catálogo online. Precisa ser menor que o preço de varejo. Não muda o preço do PDV."
+            leftIcon={<span className="font-mono text-xs font-bold text-zinc-500">R$</span>}
+            helperText="Vale para o varejo do catÃ¡logo online. Precisa ser menor que o preÃ§o de varejo. NÃ£o muda o preÃ§o do PDV."
           />
-          <div className="grid grid-cols-1 gap-3 border-t border-slate-800 pt-2 sm:grid-cols-2">
-            <label className="flex cursor-pointer items-center gap-3 rounded-xl border border-slate-800 bg-slate-900/60 p-3 hover:border-slate-700">
+          <div className="grid grid-cols-1 gap-3 border-t border-zinc-200 pt-2 sm:grid-cols-2">
+            <label className="flex cursor-pointer items-center gap-3 rounded-xl border border-zinc-200 bg-zinc-50 p-3 hover:border-zinc-300">
               <input type="checkbox" checked={visivel} onChange={(e) => setVisivel(e.target.checked)} className="h-4 w-4" />
               <div>
-                <div className="text-xs font-bold text-white">Visível no Catálogo</div>
-                <div className="text-[11px] text-slate-400">Exibir esta peça para clientes na vitrine</div>
+                <div className="text-xs font-bold text-zinc-900">VisÃ­vel no CatÃ¡logo</div>
+                <div className="text-[11px] text-zinc-500">Exibir esta peÃ§a para clientes na vitrine</div>
               </div>
             </label>
-            <label className="flex cursor-pointer items-center gap-3 rounded-xl border border-slate-800 bg-slate-900/60 p-3 hover:border-slate-700">
+            <label className="flex cursor-pointer items-center gap-3 rounded-xl border border-zinc-200 bg-zinc-50 p-3 hover:border-zinc-300">
               <input type="checkbox" checked={destaque} onChange={(e) => setDestaque(e.target.checked)} className="h-4 w-4" />
               <div>
-                <div className="flex items-center gap-1 text-xs font-bold text-white">
+                <div className="flex items-center gap-1 text-xs font-bold text-zinc-900">
                   <span>Produto em Destaque</span>
-                  <Star className="h-3 w-3 fill-amber-400 text-amber-400" />
+                  <Star className="h-3 w-3 fill-amber-400 text-amber-700" />
                 </div>
-                <div className="text-[11px] text-slate-400">Aparece com selo e destaque na vitrine</div>
+                <div className="text-[11px] text-zinc-500">Aparece com selo e destaque na vitrine</div>
               </div>
             </label>
           </div>
         </ModalBody>
         <ModalFooter>
           <Button type="button" variant="ghost" onClick={aoFechar}>Cancelar</Button>
-          <Button type="submit" variant="primary" isLoading={salvando} leftIcon={<Save className="h-4 w-4" />}>Salvar Alterações</Button>
+          <Button type="submit" variant="primary" isLoading={salvando} leftIcon={<Save className="h-4 w-4" />}>Salvar AlteraÃ§Ãµes</Button>
         </ModalFooter>
       </form>
     </Modal>
   );
 }
 
-/** Célula do preço promocional: edita ao clicar (Enter salva, Esc cancela). */
+/** CÃ©lula do preÃ§o promocional: edita ao clicar (Enter salva, Esc cancela). */
 function PromoRapida({ produto }) {
   const [valor, setValor] = useState(textoPromo(produto.precoPromocional));
   const confirmar = async () => {
@@ -233,9 +233,9 @@ function PromoRapida({ produto }) {
     if (novo === (Number(produto.precoPromocional) || 0)) return;
     try {
       await ajustarProdutoCatalogo(produto.id, { precoPromocional: novo });
-      toast.success(`Promoção de "${produto.nome}" atualizada!`);
+      toast.success(`PromoÃ§Ã£o de "${produto.nome}" atualizada!`);
     } catch (err) {
-      toast.error(err?.message || "Não foi possível guardar a promoção.");
+      toast.error(err?.message || "NÃ£o foi possÃ­vel guardar a promoÃ§Ã£o.");
       setValor(textoPromo(produto.precoPromocional));
     }
   };
@@ -245,8 +245,8 @@ function PromoRapida({ produto }) {
       inputMode="decimal"
       value={valor}
       placeholder="Sem promo"
-      aria-label={`Preço promocional: ${produto.nome}`}
-      title="Clique para editar o preço promocional (Enter salva, Esc cancela)"
+      aria-label={`PreÃ§o promocional: ${produto.nome}`}
+      title="Clique para editar o preÃ§o promocional (Enter salva, Esc cancela)"
       onChange={(e) => setValor(e.target.value)}
       onBlur={confirmar}
       onKeyDown={(e) => {
@@ -256,12 +256,12 @@ function PromoRapida({ produto }) {
           e.currentTarget.blur();
         }
       }}
-      className="h-8 w-28 rounded-md border border-transparent bg-transparent px-2 text-right font-mono text-sm font-bold text-rose-300 outline-none placeholder:font-normal placeholder:text-slate-600 hover:border-slate-700 focus:border-sky-400 focus:bg-slate-950"
+      className="h-8 w-28 rounded-md border border-transparent bg-transparent px-2 text-right font-mono text-sm font-bold text-rose-300 outline-none placeholder:font-normal placeholder:text-zinc-400 hover:border-zinc-300 focus:border-teal-600 focus:bg-white"
     />
   );
 }
 
-const semAcento = (t) => String(t || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+const semAcento = (t) => String(t || "").normalize("NFD").replace(/[Ì€-Í¯]/g, "").toLowerCase();
 
 /** A aba "Mercadorias e dados da loja", feita sobre o estoque local do Nexus. */
 export default function MercadoriasCatalogo({ produtos, vitrine, empresa, aoEditarLoja }) {
@@ -296,7 +296,7 @@ export default function MercadoriasCatalogo({ produtos, vitrine, empresa, aoEdit
       await ajustarProdutoCatalogo(produto.id, mudanca);
       toast.success(mensagem);
     } catch (err) {
-      toast.error(err?.message || "Não foi possível guardar o ajuste.");
+      toast.error(err?.message || "NÃ£o foi possÃ­vel guardar o ajuste.");
     }
   };
 
@@ -306,14 +306,14 @@ export default function MercadoriasCatalogo({ produtos, vitrine, empresa, aoEdit
 
       <div className="grid grid-cols-2 gap-3.5 lg:grid-cols-4">
         <Metrica rotulo="Total Cadastrado" valor={contadores.total} legenda="Itens no estoque" Icone={ShoppingBag} tom="sky" />
-        <Metrica rotulo="Visíveis na Vitrine" valor={contadores.ativos} legenda="Exibição pública ativa" Icone={Eye} tom="emerald" />
+        <Metrica rotulo="VisÃ­veis na Vitrine" valor={contadores.ativos} legenda="ExibiÃ§Ã£o pÃºblica ativa" Icone={Eye} tom="emerald" />
         <Metrica rotulo="Ocultos / Pausados" valor={contadores.ocultos} legenda="Fora da vitrine" Icone={EyeOff} tom="amber" />
-        <Metrica rotulo="Em Destaque" valor={contadores.destaques} legenda="Topo do catálogo" Icone={Star} tom="yellow" />
+        <Metrica rotulo="Em Destaque" valor={contadores.destaques} legenda="Topo do catÃ¡logo" Icone={Star} tom="yellow" />
       </div>
 
-      <Card variant="subtle" className="flex flex-col items-stretch gap-3 rounded-xl border border-slate-800/80 p-4 md:flex-row md:items-center">
+      <Card variant="subtle" className="flex flex-col items-stretch gap-3 rounded-xl border border-zinc-200 p-4 md:flex-row md:items-center">
         <div className="flex-1">
-          <Input placeholder="Buscar mercadoria por nome, referência..." value={busca} onChange={(e) => setBusca(e.target.value)} leftIcon={<Search className="h-4 w-4" />} aria-label="Buscar mercadoria" />
+          <Input placeholder="Buscar mercadoria por nome, referÃªncia..." value={busca} onChange={(e) => setBusca(e.target.value)} leftIcon={<Search className="h-4 w-4" />} aria-label="Buscar mercadoria" />
         </div>
         <div className="w-full md:w-56">
           <Select value={filtroCategoria} onChange={(e) => setFiltroCategoria(e.target.value)} aria-label="Filtrar por categoria">
@@ -326,69 +326,69 @@ export default function MercadoriasCatalogo({ produtos, vitrine, empresa, aoEdit
         <div className="w-full md:w-56">
           <Select value={filtroStatus} onChange={(e) => setFiltroStatus(e.target.value)} aria-label="Filtrar por status">
             <option value="TODOS">Todos os Status</option>
-            <option value="ATIVOS">Apenas Visíveis</option>
+            <option value="ATIVOS">Apenas VisÃ­veis</option>
             <option value="OCULTOS">Apenas Retirados / Ocultos</option>
             <option value="DESTAQUES">Apenas Destaques</option>
           </Select>
         </div>
       </Card>
 
-      <div className="flex items-center gap-2 rounded-lg border border-sky-500/25 bg-sky-500/10 px-3 py-2 text-xs text-sky-300">
+      <div className="flex items-center gap-2 rounded-lg border border-sky-500/25 bg-teal-50 px-3 py-2 text-xs text-sky-300">
         <Edit2 className="h-3.5 w-3.5 shrink-0" />
         <span>
-          <strong>Edição rápida:</strong> clique no preço promocional para editar direto na tabela (Enter salva, Esc cancela); destaque e visibilidade valem com 1 clique.
-          Nome, preços, foto e grade são cadastrados no Estoque da loja. Os ajustes ficam neste computador e vão para o catálogo online ao publicar.
+          <strong>EdiÃ§Ã£o rÃ¡pida:</strong> clique no preÃ§o promocional para editar direto na tabela (Enter salva, Esc cancela); destaque e visibilidade valem com 1 clique.
+          Nome, preÃ§os, foto e grade sÃ£o cadastrados no Estoque da loja. Os ajustes ficam neste computador e vÃ£o para o catÃ¡logo online ao publicar.
         </span>
       </div>
 
-      <Card variant="subtle" className="overflow-hidden rounded-xl border border-slate-800/80 shadow-lg">
+      <Card variant="subtle" className="overflow-hidden rounded-xl border border-zinc-200 shadow-lg">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
             <thead>
-              <tr className="border-b border-slate-800 bg-slate-950/80 text-[11px] uppercase tracking-wide text-slate-400">
+              <tr className="border-b border-zinc-200 bg-zinc-50 text-[11px] uppercase tracking-wide text-zinc-500">
                 <th className="w-16 px-4 py-3 font-semibold">Foto</th>
                 <th className="px-4 py-3 font-semibold">Mercadoria / Nome</th>
                 <th className="px-4 py-3 font-semibold">Categoria &amp; Ref</th>
-                <th className="px-4 py-3 font-semibold">Preço Varejo</th>
-                <th className="px-4 py-3 font-semibold">Preço Atacado</th>
-                <th className="px-4 py-3 text-right font-semibold">Promoção (catálogo)</th>
+                <th className="px-4 py-3 font-semibold">PreÃ§o Varejo</th>
+                <th className="px-4 py-3 font-semibold">PreÃ§o Atacado</th>
+                <th className="px-4 py-3 text-right font-semibold">PromoÃ§Ã£o (catÃ¡logo)</th>
                 <th className="px-4 py-3 text-center font-semibold">Destaque</th>
-                <th className="px-4 py-3 text-center font-semibold">Visibilidade (Catálogo)</th>
-                <th className="px-4 py-3 text-right font-semibold">Ações</th>
+                <th className="px-4 py-3 text-center font-semibold">Visibilidade (CatÃ¡logo)</th>
+                <th className="px-4 py-3 text-right font-semibold">AÃ§Ãµes</th>
               </tr>
             </thead>
             <tbody>
               {filtrados.length === 0 ? (
                 <tr>
-                  <td colSpan={9} className="px-4 py-10 text-center text-slate-500">Nenhuma mercadoria encontrada com os filtros selecionados.</td>
+                  <td colSpan={9} className="px-4 py-10 text-center text-zinc-500">Nenhuma mercadoria encontrada com os filtros selecionados.</td>
                 </tr>
               ) : (
                 filtrados.map((p) => {
                   const visivel = p.ativoNoCatalogo !== false;
                   const total = totalGrade(p.gradeTamanhos);
                   return (
-                    <tr key={p.id} className={cn("border-b border-slate-800/40 transition-colors even:bg-slate-900/25 hover:bg-slate-800/40", !visivel && "bg-slate-950/40 opacity-60")}>
+                    <tr key={p.id} className={cn("border-b border-zinc-200/40 transition-colors even:bg-white/25 hover:bg-zinc-100/40", !visivel && "bg-zinc-50 opacity-60")}>
                       <td className="px-4 py-2.5"><Foto produto={p} className="h-14 w-12" /></td>
                       <td className="px-4 py-2.5">
-                        <div className="flex items-center gap-1.5 text-sm font-bold text-white">
+                        <div className="flex items-center gap-1.5 text-sm font-bold text-zinc-900">
                           <span>{p.nome}</span>
-                          {p.destaque && <Star className="inline h-3.5 w-3.5 fill-amber-400 text-amber-400" aria-label="Em destaque" />}
+                          {p.destaque && <Star className="inline h-3.5 w-3.5 fill-amber-400 text-amber-700" aria-label="Em destaque" />}
                         </div>
-                        <div className="mt-0.5 text-[11px] text-slate-500">
-                          {Object.keys(p.gradeTamanhos || {}).length > 0 ? `Estoque: ${total} (${Object.entries(p.gradeTamanhos).map(([t, q]) => `${t} ${q}`).join(" · ")})` : "Sem grade de tamanhos"}
+                        <div className="mt-0.5 text-[11px] text-zinc-500">
+                          {Object.keys(p.gradeTamanhos || {}).length > 0 ? `Estoque: ${total} (${Object.entries(p.gradeTamanhos).map(([t, q]) => `${t} ${q}`).join(" Â· ")})` : "Sem grade de tamanhos"}
                         </div>
                       </td>
                       <td className="px-4 py-2.5">
                         <Badge variant="subtle" size="sm">{p.categoria || "Geral"}</Badge>
-                        <div className="mt-1 font-mono text-[11px] text-slate-400">Ref: {p.referencia || "S/Ref"}</div>
+                        <div className="mt-1 font-mono text-[11px] text-zinc-500">Ref: {p.referencia || "S/Ref"}</div>
                       </td>
                       <td className="px-4 py-2.5">
-                        <div className="font-mono text-sm font-bold text-emerald-400">{formatCurrency(p.precoVarejo)}</div>
-                        <div className="text-[10px] text-slate-500">Consumidor</div>
+                        <div className="font-mono text-sm font-bold text-emerald-700">{formatCurrency(p.precoVarejo)}</div>
+                        <div className="text-[10px] text-zinc-500">Consumidor</div>
                       </td>
                       <td className="px-4 py-2.5">
-                        <div className="font-mono text-sm font-bold text-amber-400">{formatCurrency(p.precoAtacado)}</div>
-                        <div className="text-[10px] text-slate-500">Revendedor</div>
+                        <div className="font-mono text-sm font-bold text-amber-700">{formatCurrency(p.precoAtacado)}</div>
+                        <div className="text-[10px] text-zinc-500">Revendedor</div>
                       </td>
                       <td className="px-4 py-2.5 text-right"><PromoRapida key={`${p.id}-${p.precoPromocional}`} produto={p} /></td>
                       <td className="px-4 py-2.5 text-center">
@@ -399,7 +399,7 @@ export default function MercadoriasCatalogo({ produtos, vitrine, empresa, aoEdit
                           title={p.destaque ? "Remover dos destaques" : "Marcar como destaque na vitrine"}
                           className={cn(
                             "inline-flex cursor-pointer items-center justify-center rounded-lg border p-1.5 transition-all",
-                            p.destaque ? "border-amber-500/30 bg-amber-500/10 text-amber-400 hover:bg-amber-500/20" : "border-slate-800 bg-slate-900 text-slate-600 hover:border-slate-700 hover:text-slate-400"
+                            p.destaque ? "border-amber-500/30 bg-amber-500/10 text-amber-700 hover:bg-amber-500/20" : "border-zinc-200 bg-white text-zinc-400 hover:border-zinc-300 hover:text-zinc-500"
                           )}
                         >
                           <Star className={cn("h-4 w-4", p.destaque && "fill-amber-400")} />
@@ -409,21 +409,21 @@ export default function MercadoriasCatalogo({ produtos, vitrine, empresa, aoEdit
                         <button
                           type="button"
                           aria-pressed={visivel}
-                          onClick={() => alternar(p, { ativoNoCatalogo: !visivel }, visivel ? `"${p.nome}" foi retirado da vitrine pública.` : `"${p.nome}" agora está visível no catálogo online!`)}
-                          title={visivel ? "Clique para retirar esta mercadoria do catálogo" : "Clique para exibir na vitrine"}
+                          onClick={() => alternar(p, { ativoNoCatalogo: !visivel }, visivel ? `"${p.nome}" foi retirado da vitrine pÃºblica.` : `"${p.nome}" agora estÃ¡ visÃ­vel no catÃ¡logo online!`)}
+                          title={visivel ? "Clique para retirar esta mercadoria do catÃ¡logo" : "Clique para exibir na vitrine"}
                           className={cn(
                             "mx-auto flex cursor-pointer items-center justify-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-xs font-bold transition-all",
                             visivel
-                              ? "border-emerald-500/30 bg-emerald-500/15 text-emerald-400 hover:border-rose-500/30 hover:bg-rose-500/15 hover:text-rose-400"
-                              : "border-slate-700 bg-slate-800/80 text-slate-400 hover:border-emerald-500/30 hover:bg-emerald-500/15 hover:text-emerald-400"
+                              ? "border-emerald-500/30 bg-emerald-500/15 text-emerald-700 hover:border-rose-500/30 hover:bg-rose-500/15 hover:text-rose-400"
+                              : "border-zinc-300 bg-zinc-100 text-zinc-500 hover:border-emerald-500/30 hover:bg-emerald-500/15 hover:text-emerald-700"
                           )}
                         >
-                          {visivel ? <Eye className="h-3.5 w-3.5" /> : <EyeOff className="h-3.5 w-3.5 text-amber-400" />}
+                          {visivel ? <Eye className="h-3.5 w-3.5" /> : <EyeOff className="h-3.5 w-3.5 text-amber-700" />}
                           <span>{visivel ? "Na Vitrine" : "Retirado (Oculto)"}</span>
                         </button>
                       </td>
                       <td className="px-4 py-2.5 text-right">
-                        <Button variant="ghost" size="sm" onClick={() => setEditando(p)} title="Editar como a peça aparece no catálogo" aria-label={`Editar ${p.nome}`} className="h-8 px-2 text-sky-400 hover:bg-sky-500/10 hover:text-sky-300">
+                        <Button variant="ghost" size="sm" onClick={() => setEditando(p)} title="Editar como a peÃ§a aparece no catÃ¡logo" aria-label={`Editar ${p.nome}`} className="h-8 px-2 text-teal-600 hover:bg-teal-50 hover:text-sky-300">
                           <Edit2 className="h-3.5 w-3.5" />
                         </Button>
                       </td>
