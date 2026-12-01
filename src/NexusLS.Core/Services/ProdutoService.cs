@@ -229,6 +229,7 @@ public class ProdutoService
         var tamanhos = await db.TamanhosProduto.AsNoTracking()
             .Where(t => t.ProdutoId == baseProduto.Id && t.Tamanho != Tamanhos.SemTamanho)
             .OrderBy(t => t.Ordem).Select(t => t.Tamanho).ToListAsync();
+        tamanhos = tamanhos.OrderBy(GradesDeTamanho.Posicao).ToList();
         return new ModeloDeReferencia(baseProduto, tamanhos, nova);
     }
 
@@ -406,7 +407,7 @@ public class ProdutoService
 
     // ================= Grade de tamanhos =================
 
-    /// <summary>A grade do produto: "Sem tamanho" primeiro, depois os tamanhos na ordem em que foram cadastrados.</summary>
+    /// <summary>A grade do produto: "Sem tamanho" primeiro, depois os tamanhos na ordem de venda (P, M, G, GG, G1...).</summary>
     public async Task<List<ProdutoTamanho>> ListarTamanhosAsync(int produtoId)
     {
         await using var db = await _fabrica.CreateDbContextAsync();
@@ -416,7 +417,7 @@ public class ProdutoService
             .ToListAsync();
         var produto = await db.Produtos.AsNoTracking().FirstOrDefaultAsync(p => p.Id == produtoId);
         foreach (var t in lista) t.CodigoBarras = t.EhSemTamanho ? null : CodigoBarrasTamanho.DoTamanho(produto, t.Ordem);
-        return lista;
+        return lista.OrderBy(t => GradesDeTamanho.Posicao(t.Tamanho)).ToList();   // empate: ordem de cadastro
     }
 
     /// <summary>Acrescenta um tamanho (ex.: "M", "38") com estoque zero. O nome é guardado em maiúsculas.</summary>

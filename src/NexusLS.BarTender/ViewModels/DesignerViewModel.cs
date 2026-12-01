@@ -156,7 +156,7 @@ public partial class DesignerViewModel : ObservableObject
 
         var cadastrados = ProdutoAtual?.Tamanhos?
             .Where(t => !string.IsNullOrWhiteSpace(t.Tamanho))
-            .OrderBy(t => t.Ordem)
+            .OrderBy(t => GradesDeTamanho.Posicao(t.Tamanho)).ThenBy(t => t.Ordem)
             .ToList() ?? new List<ProdutoTamanho>();
 
         bool EhSemTamanho(ProdutoTamanho t) =>

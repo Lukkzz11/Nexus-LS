@@ -128,7 +128,8 @@ public class BancoDadosService
         }
 
         await db.SaveChangesAsync();
-        return await db.TamanhosProduto.AsNoTracking().Where(t => t.ProdutoId == produtoId).OrderBy(t => t.Id).ToListAsync();
+        return (await db.TamanhosProduto.AsNoTracking().Where(t => t.ProdutoId == produtoId).OrderBy(t => t.Id).ToListAsync())
+            .OrderBy(t => NexusLS.Core.Models.GradesDeTamanho.Posicao(t.Tamanho)).ToList();
     }
 
     public async Task<ConfiguracaoLoja?> ObterConfiguracaoLojaAsync()

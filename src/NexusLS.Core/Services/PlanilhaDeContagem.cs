@@ -45,7 +45,7 @@ public static class PlanilhaDeContagem
             new[] { ColunaCodigo, ColunaNome, "Referência", ColunaTamanho, ColunaNoSistema, ColunaContado, ColunaCusto, ColunaVarejo }
         };
         foreach (var p in produtos.Where(p => p.Ativo).OrderBy(p => p.Nome, StringComparer.CurrentCultureIgnoreCase).ThenBy(p => p.Id))
-            foreach (var t in p.Tamanhos.OrderBy(t => t.Id))
+            foreach (var t in p.Tamanhos.OrderBy(t => NexusLS.Core.Models.GradesDeTamanho.Posicao(t.Tamanho)).ThenBy(t => t.Id))
                 linhas.Add(new[]
                 {
                     p.Id.ToString(CultureInfo.InvariantCulture), p.Nome, p.Referencia ?? "", t.EhSemTamanho ? "" : t.Tamanho,

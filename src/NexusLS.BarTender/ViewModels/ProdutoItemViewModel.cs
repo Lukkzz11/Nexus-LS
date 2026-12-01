@@ -112,7 +112,8 @@ public partial class ProdutoItemViewModel : ObservableObject
 
         var tamanhos = (produto.Tamanhos ?? new List<ProdutoTamanho>())
             .Where(t => !string.IsNullOrWhiteSpace(t.Tamanho))
-            .OrderBy(t => t.Ordem > 0 ? t.Ordem : int.MaxValue)
+            .OrderBy(t => GradesDeTamanho.Posicao(t.Tamanho))
+            .ThenBy(t => t.Ordem > 0 ? t.Ordem : int.MaxValue)
             .ThenBy(t => t.Tamanho)
             .Select(t => t.Tamanho.Trim())
             .Distinct(StringComparer.OrdinalIgnoreCase)

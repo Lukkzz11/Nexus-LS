@@ -162,7 +162,7 @@ public static class ExportadorCsv
         foreach (var p in produtos.OrderBy(p => p.Nome, StringComparer.CurrentCultureIgnoreCase).ThenBy(p => p.Id))
         {
             var situacao = !p.Ativo ? "Desativado" : p.EstoqueBaixo ? "Abaixo do mínimo" : "Normal";
-            var tamanhos = p.Tamanhos.OrderBy(t => t.Id).ToList();
+            var tamanhos = p.Tamanhos.OrderBy(t => NexusLS.Core.Models.GradesDeTamanho.Posicao(t.Tamanho)).ThenBy(t => t.Id).ToList();
             var linhas = tamanhos.Count > 0
                 ? tamanhos.Select(t => (t.EhSemTamanho ? "" : t.Tamanho, t.Estoque))
                 : new[] { ("", p.EstoqueAtual) };

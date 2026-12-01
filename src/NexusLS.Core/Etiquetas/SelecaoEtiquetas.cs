@@ -63,7 +63,8 @@ public sealed class SelecaoEtiquetas
         var linhas = new List<LinhaSelecaoTamanho>();
         var tamanhos = (produto.Tamanhos ?? new List<ProdutoTamanho>())
             .Where(t => !string.IsNullOrWhiteSpace(t.Tamanho))
-            .OrderBy(t => t.Ordem > 0 ? t.Ordem : int.MaxValue)
+            .OrderBy(t => NexusLS.Core.Models.GradesDeTamanho.Posicao(t.Tamanho))
+            .ThenBy(t => t.Ordem > 0 ? t.Ordem : int.MaxValue)
             .ThenBy(t => t.Tamanho, StringComparer.OrdinalIgnoreCase)
             .ToList();
 

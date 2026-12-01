@@ -23,7 +23,7 @@ public static class ExportadorCodigosDeBarras
         {
             var tamanhos = (produto.Tamanhos ?? new List<ProdutoTamanho>())
                 .Where(t => !t.EhSemTamanho)
-                .OrderBy(t => t.Ordem)
+                .OrderBy(t => NexusLS.Core.Models.GradesDeTamanho.Posicao(t.Tamanho)).ThenBy(t => t.Ordem)
                 .Select(t => t.Tamanho)
                 .DefaultIfEmpty("")
                 .ToList();
