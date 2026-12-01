@@ -41,8 +41,9 @@ public partial class MainWindow : Window
                 Icon = BitmapFrame.Create(new Uri(ico, UriKind.Absolute));
             }
         }
-        catch
+        catch (Exception ex)
         {
+            LogStep($"Aviso ao carregar ícone: {ex.Message}");
         }
     }
 

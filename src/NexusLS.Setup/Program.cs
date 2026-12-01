@@ -58,7 +58,8 @@ public static class Program
         AppDomain.CurrentDomain.UnhandledException += (s, e) =>
         {
             var msg = e.ExceptionObject?.ToString() ?? "Erro fatal desconhecido";
-            try { File.WriteAllText(Path.Combine(Path.GetTempPath(), "nexus-setup-fatal.txt"), msg); } catch { }
+            NexusLS.Core.Diagnostico.RegistroDeLog.Erro("Erro fatal no instalador: " + msg);
+            try { File.WriteAllText(Path.Combine(Path.GetTempPath(), "nexus-setup-fatal.txt"), msg); } catch { /* último recurso: não impedir o aviso */ }
             MessageBox.Show(msg, "Erro Fatal do Instalador", MessageBoxButton.OK, MessageBoxImage.Error);
         };
 
@@ -67,7 +68,8 @@ public static class Program
         {
             e.Handled = true;
             var msg = e.Exception.ToString();
-            try { File.WriteAllText(Path.Combine(Path.GetTempPath(), "nexus-setup-fatal.txt"), msg); } catch { }
+            NexusLS.Core.Diagnostico.RegistroDeLog.Erro("Erro na interface do instalador", e.Exception);
+            try { File.WriteAllText(Path.Combine(Path.GetTempPath(), "nexus-setup-fatal.txt"), msg); } catch { /* último recurso: não impedir o aviso */ }
             MessageBox.Show(msg, "Erro na Interface do Instalador", MessageBoxButton.OK, MessageBoxImage.Error);
         };
 

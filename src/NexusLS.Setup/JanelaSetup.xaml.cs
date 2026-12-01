@@ -202,7 +202,10 @@ public partial class JanelaSetup : Window
                 }
             }
         }
-        catch { }
+        catch (Exception ex)
+        {
+            NexusLS.Core.Diagnostico.RegistroDeLog.Falha("colar a chave no instalador", ex);
+        }
     }
 
     private async void BtnValidarChave_Click(object sender, RoutedEventArgs e)
@@ -489,7 +492,10 @@ public partial class JanelaSetup : Window
             Clipboard.SetText(_hwid);
             BtnCopiarHwidRodape.Content = "Copiado!";
         }
-        catch { }
+        catch (Exception ex)
+        {
+            NexusLS.Core.Diagnostico.RegistroDeLog.Falha("copiar o código do computador no instalador", ex);
+        }
     }
 
     private static string ObterTextoTermosDeUso()

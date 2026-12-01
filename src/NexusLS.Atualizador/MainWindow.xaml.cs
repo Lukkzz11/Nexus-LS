@@ -978,7 +978,10 @@ public partial class MainWindow : Window
                 TxtStatusGeral.Text = "Chave colada da área de transferência.";
             }
         }
-        catch { }
+        catch (Exception ex)
+        {
+            NexusLS.Core.Diagnostico.RegistroDeLog.Falha("colar a chave da área de transferência", ex);
+        }
     }
 
     private async void BtnAtivarChave_Click(object sender, RoutedEventArgs e)
@@ -1585,7 +1588,7 @@ public partial class MainWindow : Window
         foreach (var p in processos)
         {
             try { p.CloseMainWindow(); }
-            catch { }
+            catch (Exception ex) { NexusLS.Core.Diagnostico.RegistroDeLog.Falha($"pedir para fechar {nomeDoProcesso}", ex); }
         }
 
         var limite = DateTime.UtcNow.AddSeconds(20);
@@ -1595,7 +1598,7 @@ public partial class MainWindow : Window
             foreach (var p in processos)
             {
                 try { if (!p.HasExited) vivos++; }
-                catch { }
+                catch (Exception ex) { NexusLS.Core.Diagnostico.RegistroDeLog.Falha($"conferir se {nomeDoProcesso} fechou", ex); }
             }
             if (vivos == 0) return true;
             EsperarSemTravar(500);
@@ -1604,7 +1607,7 @@ public partial class MainWindow : Window
         foreach (var p in processos)
         {
             try { if (!p.HasExited) return false; }
-            catch { }
+            catch (Exception ex) { NexusLS.Core.Diagnostico.RegistroDeLog.Falha($"conferir o encerramento de {nomeDoProcesso}", ex); }
         }
         return true;
     }
