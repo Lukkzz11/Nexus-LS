@@ -53,6 +53,7 @@ public partial class ConfiguracoesViewModel : ViewModelBase
         _impressoraSelecionada = ImpressoraWindows.ImpressoraPadrao;
         Impressoras.Add(ImpressoraWindows.ImpressoraPadrao);
         foreach (var nome in ImpressoraWindows.ListarImpressoras()) Impressoras.Add(nome);
+        IniciarDocumentos();
         _ = CarregarAsync();
         CarregarBackup();
     }
@@ -314,6 +315,7 @@ public partial class ConfiguracoesViewModel : ViewModelBase
         }
 
         VerificarImpressora();
+        CarregarDocumentos(c.CuponsPersonalizadosJson);
         AtualizarPrevia();
     });
 
@@ -347,7 +349,8 @@ public partial class ConfiguracoesViewModel : ViewModelBase
         CupomMostrarCidade, CupomMostrarInscricao, CupomMostrarEmail, CupomMostrarOperador, CupomMostrarCliente,
         CupomMostrarPagamento, CupomMostrarAssinatura, CupomMensagemCabecalho,
         Segmento, EnderecoNumero, Bairro, Cep, CupomMostrarLogo, _logoBytes, _logoAlterado,
-        CupomMostrarReferencia, CupomTituloEmCaixa, CupomMostrarAssinaturaCliente, CupomTextoGarantia, CupomModelo);
+        CupomMostrarReferencia, CupomTituloEmCaixa, CupomMostrarAssinaturaCliente, CupomTextoGarantia, CupomModelo,
+        CuponsPersonalizadosJson: MontarJsonDosDocumentos());
 
     private static int NumeroInteiro(string texto, string campo) =>
         int.TryParse(string.IsNullOrWhiteSpace(texto) ? "0" : texto.Trim(), out var n)
@@ -403,7 +406,8 @@ public partial class ConfiguracoesViewModel : ViewModelBase
             CupomTituloEmCaixa = d.CupomTituloEmCaixa,
             CupomMostrarAssinaturaCliente = d.CupomMostrarAssinaturaCliente,
             CupomTextoGarantia = Vazio(d.CupomTextoGarantia),
-            LogoCupom = _logoBytes
+            LogoCupom = _logoBytes,
+            CuponsPersonalizadosJson = Vazio(d.CuponsPersonalizadosJson)
         };
     }
 
@@ -415,6 +419,7 @@ public partial class ConfiguracoesViewModel : ViewModelBase
             Previa = MontadorCupom.Montar(VendaDePrevia(), loja);
             var largura = Math.Clamp(loja.LarguraCupom, ConfiguracaoService.LarguraMinima, ConfiguracaoService.LarguraMaxima);
             LinhasPrevia = MontadorCupom.Estilizar(Previa).Select(l => LinhaDaPrevia(l, largura)).ToList();
+            AtualizarPreviaDocumento();
         }
         catch (RegraDeNegocioException) { /* campo numérico ainda incompleto: mantém a prévia anterior */ }
     }

@@ -196,19 +196,28 @@ public class ImpressoraWindows : IImpressoraCupom
             documento.Blocks.Add(new BlockUIContainer(imagem));
             var folga = new Thickness(0, 0, 0, Math.Max(24, linhasDeCorte * fonte * 1.2)); // folga para o corte do papel
             // O código de troca da venda leva o aviso ao cliente; a etiqueta de defeito não.
-            var aviso = codigo.StartsWith("TROCA", StringComparison.Ordinal);
+            var aviso = MontadorCupom.AvisoSobBarras(loja, codigo);
             documento.Blocks.Add(new Paragraph(new Run(codigo))
             {
                 TextAlignment = TextAlignment.Center,
-                Margin = aviso ? new Thickness(0) : folga
+                Margin = aviso is null ? folga : new Thickness(0)
             });
-            if (aviso)
-                documento.Blocks.Add(new Paragraph(new Run(MontadorCupom.AvisoDeTroca))
+            if (aviso is not null)
+            {
+                var paragrafoAviso = new Paragraph
                 {
                     TextAlignment = TextAlignment.Center,
                     FontWeight = FontWeights.Bold,
                     Margin = new Thickness(0, 6, 0, folga.Bottom)
-                });
+                };
+                var partes = aviso.ReplaceLineEndings("\n").Split('\n');
+                for (var i = 0; i < partes.Length; i++)
+                {
+                    if (i > 0) paragrafoAviso.Inlines.Add(new LineBreak());
+                    paragrafoAviso.Inlines.Add(new Run(partes[i]));
+                }
+                documento.Blocks.Add(paragrafoAviso);
+            }
         }
 
         dialogo.PrintDocument(((IDocumentPaginatorSource)documento).DocumentPaginator, "Cupom Nexus");

@@ -709,6 +709,127 @@
                         </Border>
                     </StackPanel>
                 </ScrollViewer>
+                <Grid x:Name="PgDocumentos" Visibility="Collapsed">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="400" MinWidth="340" />
+                    </Grid.ColumnDefinitions>
+                    <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="0,16,12,0">
+                        <StackPanel Margin="0,0,0,24">
+                            <Border Style="{StaticResource Painel}" Margin="0,0,0,16">
+                                <StackPanel>
+                                    <TextBlock Text="Cupons impressos" FontSize="18" FontWeight="SemiBold" />
+                                    <TextBlock Foreground="{DynamicResource CorTextoSuave}" FontSize="13" TextWrapping="Wrap" Margin="0,4,0,8"
+                                               Text="Escolha o documento, ajuste os textos e veja ao lado como fica no papel. O que ficar em branco usa o padrão do Nexus. A impressora e a largura do papel ficam em Impressora." />
+                                    <ListBox ItemsSource="{Binding Documentos}" SelectedItem="{Binding DocumentoSelecionado}" DisplayMemberPath="Nome"
+                                             FontSize="15" AutomationProperties.Name="Documento a ajustar">
+                                        <ListBox.ItemContainerStyle>
+                                            <Style TargetType="ListBoxItem">
+                                                <Setter Property="Template">
+                                                    <Setter.Value>
+                                                        <ControlTemplate TargetType="ListBoxItem">
+                                                            <Border x:Name="Fundo" Padding="12,8" CornerRadius="6" Background="Transparent">
+                                                                <ContentPresenter />
+                                                            </Border>
+                                                            <ControlTemplate.Triggers>
+                                                                <Trigger Property="IsMouseOver" Value="True">
+                                                                    <Setter TargetName="Fundo" Property="Background" Value="{DynamicResource CorFundo}" />
+                                                                </Trigger>
+                                                                <Trigger Property="IsSelected" Value="True">
+                                                                    <Setter TargetName="Fundo" Property="Background" Value="{DynamicResource CorMenuAtivo}" />
+                                                                    <Setter Property="Foreground" Value="{DynamicResource CorMenuAtivoTexto}" />
+                                                                </Trigger>
+                                                            </ControlTemplate.Triggers>
+                                                        </ControlTemplate>
+                                                    </Setter.Value>
+                                                </Setter>
+                                            </Style>
+                                        </ListBox.ItemContainerStyle>
+                                    </ListBox>
+                                </StackPanel>
+                            </Border>
+
+                            <Border Style="{StaticResource Painel}">
+                                <StackPanel DataContext="{Binding DocumentoSelecionado}">
+                                    <TextBlock Text="{Binding Nome}" FontSize="18" FontWeight="SemiBold" />
+                                    <TextBlock Text="{Binding Descricao}" Foreground="{DynamicResource CorTextoSuave}" FontSize="13" TextWrapping="Wrap" Margin="0,4,0,0" />
+
+                                    <StackPanel Visibility="{Binding PersonalizaTexto, Converter={StaticResource BoolVis}}">
+                                        <TextBlock Text="{Binding TituloRotulo}" Style="{StaticResource Rotulo}" />
+                                        <TextBox Text="{Binding Titulo, UpdateSourceTrigger=PropertyChanged}" MaxLength="40" AutomationProperties.Name="Título do documento" />
+                                        <TextBlock Text="Mensagem logo abaixo do título (opcional)" Style="{StaticResource Rotulo}" />
+                                        <TextBox Text="{Binding Topo, UpdateSourceTrigger=PropertyChanged}" MaxLength="200"
+                                                 AcceptsReturn="True" TextWrapping="Wrap" MinLines="2" MaxLines="4" VerticalScrollBarVisibility="Auto"
+                                                 AutomationProperties.Name="Mensagem abaixo do título" />
+                                        <TextBlock Text="{Binding RodapeRotulo}" Style="{StaticResource Rotulo}" TextWrapping="Wrap" />
+                                        <TextBox Text="{Binding Rodape, UpdateSourceTrigger=PropertyChanged}" MaxLength="300"
+                                                 AcceptsReturn="True" TextWrapping="Wrap" MinLines="2" MaxLines="5" VerticalScrollBarVisibility="Auto"
+                                                 AutomationProperties.Name="Mensagem no fim do documento" />
+                                        <TextBlock Text="{Binding LinhasRotulo}" Style="{StaticResource Rotulo}" TextWrapping="Wrap" />
+                                        <TextBox Text="{Binding LinhasFinais, UpdateSourceTrigger=PropertyChanged}" Width="100" HorizontalAlignment="Left"
+                                                 AutomationProperties.Name="Linhas em branco no fim" />
+                                    </StackPanel>
+
+                                    <StackPanel Visibility="{Binding EhVenda, Converter={StaticResource BoolVis}}" Margin="0,14,0,0">
+                                        <Button Content="Editar cupom de venda…" Style="{StaticResource BotaoSecundario}" HorizontalAlignment="Left"
+                                                Click="EditarComprovante_Click" />
+                                    </StackPanel>
+
+                                    <StackPanel Visibility="{Binding TemAviso, Converter={StaticResource BoolVis}}" Margin="0,14,0,0">
+                                        <TextBlock Text="Aviso de troca (embaixo do código de barras TROCA)" Style="{StaticResource Rotulo}" />
+                                        <CheckBox IsChecked="{Binding DataContext.AvisoTrocaLigado, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                  Content="Imprimir o aviso (vale para o cupom de venda e para o comprovante para presente)" />
+                                        <TextBox Text="{Binding DataContext.AvisoTroca, RelativeSource={RelativeSource AncestorType=UserControl}, UpdateSourceTrigger=PropertyChanged}"
+                                                 MaxLength="200" AcceptsReturn="True" TextWrapping="Wrap" MinLines="2" MaxLines="4" Margin="0,6,0,0"
+                                                 AutomationProperties.Name="Texto do aviso de troca" />
+                                        <TextBlock Text="Em branco, sai: Para trocar a mercadoria, traga este comprovante. A troca não tem prazo."
+                                                   Foreground="{DynamicResource CorTextoSuave}" FontSize="12" TextWrapping="Wrap" Margin="0,4,0,0" />
+                                    </StackPanel>
+
+                                    <WrapPanel Margin="0,16,0,0">
+                                        <Button Content="Imprimir exemplo" Style="{StaticResource BotaoPrimario}" Margin="0,0,8,8"
+                                                Command="{Binding DataContext.ImprimirTesteDocumentoCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" />
+                                        <Button Content="Salvar (Ctrl+S)" Style="{StaticResource BotaoSecundario}" Margin="0,0,8,8"
+                                                Command="{Binding DataContext.SalvarCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" />
+                                        <Button Content="Voltar ao padrão" Style="{StaticResource BotaoSecundario}" Margin="0,0,8,8"
+                                                Command="{Binding DataContext.RestaurarDocumentoCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" />
+                                    </WrapPanel>
+                                    <TextBlock Text="{Binding DataContext.Mensagem, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                               Style="{StaticResource TextoMensagem}" />
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+                    </ScrollViewer>
+
+                    <!-- Prévia do documento escolhido (papel branco, fonte de largura fixa) -->
+                    <ScrollViewer Grid.Column="1" VerticalScrollBarVisibility="Auto" Padding="0,16,0,0">
+                        <StackPanel>
+                            <TextBlock Text="Pré-visualização" FontSize="16" FontWeight="SemiBold" Margin="0,0,0,10" />
+                            <Border Background="White" BorderBrush="{DynamicResource CorBorda}" BorderThickness="1" CornerRadius="8" Padding="16,14">
+                                <ItemsControl ItemsSource="{Binding LinhasPreviaDoc}" HorizontalAlignment="Center"
+                                              TextElement.FontFamily="Consolas" TextElement.FontSize="12" TextElement.Foreground="Black"
+                                              AutomationProperties.Name="Prévia do documento">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <ItemsControl ItemsSource="{Binding}">
+                                                <ItemsControl.ItemsPanel>
+                                                    <ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate>
+                                                </ItemsControl.ItemsPanel>
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate>
+                                                        <TextBlock Text="{Binding Texto}" FontWeight="{Binding Peso}" FontSize="{Binding Tamanho}" />
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </Border>
+                            <TextBlock Text="Itens e valores de exemplo. O código de barras de verdade só aparece na impressora."
+                                       Foreground="{DynamicResource CorTextoSuave}" FontSize="13" Margin="0,10,0,10" TextWrapping="Wrap" />
+                        </StackPanel>
+                    </ScrollViewer>
+                </Grid>
                 <ScrollViewer x:Name="PgAparencia" Visibility="Collapsed" VerticalScrollBarVisibility="Auto" Padding="0,16,12,0">
                     <StackPanel MaxWidth="760" HorizontalAlignment="Left" Margin="0,0,0,24">
                 <Border Style="{StaticResource Painel}" Margin="0,0,0,16">
