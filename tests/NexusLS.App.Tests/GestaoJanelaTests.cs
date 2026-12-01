@@ -110,7 +110,7 @@ public sealed class GestaoJanelaTests : IDisposable
             "Financeiro", "ContasESaldos", "RelatorioFinanceiro",
             "RelatorioProdutos", "Compras", "Fornecedores", "CalculadoraPrecos",
             "Funcionarios", "Atividades",
-            "GestaoEmpresa", "EntradasESaidas", "Configuracoes"
+            "GestaoEmpresa", "EntradasESaidas", "AbrirNexusCatalogo", "Configuracoes"
         }, tags);
         Assert.Equal("ok", botaoFechar);
         Assert.True(fechou);

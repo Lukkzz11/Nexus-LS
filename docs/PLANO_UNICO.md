@@ -24,6 +24,7 @@ Conferido em 01/12/2026, na versão 1.2.113. Reúne os planos que existiam (ajus
 | **Regras do Firebase**: `storage.rules` escrito e testes das regras do Firestore e do Storage no emulador (25 de 25 passam; JDK 21 instalado neste computador) | Feito e publicado na 1.2.116 |
 | **Mensagens para clientes (Antigravity)**: tela na Gestão reunindo aniversariantes, cobranças vencidas e clientes sumidos, com textos editáveis, prévia ao vivo e abertura manual no WhatsApp | Feito no código e no GitHub (ainda não publicado) |
 | **Painel do dono no celular (Antigravity)**: nova aba **Painel** no `NexusLS.Movel` (`GET /api/painel`) mostrando vendas do dia (com comparativo com ontem), situação do caixa, contas a pagar, crediário agregado, estoque baixo e últimos 7 dias — somente leitura e sem dados pessoais | Feito no código e no GitHub (ainda não publicado) |
+| **App "Nexus Catálogo" no Hub — etapas 1 e 2 (Antigravity)**: cartão **Nexus Catálogo** no Hub (abrir, ver versão/estado, instalar e atualizar `NexusLojaOnline.exe`), inclusão padrão opcional no instalador (`--sem-catalogo`/`--sem-loja`) e atalho **Abrir o Nexus Catálogo** na Gestão (sem apagar a tela Catálogo online) | Feito no código e no GitHub (ainda não publicado) |
 
 ## 2. Testar na loja (Loja)
 
@@ -198,3 +199,28 @@ Referência, não plano: `MANUAL.md`, `MANUAL_LICENSE_MANAGER.md`, `NEXUS_MOVEL.
 1. Abrir o `NexusMovel.exe` no computador da loja e acessar o endereço no celular com o PIN.
 2. Tocar na aba **Painel** e conferir: situação do caixa, vendas de hoje (e comparação com ontem), contas a pagar, crediário, estoque baixo e últimos 7 dias.
 3. Tocar em **Atualizar** após fazer uma venda de teste no PDV para confirmar a atualização imediata.
+
+### 01/12/2026 — Tarefa 5b: App "Nexus Catálogo" no Hub (etapas 1 e 2, ainda não publicado)
+
+**Resumo:** adicionadas as etapas 1 e 2 de `docs/PROJETO_ANDROID_E_CATALOGO.md`: cartão **Nexus Catálogo** no Nexus Hub (abrir, ver versão/estado, instalar e atualizar pela nuvem), inclusão padrão (desmarcável) no instalador e atalho **Abrir o Nexus Catálogo** na Gestão, mantendo intacta a tela **Catálogo online**.
+
+**Arquivos alterados/criados:**
+- `src/NexusLS.Atualizador/MainWindow.xaml`, `src/NexusLS.Atualizador/Resources/Icones.xaml`, `src/NexusLS.Atualizador/MainWindow.xaml.cs`, `src/NexusLS.Atualizador/MainWindow.LojaOnline.cs`: grade de 3 colunas com rolagem para os 5 cartões no Hub, novo cartão **Nexus Catálogo** (`CardAppCatalogo`) com checagem de versão na nuvem, download com barra de progresso e conferência SHA-256, fechamento seguro de `NexusLojaOnline`, criação de atalhos (`Nexus Catálogo.lnk`) e abertura da pasta.
+- `src/NexusLS.Setup/Instalador.cs`, `src/NexusLS.Setup/JanelaSetup.xaml`, `src/NexusLS.Setup/JanelaSetup.xaml.cs`: `InstalarLojaOnline` marcado por padrão (pode desmarcar na tela ou usar `--sem-catalogo` / `--sem-loja`), atalho `"Nexus Catálogo"` e limpeza no desinstalador.
+- `src/NexusLS.App/Views/GestaoWindow.xaml`, `src/NexusLS.App/ViewModels/GestaoViewModel.cs`: novo item **Abrir o Nexus Catálogo** no menu da Gestão (abre `NexusLojaOnline.exe` ou avisa para instalar pelo Nexus Hub; usa `PastasDoUsuario.LocalAppData`; nada da tela `CatalogoOnline` foi apagado).
+- `tests/NexusLS.App.Tests/NexusCatalogoHubTests.cs`, `tests/NexusLS.App.Tests/GestaoJanelaTests.cs`, `tests/NexusLS.App.Tests/SetupTests.cs`: 5 novos testes cobrindo cartão no Hub, localização do executável, abertura e aviso na Gestão e opções do instalador.
+
+**Validação:**
+- `dotnet build NexusLS.slnx`: **0 erros, 0 avisos**.
+- `NexusLS.Tests`: **1716/1716 aprovados** (incluindo `PastasIsoladasTests`).
+- `NexusLS.App.Tests`: **834/834 aprovados** (829 existentes + 5 novos).
+- `NexusLS.Movel.Tests`: **33/33 aprovados**.
+
+**O que não foi feito e por quê:**
+- Etapa 3 (mover a tela "Catálogo online" para dentro do app `NexusLojaOnline`): explicitamente fora deste escopo até o Lucas conferir as etapas 1 e 2 e combinar com o Claude.
+- Publicação de nova versão: não foi feita (o Claude cuida das releases).
+
+**O que o Lucas precisa testar na loja (após publicação):**
+1. Abrir o **Nexus Hub** e conferir o novo cartão **Nexus Catálogo** (clicar para instalar/atualizar ou abrir).
+2. Abrir o **Nexus Gestão** e clicar em **Abrir o Nexus Catálogo** (na seção Empresa) para confirmar que abre o app (ou avisa para abrir o Hub se ainda não estiver instalado).
+3. No instalador novo (`Nexus-Setup.exe`), conferir que **Nexus Catálogo** já vem marcado por padrão e pode ser desmarcado.

@@ -224,20 +224,12 @@
                     <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
 
-                <!-- DOIS GRANDES BOTÕES/CARTÕES DOS APLICATIVOS (LADO A LADO) -->
-                <Grid Grid.Row="0">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="16" />
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="16" />
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="16" />
-                        <ColumnDefinition Width="*" />
-                    </Grid.ColumnDefinitions>
+                <!-- CARTÕES DOS APLICATIVOS (GRADE DE 3 COLUNAS COM ROLAGEM) -->
+                <ScrollViewer Grid.Row="0" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                    <UniformGrid Columns="3" Margin="0,0,-16,-16">
 
                     <!-- CARTÃO 1: NEXUS LS (ERP & PDV) -->
-                    <Border x:Name="CardAppNexus" Grid.Column="0" Style="{StaticResource CardBranco}" Padding="20"
+                    <Border x:Name="CardAppNexus" Style="{StaticResource CardBranco}" Padding="20" Margin="0,0,16,16"
                             Cursor="Hand" MouseDown="CardAppNexus_MouseDown">
                         <Grid>
                             <Grid.RowDefinitions>
@@ -336,7 +328,7 @@
                     </Border>
 
                     <!-- CARTÃO DA GESTÃO: mesmo programa e mesmos dados do Nexus, mas um app à parte -->
-                    <Border x:Name="CardAppGestao" Grid.Column="2" Style="{StaticResource CardBranco}" Padding="20"
+                    <Border x:Name="CardAppGestao" Style="{StaticResource CardBranco}" Padding="20" Margin="0,0,16,16"
                             Cursor="Hand" MouseDown="CardAppGestao_MouseDown">
                         <Grid>
                             <Grid.RowDefinitions>
@@ -421,7 +413,7 @@
                     </Border>
 
                     <!-- CARTÃO 2: NEXUS BARTENDER -->
-                    <Border x:Name="CardAppBarTender" Grid.Column="4" Style="{StaticResource CardBranco}" Padding="20"
+                    <Border x:Name="CardAppBarTender" Style="{StaticResource CardBranco}" Padding="20" Margin="0,0,16,16"
                             Cursor="Hand" MouseDown="CardAppBarTender_MouseDown">
                         <Grid>
                             <Grid.RowDefinitions>
@@ -516,8 +508,104 @@
                         </Grid>
                     </Border>
 
-                    <!-- CARTÃO 3: ALINHAVO (MOLDES E COSTURA 3D) -->
-                    <Border x:Name="CardAppAlinhavo" Grid.Column="6" Style="{StaticResource CardBranco}" Padding="20"
+                    <!-- CARTÃO 4: NEXUS CATÁLOGO (EDITOR E VITRINE ONLINE) -->
+                    <Border x:Name="CardAppCatalogo" Style="{StaticResource CardBranco}" Padding="20" Margin="0,0,16,16"
+                            Cursor="Hand" MouseDown="CardAppCatalogo_MouseDown">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="*" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+
+                            <!-- Faixa Superior de Destaque Teal -->
+                            <Border Grid.Row="0" Height="3" Background="#0D9488" HorizontalAlignment="Stretch" VerticalAlignment="Top" Margin="-20,-20,-20,18" CornerRadius="8,8,0,0" />
+
+                            <!-- Cabeçalho do Card: Ícone + Título + Badge de Status -->
+                            <StackPanel Grid.Row="1">
+                                <Grid Margin="0,0,0,16">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+
+                                    <Border Grid.Column="0" Background="#F0FDFA" BorderBrush="#CCFBF1" BorderThickness="1"
+                                            CornerRadius="14" Width="56" Height="56" Margin="0,0,12,0" VerticalAlignment="Center">
+                                        <Path Data="{StaticResource IconeCatalogo}" Width="26" Height="26" Fill="#0D9488" Stretch="Uniform" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                    </Border>
+
+                                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                        <WrapPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                            <TextBlock Text="Nexus Catálogo" FontSize="16" FontWeight="Bold" Foreground="#0F172A" Margin="0,0,10,0" />
+                                            <Border Background="#F0FDF4" BorderBrush="#BBF7D0" BorderThickness="1"
+                                                    CornerRadius="12" Padding="8,2" Margin="0,4,0,0" VerticalAlignment="Center">
+                                                <TextBlock x:Name="TxtBadgeCatalogo" Text="○ Não instalado" FontSize="11" FontWeight="Bold" Foreground="#64748B" />
+                                            </Border>
+                                        </WrapPanel>
+                                        <TextBlock Text="Editor e vitrine do catálogo online" TextWrapping="Wrap" FontSize="13" Foreground="#64748B" Margin="0,3,0,0" />
+                                    </StackPanel>
+                                </Grid>
+                            </StackPanel>
+
+                            <!-- Descrição e Detalhes da Versão -->
+                            <StackPanel Grid.Row="2" VerticalAlignment="Center" Margin="0,0,0,8">
+                                <TextBlock Text="Monta o visual da vitrine online, organiza banners e publica os produtos do Nexus LS para os clientes."
+                                           FontSize="13" Foreground="#475569" TextWrapping="Wrap" LineHeight="20" Margin="0,0,0,14" />
+
+                                <Border Background="#F8FAFC" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="8" Padding="12,8">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock x:Name="TxtVersaoDetalheCatalogo" TextWrapping="Wrap" Margin="0,0,8,0" Text="Não instalado" FontSize="12" FontWeight="SemiBold" Foreground="#334155" VerticalAlignment="Center" />
+                                        <TextBlock x:Name="TxtProntoCatalogo" Grid.Column="1" Text="Baixar da nuvem" FontSize="11" Foreground="#64748B" FontWeight="Bold" VerticalAlignment="Center" />
+                                    </Grid>
+                                </Border>
+                                <ProgressBar x:Name="PrgCatalogo" Height="6" Visibility="Collapsed" Margin="0,10,0,0" Foreground="#0D9488" Background="#E2E8F0" BorderThickness="0" />
+                            </StackPanel>
+
+                            <!-- Linha de Ações: ABRIR/INSTALAR CATÁLOGO + Atalho de Pasta -->
+                            <Grid Grid.Row="3">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="8" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <Button x:Name="BtnIniciarCatalogo" Height="48"
+                                        Background="#0D9488" Foreground="White" BorderThickness="0"
+                                        Cursor="Hand" Click="BtnIniciarCatalogo_Click">
+                                    <Button.Template>
+                                        <ControlTemplate TargetType="Button">
+                                            <Border x:Name="b" Background="{TemplateBinding Background}" CornerRadius="6">
+                                                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                            </Border>
+                                            <ControlTemplate.Triggers>
+                                                <Trigger Property="IsMouseOver" Value="True">
+                                                    <Setter TargetName="b" Property="Background" Value="#0F766E" />
+                                                </Trigger>
+                                                <Trigger Property="IsPressed" Value="True">
+                                                    <Setter TargetName="b" Property="Background" Value="#115E59" />
+                                                </Trigger>
+                                            </ControlTemplate.Triggers>
+                                        </ControlTemplate>
+                                    </Button.Template>
+                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                        <Path x:Name="IcoBtnCatalogo" Data="{StaticResource IconePlay}" Width="13" Height="13" Fill="#FFFFFF" Stretch="Uniform" Margin="0,0,10,0" VerticalAlignment="Center" />
+                                        <TextBlock x:Name="TxtBtnCatalogo" Text="ABRIR CATÁLOGO" FontWeight="Bold" FontSize="13" VerticalAlignment="Center" />
+                                    </StackPanel>
+                                </Button>
+                                <Button Grid.Column="2" Width="48" Height="48" Style="{StaticResource BotaoSecundario}" Padding="0"
+                                        ToolTip="Abrir pasta de instalação do Nexus Catálogo" Click="BtnAbrirPastaCatalogo_Click">
+                                    <Path Data="{StaticResource IconePasta}" Width="16" Height="16" Fill="#475569" Stretch="Uniform" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                </Button>
+                            </Grid>
+                        </Grid>
+                    </Border>
+
+                    <!-- CARTÃO 5: ALINHAVO (MOLDES E COSTURA 3D) -->
+                    <Border x:Name="CardAppAlinhavo" Style="{StaticResource CardBranco}" Padding="20" Margin="0,0,16,16"
                             Cursor="Hand" MouseDown="CardAppAlinhavo_MouseDown">
                         <Grid>
                             <Grid.RowDefinitions>
@@ -612,7 +700,8 @@
                             </Grid>
                         </Grid>
                     </Border>
-                </Grid>
+                    </UniformGrid>
+                </ScrollViewer>
 
                 <!-- FICHA TÉCNICA UNIFICADA: PROPRIEDADES DA ESTAÇÃO E LICENÇA (PADRÃO WINDOWS ENTERPRISE) -->
                 <Border Grid.Row="2" Background="#FFFFFF" BorderBrush="#CBD5E1" BorderThickness="1" CornerRadius="6">

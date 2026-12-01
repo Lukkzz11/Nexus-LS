@@ -165,6 +165,12 @@
                                 <TextBlock Text="Entradas e saídas" VerticalAlignment="Center" />
                             </StackPanel>
                         </Button>
+                        <Button Tag="AbrirNexusCatalogo" Visibility="{Binding VerConfiguracoes, Converter={StaticResource BoolVis}}" AutomationProperties.Name="Abrir o Nexus Catálogo" ToolTip="Abre o aplicativo Nexus Catálogo (editor e vitrine online)" Style="{StaticResource ItemDoMenu}" Command="{Binding AbrirNexusCatalogoCommand}">
+                            <StackPanel Orientation="Horizontal">
+                                <ui:SymbolIcon Symbol="Globe24" Style="{StaticResource IconeDoMenu}" />
+                                <TextBlock Text="Abrir o Nexus Catálogo" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Button>
                         <Button Tag="Configuracoes" Visibility="{Binding VerConfiguracoes, Converter={StaticResource BoolVis}}" AutomationProperties.Name="Configurações" Style="{StaticResource ItemDoMenu}" Command="{Binding IrParaConfiguracoesCommand}">
                             <StackPanel Orientation="Horizontal">
                                 <ui:SymbolIcon Symbol="Settings24" Style="{StaticResource IconeDoMenu}" />

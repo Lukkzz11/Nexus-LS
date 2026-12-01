@@ -17,14 +17,23 @@ public class SetupTests
     }
 
     [Fact]
-    public void Loja_online_e_opcional_e_so_entra_com_com_loja()
+    public void Nexus_catalogo_vem_marcado_por_padrao_e_sai_com_sem_catalogo_ou_sem_loja()
     {
         var padrao = new Instalador(OpcoesSetup.Ler([])).ObterProgramasSelecionados();
-        Assert.DoesNotContain("NexusLojaOnline.exe", padrao);
+        Assert.Contains("NexusLojaOnline.exe", padrao);
         Assert.Contains("NexusBarTender.exe", padrao);
 
-        var comLoja = new Instalador(OpcoesSetup.Ler(["--com-loja"])).ObterProgramasSelecionados();
+        var semCatalogo = new Instalador(OpcoesSetup.Ler(["--sem-catalogo"])).ObterProgramasSelecionados();
+        Assert.DoesNotContain("NexusLojaOnline.exe", semCatalogo);
+
+        var semLoja = new Instalador(OpcoesSetup.Ler(["--sem-loja"])).ObterProgramasSelecionados();
+        Assert.DoesNotContain("NexusLojaOnline.exe", semLoja);
+
+        var comLoja = new Instalador(OpcoesSetup.Ler(["--sem-catalogo", "--com-loja"])).ObterProgramasSelecionados();
         Assert.Contains("NexusLojaOnline.exe", comLoja);
+
+        var ps = Instalador.DesinstaladorPs1(@"C:\x");
+        Assert.Contains("'Nexus Catálogo'", ps);
     }
 
     [Fact]

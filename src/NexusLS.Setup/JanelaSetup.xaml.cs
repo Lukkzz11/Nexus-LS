@@ -28,6 +28,12 @@ public partial class JanelaSetup : Window
         TxtHwidRodape.Text = _hwid;
         TxtCaminhoPasta.Text = _op.Pasta;
         TxtTermosConteudo.Text = ObterTextoTermosDeUso();
+        ChkNexus.IsChecked = _op.InstalarNexusLS;
+        ChkBarTender.IsChecked = _op.InstalarBarTender;
+        ChkAlinhavo.IsChecked = _op.InstalarAlinhavo;
+        ChkLojaOnline.IsChecked = _op.InstalarLojaOnline;
+        ChkAtualizador.IsChecked = _op.InstalarAtualizador;
+        ChkAtalhos.IsChecked = _op.CriarAtalhosDesktop;
 
         // Carrega chave salva localmente se houver
         if (!string.IsNullOrWhiteSpace(_op.ChaveLicenca))

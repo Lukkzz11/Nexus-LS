@@ -54,7 +54,9 @@ public partial class MainWindow : Window
         CarregarStatusLicenca();
         CarregarStatusVersao();
         CarregarStatusVersaoBarTender();
+        CarregarStatusVersaoLojaOnline();
         CarregarStatusVersaoAlinhavo();
+        _ = VerificarLojaOnlineNuvemAsync(silencioso: true);
         _ = VerificarAlinhavoNuvemAsync(silencioso: true);
         _ = CarregarCatalogoAsync();
 

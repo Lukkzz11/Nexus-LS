@@ -1,5 +1,7 @@
 using NexusLS.Core.Diagnostico;
+using System.Diagnostics;
 using System.IO;
+using System.Windows;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using NexusLS.App.Seguranca;
@@ -105,7 +107,70 @@ public partial class GestaoViewModel : ObservableObject
         }
     }
 
-    // O editor do catálogo vai virar outro programa: o código dele continua no projeto, mas não há mais entrada de menu.
+    /// <summary>Ganchos opcionais para testes (sem abrir processo real nem caixa de diálogo).</summary>
+    public Func<string?>? LocalizarAppCatalogo { get; set; }
+    public Action<string>? IniciarProcesso { get; set; }
+    public Action<string, string>? AvisarUsuario { get; set; }
+
+    /// <summary>Procura o executável do Nexus Catálogo (NexusLojaOnline.exe) nas pastas padrão de instalação.</summary>
+    public static string? LocalizarNexusCatalogo(string? pastaBase = null, string? localAppData = null)
+    {
+        const string exe = "NexusLojaOnline.exe";
+        var baseDir = pastaBase ?? AppContext.BaseDirectory;
+        var local = localAppData ?? NexusLS.Core.Data.PastasDoUsuario.LocalAppData;
+        var pastas = new[]
+        {
+            baseDir,
+            Path.Combine(local, "Programs", "Nexus"),
+            Path.Combine(local, "Programs", "NexusLS"),
+            Path.Combine(local, "NexusLS"),
+            @"C:\NexusLS\publicar"
+        };
+        return pastas
+            .Where(p => !string.IsNullOrWhiteSpace(p))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .Select(p => Path.Combine(p, exe))
+            .FirstOrDefault(File.Exists);
+    }
+
+    /// <summary>Abre o aplicativo separado Nexus Catálogo; se não estiver instalado, orienta abrir o Nexus Hub.</summary>
+    [RelayCommand]
+    private void AbrirNexusCatalogo()
+    {
+        if (!Permitido(ItemMenu.Configuracoes)) return;
+
+        var avisar = AvisarUsuario ?? ((titulo, msg) => MessageBox.Show(msg, titulo, MessageBoxButton.OK, MessageBoxImage.Information));
+        var exe = (LocalizarAppCatalogo ?? (() => LocalizarNexusCatalogo()))();
+        if (string.IsNullOrWhiteSpace(exe) || !File.Exists(exe))
+        {
+            avisar(
+                "Nexus Catálogo",
+                "O aplicativo Nexus Catálogo ainda não está instalado neste computador.\n\nAbra o Nexus Hub e clique em \"INSTALAR CATÁLOGO\" no cartão Nexus Catálogo.");
+            return;
+        }
+
+        try
+        {
+            if (IniciarProcesso is not null)
+            {
+                IniciarProcesso(exe);
+            }
+            else
+            {
+                Process.Start(new ProcessStartInfo(exe)
+                {
+                    UseShellExecute = true,
+                    WorkingDirectory = Path.GetDirectoryName(exe)!
+                });
+            }
+        }
+        catch (Exception ex)
+        {
+            RegistroDeLog.Falha("abrir o Nexus Catálogo pela Gestão", ex);
+            avisar("Nexus Catálogo", "Não foi possível abrir o Nexus Catálogo:\n" + ex.Message);
+        }
+    }
+
     [RelayCommand] private void IrParaCompras() => Abrir(new ComprasViewModel(_servicos.Compras, _servicos.Produtos, _servicos.Fornecedores), ItemMenu.Compras);
     [RelayCommand] private void IrParaFornecedores() => Abrir(new FornecedoresViewModel(_servicos.Fornecedores), ItemMenu.Fornecedores);
     [RelayCommand] private void IrParaCalculadoraPrecos() => Abrir(new CalculadoraPrecosViewModel(_servicos.Produtos,
