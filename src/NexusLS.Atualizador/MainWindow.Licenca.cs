@@ -71,8 +71,8 @@ public partial class MainWindow
 
         // Header e Sidebar
         TxtTopoEmpresa.Text = string.IsNullOrWhiteSpace(r.Empresa) ? "NEXUS HUB" : r.Empresa.ToUpperInvariant();
-        TxtTopoLicencaBadge.Text = r.Ativa ? (r.Offline ? "● Licença Offline" : "● Licença Ativa") : "● Licença Não Ativada";
-        TxtTopoLicencaBadge.Foreground = statusCor;
+        TxtTopoLicencaBadge.Text = r.Ativa ? (r.Offline ? "Licença offline" : "Licença ativa") : "Licença não ativada";
+        DotTopoLicenca.Fill = statusCor;
         TxtSidebarConexao.Text = r.Offline ? "Modo Offline" : "Conectado";
         DotStatusConexao.Fill = r.Offline ? (SolidColorBrush)FindResource("CorAviso") : (SolidColorBrush)FindResource("CorPositivo");
 
@@ -80,14 +80,20 @@ public partial class MainWindow
         TxtHomeCliente.Text = string.IsNullOrWhiteSpace(r.Cliente) ? "—" : r.Cliente;
         TxtHomeEmpresa.Text = string.IsNullOrWhiteSpace(r.Empresa) ? "—" : r.Empresa;
         TxtHomePlano.Text = string.IsNullOrWhiteSpace(r.Plano) ? (r.Ativa ? "COMERCIAL" : "—") : r.Plano.ToUpperInvariant();
-        TxtHomeLicencaStatus.Text = statusNome;
-        TxtHomeLicencaStatus.Foreground = statusCor;
+        TxtHomeLicencaStatus.Text = r.Estado == EstadoLicencaNuvem.Valida ? (r.Offline ? "Ativa (offline)" : "Ativa") : statusNome;
+        DotHomeLicenca.Fill = new SolidColorBrush((Color)ColorConverter.ConvertFromString(r.Estado switch
+        {
+            EstadoLicencaNuvem.Valida => "#4ADE80",
+            EstadoLicencaNuvem.Vencendo or EstadoLicencaNuvem.SemConexao => "#FBBF24",
+            EstadoLicencaNuvem.NaoEncontrada => "#94A3B8",
+            _ => "#F87171"
+        }));
         TxtHomeValidade.Text = r.Validade is { } v ? $"{v:dd/MM/yyyy}" : (r.Ativa ? "Vitalícia" : "—");
         TxtHomeDiasRestantes.Text = r.DiasRestantes is { } d ? $"{d} dia(s)" : (r.Ativa ? "Ilimitado" : "0");
 
         // Página de Licença
         TxtLicencaStatus.Text = statusNome;
-        TxtLicencaStatus.Foreground = statusCor;
+        DotLicencaStatus.Fill = statusCor;
         TxtLicencaDetalhe.Text = r.Mensagem;
         TxtLicencaCliente.Text = string.IsNullOrWhiteSpace(r.Cliente) ? "—" : r.Cliente;
         TxtLicencaEmpresa.Text = string.IsNullOrWhiteSpace(r.Empresa) ? "—" : r.Empresa;

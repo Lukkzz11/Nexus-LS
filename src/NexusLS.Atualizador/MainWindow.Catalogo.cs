@@ -8,7 +8,7 @@ using NexusLS.Core.Atualizacao;
 
 namespace NexusLS.Atualizador;
 
-/// <summary>Um card da página "Mais apps".</summary>
+/// <summary>Um card da página "Plugins".</summary>
 public sealed class CartaoDoCatalogo(AppDoCatalogo app) : INotifyPropertyChanged
 {
     public AppDoCatalogo App { get; } = app;
@@ -32,7 +32,7 @@ public sealed class CartaoDoCatalogo(AppDoCatalogo app) : INotifyPropertyChanged
 }
 
 /// <summary>
-/// "Mais apps": os aplicativos listados no catalogo-apps.json da release. Programas são instalados em
+/// "Plugins": os aplicativos listados no catalogo-apps.json da release. Programas são instalados em
 /// %LOCALAPPDATA%\Programs\Nexus\Apps\{id}; sistemas web abrem no navegador.
 /// </summary>
 public partial class MainWindow
@@ -90,17 +90,17 @@ public partial class MainWindow
         var app = cartao.App;
         if (app.EhWeb)
         {
-            cartao.Mostrar("Sistema na web", "ABRIR NO NAVEGADOR");
+            cartao.Mostrar("Sistema na web", "Abrir no navegador");
             return;
         }
 
         var pasta = PastaDoApp(app);
         if (!File.Exists(Path.Combine(pasta, app.Exe!)))
-            cartao.Mostrar($"Não instalado • v{app.Versao}", "INSTALAR", precisaBaixar: true);
+            cartao.Mostrar($"Não instalado • v{app.Versao}", "Instalar", precisaBaixar: true);
         else if (InstalacaoAlinhavo.VersaoInstalada(pasta) is var instalada && InstalacaoAlinhavo.HaVersaoNova(instalada, app.Versao))
-            cartao.Mostrar($"Nova versão v{app.Versao}", "ATUALIZAR", precisaBaixar: true);
+            cartao.Mostrar($"Nova versão v{app.Versao}", "Atualizar", precisaBaixar: true);
         else
-            cartao.Mostrar($"Instalado • v{instalada}", "ABRIR");
+            cartao.Mostrar($"Instalado • v{instalada}", "Abrir");
     }
 
     private async void BtnAppCatalogo_Click(object sender, RoutedEventArgs e)
@@ -145,7 +145,7 @@ public partial class MainWindow
     {
         var app = cartao.App;
         var temp = Path.Combine(Path.GetTempPath(), "NexusHub-" + Guid.NewGuid().ToString("N"));
-        cartao.Mostrar("Consultando a nuvem...", "AGUARDE", livre: false);
+        cartao.Mostrar("Consultando a nuvem...", "Aguarde", livre: false);
         try
         {
             var fonte = new FonteGitHub(HttpCompartilhado, ConfiguracaoAtualizacao.Repositorio(), app.Pacote!, app.Pacote + ".sha256");
@@ -154,7 +154,7 @@ public partial class MainWindow
 
             var progresso = new Progress<double>(p =>
             {
-                if (!cartao.Livre) cartao.Mostrar($"Baixando... {p:P0}", "AGUARDE", livre: false);
+                if (!cartao.Livre) cartao.Mostrar($"Baixando... {p:P0}", "Aguarde", livre: false);
             });
             var zip = await InstalacaoAlinhavo.BaixarAsync(fonte, info, temp, progresso, nomeDoApp: app.Nome, nomeDoZip: app.Pacote!);
 
@@ -164,7 +164,7 @@ public partial class MainWindow
                 return;
             }
 
-            cartao.Mostrar("Instalando...", "AGUARDE", livre: false);
+            cartao.Mostrar("Instalando...", "Aguarde", livre: false);
             var pasta = PastaDoApp(app);
             await Task.Run(() =>
             {

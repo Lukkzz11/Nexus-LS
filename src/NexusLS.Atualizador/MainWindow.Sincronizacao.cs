@@ -26,7 +26,10 @@ public partial class MainWindow
             var repo = ConfiguracaoAtualizacao.Repositorio();
 
             // 1. Verificar Nexus LS
+            // Lê os caminhos ainda na thread da tela: depois do primeiro await
+            // (ConfigureAwait(false)) o código segue em outra thread.
             var exeNexus = TxtCaminhoExe.Text.Trim();
+            var exeBt = TxtCaminhoBarTenderExe.Text.Trim();
             if (!File.Exists(exeNexus)) exeNexus = LocalizarExecutavelPadrao();
             var fonteNexus = new FonteGitHub(HttpCompartilhado, repo);
             var viNexus = File.Exists(exeNexus) ? FileVersionInfo.GetVersionInfo(exeNexus) : null;
@@ -36,7 +39,6 @@ public partial class MainWindow
             var resNexus = await _atualizador.VerificarAsync(exeNexus).ConfigureAwait(false);
 
             // 2. Verificar Nexus BarTender
-            var exeBt = TxtCaminhoBarTenderExe.Text.Trim();
             if (!File.Exists(exeBt)) exeBt = LocalizarBarTenderPadrao();
             var fonteBt = new FonteGitHub(HttpCompartilhado, repo, "NexusBarTender.exe", "NexusBarTender.exe.sha256");
             var viBt = File.Exists(exeBt) ? FileVersionInfo.GetVersionInfo(exeBt) : null;
@@ -50,11 +52,15 @@ public partial class MainWindow
                 AtualizarUiAposChecagemGit(resNexus, resBt);
             });
         }
-        catch
+        catch (Exception erro)
         {
+            RegistroDeLog.Falha("verificar as atualizações na nuvem", erro);
             Dispatcher.Invoke(() =>
             {
                 TxtRotuloSincronizarGit.Text = "Sincronizar Nuvem";
+                _falhaVerificacao = true;
+                _motivoFalha = erro is RegraDeAtualizacaoException ? erro.Message : null;
+                AtualizarResumoAtualizacoes();
             });
         }
     }
@@ -66,23 +72,25 @@ public partial class MainWindow
         // --- Nexus LS ---
         if (resNexus.Estado == EstadoVerificacao.SemNovidade)
         {
-            TxtBadgeNexusLS.Text = $"● Atualizado v{resNexus.Atual}";
+            TxtBadgeNexusLS.Text = "● Instalado";
             TxtBadgeNexusLS.Foreground = (SolidColorBrush)FindResource("CorPositivo");
             TxtVersaoDetalheNexus.Text = $"v{resNexus.Atual}";
-            TxtVersaoStatus.Text = $"v{resNexus.Atual} (Nuvem)";
+            TxtVersaoStatus.Text = $"v{resNexus.Atual} • em dia";
+            PintarSelo(BrdBadgeStatusNexus, TxtVersaoStatus, temNovidade: false);
             TxtHomeVersaoInstalada.Text = $"v{resNexus.Atual}";
-            TxtVersaoArquivo.Text = $"Versão oficial verificada na nuvem ({resNexus.Atual})";
+            TxtVersaoArquivo.Text = $"Versão instalada v{resNexus.Atual} • igual à da nuvem";
             BrdNovidade.Visibility = Visibility.Collapsed;
         }
         else if (resNexus.Estado == EstadoVerificacao.Disponivel && resNexus.Nova != null)
         {
             _versaoDisponivel = resNexus.Nova;
-            TxtBadgeNexusLS.Text = $"⚠️ Nova versão v{resNexus.Nova.Versao}!";
+            TxtBadgeNexusLS.Text = $"● Atualização v{resNexus.Nova.Versao}";
             TxtBadgeNexusLS.Foreground = (SolidColorBrush)FindResource("CorAviso");
-            TxtVersaoDetalheNexus.Text = $"Instalada: v{resNexus.Atual} • Nova v{resNexus.Nova.Versao} na nuvem";
-            TxtVersaoStatus.Text = $"v{resNexus.Atual} (v{resNexus.Nova.Versao} disponível)";
+            TxtVersaoDetalheNexus.Text = $"v{resNexus.Atual} → v{resNexus.Nova.Versao}";
+            TxtVersaoStatus.Text = $"v{resNexus.Atual} → v{resNexus.Nova.Versao}";
+            PintarSelo(BrdBadgeStatusNexus, TxtVersaoStatus, temNovidade: true);
             BadgeMenuUpdate.Visibility = Visibility.Visible;
-            TxtNovidadeTitulo.Text = $"🎉 Nova Versão {resNexus.Nova.Versao} do Nexus LS (ERP & PDV)!";
+            TxtNovidadeTitulo.Text = $"Versão {resNexus.Nova.Versao} disponível";
             TxtNovidadeNotas.Text = ObterNotasNexusLS(resNexus.Nova.Notas, resNexus.Nova.Versao.ToString());
             BrdNovidade.Visibility = Visibility.Visible;
             TxtRotuloSincronizarGit.Text = "Atualizar Agora";
@@ -91,21 +99,24 @@ public partial class MainWindow
         // --- BarTender ---
         if (resBt.Estado == EstadoVerificacao.SemNovidade)
         {
-            TxtBadgeBarTender.Text = $"● Atualizado v{resBt.Atual}";
+            TxtBadgeBarTender.Text = "● Instalado";
             TxtBadgeBarTender.Foreground = (SolidColorBrush)FindResource("CorPositivo");
             TxtVersaoDetalheBarTender.Text = $"v{resBt.Atual}";
-            TxtStatusModuloBarTender.Text = $"v{resBt.Atual} (Nuvem)";
-            TxtVersaoBarTenderInstalada.Text = $"Versão oficial verificada na nuvem ({resBt.Atual})";
+            TxtStatusModuloBarTender.Text = $"v{resBt.Atual} • em dia";
+            TxtVersaoBarTenderInstalada.Text = $"Versão instalada v{resBt.Atual} • igual à da nuvem";
+            PintarSelo(BrdBadgeStatusBarTender, TxtStatusModuloBarTender, temNovidade: false);
             BrdNovidadeBarTender.Visibility = Visibility.Collapsed;
         }
         else if (resBt.Estado == EstadoVerificacao.Disponivel && resBt.Nova != null)
         {
             _versaoDisponivelBarTender = resBt.Nova;
-            TxtBadgeBarTender.Text = $"⚠️ Nova versão v{resBt.Nova.Versao}!";
+            TxtBadgeBarTender.Text = $"● Atualização v{resBt.Nova.Versao}";
             TxtBadgeBarTender.Foreground = (SolidColorBrush)FindResource("CorAviso");
-            TxtVersaoDetalheBarTender.Text = $"Instalada: v{resBt.Atual} • Nova v{resBt.Nova.Versao} na nuvem";
+            TxtVersaoDetalheBarTender.Text = $"v{resBt.Atual} → v{resBt.Nova.Versao}";
+            TxtStatusModuloBarTender.Text = $"v{resBt.Atual} → v{resBt.Nova.Versao}";
+            PintarSelo(BrdBadgeStatusBarTender, TxtStatusModuloBarTender, temNovidade: true);
             BadgeMenuUpdate.Visibility = Visibility.Visible;
-            TxtNovidadeTituloBarTender.Text = $"🎉 Nova Versão {resBt.Nova.Versao} do Nexus BarTender (Etiquetas)!";
+            TxtNovidadeTituloBarTender.Text = $"Versão {resBt.Nova.Versao} disponível";
             TxtNovidadeNotasBarTender.Text = ObterNotasBarTender(resBt.Nova.Notas, resBt.Nova.Versao.ToString());
             BrdNovidadeBarTender.Visibility = Visibility.Visible;
             TxtRotuloSincronizarGit.Text = "Atualizar Agora";
@@ -114,8 +125,12 @@ public partial class MainWindow
         if (resNexus.Estado == EstadoVerificacao.SemNovidade && resBt.Estado == EstadoVerificacao.SemNovidade)
         {
             BadgeMenuUpdate.Visibility = Visibility.Collapsed;
-            TxtStatusGeral.Text = $"Todos os programas estão 100% atualizados na nuvem (v{resNexus.Atual}).";
+            TxtStatusGeral.Text = $"Todos os programas estão atualizados (v{resNexus.Atual}).";
         }
+
+        _ultimaVerificacao = DateTime.Now;
+        _falhaVerificacao = false;
+        AtualizarDetalheSeAberto();
     }
 
     private static bool ContemTermosBarTender(string texto)

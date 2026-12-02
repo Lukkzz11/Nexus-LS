@@ -91,8 +91,6 @@ public partial class MainWindow
                 TxtVersaoDetalheCatalogo.Text = _infoLojaOnline is null
                     ? "Não instalado"
                     : $"Não instalado • disponível v{_infoLojaOnline.Versao}";
-                TxtProntoCatalogo.Text = "Baixar da nuvem";
-                TxtProntoCatalogo.Foreground = (SolidColorBrush)FindResource("CorTextoSuave");
                 TxtBadgeCatalogo.Text = "○ Não instalado";
                 TxtBadgeCatalogo.Foreground = (SolidColorBrush)FindResource("CorTextoSuave");
                 AplicarBotaoLojaOnline();
@@ -109,17 +107,13 @@ public partial class MainWindow
 
             if (haNova)
             {
-                TxtVersaoDetalheCatalogo.Text = $"Instalada v{versaoStr} • Nova v{_infoLojaOnline!.Versao}";
-                TxtProntoCatalogo.Text = "Atualização";
-                TxtProntoCatalogo.Foreground = (SolidColorBrush)FindResource("CorAviso");
-                TxtBadgeCatalogo.Text = $"⚠ Nova v{_infoLojaOnline.Versao}";
+                TxtVersaoDetalheCatalogo.Text = $"v{versaoStr} → v{_infoLojaOnline!.Versao}";
+                TxtBadgeCatalogo.Text = $"● Atualização v{_infoLojaOnline.Versao}";
                 TxtBadgeCatalogo.Foreground = (SolidColorBrush)FindResource("CorAviso");
             }
             else
             {
-                TxtVersaoDetalheCatalogo.Text = $"v{versaoStr} ({mb:F0} MB)";
-                TxtProntoCatalogo.Text = "Pronto para uso";
-                TxtProntoCatalogo.Foreground = (SolidColorBrush)FindResource("CorPositivo");
+                TxtVersaoDetalheCatalogo.Text = $"v{versaoStr}";
                 TxtBadgeCatalogo.Text = "● Instalado";
                 TxtBadgeCatalogo.Foreground = (SolidColorBrush)FindResource("CorPositivo");
             }
@@ -137,13 +131,14 @@ public partial class MainWindow
     {
         (string texto, string icone) = _estadoLojaOnline switch
         {
-            EstadoLojaOnline.Instalar => ("INSTALAR CATÁLOGO", "IconeDownload"),
-            EstadoLojaOnline.Atualizar => ("ATUALIZAR CATÁLOGO", "IconeAtualizar"),
-            _ => ("ABRIR CATÁLOGO", "IconePlay")
+            EstadoLojaOnline.Instalar => ("Instalar", "IconeDownload"),
+            EstadoLojaOnline.Atualizar => ("Atualizar", "IconeAtualizar"),
+            _ => ("Abrir", "IconePlay")
         };
         TxtBtnCatalogo.Text = texto;
         IcoBtnCatalogo.Data = (Geometry)FindResource(icone);
         BtnIniciarCatalogo.IsEnabled = !_ocupadoLojaOnline;
+        AtualizarDetalheSeAberto();
     }
 
     private async Task VerificarLojaOnlineNuvemAsync(bool silencioso)
@@ -213,6 +208,7 @@ public partial class MainWindow
                 WorkingDirectory = Path.GetDirectoryName(exe)!
             });
             TxtStatusGeral.Text = "Nexus Catálogo iniciado com sucesso.";
+            SinalizarAbrindo(sender);
         }
         catch (Exception ex)
         {
@@ -227,7 +223,7 @@ public partial class MainWindow
         BtnIniciarCatalogo.IsEnabled = false;
         PrgCatalogo.Visibility = Visibility.Visible;
         PrgCatalogo.IsIndeterminate = true;
-        TxtBtnCatalogo.Text = "CONSULTANDO...";
+        TxtBtnCatalogo.Text = "Consultando…";
         try
         {
             var fonte = new FonteGitHub(HttpCompartilhado, ConfiguracaoAtualizacao.Repositorio(), ExeLojaOnline, ExeLojaOnline + ".sha256");
@@ -245,13 +241,13 @@ public partial class MainWindow
             {
                 PrgCatalogo.IsIndeterminate = false;
                 PrgCatalogo.Value = p * 100;
-                TxtBtnCatalogo.Text = $"BAIXANDO... {p:P0}";
+                TxtBtnCatalogo.Text = $"Baixando… {p:P0}";
                 TxtStatusGeral.Text = $"Baixando o Nexus Catálogo v{info.Versao}... {p:P0}";
             });
 
             var baixado = await servico.BaixarAsync(info, progresso, "NexusLojaOnline");
 
-            TxtBtnCatalogo.Text = "INSTALANDO...";
+            TxtBtnCatalogo.Text = "Instalando…";
             PrgCatalogo.IsIndeterminate = true;
             if (!FecharProcessoSeguro("NexusLojaOnline"))
             {

@@ -25,9 +25,9 @@ public class NexusCatalogoHubTests
         Assert.Contains("x:Name=\"TxtBadgeCatalogo\"", xaml);
         Assert.Contains("x:Name=\"PrgCatalogo\"", xaml);
         Assert.Contains("NexusLojaOnline.exe", cs);
-        Assert.Contains("INSTALAR CATÁLOGO", cs);
-        Assert.Contains("ATUALIZAR CATÁLOGO", cs);
-        Assert.Contains("ABRIR CATÁLOGO", cs);
+        Assert.Contains("EstadoLojaOnline.Instalar => (\"Instalar\"", cs);
+        Assert.Contains("EstadoLojaOnline.Atualizar => (\"Atualizar\"", cs);
+        Assert.Contains("_ => (\"Abrir\"", cs);
     }
 
     [Fact]

@@ -57,20 +57,25 @@ public partial class MainWindow
             {
                 _versaoDisponivel = res.Nova;
                 BrdNovidade.Visibility = Visibility.Visible;
-                TxtNovidadeTitulo.Text = $"🎉 Nova Versão {_versaoDisponivel.Versao} do Nexus LS (ERP & PDV)!";
+                TxtNovidadeTitulo.Text = $"Versão {_versaoDisponivel.Versao} disponível";
                 TxtNovidadeNotas.Text = ObterNotasNexusLS(_versaoDisponivel.Notas, _versaoDisponivel.Versao.ToString());
                 TxtStatusGeral.Text = $"Nova versão {_versaoDisponivel.Versao} encontrada na nuvem!";
                 BadgeMenuUpdate.Visibility = Visibility.Visible;
-                TxtBadgeNexusLS.Text = $"⚠️ Nova v{_versaoDisponivel.Versao}!";
+                TxtBadgeNexusLS.Text = $"● Atualização v{_versaoDisponivel.Versao}";
                 TxtBadgeNexusLS.Foreground = (SolidColorBrush)FindResource("CorAviso");
+                TxtVersaoStatus.Text = $"v{res.Atual} → v{_versaoDisponivel.Versao}";
+                TxtVersaoDetalheNexus.Text = TxtVersaoStatus.Text;
+                PintarSelo(BrdBadgeStatusNexus, TxtVersaoStatus, temNovidade: true);
             }
             else if (res.Estado == EstadoVerificacao.SemNovidade)
             {
                 BrdNovidade.Visibility = Visibility.Collapsed;
                 BadgeMenuUpdate.Visibility = Visibility.Collapsed;
-                TxtVersaoStatus.Text = $"v{res.Atual} (Nuvem)";
-                TxtVersaoArquivo.Text = $"Versão verificada na nuvem ({res.Atual})";
-                TxtBadgeNexusLS.Text = $"● Atualizado v{res.Atual}";
+                _versaoDisponivel = null;
+                TxtVersaoStatus.Text = $"v{res.Atual} • em dia";
+                TxtVersaoArquivo.Text = $"Versão instalada v{res.Atual} • igual à da nuvem";
+                PintarSelo(BrdBadgeStatusNexus, TxtVersaoStatus, temNovidade: false);
+                TxtBadgeNexusLS.Text = "● Instalado";
                 TxtBadgeNexusLS.Foreground = (SolidColorBrush)FindResource("CorPositivo");
                 TxtVersaoDetalheNexus.Text = $"v{res.Atual}";
                 TxtStatusGeral.Text = "O Nexus LS já está atualizado com a versão oficial na nuvem.";
@@ -91,6 +96,8 @@ public partial class MainWindow
         finally
         {
             BtnVerificarAtualizacao.IsEnabled = true;
+            _ultimaVerificacao = DateTime.Now;
+            AtualizarDetalheSeAberto();
         }
     }
 
@@ -267,19 +274,24 @@ public partial class MainWindow
             {
                 _versaoDisponivelBarTender = res.Nova;
                 BrdNovidadeBarTender.Visibility = Visibility.Visible;
-                TxtNovidadeTituloBarTender.Text = $"🎉 Nova Versão {_versaoDisponivelBarTender.Versao} do Nexus BarTender (Etiquetas)!";
+                TxtNovidadeTituloBarTender.Text = $"Versão {_versaoDisponivelBarTender.Versao} disponível";
                 TxtNovidadeNotasBarTender.Text = ObterNotasBarTender(_versaoDisponivelBarTender.Notas, _versaoDisponivelBarTender.Versao.ToString());
                 TxtStatusGeral.Text = $"Nova versão {_versaoDisponivelBarTender.Versao} do BarTender encontrada na nuvem!";
                 BadgeMenuUpdate.Visibility = Visibility.Visible;
-                TxtBadgeBarTender.Text = $"⚠️ Nova v{_versaoDisponivelBarTender.Versao}!";
+                TxtBadgeBarTender.Text = $"● Atualização v{_versaoDisponivelBarTender.Versao}";
                 TxtBadgeBarTender.Foreground = (SolidColorBrush)FindResource("CorAviso");
+                TxtStatusModuloBarTender.Text = $"v{res.Atual} → v{_versaoDisponivelBarTender.Versao}";
+                TxtVersaoDetalheBarTender.Text = TxtStatusModuloBarTender.Text;
+                PintarSelo(BrdBadgeStatusBarTender, TxtStatusModuloBarTender, temNovidade: true);
             }
             else if (res.Estado == EstadoVerificacao.SemNovidade)
             {
                 BrdNovidadeBarTender.Visibility = Visibility.Collapsed;
-                TxtStatusModuloBarTender.Text = $"v{res.Atual} (Nuvem)";
-                TxtVersaoBarTenderInstalada.Text = $"Versão verificada na nuvem ({res.Atual})";
-                TxtBadgeBarTender.Text = $"● Atualizado v{res.Atual}";
+                _versaoDisponivelBarTender = null;
+                TxtStatusModuloBarTender.Text = $"v{res.Atual} • em dia";
+                TxtVersaoBarTenderInstalada.Text = $"Versão instalada v{res.Atual} • igual à da nuvem";
+                PintarSelo(BrdBadgeStatusBarTender, TxtStatusModuloBarTender, temNovidade: false);
+                TxtBadgeBarTender.Text = "● Instalado";
                 TxtBadgeBarTender.Foreground = (SolidColorBrush)FindResource("CorPositivo");
                 TxtVersaoDetalheBarTender.Text = $"v{res.Atual}";
                 TxtStatusGeral.Text = "O Nexus BarTender já está na versão mais recente disponível na nuvem.";
@@ -300,6 +312,7 @@ public partial class MainWindow
         finally
         {
             BtnVerificarAtualizacaoBarTender.IsEnabled = true;
+            AtualizarDetalheSeAberto();
         }
     }
 

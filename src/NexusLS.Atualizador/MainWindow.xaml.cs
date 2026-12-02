@@ -42,12 +42,14 @@ public partial class MainWindow : Window
         InitializeComponent();
         var versaoHub = VersaoDoHub();
         TxtHubVersaoRodape.Text = "Nexus Hub v" + versaoHub;
-        TxtHubVersaoSobre.Text = "v" + versaoHub + " (Oficial)";
+        TxtHubVersaoSobre.Text = "v" + versaoHub;
+        TxtSeloHub.Text = "v" + versaoHub;
         Loaded += MainWindow_Loaded;
     }
 
     private void MainWindow_Loaded(object sender, RoutedEventArgs e)
     {
+        IniciarLauncher();
         TxtCaminhoExe.Text = LocalizarExecutavelPadrao();
         TxtCaminhoBarTenderExe.Text = LocalizarBarTenderPadrao();
         CarregarCodigoMaquinaEDiagnostico();
@@ -77,8 +79,6 @@ public partial class MainWindow : Window
             {
                 await Task.Delay(400);
                 CapturarPrintsHub(pastaDestino);
-                var pastaArtefatos = @"C:\Users\Lucas Emanuel\.gemini\antigravity\brain\975d27ab-5c9a-4609-bb4c-9e018d33ea89\prints";
-                CapturarPrintsHub(pastaArtefatos);
                 Application.Current.Shutdown(0);
             });
             return;
@@ -116,44 +116,61 @@ public partial class MainWindow : Window
     private void NavegarPara(string pagina)
     {
         PageInicio.Visibility = pagina == "inicio" ? Visibility.Visible : Visibility.Collapsed;
+        PageAplicativos.Visibility = pagina == "aplicativos" ? Visibility.Visible : Visibility.Collapsed;
+        PageDetalheApp.Visibility = pagina == "detalhe" ? Visibility.Visible : Visibility.Collapsed;
         PageCatalogo.Visibility = pagina == "catalogo" ? Visibility.Visible : Visibility.Collapsed;
         PageAtualizacoes.Visibility = pagina == "atualizacoes" ? Visibility.Visible : Visibility.Collapsed;
         PageLicenca.Visibility = pagina == "licenca" ? Visibility.Visible : Visibility.Collapsed;
         PageDiagnostico.Visibility = pagina == "diagnostico" ? Visibility.Visible : Visibility.Collapsed;
         PageSobre.Visibility = pagina == "sobre" ? Visibility.Visible : Visibility.Collapsed;
+        AnimarEntrada(PaginaDe(pagina));
 
         AtualizarMenu(BtnMenuInicio, pagina == "inicio");
+        AtualizarMenu(BtnMenuAplicativos, pagina == "aplicativos");
         AtualizarMenu(BtnMenuCatalogo, pagina == "catalogo");
         AtualizarMenu(BtnMenuAtualizacoes, pagina == "atualizacoes");
         AtualizarMenu(BtnMenuLicenca, pagina == "licenca");
         AtualizarMenu(BtnMenuDiagnostico, pagina == "diagnostico");
         AtualizarMenu(BtnMenuSobre, pagina == "sobre");
 
+        if (pagina != "detalhe")
+        {
+            AtualizarMenu(BtnRailNexus, false);
+            AtualizarMenu(BtnRailGestao, false);
+            AtualizarMenu(BtnRailBarTender, false);
+            AtualizarMenu(BtnRailCatalogo, false);
+            AtualizarMenu(BtnRailAlinhavo, false);
+        }
+
         switch (pagina)
         {
             case "inicio":
-                TxtTituloPagina.Text = "Início — Central de Aplicativos";
-                TxtSubtituloPagina.Text = "Gerenciamento e inicialização rápida do ecossistema Nexus";
+                TxtTituloPagina.Text = "Início";
+                TxtSubtituloPagina.Text = "Central de aplicativos e atualizações da suíte Nexus";
+                break;
+            case "aplicativos":
+                TxtTituloPagina.Text = "Aplicativos";
+                TxtSubtituloPagina.Text = "Todos os aplicativos instalados e disponíveis no ecossistema Nexus";
                 break;
             case "catalogo":
-                TxtTituloPagina.Text = "Mais apps";
-                TxtSubtituloPagina.Text = "Outros aplicativos Nexus disponíveis para a sua empresa";
+                TxtTituloPagina.Text = "Plugins";
+                TxtSubtituloPagina.Text = "Ferramentas extras para a sua empresa";
                 break;
             case "atualizacoes":
-                TxtTituloPagina.Text = "Atualizações do Sistema";
-                TxtSubtituloPagina.Text = "Gerenciamento de versões e pacotes de atualização para o Nexus LS e BarTender";
+                TxtTituloPagina.Text = "Atualizações";
+                TxtSubtituloPagina.Text = "Versões dos apps e novidades da nuvem";
                 break;
             case "licenca":
-                TxtTituloPagina.Text = "Licenciamento Comercial";
-                TxtSubtituloPagina.Text = "Controle de ativação, plano contratado, validade e dispositivos autorizados";
+                TxtTituloPagina.Text = "Licença";
+                TxtSubtituloPagina.Text = "Situação, plano, validade e computadores autorizados";
                 break;
             case "diagnostico":
-                TxtTituloPagina.Text = "Diagnóstico e Suporte Técnico";
-                TxtSubtituloPagina.Text = "Verificações automáticas de integridade, comunicação em nuvem e ambiente";
+                TxtTituloPagina.Text = "Diagnóstico";
+                TxtSubtituloPagina.Text = "Confere a conexão, a licença e os apps deste computador";
                 break;
             case "sobre":
-                TxtTituloPagina.Text = "Sobre o Nexus Hub";
-                TxtSubtituloPagina.Text = "Informações da plataforma, versão dos aplicativos e suporte oficial";
+                TxtTituloPagina.Text = "Sobre";
+                TxtSubtituloPagina.Text = "Versões instaladas e contato do suporte";
                 break;
         }
     }
@@ -274,13 +291,12 @@ public partial class MainWindow : Window
                 var vi = FileVersionInfo.GetVersionInfo(exe);
                 var fi = new FileInfo(exe);
                 var verLimpa = (vi.ProductVersion ?? vi.FileVersion ?? "1.0.0").Split('+')[0];
-                var tamMb = Math.Max(1, fi.Length / (1024 * 1024));
 
-                TxtVersaoStatus.Text = $"Versão v{verLimpa} ({tamMb} MB)";
-                TxtVersaoArquivo.Text = $"v{verLimpa} ({tamMb} MB) — Atualizado em {fi.LastWriteTime:dd/MM/yyyy HH:mm}";
-                TxtStatusGeral.Text = $"Nexus LS pronto em: {exe}";
+                TxtVersaoStatus.Text = $"v{verLimpa}";
+                TxtVersaoArquivo.Text = $"Versão instalada v{verLimpa} • atualizada em {fi.LastWriteTime:dd/MM/yyyy}";
+                TxtStatusGeral.Text = "Nexus LS pronto para uso.";
 
-                TxtVersaoDetalheNexus.Text = $"v{verLimpa} ({tamMb} MB)";
+                TxtVersaoDetalheNexus.Text = $"v{verLimpa}";
                 TxtHomeVersaoInstalada.Text = $"v{verLimpa}";
                 TxtHomeUltimaAtualizacao.Text = fi.LastWriteTime.ToString("dd/MM/yyyy HH:mm");
                 TxtSobreVersaoNexus.Text = $"v{verLimpa}";
@@ -298,8 +314,8 @@ public partial class MainWindow : Window
         }
         else
         {
-            TxtVersaoStatus.Text = "Não localizado";
-            TxtVersaoArquivo.Text = "Selecione o arquivo NexusLS.exe na página Atualizações";
+            TxtVersaoStatus.Text = "Não instalado";
+            TxtVersaoArquivo.Text = "Programa não encontrado. Use ⋯ > Escolher onde está o programa.";
             TxtVersaoDetalheNexus.Text = "Não instalado";
             TxtHomeVersaoInstalada.Text = "Não instalado";
             TxtBadgeNexusLS.Text = "○ Não Instalado";
@@ -327,11 +343,10 @@ public partial class MainWindow : Window
                 var vi = FileVersionInfo.GetVersionInfo(exe);
                 var versao = (vi.ProductVersion ?? vi.FileVersion ?? "1.0.0").Split('+')[0];
                 var fi = new FileInfo(exe);
-                var mb = fi.Length / (1024.0 * 1024.0);
 
-                TxtStatusModuloBarTender.Text = $"Módulo instalado: v{versao} ({mb:F0} MB)";
-                TxtVersaoBarTenderInstalada.Text = $"v{versao} ({mb:F0} MB) — Modificado em: {fi.LastWriteTime:dd/MM/yyyy HH:mm}";
-                TxtVersaoDetalheBarTender.Text = $"v{versao} ({mb:F0} MB)";
+                TxtStatusModuloBarTender.Text = $"v{versao}";
+                TxtVersaoBarTenderInstalada.Text = $"Versão instalada v{versao} • atualizada em {fi.LastWriteTime:dd/MM/yyyy}";
+                TxtVersaoDetalheBarTender.Text = $"v{versao}";
                 TxtSobreVersaoBarTender.Text = $"v{versao}";
 
                 TxtBadgeBarTender.Text = "● Instalado";
@@ -339,8 +354,8 @@ public partial class MainWindow : Window
             }
             else
             {
-                TxtStatusModuloBarTender.Text = "Executável do BarTender não encontrado no caminho informado.";
-                TxtVersaoBarTenderInstalada.Text = "Módulo BarTender não localizado neste computador.";
+                TxtStatusModuloBarTender.Text = "Não instalado";
+                TxtVersaoBarTenderInstalada.Text = "Opcional. Não está instalado neste computador.";
                 TxtVersaoDetalheBarTender.Text = "Não instalado";
                 TxtSobreVersaoBarTender.Text = "Não instalado";
 
@@ -386,12 +401,12 @@ public partial class MainWindow : Window
         }
     }
 
-    private void BtnIniciarNexus_Click(object sender, RoutedEventArgs e) => IniciarNexus("", "Nexus LS");
+    private void BtnIniciarNexus_Click(object sender, RoutedEventArgs e) => IniciarNexus("", "Nexus LS", sender);
 
     /// <summary>A Gestão usa o mesmo programa e o mesmo banco, mas é um app à parte, com janela própria.</summary>
-    private void BtnIniciarGestao_Click(object sender, RoutedEventArgs e) => IniciarNexus("--gestao", "Nexus Gestão");
+    private void BtnIniciarGestao_Click(object sender, RoutedEventArgs e) => IniciarNexus("--gestao", "Nexus Gestão", sender);
 
-    private void IniciarNexus(string argumento, string nome)
+    private void IniciarNexus(string argumento, string nome, object? origem = null)
     {
         var avaliacao = _ultimoResultadoLicenca ?? _licenca.AvaliarLocal();
         if (!avaliacao.Ativa)
@@ -427,6 +442,7 @@ public partial class MainWindow : Window
             RegistroDeLog.Info($"Hub iniciando {nome}: \"{exe}\" {argumento}".TrimEnd());
             Process.Start(psi);
             TxtStatusGeral.Text = nome + " iniciado com sucesso.";
+            SinalizarAbrindo(origem);
         }
         catch (Exception ex)
         {
@@ -471,6 +487,7 @@ public partial class MainWindow : Window
                 WorkingDirectory = Path.GetDirectoryName(exe)!
             });
             TxtStatusGeral.Text = "Nexus BarTender iniciado com sucesso.";
+            SinalizarAbrindo(sender);
         }
         catch (Exception ex)
         {

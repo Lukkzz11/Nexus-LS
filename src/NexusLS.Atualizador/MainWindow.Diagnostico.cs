@@ -287,11 +287,11 @@ public partial class MainWindow
                 if (rota == "atualizacoes")
                 {
                     BrdNovidade.Visibility = Visibility.Visible;
-                    TxtNovidadeTitulo.Text = "🎉 Nova Versão 1.2.61 do Nexus LS (ERP & PDV)!";
+                    TxtNovidadeTitulo.Text = "Versão 1.2.61 disponível";
                     TxtNovidadeNotas.Text = "Gestão da empresa com sincronização em nuvem por loja, comparativo e tabela de preços individual por filial. Totais legíveis no tema escuro.";
 
                     BrdNovidadeBarTender.Visibility = Visibility.Visible;
-                    TxtNovidadeTituloBarTender.Text = "🎉 Nova Versão 1.2.61 do Nexus BarTender (Etiquetas)!";
+                    TxtNovidadeTituloBarTender.Text = "Versão 1.2.61 disponível";
                     TxtNovidadeNotasBarTender.Text = "Otimização no envio e formatação de etiquetas térmicas, código de barras EAN-13 e sincronização de dados com a retaguarda.";
                 }
 

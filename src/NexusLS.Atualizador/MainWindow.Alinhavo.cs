@@ -121,12 +121,10 @@ public partial class MainWindow
             if (!File.Exists(_exeAlinhavo))
             {
                 _estadoAlinhavo = EstadoAlinhavo.Instalar;
-                TxtStatusModuloAlinhavo.Text = "Alinhavo não instalado neste computador.";
-                TxtVersaoAlinhavoInstalada.Text = "Clique em INSTALAR ALINHAVO na tela inicial para baixar da nuvem.";
+                TxtStatusModuloAlinhavo.Text = "Não instalado";
+                TxtVersaoAlinhavoInstalada.Text = "Instale pelo cartão do Alinhavo, na tela Aplicativos.";
                 TxtVersaoDetalheAlinhavo.Text = _infoAlinhavo is null ? "Não instalado" : $"Não instalado • disponível v{_infoAlinhavo.Versao}";
                 TxtSobreVersaoAlinhavo.Text = "Não instalado";
-                TxtProntoAlinhavo.Text = "Baixar da nuvem";
-                TxtProntoAlinhavo.Foreground = (SolidColorBrush)FindResource("CorTextoSuave");
                 TxtBadgeAlinhavo.Text = "○ Não instalado";
                 TxtBadgeAlinhavo.Foreground = (SolidColorBrush)FindResource("CorTextoSuave");
                 AplicarBotaoAlinhavo();
@@ -135,7 +133,6 @@ public partial class MainWindow
 
             var versao = LerVersaoAlinhavo(_exeAlinhavo);
             var fi = new FileInfo(_exeAlinhavo);
-            var mb = fi.Length / (1024.0 * 1024.0);
             var manequim = ManequimAlinhavoPresente(_exeAlinhavo);
 
             // Só atualiza pelo Hub o que o Hub instala (nunca o exe de desenvolvimento em C:\Alinhavo).
@@ -144,24 +141,21 @@ public partial class MainWindow
             var haNova = gerenciado && _infoAlinhavo is { } nuvem && InstalacaoAlinhavo.HaVersaoNova(instalada ?? default(VersaoPrograma), nuvem.Versao);
             _estadoAlinhavo = haNova ? EstadoAlinhavo.Atualizar : EstadoAlinhavo.Abrir;
 
-            TxtStatusModuloAlinhavo.Text = $"Módulo instalado: v{versao} ({mb:F0} MB)";
-            TxtVersaoAlinhavoInstalada.Text = $"v{versao} ({mb:F0} MB) — Modificado em: {fi.LastWriteTime:dd/MM/yyyy HH:mm}" +
-                (manequim ? "" : " — manequim 3D não encontrado");
+            TxtStatusModuloAlinhavo.Text = $"v{versao}";
+            TxtVersaoAlinhavoInstalada.Text = $"Versão instalada v{versao} • atualizada em {fi.LastWriteTime:dd/MM/yyyy}" +
+                (manequim ? "" : " • manequim 3D não encontrado");
             TxtSobreVersaoAlinhavo.Text = $"v{versao}";
 
             if (haNova)
             {
-                TxtVersaoDetalheAlinhavo.Text = $"Instalada v{versao} • Nova v{_infoAlinhavo!.Versao}";
-                TxtProntoAlinhavo.Text = "Atualização";
-                TxtProntoAlinhavo.Foreground = (SolidColorBrush)FindResource("CorAviso");
-                TxtBadgeAlinhavo.Text = $"⚠ Nova v{_infoAlinhavo.Versao}";
+                TxtVersaoDetalheAlinhavo.Text = $"v{versao} → v{_infoAlinhavo!.Versao}";
+                TxtBadgeAlinhavo.Text = $"● Atualização v{_infoAlinhavo.Versao}";
+                TxtStatusModuloAlinhavo.Text = $"v{versao} → v{_infoAlinhavo.Versao}";
                 TxtBadgeAlinhavo.Foreground = (SolidColorBrush)FindResource("CorAviso");
             }
             else
             {
-                TxtVersaoDetalheAlinhavo.Text = $"v{versao} ({mb:F0} MB)";
-                TxtProntoAlinhavo.Text = manequim ? "Pronto para uso" : "Sem manequim 3D";
-                TxtProntoAlinhavo.Foreground = (SolidColorBrush)FindResource("CorPositivo");
+                TxtVersaoDetalheAlinhavo.Text = $"v{versao}";
                 TxtBadgeAlinhavo.Text = "● Instalado";
                 TxtBadgeAlinhavo.Foreground = (SolidColorBrush)FindResource("CorPositivo");
             }
@@ -180,13 +174,14 @@ public partial class MainWindow
     {
         (string texto, string icone) = _estadoAlinhavo switch
         {
-            EstadoAlinhavo.Instalar => ("INSTALAR ALINHAVO", "IconeDownload"),
-            EstadoAlinhavo.Atualizar => ("ATUALIZAR ALINHAVO", "IconeAtualizar"),
-            _ => ("ABRIR ALINHAVO", "IconePlay")
+            EstadoAlinhavo.Instalar => ("Instalar", "IconeDownload"),
+            EstadoAlinhavo.Atualizar => ("Atualizar", "IconeAtualizar"),
+            _ => ("Abrir", "IconePlay")
         };
         TxtBtnAlinhavo.Text = texto;
         IcoBtnAlinhavo.Data = (Geometry)FindResource(icone);
         BtnIniciarAlinhavo.IsEnabled = !_ocupadoAlinhavo;
+        AtualizarDetalheSeAberto();
     }
 
     /// <summary>Consulta a nuvem (sem travar a janela) e atualiza o card. Em modo silencioso, falhas são ignoradas.</summary>
@@ -265,6 +260,7 @@ public partial class MainWindow
                 WorkingDirectory = Path.GetDirectoryName(exe)!
             });
             TxtStatusGeral.Text = "Alinhavo iniciado com sucesso.";
+            SinalizarAbrindo(sender);
         }
         catch (Exception ex)
         {
@@ -281,7 +277,7 @@ public partial class MainWindow
         BtnIniciarAlinhavo.IsEnabled = false;
         PrgAlinhavo.Visibility = Visibility.Visible;
         PrgAlinhavo.IsIndeterminate = true;
-        TxtBtnAlinhavo.Text = "CONSULTANDO...";
+        TxtBtnAlinhavo.Text = "Consultando…";
         try
         {
             if (_infoAlinhavo is null) _infoAlinhavo = await FonteDoAlinhavo.UltimaAsync();
@@ -297,12 +293,12 @@ public partial class MainWindow
             {
                 PrgAlinhavo.IsIndeterminate = false;
                 PrgAlinhavo.Value = p * 100;
-                TxtBtnAlinhavo.Text = $"BAIXANDO... {p:P0}";
+                TxtBtnAlinhavo.Text = $"Baixando… {p:P0}";
                 TxtStatusGeral.Text = $"Baixando o Alinhavo v{info.Versao}... {p:P0}";
             });
             var zip = await InstalacaoAlinhavo.BaixarAsync(FonteDoAlinhavo.FonteDoZip, info.Zip, temp, progresso);
 
-            TxtBtnAlinhavo.Text = "INSTALANDO...";
+            TxtBtnAlinhavo.Text = "Instalando…";
             PrgAlinhavo.IsIndeterminate = true;
             if (!FecharProcessoSeguro("alinhavo"))
             {
