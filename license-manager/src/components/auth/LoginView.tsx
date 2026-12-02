@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { KeyRound, Lock, Mail, ArrowRight, ShieldCheck, AlertCircle } from "lucide-react";
+import { Lock, Mail, ArrowRight, ShieldCheck, AlertCircle } from "lucide-react";
 import { useAuth } from "../../contexts/AuthContext";
 
 export const LoginView: React.FC = () => {
@@ -38,16 +38,16 @@ export const LoginView: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-slate-100 flex flex-col justify-center items-center p-4">
+    <div className="min-h-screen bg-nexus-rail bg-[radial-gradient(ellipse_at_top,_#1d4ed8_0%,_transparent_60%)] flex flex-col justify-center items-center p-4">
       {/* Container */}
-      <div className="w-full max-w-md bg-white rounded-2xl shadow-xl border border-slate-200/80 p-8 space-y-6">
+      <div className="w-full max-w-md bg-white rounded-2xl shadow-2xl shadow-black/40 border border-white/10 p-8 space-y-6">
         {/* Brand header */}
         <div className="text-center space-y-2">
-          <div className="w-12 h-12 bg-blue-600 rounded-xl flex items-center justify-center text-white mx-auto shadow-sm">
-            <KeyRound className="w-6 h-6 stroke-[2.2]" />
+          <div className="w-14 h-14 bg-gradient-to-br from-nexus-rail to-blue-700 rounded-xl flex items-center justify-center mx-auto shadow-lg shadow-blue-900/30">
+            <img src="./emblema-branco.png" alt="" className="w-8 h-8 object-contain" draggable={false} />
           </div>
-          <h1 className="text-xl font-bold tracking-tight text-slate-900">
-            NEXUS <span className="text-blue-600">LS</span>
+          <h1 className="text-xl font-extrabold tracking-tight text-slate-900">
+            NEXUS <span className="text-blue-600">License Manager</span>
           </h1>
           <p className="text-xs font-semibold uppercase tracking-wider text-slate-400">
             License Manager • Acesso Administrativo

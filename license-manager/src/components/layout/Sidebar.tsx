@@ -62,7 +62,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
       label: "Licenças",
       icon: KeyRound,
       badge: counts?.vencendo ? counts.vencendo : counts?.licencasAtivas,
-      badgeColor: counts?.vencendo ? "bg-amber-100 text-amber-800" : "bg-slate-100 text-slate-700",
+      badgeColor: counts?.vencendo ? "bg-amber-500/20 text-amber-300" : "bg-white/10 text-slate-300",
     },
     {
       id: "verificar",
@@ -104,19 +104,19 @@ export const Sidebar: React.FC<SidebarProps> = ({
   };
 
   const sidebarContent = (
-    <div className="w-64 h-full bg-white border-r border-slate-200 flex flex-col justify-between select-none">
-      {/* Top Branding */}
+    <div className="w-64 h-full bg-nexus-rail border-r border-nexus-rail-borda flex flex-col justify-between select-none">
+      {/* Marca */}
       <div>
-        <div className="h-16 px-6 flex items-center justify-between border-b border-slate-200">
+        <div className="h-[72px] px-5 flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className="w-8 h-8 rounded-lg bg-blue-600 flex items-center justify-center text-white shadow-xs">
-              <KeyRound className="w-4 h-4 stroke-[2.2]" />
+            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-900 to-blue-600 flex items-center justify-center shadow-lg shadow-blue-900/40 ring-1 ring-white/10">
+              <img src="./emblema-branco.png" alt="" className="w-6 h-6 object-contain" draggable={false} />
             </div>
             <div>
-              <h1 className="text-sm font-bold tracking-tight text-slate-900 leading-none">
-                NEXUS <span className="text-blue-600">LS</span>
+              <h1 className="text-[17px] font-extrabold tracking-tight text-white leading-none">
+                NEXUS
               </h1>
-              <p className="text-[10px] font-semibold text-slate-400 uppercase tracking-wider mt-1">
+              <p className="text-[10px] font-bold text-blue-400 uppercase tracking-wider mt-1">
                 License Manager
               </p>
             </div>
@@ -125,15 +125,19 @@ export const Sidebar: React.FC<SidebarProps> = ({
           {onCloseMobile && (
             <button
               onClick={onCloseMobile}
-              className="md:hidden p-1.5 text-slate-400 hover:text-slate-600 rounded-lg"
+              className="md:hidden p-1.5 text-slate-400 hover:text-white hover:bg-white/10 rounded-lg"
             >
               <X className="w-5 h-5" />
             </button>
           )}
         </div>
 
-        {/* Navigation Items */}
-        <nav className="p-3 space-y-1">
+        <p className="px-6 pt-2 pb-2 text-[10.5px] font-bold uppercase tracking-wider text-slate-500">
+          Administração
+        </p>
+
+        {/* Itens do menu */}
+        <nav className="px-3 space-y-1">
           {menuItems.map((item) => {
             const Icon = item.icon;
             const active = currentTab === item.id;
@@ -141,24 +145,27 @@ export const Sidebar: React.FC<SidebarProps> = ({
               <button
                 key={item.id}
                 onClick={() => handleSelect(item.id)}
-                className={`w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-sm font-medium transition duration-150 ${
+                className={`group relative w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-[13px] font-semibold transition duration-150 ${
                   active
-                    ? "bg-blue-50 text-blue-700"
-                    : "text-slate-600 hover:bg-slate-50 hover:text-slate-900"
+                    ? "bg-blue-600/25 text-white"
+                    : "text-slate-400 hover:bg-white/[0.08] hover:text-white"
                 }`}
               >
+                {active && (
+                  <span className="absolute left-0 top-2 bottom-2 w-[3px] rounded-full bg-blue-500" />
+                )}
                 <div className="flex items-center gap-3">
                   <Icon
                     className={`w-4 h-4 ${
-                      active ? "text-blue-600" : "text-slate-400 group-hover:text-slate-600"
+                      active ? "text-blue-400" : "text-slate-500 group-hover:text-slate-300"
                     }`}
                   />
                   <span>{item.label}</span>
                 </div>
                 {item.badge !== undefined && item.badge > 0 && (
                   <span
-                    className={`text-[11px] font-semibold px-2 py-0.5 rounded-full ${
-                      item.badgeColor || "bg-slate-100 text-slate-600"
+                    className={`text-[11px] font-bold px-2 py-0.5 rounded-full ${
+                      item.badgeColor || "bg-white/10 text-slate-300"
                     }`}
                   >
                     {item.badge}
@@ -170,26 +177,26 @@ export const Sidebar: React.FC<SidebarProps> = ({
         </nav>
       </div>
 
-      {/* Footer Admin info & Logout */}
-      <div className="p-3 border-t border-slate-200 bg-slate-50/50">
-        <div className="px-3 py-2 rounded-lg bg-white border border-slate-200 shadow-xs mb-2">
+      {/* Operador e sair */}
+      <div className="p-3 border-t border-nexus-rail-borda">
+        <div className="px-3 py-2.5 rounded-lg bg-white/[0.05] mb-2">
           <div className="flex items-center justify-between">
-            <span className="text-[10px] uppercase font-bold tracking-wider text-slate-400">
+            <span className="text-[10px] uppercase font-bold tracking-wider text-slate-500">
               Operador
             </span>
-            <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-emerald-600 bg-emerald-50 px-1.5 py-0.5 rounded">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+            <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-emerald-400 bg-emerald-500/15 px-1.5 py-0.5 rounded">
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
               {isSuperAdmin ? "Superadmin" : "Admin"}
             </span>
           </div>
-          <p className="text-xs font-semibold text-slate-800 truncate mt-1" title={user?.email || ""}>
+          <p className="text-xs font-semibold text-slate-200 truncate mt-1" title={user?.email || ""}>
             {user?.email || "Administrador"}
           </p>
         </div>
 
         <button
           onClick={logout}
-          className="w-full flex items-center justify-center gap-2 px-3 py-2 text-xs font-medium text-slate-600 hover:text-red-600 hover:bg-red-50 rounded-lg transition"
+          className="w-full flex items-center justify-center gap-2 px-3 py-2 text-xs font-semibold text-slate-400 hover:text-red-300 hover:bg-red-500/20 rounded-lg transition"
         >
           <LogOut className="w-3.5 h-3.5" />
           <span>Encerrar Sessão</span>

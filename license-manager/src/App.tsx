@@ -97,7 +97,7 @@ export function App() {
   // Se estiver carregando auth
   if (authLoading) {
     return (
-      <div className="min-h-screen bg-slate-50 flex items-center justify-center">
+      <div className="min-h-screen bg-nexus-fundo flex items-center justify-center">
         <div className="text-center space-y-3">
           <div className="w-8 h-8 border-3 border-blue-600 border-t-transparent rounded-full animate-spin mx-auto" />
           <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
@@ -188,7 +188,7 @@ export function App() {
   };
 
   return (
-    <div className="flex h-screen bg-slate-50 overflow-hidden text-slate-800">
+    <div className="flex h-screen bg-nexus-fundo overflow-hidden text-slate-800">
       {/* Sidebar de Navegação (Desktop + Drawer Mobile) */}
       <Sidebar
         currentTab={currentTab}

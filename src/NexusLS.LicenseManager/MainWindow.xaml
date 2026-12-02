@@ -5,8 +5,8 @@
         Width="1360" Height="860"
         MinWidth="1024" MinHeight="680"
         WindowStartupLocation="CenterScreen"
-        Background="#F8FAFC">
+        Background="#F3F6FB">
     <Grid Name="RootGrid">
-        <ProgressBar Name="LoadingProgress" IsIndeterminate="True" Height="3" VerticalAlignment="Top" Foreground="#2563EB" Background="#E2E8F0" BorderThickness="0" Panel.ZIndex="10" />
+        <ProgressBar Name="LoadingProgress" IsIndeterminate="True" Height="3" VerticalAlignment="Top" Foreground="#2563EB" Background="#0D1526" BorderThickness="0" Panel.ZIndex="10" />
     </Grid>
 </Window>
