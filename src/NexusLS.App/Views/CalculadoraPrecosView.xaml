@@ -3,171 +3,581 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
     <UserControl.Resources>
-        <Style x:Key="Rotulo" TargetType="TextBlock">
-            <Setter Property="Margin" Value="0,8,0,2" />
-            <Setter Property="FontSize" Value="13" />
+        <Style x:Key="RotuloCampo" TargetType="TextBlock">
+            <Setter Property="Margin" Value="0,0,0,4" />
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="Foreground" Value="{DynamicResource CorTextoSuave}" />
+            <Setter Property="TextTrimming" Value="CharacterEllipsis" />
         </Style>
-        <Style x:Key="Resultado" TargetType="TextBox">
-            <Setter Property="IsReadOnly" Value="True" />
-            <Setter Property="TextWrapping" Value="Wrap" />
-            <Setter Property="AcceptsReturn" Value="True" />
-            <Setter Property="VerticalScrollBarVisibility" Value="Auto" />
-            <Setter Property="MinHeight" Value="170" />
+        <!-- R$ / % dentro do campo -->
+        <Style x:Key="Sufixo" TargetType="TextBlock">
+            <Setter Property="HorizontalAlignment" Value="Right" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="Margin" Value="0,0,10,0" />
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="IsHitTestVisible" Value="False" />
+            <Setter Property="Foreground" Value="{DynamicResource CorTextoSuave}" />
+        </Style>
+        <Style x:Key="Campo" TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}">
+            <Setter Property="Padding" Value="8,6,30,6" />
+            <Setter Property="HorizontalContentAlignment" Value="Right" />
+        </Style>
+        <Style x:Key="CampoTabela" TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}">
+            <Setter Property="Padding" Value="6,4" />
+            <Setter Property="Margin" Value="0,0,8,0" />
+        </Style>
+        <!-- Grupo recolhível simples (sem animação): cabeçalho clicável com o total à direita. -->
+        <Style TargetType="Expander">
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Expander">
+                        <Border Background="{DynamicResource CorCabecalho}" BorderBrush="{DynamicResource CorBorda}" BorderThickness="1" CornerRadius="10">
+                            <DockPanel>
+                                <ToggleButton DockPanel.Dock="Top" IsChecked="{Binding IsExpanded, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}"
+                                              Cursor="Hand" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
+                                    <ToggleButton.Template>
+                                        <ControlTemplate TargetType="ToggleButton">
+                                            <Border Background="Transparent" Padding="14,10">
+                                                <Grid>
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="*" />
+                                                        <ColumnDefinition Width="Auto" />
+                                                    </Grid.ColumnDefinitions>
+                                                    <ContentPresenter Content="{Binding Header, RelativeSource={RelativeSource AncestorType=Expander}}" />
+                                                    <TextBlock x:Name="Seta" Grid.Column="1" Text="&#xE70D;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="11"
+                                                               Margin="10,0,0,0" VerticalAlignment="Center" Foreground="{DynamicResource CorTextoSuave}" />
+                                                </Grid>
+                                            </Border>
+                                            <ControlTemplate.Triggers>
+                                                <Trigger Property="IsChecked" Value="True">
+                                                    <Setter TargetName="Seta" Property="Text" Value="&#xE70E;" />
+                                                </Trigger>
+                                            </ControlTemplate.Triggers>
+                                        </ControlTemplate>
+                                    </ToggleButton.Template>
+                                </ToggleButton>
+                                <ContentPresenter x:Name="Conteudo" Margin="14,0,14,4" Visibility="Collapsed" />
+                            </DockPanel>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsExpanded" Value="True">
+                                <Setter TargetName="Conteudo" Property="Visibility" Value="Visible" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="TotalGrupo" TargetType="TextBlock">
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="HorizontalAlignment" Value="Right" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="Foreground" Value="{DynamicResource CorTexto}" />
+        </Style>
+        <Style x:Key="Cartao" TargetType="Border">
+            <Setter Property="Background" Value="{DynamicResource CorPainel}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource CorBorda}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="10" />
+            <Setter Property="Padding" Value="16,12" />
+        </Style>
+        <Style x:Key="NumeroCartao" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="22" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Margin" Value="0,4,0,0" />
+            <Setter Property="Foreground" Value="{DynamicResource CorTexto}" />
+        </Style>
+        <Style x:Key="Aviso" TargetType="Border">
+            <Setter Property="Background" Value="{DynamicResource CorAtencaoFundo}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource CorAtencaoBorda}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="8" />
+            <Setter Property="Padding" Value="12,8" />
             <Setter Property="Margin" Value="0,12,0,0" />
+        </Style>
+        <Style x:Key="TextoAviso" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="{DynamicResource CorAtencaoTexto}" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+        </Style>
+        <Style x:Key="CabecalhoTabela" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Foreground" Value="{DynamicResource CorTextoSuave}" />
+        </Style>
+        <Style x:Key="IconeAba" TargetType="TextBlock">
+            <Setter Property="FontFamily" Value="Segoe Fluent Icons, Segoe MDL2 Assets" />
+            <Setter Property="FontSize" Value="14" />
+            <Setter Property="Margin" Value="0,0,8,0" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <Style x:Key="LucroTexto" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="{DynamicResource CorPositivo}" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding Negativo}" Value="True">
+                    <Setter Property="Foreground" Value="{DynamicResource CorNegativo}" />
+                </DataTrigger>
+            </Style.Triggers>
         </Style>
     </UserControl.Resources>
 
     <Grid>
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
-        <TextBlock Text="Calculadora de preços" Style="{StaticResource TituloTela}" Margin="0,0,0,14" />
+        <TextBlock Text="Calculadora de preços" Style="{StaticResource TituloTela}" />
 
-        <Grid Grid.Row="1">
+        <!-- ===== Produto ===== -->
+        <Border Grid.Row="1" Style="{StaticResource Cartao}" Margin="0,0,0,12"
+                Visibility="{Binding TemProdutos, Converter={StaticResource BoolVis}}">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="220" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="260" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <TextBlock Text="&#xE719;" Style="{StaticResource IconeAba}" FontSize="18" Foreground="{DynamicResource CorPrimaria}" />
+                <TextBox Grid.Column="1" Text="{Binding ProdutoBusca, UpdateSourceTrigger=PropertyChanged}"
+                         ToolTip="Código, referência ou nome do produto (Enter busca)">
+                    <TextBox.InputBindings>
+                        <KeyBinding Key="Enter" Command="{Binding BuscarProdutoCommand}" />
+                    </TextBox.InputBindings>
+                </TextBox>
+                <Button Grid.Column="2" Content="Buscar" Command="{Binding BuscarProdutoCommand}" Style="{StaticResource BotaoSecundario}" Margin="8,0" />
+                <ComboBox Grid.Column="3" ItemsSource="{Binding ProdutosAchados}" SelectedItem="{Binding ProdutoEscolhido}" DisplayMemberPath="Nome" />
+                <Button Grid.Column="4" Content="Carregar custo e preço" Command="{Binding UsarProdutoCommand}" Style="{StaticResource BotaoPrimario}" Margin="8,0,0,0" />
+                <TextBlock Grid.Column="5" Text="{Binding ProdutoInfo}" Margin="16,0,0,0" VerticalAlignment="Center"
+                           TextTrimming="CharacterEllipsis" Foreground="{DynamicResource CorTextoSuave}" />
+            </Grid>
+        </Border>
+
+        <Grid Grid.Row="2">
             <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="330" />
+                <ColumnDefinition Width="370" />
                 <ColumnDefinition Width="16" />
                 <ColumnDefinition Width="*" />
             </Grid.ColumnDefinitions>
 
-            <!-- Custos e despesas: valem para todas as abas -->
-            <Border Style="{StaticResource Painel}">
+            <!-- ===== Coluna da esquerda: custo e despesas ===== -->
+            <Border Style="{StaticResource Painel}" Padding="14">
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
                     <StackPanel>
-                        <StackPanel Visibility="{Binding TemProdutos, Converter={StaticResource BoolVis}}" Margin="0,0,0,16">
-                            <TextBlock Text="Usar um produto" FontWeight="SemiBold" />
-                            <TextBox Text="{Binding ProdutoBusca, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Buscar produto" Margin="0,4,0,0">
-                                <TextBox.InputBindings>
-                                    <KeyBinding Key="Enter" Command="{Binding BuscarProdutoCommand}" />
-                                </TextBox.InputBindings>
-                            </TextBox>
-                            <ComboBox ItemsSource="{Binding ProdutosAchados}" SelectedItem="{Binding ProdutoEscolhido}" DisplayMemberPath="Nome" Margin="0,6,0,0" />
-                            <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
-                                <Button Content="Buscar" Command="{Binding BuscarProdutoCommand}" Style="{StaticResource BotaoSecundario}" Margin="0,0,6,0" />
-                                <Button Content="Carregar custo e preço" Command="{Binding UsarProdutoCommand}" Style="{StaticResource BotaoSecundario}" />
-                            </StackPanel>
-                            <TextBlock Text="{Binding ProdutoInfo}" TextWrapping="Wrap" FontSize="12" Opacity="0.75" Margin="0,6,0,0" />
-                        </StackPanel>
-                        <Button Content="Guardar parâmetros da loja" Command="{Binding SalvarParametrosCommand}" Style="{StaticResource BotaoSecundario}" Margin="0,0,0,12" ToolTip="Guarda impostos, comissão, despesas fixas e margem para a próxima vez" />
-                        <TextBlock Text="Custo (R$ por peça)" FontWeight="SemiBold" />
-                        <TextBlock Text="Custo de compra" Style="{StaticResource Rotulo}" />
-                        <TextBox Text="{Binding CustoCompra, UpdateSourceTrigger=PropertyChanged}" />
-                        <TextBlock Text="Frete (R$)" Style="{StaticResource Rotulo}" />
-                        <TextBox Text="{Binding FreteReais, UpdateSourceTrigger=PropertyChanged}" />
-                        <TextBlock Text="Embalagem e etiquetas (R$)" Style="{StaticResource Rotulo}" />
-                        <TextBox Text="{Binding EmbalagemReais, UpdateSourceTrigger=PropertyChanged}" />
-                        <TextBlock Text="Outros custos (% do custo de compra)" Style="{StaticResource Rotulo}" />
-                        <TextBox Text="{Binding OutrosCustosPct, UpdateSourceTrigger=PropertyChanged}" />
+                        <Expander IsExpanded="True">
+                            <Expander.Header>
+                                <Grid>
+                                    <TextBlock Text="Custo da peça" FontWeight="SemiBold" />
+                                    <TextBlock Text="{Binding TotalCustoTexto}" Style="{StaticResource TotalGrupo}" />
+                                </Grid>
+                            </Expander.Header>
+                            <UniformGrid Columns="2" Margin="0,4,0,0">
+                                <StackPanel Margin="0,0,6,10">
+                                    <TextBlock Text="Preço de compra" Style="{StaticResource RotuloCampo}" />
+                                    <Grid><TextBox Style="{StaticResource Campo}" Text="{Binding CustoCompra, UpdateSourceTrigger=PropertyChanged}" /><TextBlock Text="R$" Style="{StaticResource Sufixo}" /></Grid>
+                                </StackPanel>
+                                <StackPanel Margin="6,0,0,10">
+                                    <TextBlock Text="Frete por peça" Style="{StaticResource RotuloCampo}" />
+                                    <Grid><TextBox Style="{StaticResource Campo}" Text="{Binding FreteReais, UpdateSourceTrigger=PropertyChanged}" /><TextBlock Text="R$" Style="{StaticResource Sufixo}" /></Grid>
+                                </StackPanel>
+                                <StackPanel Margin="0,0,6,10">
+                                    <TextBlock Text="Embalagem" Style="{StaticResource RotuloCampo}" />
+                                    <Grid><TextBox Style="{StaticResource Campo}" Text="{Binding EmbalagemReais, UpdateSourceTrigger=PropertyChanged}" /><TextBlock Text="R$" Style="{StaticResource Sufixo}" /></Grid>
+                                </StackPanel>
+                                <StackPanel Margin="6,0,0,10">
+                                    <TextBlock Text="Outros custos" Style="{StaticResource RotuloCampo}" />
+                                    <Grid><TextBox Style="{StaticResource Campo}" Text="{Binding OutrosCustosPct, UpdateSourceTrigger=PropertyChanged}" /><TextBlock Text="%" Style="{StaticResource Sufixo}" /></Grid>
+                                </StackPanel>
+                            </UniformGrid>
+                        </Expander>
 
-                        <TextBlock Text="Despesas variáveis (% do preço)" FontWeight="SemiBold" Margin="0,16,0,0" />
-                        <TextBlock Text="Impostos (%)" Style="{StaticResource Rotulo}" />
-                        <TextBox Text="{Binding ImpostosPct, UpdateSourceTrigger=PropertyChanged}" />
-                        <TextBlock Text="Comissão (%)" Style="{StaticResource Rotulo}" />
-                        <TextBox Text="{Binding ComissaoPct, UpdateSourceTrigger=PropertyChanged}" />
-                        <TextBlock Text="Outras (%)" Style="{StaticResource Rotulo}" />
-                        <TextBox Text="{Binding OutrasVariaveisPct, UpdateSourceTrigger=PropertyChanged}" />
-                        <TextBlock Text="Outras (R$ por peça vendida)" Style="{StaticResource Rotulo}" />
-                        <TextBox Text="{Binding OutrasVariaveisReais, UpdateSourceTrigger=PropertyChanged}" />
-                        <TextBlock Text="Taxa da forma de pagamento (%)" Style="{StaticResource Rotulo}" />
-                        <TextBox Text="{Binding TaxaPagamentoPct, UpdateSourceTrigger=PropertyChanged}" />
+                        <Expander IsExpanded="True" Margin="0,8,0,0">
+                            <Expander.Header>
+                                <Grid>
+                                    <TextBlock Text="Despesas na venda" FontWeight="SemiBold" />
+                                    <TextBlock Text="{Binding TotalVendaTexto}" Style="{StaticResource TotalGrupo}" />
+                                </Grid>
+                            </Expander.Header>
+                            <UniformGrid Columns="2" Margin="0,4,0,0">
+                                <StackPanel Margin="0,0,6,10">
+                                    <TextBlock Text="Impostos" Style="{StaticResource RotuloCampo}" />
+                                    <Grid><TextBox Style="{StaticResource Campo}" Text="{Binding ImpostosPct, UpdateSourceTrigger=PropertyChanged}" /><TextBlock Text="%" Style="{StaticResource Sufixo}" /></Grid>
+                                </StackPanel>
+                                <StackPanel Margin="6,0,0,10">
+                                    <TextBlock Text="Comissão" Style="{StaticResource RotuloCampo}" />
+                                    <Grid><TextBox Style="{StaticResource Campo}" Text="{Binding ComissaoPct, UpdateSourceTrigger=PropertyChanged}" /><TextBlock Text="%" Style="{StaticResource Sufixo}" /></Grid>
+                                </StackPanel>
+                                <StackPanel Margin="0,0,6,10">
+                                    <TextBlock Text="Taxa do cartão" Style="{StaticResource RotuloCampo}" />
+                                    <Grid><TextBox Style="{StaticResource Campo}" Text="{Binding TaxaPagamentoPct, UpdateSourceTrigger=PropertyChanged}" /><TextBlock Text="%" Style="{StaticResource Sufixo}" /></Grid>
+                                </StackPanel>
+                                <StackPanel Margin="6,0,0,10">
+                                    <TextBlock Text="Outras despesas" Style="{StaticResource RotuloCampo}" />
+                                    <Grid><TextBox Style="{StaticResource Campo}" Text="{Binding OutrasVariaveisPct, UpdateSourceTrigger=PropertyChanged}" /><TextBlock Text="%" Style="{StaticResource Sufixo}" /></Grid>
+                                </StackPanel>
+                                <StackPanel Margin="0,0,6,10">
+                                    <TextBlock Text="Outras por peça" Style="{StaticResource RotuloCampo}" />
+                                    <Grid><TextBox Style="{StaticResource Campo}" Text="{Binding OutrasVariaveisReais, UpdateSourceTrigger=PropertyChanged}" /><TextBlock Text="R$" Style="{StaticResource Sufixo}" /></Grid>
+                                </StackPanel>
+                            </UniformGrid>
+                        </Expander>
 
-                        <TextBlock Text="Despesas fixas" FontWeight="SemiBold" Margin="0,16,0,0" />
-                        <TextBlock Text="Fixas (% do faturamento)" Style="{StaticResource Rotulo}" />
-                        <TextBox Text="{Binding FixasPct, UpdateSourceTrigger=PropertyChanged}" />
-                        <TextBlock Text="Fixas por mês (R$)" Style="{StaticResource Rotulo}" />
-                        <TextBox Text="{Binding FixasMensais, UpdateSourceTrigger=PropertyChanged}" />
-                        <TextBlock Text="Peças vendidas por mês" Style="{StaticResource Rotulo}" />
-                        <TextBox Text="{Binding PecasPorMes, UpdateSourceTrigger=PropertyChanged}" />
+                        <Expander IsExpanded="False" Margin="0,8,0,0">
+                            <Expander.Header>
+                                <Grid>
+                                    <TextBlock Text="Despesas fixas da loja" FontWeight="SemiBold" />
+                                    <TextBlock Text="{Binding TotalFixasTexto}" Style="{StaticResource TotalGrupo}" />
+                                </Grid>
+                            </Expander.Header>
+                            <UniformGrid Columns="2" Margin="0,4,0,0">
+                                <StackPanel Margin="0,0,6,10">
+                                    <TextBlock Text="Fixas por mês" Style="{StaticResource RotuloCampo}" />
+                                    <Grid><TextBox Style="{StaticResource Campo}" Text="{Binding FixasMensais, UpdateSourceTrigger=PropertyChanged}" /><TextBlock Text="R$" Style="{StaticResource Sufixo}" /></Grid>
+                                </StackPanel>
+                                <StackPanel Margin="6,0,0,10">
+                                    <TextBlock Text="Peças vendidas/mês" Style="{StaticResource RotuloCampo}" />
+                                    <TextBox Text="{Binding PecasPorMes, UpdateSourceTrigger=PropertyChanged}" HorizontalContentAlignment="Right" />
+                                </StackPanel>
+                                <StackPanel Margin="0,0,6,10">
+                                    <TextBlock Text="Fixas no preço" Style="{StaticResource RotuloCampo}" />
+                                    <Grid><TextBox Style="{StaticResource Campo}" Text="{Binding FixasPct, UpdateSourceTrigger=PropertyChanged}" /><TextBlock Text="%" Style="{StaticResource Sufixo}" /></Grid>
+                                </StackPanel>
+                            </UniformGrid>
+                        </Expander>
+
+                        <Button Content="Salvar como padrão da loja" Command="{Binding SalvarParametrosCommand}"
+                                Style="{StaticResource BotaoFantasma}" HorizontalAlignment="Left" Margin="0,12,0,0"
+                                ToolTip="A calculadora abre com estes valores (o custo e o frete não são guardados)" />
                     </StackPanel>
                 </ScrollViewer>
             </Border>
 
+            <!-- ===== Abas ===== -->
             <TabControl Grid.Column="2">
-                <TabItem Header="Preço">
-                    <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="12">
-                        <StackPanel>
-                            <TextBlock Text="Margem desejada (% do preço de venda)" Style="{StaticResource Rotulo}" />
-                            <TextBox Text="{Binding MargemPct, UpdateSourceTrigger=PropertyChanged}" Width="160" HorizontalAlignment="Left" />
-                            <CheckBox Content="Terminar o preço em ,90" IsChecked="{Binding TerminarEm90}" Margin="0,10,0,0" />
-                            <Button Content="Calcular preço" Style="{StaticResource BotaoPrimario}" HorizontalAlignment="Left"
-                                    Margin="0,12,0,0" Command="{Binding CalcularPrecoCommand}" />
-                            <Button Content="Aplicar este preço ao produto escolhido" Style="{StaticResource BotaoSecundario}" HorizontalAlignment="Left"
-                                    Margin="0,8,0,0" Command="{Binding AplicarPrecoCommand}" Visibility="{Binding TemProdutos, Converter={StaticResource BoolVis}}" />
-                            <TextBox Text="{Binding ResultadoPreco, Mode=OneWay}" Style="{StaticResource Resultado}" />
-                        </StackPanel>
-                    </ScrollViewer>
-                </TabItem>
+                <!-- ===== Preço ===== -->
+                <TabItem>
+                    <TabItem.Header>
+                        <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE8C7;" Style="{StaticResource IconeAba}" /><TextBlock Text="Preço" /></StackPanel>
+                    </TabItem.Header>
+                    <ScrollViewer VerticalScrollBarVisibility="Auto">
+                        <StackPanel Margin="4,12,8,8">
+                            <!-- quanto quer lucrar -->
+                            <Border Style="{StaticResource Cartao}">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="90" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="Quanto quer lucrar" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,16,0" />
+                                    <Slider Grid.Column="1" Minimum="0" Maximum="90" TickFrequency="1" IsSnapToTickEnabled="True"
+                                            Value="{Binding MargemSlider, Mode=TwoWay}" VerticalAlignment="Center" />
+                                    <Grid Grid.Column="2" Margin="12,0,0,0">
+                                        <TextBox Style="{StaticResource Campo}" Text="{Binding MargemPct, UpdateSourceTrigger=PropertyChanged}" />
+                                        <TextBlock Text="%" Style="{StaticResource Sufixo}" />
+                                    </Grid>
+                                    <CheckBox Grid.Column="3" Content="Terminar em ,90" IsChecked="{Binding TerminarEm90}" Margin="16,0,0,0" VerticalAlignment="Center" />
+                                </Grid>
+                            </Border>
 
-                <TabItem Header="Promoção">
-                    <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="12">
-                        <StackPanel>
-                            <TextBlock Text="Preço original (R$)" Style="{StaticResource Rotulo}" />
-                            <TextBox Text="{Binding PrecoOriginal, UpdateSourceTrigger=PropertyChanged}" Width="160" HorizontalAlignment="Left" />
-                            <TextBlock Text="Desconto" Style="{StaticResource Rotulo}" />
-                            <StackPanel Orientation="Horizontal">
-                                <TextBox Text="{Binding Desconto, UpdateSourceTrigger=PropertyChanged}" Width="160" />
-                                <CheckBox Content="em R$ (desmarcado = em %)" IsChecked="{Binding DescontoEmReais}" Margin="12,0,0,0" VerticalAlignment="Center" />
+                            <!-- sem preço: o motivo -->
+                            <Border Style="{StaticResource Aviso}" Visibility="{Binding PrecoOk, Converter={StaticResource BoolInverso}}">
+                                <TextBlock Text="{Binding PrecoErro}" Style="{StaticResource TextoAviso}" />
+                            </Border>
+
+                            <StackPanel Visibility="{Binding PrecoOk, Converter={StaticResource BoolVis}}">
+                                <!-- preço sugerido -->
+                                <Border Margin="0,12,0,0" CornerRadius="12" Padding="20,16" Background="{DynamicResource CorPrimaria}">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel>
+                                            <TextBlock Text="Preço sugerido" Foreground="{DynamicResource CorSobrePrimariaSuave}" />
+                                            <TextBlock Text="{Binding PrecoSugeridoTexto}" FontSize="40" FontWeight="Bold" Foreground="{DynamicResource CorSobrePrimaria}" />
+                                            <TextBlock Text="{Binding LucroResumoTexto}" Foreground="{DynamicResource CorSobrePrimariaSuave}" />
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                            <Button Content="{Binding TextoUsarPreco}" Command="{Binding AplicarPrecoCommand}" Style="{StaticResource BotaoSecundario}"
+                                                    Visibility="{Binding TemProdutos, Converter={StaticResource BoolVis}}" Margin="0,0,0,8" HorizontalAlignment="Stretch" />
+                                            <Button Content="Copiar preço" Click="CopiarPreco_Click" Style="{StaticResource BotaoSecundario}" HorizontalAlignment="Stretch" />
+                                        </StackPanel>
+                                    </Grid>
+                                </Border>
+
+                                <!-- comparação com o preço atual -->
+                                <Border Style="{StaticResource Cartao}" Margin="0,12,0,0" Visibility="{Binding TemComparacao, Converter={StaticResource BoolVis}}">
+                                    <UniformGrid Columns="3">
+                                        <StackPanel><TextBlock Text="Preço: atual → novo" Style="{StaticResource RotuloCampo}" /><TextBlock Text="{Binding CompPrecoTexto}" FontWeight="SemiBold" FontSize="15" /></StackPanel>
+                                        <StackPanel><TextBlock Text="Lucro por peça" Style="{StaticResource RotuloCampo}" /><TextBlock Text="{Binding CompLucroTexto}" FontWeight="SemiBold" FontSize="15" /></StackPanel>
+                                        <StackPanel><TextBlock Text="Margem" Style="{StaticResource RotuloCampo}" /><TextBlock Text="{Binding CompMargemTexto}" FontWeight="SemiBold" FontSize="15" /></StackPanel>
+                                    </UniformGrid>
+                                </Border>
+                                <Border Style="{StaticResource Aviso}" Visibility="{Binding TemAvisoPrecoAtual, Converter={StaticResource BoolVis}}">
+                                    <TextBlock Text="{Binding AvisoPrecoAtual}" Style="{StaticResource TextoAviso}" />
+                                </Border>
+
+                                <!-- números -->
+                                <UniformGrid Columns="4" Margin="-6,12,-6,0">
+                                    <Border Style="{StaticResource Cartao}" Margin="6,0"><StackPanel><TextBlock Text="Lucro por peça" Style="{StaticResource RotuloCampo}" /><TextBlock Text="{Binding LucroPecaTexto}" Style="{StaticResource NumeroCartao}" Foreground="{DynamicResource CorPositivo}" /></StackPanel></Border>
+                                    <Border Style="{StaticResource Cartao}" Margin="6,0"><StackPanel><TextBlock Text="Margem real" Style="{StaticResource RotuloCampo}" /><TextBlock Text="{Binding MargemRealTexto}" Style="{StaticResource NumeroCartao}" /></StackPanel></Border>
+                                    <Border Style="{StaticResource Cartao}" Margin="6,0"><StackPanel><TextBlock Text="Markup" Style="{StaticResource RotuloCampo}" /><TextBlock Text="{Binding MarkupTexto}" Style="{StaticResource NumeroCartao}" /></StackPanel></Border>
+                                    <Border Style="{StaticResource Cartao}" Margin="6,0"><StackPanel><TextBlock Text="Preço mínimo (lucro zero)" Style="{StaticResource RotuloCampo}" /><TextBlock Text="{Binding PrecoMinimoTexto}" Style="{StaticResource NumeroCartao}" /></StackPanel></Border>
+                                </UniformGrid>
+
+                                <!-- para onde vai cada real -->
+                                <Border Style="{StaticResource Cartao}" Margin="0,12,0,0">
+                                    <StackPanel>
+                                        <TextBlock Text="Para onde vai cada real do preço" FontWeight="SemiBold" Margin="0,0,0,10" />
+                                        <Border CornerRadius="6" Height="22" ClipToBounds="True" Background="{DynamicResource CorLinhaGrade}">
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="{Binding BarraCusto}" />
+                                                    <ColumnDefinition Width="{Binding BarraVenda}" />
+                                                    <ColumnDefinition Width="{Binding BarraFixas}" />
+                                                    <ColumnDefinition Width="{Binding BarraLucro}" />
+                                                </Grid.ColumnDefinitions>
+                                                <Border Background="{DynamicResource CorSerieOutros}" />
+                                                <Border Grid.Column="1" Background="{DynamicResource CorSerie3}" />
+                                                <Border Grid.Column="2" Background="{DynamicResource CorSerie5}" />
+                                                <Border Grid.Column="3" Background="{DynamicResource CorSerie2}" />
+                                            </Grid>
+                                        </Border>
+                                        <WrapPanel Margin="0,10,0,0">
+                                            <StackPanel Orientation="Horizontal" Margin="0,0,20,4"><Border Width="10" Height="10" CornerRadius="2" Background="{DynamicResource CorSerieOutros}" Margin="0,0,6,0" /><TextBlock Text="{Binding LegCusto}" /></StackPanel>
+                                            <StackPanel Orientation="Horizontal" Margin="0,0,20,4"><Border Width="10" Height="10" CornerRadius="2" Background="{DynamicResource CorSerie3}" Margin="0,0,6,0" /><TextBlock Text="{Binding LegVenda}" /></StackPanel>
+                                            <StackPanel Orientation="Horizontal" Margin="0,0,20,4"><Border Width="10" Height="10" CornerRadius="2" Background="{DynamicResource CorSerie5}" Margin="0,0,6,0" /><TextBlock Text="{Binding LegFixas}" /></StackPanel>
+                                            <StackPanel Orientation="Horizontal" Margin="0,0,20,4"><Border Width="10" Height="10" CornerRadius="2" Background="{DynamicResource CorSerie2}" Margin="0,0,6,0" /><TextBlock Text="{Binding LegLucro}" /></StackPanel>
+                                        </WrapPanel>
+                                    </StackPanel>
+                                </Border>
+
+                                <TextBlock Text="{Binding PrecoAvisos}" Foreground="{DynamicResource CorAviso}" TextWrapping="Wrap" Margin="0,10,0,0" />
+                                <TextBlock Text="O lucro é uma estimativa para decidir o preço, não o lucro líquido contábil." Style="{StaticResource TextoApoio}" Margin="0,8,0,0" />
                             </StackPanel>
-                            <TextBlock Text="Preço mínimo aceito (R$, opcional)" Style="{StaticResource Rotulo}" />
-                            <TextBox Text="{Binding PrecoMinimo, UpdateSourceTrigger=PropertyChanged}" Width="160" HorizontalAlignment="Left" />
-                            <TextBlock Text="Margem mínima (%, opcional)" Style="{StaticResource Rotulo}" />
-                            <TextBox Text="{Binding MargemMinima, UpdateSourceTrigger=PropertyChanged}" Width="160" HorizontalAlignment="Left" />
-                            <Button Content="Simular promoção" Style="{StaticResource BotaoPrimario}" HorizontalAlignment="Left"
-                                    Margin="0,12,0,0" Command="{Binding CalcularPromocaoCommand}" />
-                            <TextBox Text="{Binding ResultadoPromocao, Mode=OneWay}" Style="{StaticResource Resultado}" />
                         </StackPanel>
                     </ScrollViewer>
                 </TabItem>
 
-                <TabItem Header="Pagamentos">
-                    <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="12">
-                        <StackPanel>
-                            <TextBlock Text="Preço de venda (R$)" Style="{StaticResource Rotulo}" />
-                            <TextBox Text="{Binding PrecoPagamento, UpdateSourceTrigger=PropertyChanged}" Width="160" HorizontalAlignment="Left" />
-                            <TextBlock Text="Formas e taxas (uma por linha: nome; taxa em %)" Style="{StaticResource Rotulo}" />
-                            <TextBox Text="{Binding FormasPagamento, UpdateSourceTrigger=PropertyChanged}" AcceptsReturn="True" MinHeight="120" />
-                            <Button Content="Comparar" Style="{StaticResource BotaoPrimario}" HorizontalAlignment="Left"
-                                    Margin="0,12,0,0" Command="{Binding CompararPagamentosCommand}" />
-                            <TextBox Text="{Binding ResultadoPagamentos, Mode=OneWay}" Style="{StaticResource Resultado}" />
+                <!-- ===== Promoção ===== -->
+                <TabItem>
+                    <TabItem.Header>
+                        <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE8EC;" Style="{StaticResource IconeAba}" /><TextBlock Text="Promoção" /></StackPanel>
+                    </TabItem.Header>
+                    <ScrollViewer VerticalScrollBarVisibility="Auto">
+                        <StackPanel Margin="4,12,8,8">
+                            <Border Style="{StaticResource Cartao}">
+                                <UniformGrid Columns="4">
+                                    <StackPanel Margin="0,0,8,0"><TextBlock Text="Preço normal" Style="{StaticResource RotuloCampo}" /><Grid><TextBox Style="{StaticResource Campo}" Text="{Binding PrecoOriginal, UpdateSourceTrigger=PropertyChanged}" /><TextBlock Text="R$" Style="{StaticResource Sufixo}" /></Grid></StackPanel>
+                                    <StackPanel Margin="0,0,8,0">
+                                        <TextBlock Text="Desconto" Style="{StaticResource RotuloCampo}" />
+                                        <Grid><TextBox Style="{StaticResource Campo}" Text="{Binding Desconto, UpdateSourceTrigger=PropertyChanged}" /></Grid>
+                                        <CheckBox Content="Desconto em R$" IsChecked="{Binding DescontoEmReais}" Margin="0,6,0,0" />
+                                    </StackPanel>
+                                    <StackPanel Margin="0,0,8,0"><TextBlock Text="Preço mínimo (opcional)" Style="{StaticResource RotuloCampo}" /><Grid><TextBox Style="{StaticResource Campo}" Text="{Binding PrecoMinimo, UpdateSourceTrigger=PropertyChanged}" /><TextBlock Text="R$" Style="{StaticResource Sufixo}" /></Grid></StackPanel>
+                                    <StackPanel><TextBlock Text="Margem mínima (opcional)" Style="{StaticResource RotuloCampo}" /><Grid><TextBox Style="{StaticResource Campo}" Text="{Binding MargemMinima, UpdateSourceTrigger=PropertyChanged}" /><TextBlock Text="%" Style="{StaticResource Sufixo}" /></Grid></StackPanel>
+                                </UniformGrid>
+                            </Border>
+
+                            <Border Style="{StaticResource Aviso}" Visibility="{Binding PromoOk, Converter={StaticResource BoolInverso}}">
+                                <TextBlock Text="{Binding PromoErro}" Style="{StaticResource TextoAviso}" />
+                            </Border>
+
+                            <StackPanel Visibility="{Binding PromoOk, Converter={StaticResource BoolVis}}">
+                                <Border Margin="0,12,0,0" CornerRadius="12" Padding="20,16" Background="{DynamicResource CorPrimaria}">
+                                    <StackPanel>
+                                        <TextBlock Text="Preço na promoção" Foreground="{DynamicResource CorSobrePrimariaSuave}" />
+                                        <TextBlock Text="{Binding PromoPrecoTexto}" FontSize="40" FontWeight="Bold" Foreground="{DynamicResource CorSobrePrimaria}" />
+                                        <TextBlock Text="{Binding PromoDescontoTexto}" Foreground="{DynamicResource CorSobrePrimariaSuave}" />
+                                    </StackPanel>
+                                </Border>
+                                <UniformGrid Columns="2" Margin="-6,12,-6,0">
+                                    <Border Style="{StaticResource Cartao}" Margin="6,0"><StackPanel><TextBlock Text="Lucro por peça: antes → na promoção" Style="{StaticResource RotuloCampo}" /><TextBlock Text="{Binding PromoLucroTexto}" Style="{StaticResource NumeroCartao}" /></StackPanel></Border>
+                                    <Border Style="{StaticResource Cartao}" Margin="6,0"><StackPanel><TextBlock Text="Margem: antes → na promoção" Style="{StaticResource RotuloCampo}" /><TextBlock Text="{Binding PromoMargemTexto}" Style="{StaticResource NumeroCartao}" /></StackPanel></Border>
+                                </UniformGrid>
+                                <TextBlock Text="{Binding PromoVendaExtraTexto}" FontWeight="SemiBold" Margin="0,12,0,0" TextWrapping="Wrap" />
+                                <TextBlock Text="{Binding PromoAlertas}" Foreground="{DynamicResource CorAviso}" Margin="0,8,0,0" TextWrapping="Wrap" />
+                            </StackPanel>
                         </StackPanel>
                     </ScrollViewer>
                 </TabItem>
 
-                <TabItem Header="Quantidades">
-                    <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="12">
-                        <StackPanel>
-                            <TextBlock Text="Preço de venda (R$)" Style="{StaticResource Rotulo}" />
-                            <TextBox Text="{Binding PrecoQuantidades, UpdateSourceTrigger=PropertyChanged}" Width="160" HorizontalAlignment="Left" />
-                            <TextBlock Text="Quantidades (separadas por vírgula)" Style="{StaticResource Rotulo}" />
-                            <TextBox Text="{Binding Quantidades, UpdateSourceTrigger=PropertyChanged}" />
-                            <TextBlock Text="Meta de lucro (R$, opcional)" Style="{StaticResource Rotulo}" />
-                            <TextBox Text="{Binding MetaLucro, UpdateSourceTrigger=PropertyChanged}" Width="160" HorizontalAlignment="Left" />
-                            <Button Content="Simular" Style="{StaticResource BotaoPrimario}" HorizontalAlignment="Left"
-                                    Margin="0,12,0,0" Command="{Binding SimularQuantidadesCommand}" />
-                            <TextBox Text="{Binding ResultadoQuantidades, Mode=OneWay}" Style="{StaticResource Resultado}" />
+                <!-- ===== Formas de pagamento ===== -->
+                <TabItem>
+                    <TabItem.Header>
+                        <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE8A7;" Style="{StaticResource IconeAba}" /><TextBlock Text="Formas de pagamento" /></StackPanel>
+                    </TabItem.Header>
+                    <ScrollViewer VerticalScrollBarVisibility="Auto">
+                        <StackPanel Margin="4,12,8,8">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="Preço de venda" VerticalAlignment="Center" Margin="0,0,10,0" />
+                                <Grid Width="140"><TextBox Style="{StaticResource Campo}" Text="{Binding PrecoPagamento, UpdateSourceTrigger=PropertyChanged}" /><TextBlock Text="R$" Style="{StaticResource Sufixo}" /></Grid>
+                            </StackPanel>
+                            <Border Style="{StaticResource Cartao}" Margin="0,12,0,0">
+                                <StackPanel>
+                                    <Grid Margin="0,0,0,8">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="2*" /><ColumnDefinition Width="90" /><ColumnDefinition Width="*" /><ColumnDefinition Width="*" /><ColumnDefinition Width="1.4*" /><ColumnDefinition Width="36" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Text="Forma" Style="{StaticResource CabecalhoTabela}" />
+                                        <TextBlock Grid.Column="1" Text="Taxa %" Style="{StaticResource CabecalhoTabela}" />
+                                        <TextBlock Grid.Column="2" Text="Recebe" Style="{StaticResource CabecalhoTabela}" Margin="8,0,0,0" />
+                                        <TextBlock Grid.Column="3" Text="Lucro" Style="{StaticResource CabecalhoTabela}" />
+                                        <TextBlock Grid.Column="4" Text="Margem" Style="{StaticResource CabecalhoTabela}" />
+                                    </Grid>
+                                    <ItemsControl ItemsSource="{Binding Formas}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Grid Margin="0,0,0,6">
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="2*" /><ColumnDefinition Width="90" /><ColumnDefinition Width="*" /><ColumnDefinition Width="*" /><ColumnDefinition Width="1.4*" /><ColumnDefinition Width="36" />
+                                                    </Grid.ColumnDefinitions>
+                                                    <TextBox Text="{Binding Rotulo, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource CampoTabela}" />
+                                                    <TextBox Grid.Column="1" Text="{Binding Taxa, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource CampoTabela}" HorizontalContentAlignment="Right" />
+                                                    <TextBlock Grid.Column="2" Text="{Binding Recebe}" VerticalAlignment="Center" Margin="8,0,0,0" />
+                                                    <TextBlock Grid.Column="3" Text="{Binding Lucro}" VerticalAlignment="Center" FontWeight="SemiBold" Style="{StaticResource LucroTexto}" />
+                                                    <Grid Grid.Column="4" VerticalAlignment="Center">
+                                                        <Grid.ColumnDefinitions><ColumnDefinition Width="44" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+                                                        <TextBlock Text="{Binding Margem}" />
+                                                        <ProgressBar Grid.Column="1" Minimum="0" Maximum="1" Value="{Binding Barra, Mode=OneWay}" Height="6" Margin="4,0,8,0" Foreground="{DynamicResource CorSerie2}" />
+                                                    </Grid>
+                                                    <Button Grid.Column="5" Content="&#xE711;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Style="{StaticResource BotaoIcone}" ToolTip="Remover"
+                                                            Command="{Binding DataContext.RemoverFormaCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}" />
+                                                </Grid>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                    <Button Content="+ Adicionar forma de pagamento" Command="{Binding AdicionarFormaCommand}" Style="{StaticResource BotaoFantasma}" HorizontalAlignment="Left" Margin="0,4,0,0" />
+                                </StackPanel>
+                            </Border>
+                            <TextBlock Text="{Binding PagamentosAviso}" Style="{StaticResource TextoApoio}" Margin="0,10,0,0" TextWrapping="Wrap" />
                         </StackPanel>
                     </ScrollViewer>
                 </TabItem>
 
-                <TabItem Header="Custo de lote">
-                    <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="12">
-                        <StackPanel>
-                            <TextBlock Text="Itens (uma linha por item: nome; quantidade; custo unitário)" Style="{StaticResource Rotulo}" />
-                            <TextBox Text="{Binding ItensLote, UpdateSourceTrigger=PropertyChanged}" AcceptsReturn="True" MinHeight="90" />
-                            <TextBlock Text="Despesas do lote (nome; valor; proporcional ou quantidade)" Style="{StaticResource Rotulo}" />
-                            <TextBox Text="{Binding DespesasLote, UpdateSourceTrigger=PropertyChanged}" AcceptsReturn="True" MinHeight="70" />
-                            <Button Content="Ratear" Style="{StaticResource BotaoPrimario}" HorizontalAlignment="Left"
-                                    Margin="0,12,0,0" Command="{Binding RatearLoteCommand}" />
-                            <TextBox Text="{Binding ResultadoLote, Mode=OneWay}" Style="{StaticResource Resultado}" />
+                <!-- ===== Quantidades ===== -->
+                <TabItem>
+                    <TabItem.Header>
+                        <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE9D2;" Style="{StaticResource IconeAba}" /><TextBlock Text="Quantidades" /></StackPanel>
+                    </TabItem.Header>
+                    <ScrollViewer VerticalScrollBarVisibility="Auto">
+                        <StackPanel Margin="4,12,8,8">
+                            <Border Style="{StaticResource Cartao}">
+                                <UniformGrid Columns="3">
+                                    <StackPanel Margin="0,0,8,0"><TextBlock Text="Preço de venda" Style="{StaticResource RotuloCampo}" /><Grid><TextBox Style="{StaticResource Campo}" Text="{Binding PrecoQuantidades, UpdateSourceTrigger=PropertyChanged}" /><TextBlock Text="R$" Style="{StaticResource Sufixo}" /></Grid></StackPanel>
+                                    <StackPanel Margin="0,0,8,0"><TextBlock Text="Quantidades (separe por vírgula)" Style="{StaticResource RotuloCampo}" /><TextBox Text="{Binding Quantidades, UpdateSourceTrigger=PropertyChanged}" /></StackPanel>
+                                    <StackPanel><TextBlock Text="Quero lucrar (opcional)" Style="{StaticResource RotuloCampo}" /><Grid><TextBox Style="{StaticResource Campo}" Text="{Binding MetaLucro, UpdateSourceTrigger=PropertyChanged}" /><TextBlock Text="R$" Style="{StaticResource Sufixo}" /></Grid></StackPanel>
+                                </UniformGrid>
+                            </Border>
+                            <UniformGrid Columns="3" Margin="-6,12,-6,0">
+                                <Border Style="{StaticResource Cartao}" Margin="6,0"><StackPanel><TextBlock Text="Lucro por peça" Style="{StaticResource RotuloCampo}" /><TextBlock Text="{Binding QtdLucroPecaTexto}" Style="{StaticResource NumeroCartao}" /></StackPanel></Border>
+                                <Border Style="{StaticResource Cartao}" Margin="6,0"><StackPanel><TextBlock Text="Para chegar no lucro que quer" Style="{StaticResource RotuloCampo}" /><TextBlock Text="{Binding QtdMetaTexto}" Style="{StaticResource NumeroCartao}" TextWrapping="Wrap" /></StackPanel></Border>
+                                <Border Style="{StaticResource Cartao}" Margin="6,0"><StackPanel><TextBlock Text="Ponto de equilíbrio" Style="{StaticResource RotuloCampo}" /><TextBlock Text="{Binding QtdEquilibrioTexto}" FontWeight="SemiBold" Margin="0,6,0,0" TextWrapping="Wrap" /></StackPanel></Border>
+                            </UniformGrid>
+                            <Border Style="{StaticResource Cartao}" Margin="0,12,0,0">
+                                <StackPanel>
+                                    <Grid Margin="0,0,0,8">
+                                        <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition /><ColumnDefinition /><ColumnDefinition /><ColumnDefinition /></Grid.ColumnDefinitions>
+                                        <TextBlock Text="Peças" Style="{StaticResource CabecalhoTabela}" />
+                                        <TextBlock Grid.Column="1" Text="Faturamento" Style="{StaticResource CabecalhoTabela}" />
+                                        <TextBlock Grid.Column="2" Text="Custo das peças" Style="{StaticResource CabecalhoTabela}" />
+                                        <TextBlock Grid.Column="3" Text="Despesas" Style="{StaticResource CabecalhoTabela}" />
+                                        <TextBlock Grid.Column="4" Text="Lucro" Style="{StaticResource CabecalhoTabela}" />
+                                    </Grid>
+                                    <ItemsControl ItemsSource="{Binding LinhasQuantidade}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Grid Margin="0,4">
+                                                    <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition /><ColumnDefinition /><ColumnDefinition /><ColumnDefinition /></Grid.ColumnDefinitions>
+                                                    <TextBlock Text="{Binding Quantidade}" FontWeight="SemiBold" />
+                                                    <TextBlock Grid.Column="1" Text="{Binding Faturamento}" />
+                                                    <TextBlock Grid.Column="2" Text="{Binding Custo}" />
+                                                    <TextBlock Grid.Column="3" Text="{Binding Despesas}" />
+                                                    <TextBlock Grid.Column="4" Text="{Binding Lucro}" FontWeight="SemiBold" Style="{StaticResource LucroTexto}" />
+                                                </Grid>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+                    </ScrollViewer>
+                </TabItem>
+
+                <!-- ===== Custo de lote ===== -->
+                <TabItem>
+                    <TabItem.Header>
+                        <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE7B8;" Style="{StaticResource IconeAba}" /><TextBlock Text="Custo de lote" /></StackPanel>
+                    </TabItem.Header>
+                    <ScrollViewer VerticalScrollBarVisibility="Auto">
+                        <StackPanel Margin="4,12,8,8">
+                            <Border Style="{StaticResource Cartao}">
+                                <StackPanel>
+                                    <TextBlock Text="Peças do lote" FontWeight="SemiBold" Margin="0,0,0,8" />
+                                    <Grid Margin="0,0,0,6">
+                                        <Grid.ColumnDefinitions><ColumnDefinition Width="2*" /><ColumnDefinition Width="90" /><ColumnDefinition Width="110" /><ColumnDefinition Width="2*" /><ColumnDefinition Width="36" /></Grid.ColumnDefinitions>
+                                        <TextBlock Text="Peça" Style="{StaticResource CabecalhoTabela}" />
+                                        <TextBlock Grid.Column="1" Text="Quantidade" Style="{StaticResource CabecalhoTabela}" />
+                                        <TextBlock Grid.Column="2" Text="Custo unit. R$" Style="{StaticResource CabecalhoTabela}" />
+                                        <TextBlock Grid.Column="3" Text="Custo com o rateio" Style="{StaticResource CabecalhoTabela}" />
+                                    </Grid>
+                                    <ItemsControl ItemsSource="{Binding ItensDoLote}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Grid Margin="0,0,0,6">
+                                                    <Grid.ColumnDefinitions><ColumnDefinition Width="2*" /><ColumnDefinition Width="90" /><ColumnDefinition Width="110" /><ColumnDefinition Width="2*" /><ColumnDefinition Width="36" /></Grid.ColumnDefinitions>
+                                                    <TextBox Text="{Binding Nome, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource CampoTabela}" />
+                                                    <TextBox Grid.Column="1" Text="{Binding Quantidade, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource CampoTabela}" HorizontalContentAlignment="Right" />
+                                                    <TextBox Grid.Column="2" Text="{Binding Custo, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource CampoTabela}" HorizontalContentAlignment="Right" />
+                                                    <TextBlock Grid.Column="3" Text="{Binding Resultado}" VerticalAlignment="Center" FontWeight="SemiBold" />
+                                                    <Button Grid.Column="4" Content="&#xE711;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Style="{StaticResource BotaoIcone}" ToolTip="Remover"
+                                                            Command="{Binding DataContext.RemoverItemLoteCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}" />
+                                                </Grid>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                    <Button Content="+ Adicionar peça" Command="{Binding AdicionarItemLoteCommand}" Style="{StaticResource BotaoFantasma}" HorizontalAlignment="Left" />
+                                </StackPanel>
+                            </Border>
+
+                            <Border Style="{StaticResource Cartao}" Margin="0,12,0,0">
+                                <StackPanel>
+                                    <TextBlock Text="Despesas do lote (frete, taxas...)" FontWeight="SemiBold" Margin="0,0,0,8" />
+                                    <ItemsControl ItemsSource="{Binding DespesasDoLote}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Grid Margin="0,0,0,6">
+                                                    <Grid.ColumnDefinitions><ColumnDefinition Width="2*" /><ColumnDefinition Width="110" /><ColumnDefinition Width="2*" /><ColumnDefinition Width="36" /></Grid.ColumnDefinitions>
+                                                    <TextBox Text="{Binding Nome, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource CampoTabela}" />
+                                                    <TextBox Grid.Column="1" Text="{Binding Valor, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource CampoTabela}" HorizontalContentAlignment="Right" ToolTip="Valor em R$" />
+                                                    <CheckBox Grid.Column="2" Content="Dividir pela quantidade de peças" IsChecked="{Binding PorQuantidade}" VerticalAlignment="Center"
+                                                              ToolTip="Desmarcado: divide pelo valor de cada peça (proporcional)" />
+                                                    <Button Grid.Column="3" Content="&#xE711;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Style="{StaticResource BotaoIcone}" ToolTip="Remover"
+                                                            Command="{Binding DataContext.RemoverDespesaLoteCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}" />
+                                                </Grid>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                    <Button Content="+ Adicionar despesa" Command="{Binding AdicionarDespesaLoteCommand}" Style="{StaticResource BotaoFantasma}" HorizontalAlignment="Left" />
+                                </StackPanel>
+                            </Border>
+
+                            <UniformGrid Columns="2" Margin="-6,12,-6,0">
+                                <Border Style="{StaticResource Cartao}" Margin="6,0"><StackPanel><TextBlock Text="Despesas do lote" Style="{StaticResource RotuloCampo}" /><TextBlock Text="{Binding LoteDespesasTexto}" Style="{StaticResource NumeroCartao}" /></StackPanel></Border>
+                                <Border Style="{StaticResource Cartao}" Margin="6,0"><StackPanel><TextBlock Text="Total do lote" Style="{StaticResource RotuloCampo}" /><TextBlock Text="{Binding LoteTotalTexto}" Style="{StaticResource NumeroCartao}" /></StackPanel></Border>
+                            </UniformGrid>
                         </StackPanel>
                     </ScrollViewer>
                 </TabItem>
             </TabControl>
         </Grid>
 
-        <TextBlock Grid.Row="2" Text="{Binding Mensagem}" Style="{StaticResource TextoMensagem}" />
+        <TextBlock Grid.Row="3" Text="{Binding Mensagem}" Style="{StaticResource TextoMensagem}" Margin="0,8,0,0" />
     </Grid>
 </UserControl>

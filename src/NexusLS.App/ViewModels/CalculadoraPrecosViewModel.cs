@@ -147,6 +147,7 @@ public partial class CalculadoraPrecosViewModel : ViewModelBase
     protected override void OnPropertyChanged(System.ComponentModel.PropertyChangedEventArgs e)
     {
         base.OnPropertyChanged(e);
+        if (e.PropertyName is not null) AoMudarCampo(e.PropertyName);
         if (e.PropertyName is null || !CamposDoPreco.Contains(e.PropertyName) || string.IsNullOrEmpty(ResultadoPreco)) return;
         try { ResultadoPreco = MontarResultadoPreco(); }
         catch (RegraDeNegocioException) { /* número ainda incompleto no campo: mantém o resultado anterior */ }

@@ -19,6 +19,7 @@ public partial class CalculadoraPrecosViewModel
         _produtos = produtos;
         _parametros = parametros;
         CarregarParametros();
+        IniciarPainel();
     }
 
     /// <summary>Os parâmetros que valem para a loja toda (o custo e o frete mudam a cada peça e ficam de fora).</summary>
@@ -89,7 +90,8 @@ public partial class CalculadoraPrecosViewModel
         CustoCompra = p.PrecoCustoCentavos > 0 ? Dinheiro.FormatarParaEdicao(p.PrecoCustoCentavos) : "";
         var venda = p.PrecoVendaCentavos > 0 ? Dinheiro.FormatarParaEdicao(p.PrecoVendaCentavos) : "";
         PrecoOriginal = PrecoPagamento = PrecoQuantidades = venda;
-        _precoCalculado = null;
+        PrecoAtualCentavos = p.PrecoVendaCentavos;
+        AtualizarPreco();
         ProdutoInfo = $"{p.Nome}: custo {Dinheiro.Formatar(p.PrecoCustoCentavos)}, venda atual {Dinheiro.Formatar(p.PrecoVendaCentavos)}.";
         MostrarSucesso("Custo e preço do produto carregados. Informe as despesas e calcule.");
         return Task.CompletedTask;
@@ -114,6 +116,7 @@ public partial class CalculadoraPrecosViewModel
 
         await _produtos.AplicarPrecoVendaAsync(p.Id, preco);
         p.PrecoVendaCentavos = preco;
+        PrecoAtualCentavos = preco;
         ProdutoInfo = $"{p.Nome}: custo {Dinheiro.Formatar(p.PrecoCustoCentavos)}, venda atual {Dinheiro.Formatar(preco)}.";
         MostrarSucesso($"Preço de \"{p.Nome}\" atualizado para {Dinheiro.Formatar(preco)}.");
     });
