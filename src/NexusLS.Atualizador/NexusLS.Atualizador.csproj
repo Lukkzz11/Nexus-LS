@@ -27,5 +27,7 @@
     <Resource Include="Assets\mono-pdv.png" />
     <Resource Include="Assets\mono-etiquetas.png" />
     <Resource Include="Assets\mono-hub.png" />
+    <Resource Include="Assets\app-gestao.png" />
+    <Resource Include="Assets\mono-gestao.png" />
   </ItemGroup>
 </Project>

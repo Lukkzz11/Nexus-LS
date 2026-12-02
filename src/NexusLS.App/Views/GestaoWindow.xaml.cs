@@ -17,7 +17,7 @@ public partial class GestaoWindow : Window
     {
         InitializeComponent();
         // O ícone vem do programa; num host sem esse recurso (testes) a janela abre sem ele.
-        try { Icon = System.Windows.Media.Imaging.BitmapFrame.Create(new Uri("pack://application:,,,/Assets/nexus.ico")); }
+        try { Icon = System.Windows.Media.Imaging.BitmapFrame.Create(new Uri("pack://application:,,,/Assets/gestao.ico")); }
         catch (Exception e) when (e is IOException or UriFormatException or NotSupportedException) { }
         DataContext = dataContext;
         Closed += (_, _) => (dataContext as GestaoViewModel)?.Encerrar();
