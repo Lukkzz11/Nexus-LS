@@ -8,6 +8,9 @@
     <Resource Include="nexus.ico" />
     <Resource Include="Assets\emblema.png" />
     <Resource Include="Assets\emblema-branco.png" />
+    <Resource Include="Assets\app-hub.png" />
+    <Resource Include="Assets\app-pdv.png" />
+    <Resource Include="Assets\app-etiquetas.png" />
   </ItemGroup>
 
   <!-- Pacote do Alinhavo (alinhavo.exe + assets\manequim + versao.txt), gerado por publicar-alinhavo.ps1.

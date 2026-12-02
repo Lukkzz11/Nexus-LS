@@ -87,13 +87,18 @@ Refatoração completa da interface do Hub para o modelo de Launcher aprovado:
 
 ---
 
-### Fase 2 — Apps de Instalação (`src/NexusLS.Setup`) — ⏳ Próxima Etapa
-Alinhar o instalador ao mesmo padrão visual do novo Nexus Hub:
-- [ ] **Identidade Visual Unificada:** aplicar a paleta (`#0D1526` + `#F3F6FB` + `#2563EB`), tipografia `Segoe UI`, raios de borda (`12px–16px`) e `emblema.png` / `Icones.xaml`.
-- [ ] **Seleção de Módulos Estilo Launcher:** cartões limpos com o ícone oficial e cor de cada módulo (*Nexus LS*, *Gestão*, *BarTender*, *Catálogo*, *Alinhavo*, *Móvel*) e descrição objetiva.
-- [ ] **Progresso e Conclusão Limpos:** barra de progresso moderna com etapas claras (*Preparando*, *Instalando módulos*, *Configurando ambiente*) e detalhes técnicos recolhidos em expansor opcional.
-- [ ] **Tela Final:** botão principal pílula **"Abrir Nexus Hub"** abrindo direto o novo Launcher.
-- [ ] **Validação:** `dotnet build` + verificação das telas do Setup + atualização deste MD.
+### Fase 2 — Apps de Instalação (`src/NexusLS.Setup`) — ✅ Concluída (em working tree local)
+Alinhamento completo do instalador e do diálogo ao Design System do Nexus Hub:
+- [x] **Identidade Visual Unificada (`JanelaSetup.xaml`, `JanelaSetup.xaml.cs`, `JanelaDialogo.xaml`):**
+  - Sidebar escura `#0D1526` com o ícone oficial `Assets/app-hub.png`, timeline conectada (`#2563EB` ativo / `#16A34A` concluído / `#1E293B` pendente) e cartão de HWID.
+  - Área direita `#F3F6FB` com cartões brancos (`CornerRadius="14"`), bordas `#E2E8F0`, campos arredondados (`CornerRadius="10"`) e botões pílula (`CornerRadius="18"`).
+  - Diálogo `JanelaDialogo.xaml` atualizado com barra `#0D1526`, ícone `app-hub.png`, bordas `14px` e botões pílula.
+- [x] **Seleção de Módulos Estilo Launcher (Passo 4):**
+  - Cartões limpos com os ícones e gradientes oficiais de cada aplicativo (`app-pdv.png`, `app-etiquetas.png`, `IconeAlinhavo`, `IconeCatalogo`, `app-hub.png`).
+- [x] **Progresso e Conclusão Limpos (Passos 5 e 6):**
+  - Cartões centralizados (`CornerRadius="16"`), barra de progresso `#2563EB` e opção direta **"Abrir o Nexus Hub ao concluir"**.
+- [x] **Validação:** `dotnet build src/NexusLS.Setup/NexusLS.Setup.csproj` com **0 avisos, 0 erros**.
+- [ ] **Pendente:** revisão visual pelo usuário, commit seletivo de `src/NexusLS.Setup` e geração/publicação do `Nexus-Setup.exe` quando autorizado.
 
 ---
 

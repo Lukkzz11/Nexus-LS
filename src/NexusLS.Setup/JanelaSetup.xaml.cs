@@ -104,8 +104,8 @@ public partial class JanelaSetup : Window
     {
         if (numeroStep == passoAtual)
         {
-            badge.Background = new SolidColorBrush(Color.FromRgb(0x00, 0x67, 0xB8)); // Windows 11 Fluent Blue
-            badge.BorderBrush = new SolidColorBrush(Color.FromRgb(0x2B, 0x88, 0xD8)); // Fluent Blue Light
+            badge.Background = new SolidColorBrush(Color.FromRgb(0x25, 0x63, 0xEB)); // Nexus Blue
+            badge.BorderBrush = new SolidColorBrush(Color.FromRgb(0x3B, 0x82, 0xF6));
             txt.Foreground = new SolidColorBrush(Color.FromRgb(0xFF, 0xFF, 0xFF));
             txt.FontWeight = FontWeights.Bold;
         }
@@ -158,22 +158,22 @@ public partial class JanelaSetup : Window
         {
             case 1:
                 BtnAvancar.Content = "Avançar >";
-                BtnAvancar.Background = new SolidColorBrush(Color.FromRgb(0x00, 0x67, 0xB8));
-                BtnAvancar.BorderBrush = new SolidColorBrush(Color.FromRgb(0x00, 0x67, 0xB8));
+                BtnAvancar.Background = new SolidColorBrush(Color.FromRgb(0x25, 0x63, 0xEB));
+                BtnAvancar.BorderBrush = new SolidColorBrush(Color.FromRgb(0x25, 0x63, 0xEB));
                 BtnAvancar.IsEnabled = _licencaValidada != null && _licencaValidada.Ativa;
                 break;
 
             case 2:
                 BtnAvancar.Content = "Avançar >";
-                BtnAvancar.Background = new SolidColorBrush(Color.FromRgb(0x00, 0x67, 0xB8));
-                BtnAvancar.BorderBrush = new SolidColorBrush(Color.FromRgb(0x00, 0x67, 0xB8));
+                BtnAvancar.Background = new SolidColorBrush(Color.FromRgb(0x25, 0x63, 0xEB));
+                BtnAvancar.BorderBrush = new SolidColorBrush(Color.FromRgb(0x25, 0x63, 0xEB));
                 BtnAvancar.IsEnabled = ChkAceitoTermos.IsChecked == true;
                 break;
 
             case 3:
                 BtnAvancar.Content = "Avançar >";
-                BtnAvancar.Background = new SolidColorBrush(Color.FromRgb(0x00, 0x67, 0xB8));
-                BtnAvancar.BorderBrush = new SolidColorBrush(Color.FromRgb(0x00, 0x67, 0xB8));
+                BtnAvancar.Background = new SolidColorBrush(Color.FromRgb(0x25, 0x63, 0xEB));
+                BtnAvancar.BorderBrush = new SolidColorBrush(Color.FromRgb(0x25, 0x63, 0xEB));
                 BtnAvancar.IsEnabled = !string.IsNullOrWhiteSpace(TxtCaminhoPasta.Text);
                 break;
 
