@@ -37,7 +37,7 @@ public partial class ConfiguracoesView : UserControl
     {
         ("LOJA", new[]
         {
-            new Entrada("loja", "Loja e cupom", SymbolRegular.Building24, "PgLoja"),
+            new Entrada("loja", "Dados da loja", SymbolRegular.Building24, "PgLoja"),
             new Entrada("impressora", "Impressora", SymbolRegular.Print24, "PgImpressora"),
             new Entrada("documentos", "Cupons impressos", SymbolRegular.DocumentText24, "PgDocumentos"),
             new Entrada("aparencia", "Aparência", SymbolRegular.Color24, "PgAparencia"),
@@ -152,6 +152,8 @@ public partial class ConfiguracoesView : UserControl
     private void Cep_TextChanged(object sender, TextChangedEventArgs e) => Mascarar(sender, NexusLS.Core.Services.ValidadorDocumento.FormatarCepDigitando);
 
     /// <summary>Abre o editor do comprovante numa janela própria (usa os mesmos dados da tela, então a prévia acompanha).</summary>
+    private void IrParaCupons_Click(object sender, System.Windows.RoutedEventArgs e) => Ir("documentos");
+
     private void EditarComprovante_Click(object sender, System.Windows.RoutedEventArgs e)
     {
         if (DataContext is not ConfiguracoesViewModel vm) return;

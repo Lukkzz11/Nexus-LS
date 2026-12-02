@@ -49,7 +49,7 @@ public partial class ConfiguracoesViewModel
 {
     public IReadOnlyList<DocumentoCupomViewModel> Documentos { get; } = new[]
     {
-        new DocumentoCupomViewModel("venda", "Cupom de venda", "O cupom que sai a cada venda. Os modelos, o que aparece, a garantia e a assinatura ficam em Editar cupom de venda.",
+        new DocumentoCupomViewModel("venda", "Cupom de venda", "O cupom não fiscal que sai a cada venda: modelo, logo, o que aparece, mensagens, garantia e assinatura.",
             "CUPOM NÃO FISCAL", 1, temAviso: true, ehVenda: true),
         new DocumentoCupomViewModel(PersonalizacaoCupons.Presente, "Comprovante para presente", "Sai sem preços, para quem ganhou a peça poder trocar.",
             "*** PARA PRESENTE ***", 0, "PARA TROCAR, APRESENTE ESTE COMPROVANTE NA LOJA", temAviso: true),
