@@ -52,6 +52,12 @@ public partial class MainWindow
         };
         _timerHero.Start();
 
+        // O texto inicial do banner vem do primeiro slide (o do XAML era outro e mudava ao dar a volta).
+        TxtHeroEyebrow.Text = Slides[0].Olho;
+        TxtHeroTitulo.Text = Slides[0].Titulo;
+        TxtHeroDesc.Text = Slides[0].Descricao;
+        TxtHeroBtnLabel.Text = Slides[0].Botao;
+
         PrepararSidebar();
         PrepararSelosDosCards();
         _ = CarregarNotasAsync();
@@ -127,6 +133,12 @@ public partial class MainWindow
         LblMenuAtualizacoes, LblMenuLicenca, LblMenuDiagnostico, LblMenuSobre, PnlRodapeStatus
     };
 
+    private Button[] BotoesDaBarra => new[]
+    {
+        BtnMenuInicio, BtnMenuAplicativos, BtnMenuCatalogo, BtnRailNexus, BtnRailGestao, BtnRailBarTender,
+        BtnRailCatalogo, BtnRailAlinhavo, BtnMenuAtualizacoes, BtnMenuLicenca, BtnMenuDiagnostico, BtnMenuSobre
+    };
+
     /// <summary>A barra fica fechada (só ícones) e abre por cima do conteúdo; nada da página se mexe.</summary>
     private void PrepararSidebar()
     {
@@ -184,6 +196,13 @@ public partial class MainWindow
         var anim = new DoubleAnimation(abrir ? LarguraAberta : LarguraFechada, Rapido) { EasingFunction = new CubicEase { EasingMode = EasingMode.EaseInOut } };
         SombraSidebar.BeginAnimation(System.Windows.Media.Effects.DropShadowEffect.OpacityProperty,
             new DoubleAnimation(abrir ? 0.35 : 0, Rapido));
+
+        // Véu sobre o conteúdo e dicas (tooltips) só com a barra fechada, quando os nomes não aparecem.
+        VeuSidebar.Visibility = Visibility.Visible;
+        var veu = new DoubleAnimation(abrir ? 1 : 0, Rapido);
+        if (!abrir) veu.Completed += (_, _) => { if (!_sidebarAberta) VeuSidebar.Visibility = Visibility.Collapsed; };
+        VeuSidebar.BeginAnimation(OpacityProperty, veu);
+        foreach (var b in BotoesDaBarra) ToolTipService.SetIsEnabled(b, !abrir);
 
         if (abrir)
         {

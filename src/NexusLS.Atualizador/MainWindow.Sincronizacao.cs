@@ -131,6 +131,8 @@ public partial class MainWindow
         _ultimaVerificacao = DateTime.Now;
         _falhaVerificacao = false;
         AtualizarDetalheSeAberto();
+        // Se as novidades não carregaram ao abrir (sem internet ou GitHub recusando), tenta de novo agora.
+        if (_notasRelease.Count == 0) _ = CarregarNotasAsync();
     }
 
     private static bool ContemTermosBarTender(string texto)
@@ -295,8 +297,9 @@ public partial class MainWindow
 
             bool precisaNexus = resNexus.Estado == EstadoVerificacao.Disponivel && resNexus.Nova != null;
             bool precisaBt = resBt.Estado == EstadoVerificacao.Disponivel && resBt.Nova != null;
+            bool precisaAlinhavo = _estadoAlinhavo == EstadoAlinhavo.Atualizar;
 
-            if (!precisaNexus && !precisaBt)
+            if (!precisaNexus && !precisaBt && !precisaAlinhavo)
             {
                 TxtStatusGeral.Text = $"Todos os programas estão 100% atualizados na nuvem (v{resNexus.Atual}).";
                 JanelaDialogo.Mostrar(
@@ -317,6 +320,7 @@ public partial class MainWindow
                 (precisaNexus ? $"• Nexus LS: nova versão v{resNexus.Nova!.Versao}\n" : "• Nexus LS: Atualizado\n") +
                 (precisaBt ? $"• Nexus BarTender: nova versão v{resBt.Nova!.Versao}\n" : "• Nexus BarTender: Atualizado\n") +
                 (linhaLoja is null ? "" : linhaLoja + "\n") +
+                (precisaAlinhavo ? $"• Alinhavo: nova versão v{_infoAlinhavo?.Versao}\n" : "") +
                 "\nDeseja baixar e instalar a atualização agora?",
                 this,
                 textoConfirmar: "Atualizar Agora",
@@ -336,9 +340,15 @@ public partial class MainWindow
                 _versaoDisponivelBarTender = resBt.Nova;
                 BtnBaixarEInstalarBarTender_Click(sender, e);
             }
+            if (precisaAlinhavo) BtnIniciarAlinhavo_Click(sender, e);
         }
         catch (Exception ex)
         {
+            RegistroDeLog.Falha("sincronizar com a nuvem", ex);
+            _falhaVerificacao = true;
+            _motivoFalha = ex is RegraDeAtualizacaoException ? ex.Message : null;
+            TxtRotuloSincronizarGit.Text = "Sincronizar Nuvem";
+            AtualizarResumoAtualizacoes();
             TxtStatusGeral.Text = "Erro ao sincronizar com a nuvem: " + ex.Message;
             JanelaDialogo.Mostrar("Erro de Sincronização", "Falha ao sincronizar com a nuvem:\n" + ex.Message, TipoDialogo.Erro, this);
         }

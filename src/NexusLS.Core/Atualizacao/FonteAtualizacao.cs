@@ -35,8 +35,14 @@ public class FonteGitHub : IFonteAtualizacao
     /// Cache curto por HttpClient (60s) do JSON de releases/latest para que o Hub não dispare 6+ chamadas
     /// simultâneas à API pública do GitHub (limite de 60 req/hora por IP sem token).
     /// </summary>
-    private static readonly ConditionalWeakTable<HttpClient, ConcurrentDictionary<string, (DateTimeOffset Expira, string Json)>> CacheReleases = new();
+    /// <remarks>
+    /// Guarda a consulta em andamento (não só o resultado): as várias verificações que o Hub dispara juntas ao abrir
+    /// esperam a mesma resposta em vez de cada uma fazer a sua chamada antes de o cache existir.
+    /// Uma falha fica guardada por pouco tempo, para não insistir num GitHub que acabou de recusar.
+    /// </remarks>
+    private static readonly ConditionalWeakTable<HttpClient, ConcurrentDictionary<string, (DateTimeOffset Expira, Task<string?> Json)>> CacheReleases = new();
     private static readonly TimeSpan DuracaoCacheRelease = TimeSpan.FromSeconds(60);
+    private static readonly TimeSpan DuracaoCacheFalha = TimeSpan.FromSeconds(15);
 
     private readonly HttpClient _http;
     private readonly string _repositorio;
@@ -61,26 +67,45 @@ public class FonteGitHub : IFonteAtualizacao
     public static bool EnderecoDoGitHub(Uri url) =>
         url.Scheme == Uri.UriSchemeHttps && SufixosPermitidos.Any(s => url.Host == s || url.Host.EndsWith("." + s, StringComparison.OrdinalIgnoreCase));
 
-    private async Task<string?> ObterJsonUltimaReleaseAsync(CancellationToken ct)
+    private Task<string?> ObterJsonUltimaReleaseAsync(CancellationToken ct)
     {
         var mapa = CacheReleases.GetOrCreateValue(_http);
-        var agora = DateTimeOffset.UtcNow;
-        if (mapa.TryGetValue(_repositorio, out var entrada) && entrada.Expira > agora)
-            return entrada.Json;
+        Task<string?> consulta;
+        lock (mapa)
+        {
+            var agora = DateTimeOffset.UtcNow;
+            if (mapa.TryGetValue(_repositorio, out var entrada) && Valida(entrada, agora))
+            {
+                consulta = entrada.Json;
+            }
+            else
+            {
+                consulta = BaixarJsonUltimaReleaseAsync();
+                mapa[_repositorio] = (agora + DuracaoCacheRelease, consulta);
+            }
+        }
+        return consulta.WaitAsync(ct);
+    }
 
+    private static bool Valida((DateTimeOffset Expira, Task<string?> Json) entrada, DateTimeOffset agora)
+    {
+        if (!entrada.Json.IsCompleted) return true; // ainda respondendo: espera junto
+        if (entrada.Json.IsCompletedSuccessfully) return entrada.Expira > agora;
+        return entrada.Expira - DuracaoCacheRelease + DuracaoCacheFalha > agora;
+    }
+
+    private async Task<string?> BaixarJsonUltimaReleaseAsync()
+    {
         using var pedido = new HttpRequestMessage(HttpMethod.Get, $"https://api.github.com/repos/{_repositorio}/releases/latest");
         pedido.Headers.UserAgent.ParseAdd("NexusLS-Atualizador");
         pedido.Headers.Accept.ParseAdd("application/vnd.github+json");
 
-        using var resposta = await _http.SendAsync(pedido, ct).ConfigureAwait(false);
+        using var resposta = await _http.SendAsync(pedido).ConfigureAwait(false);
         if (resposta.StatusCode == HttpStatusCode.NotFound) return null; // repositório sem nenhuma versão publicada
         if (resposta.StatusCode is HttpStatusCode.Forbidden or HttpStatusCode.TooManyRequests)
             throw new RegraDeAtualizacaoException("O GitHub limitou temporariamente as consultas neste IP (limite por hora). Aguarde alguns minutos e tente novamente.");
         resposta.EnsureSuccessStatusCode();
-
-        var corpo = await resposta.Content.ReadAsStringAsync(ct).ConfigureAwait(false);
-        mapa[_repositorio] = (agora + DuracaoCacheRelease, corpo);
-        return corpo;
+        return await resposta.Content.ReadAsStringAsync().ConfigureAwait(false);
     }
 
     public async Task<InfoVersao?> UltimaAsync(CancellationToken ct = default)

@@ -59,6 +59,8 @@ public sealed class AtualizadorTests : IDisposable
     {
         public Dictionary<string, (HttpStatusCode Codigo, byte[] Corpo)> Respostas { get; } = new();
         public List<string> Pedidos { get; } = new();
+        /// <summary>Atraso da resposta, para simular a rede e chamadas que chegam juntas.</summary>
+        public TimeSpan Atraso { get; set; }
 
         public void Json(string url, string json, HttpStatusCode codigo = HttpStatusCode.OK) => Respostas[url] = (codigo, Encoding.UTF8.GetBytes(json));
         public void Bytes(string url, byte[] bytes) => Respostas[url] = (HttpStatusCode.OK, bytes);
@@ -68,7 +70,10 @@ public sealed class AtualizadorTests : IDisposable
             var url = request.RequestUri!.ToString();
             Pedidos.Add(url);
             if (!Respostas.TryGetValue(url, out var r)) throw new HttpRequestException("sem rota: " + url);
-            return Task.FromResult(new HttpResponseMessage(r.Codigo) { Content = new ByteArrayContent(r.Corpo) });
+            var resposta = new HttpResponseMessage(r.Codigo) { Content = new ByteArrayContent(r.Corpo) };
+            return Atraso > TimeSpan.Zero
+                ? Task.Delay(Atraso, cancellationToken).ContinueWith(_ => resposta, cancellationToken)
+                : Task.FromResult(resposta);
         }
     }
 
@@ -181,6 +186,23 @@ public sealed class AtualizadorTests : IDisposable
         Assert.NotNull(nexus);
         Assert.NotNull(catalogo);
         Assert.Single(falso.Pedidos); // compartilhou o cache da mesma chamada releases/latest
+    }
+
+    [Fact]
+    public async Task Fonte_consultas_simultaneas_esperam_a_mesma_chamada_na_api()
+    {
+        var falso = new ManipuladorFalso { Atraso = TimeSpan.FromMilliseconds(150) };
+        falso.Json(Api, Release("v1.3.0", AssetExe(tamanho: 5000, digest: "sha256:aa")));
+        using var http = new HttpClient(falso);
+
+        // Ao abrir, o Hub dispara várias verificações juntas, antes de qualquer resposta chegar.
+        var consultas = Enumerable.Range(0, 6)
+            .Select(_ => new FonteGitHub(http, "Loja/Nexus-Releases").UltimaAsync())
+            .ToList();
+        var resultados = await Task.WhenAll(consultas);
+
+        Assert.All(resultados, Assert.NotNull);
+        Assert.Single(falso.Pedidos);
     }
 
     [Fact]

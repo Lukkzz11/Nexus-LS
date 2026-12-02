@@ -380,7 +380,7 @@
                         </StackPanel>
 
                         <Button x:Name="BtnAlternarSidebar" Grid.Column="1" Width="28" Height="28"
-                                Background="Transparent" BorderThickness="0"
+                                Style="{x:Null}" FocusVisualStyle="{x:Null}" Background="Transparent" BorderThickness="0"
                                 Foreground="#94A3B8" Cursor="Hand" VerticalAlignment="Center"
                                 ToolTip="Abrir ou fechar o menu" Click="BtnAlternarSidebar_Click">
                             <Button.Template>
@@ -1919,5 +1919,9 @@
                 </Grid>
             </Border>
         </Grid>
+
+        <!-- Véu sobre o conteúdo enquanto o menu está aberto: deixa claro que ele abriu por cima -->
+        <Border x:Name="VeuSidebar" Grid.Column="1" Panel.ZIndex="15" Background="#590F172A"
+                Opacity="0" Visibility="Collapsed" IsHitTestVisible="False" />
     </Grid>
 </Window>
