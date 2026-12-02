@@ -36,23 +36,22 @@ public partial class App : Application
     public static bool SemInicializacao { get; set; }
 
     // Trava de instância única: dois Nexus abertos gravariam no mesmo banco ao mesmo tempo.
-    private static Mutex? _instanciaUnica;
+    private static NexusLS.Core.Diagnostico.InstanciaUnica? _instanciaUnica;
 
     /// <summary>
-    /// Só um Nexus por usuário do Windows. Espera até 15 s porque, numa atualização, o programa novo abre
-    /// enquanto o antigo ainda está terminando de fechar.
+    /// Só um Nexus por usuário do Windows: abrir de novo traz o que já está aberto para a frente.
+    /// Espera até 15 s porque, numa atualização, o programa novo abre enquanto o antigo ainda está terminando de fechar.
     /// </summary>
-    private static bool ObterInstanciaUnica()
+    private bool ObterInstanciaUnica()
     {
-        _instanciaUnica = new Mutex(false, @"Local\NexusLS.InstanciaUnica");
-        try
+        _instanciaUnica = NexusLS.Core.Diagnostico.InstanciaUnica.Assumir("NexusLS", TimeSpan.FromSeconds(15), NomeDoBalcao);
+        _instanciaUnica?.AoSerChamado(() => Dispatcher.BeginInvoke(() =>
         {
-            return _instanciaUnica.WaitOne(TimeSpan.FromSeconds(15));
-        }
-        catch (AbandonedMutexException)
-        {
-            return true; // a instância anterior caiu sem soltar a trava: seguimos normalmente
-        }
+            if (Windows.OfType<Window>().LastOrDefault(w => w.IsVisible) is not { } janela) return;
+            janela.Activate();
+            NexusLS.Core.Diagnostico.InstanciaUnica.TrazerParaFrente(new System.Windows.Interop.WindowInteropHelper(janela).Handle);
+        }));
+        return _instanciaUnica is not null;
     }
 
     /// <summary>
@@ -78,9 +77,7 @@ public partial class App : Application
         }
         else if (!ObterInstanciaUnica())
         {
-            MessageBox.Show("O Nexus já está aberto neste computador. Use a janela que já existe.", "Nexus",
-                MessageBoxButton.OK, MessageBoxImage.Information);
-            Shutdown();
+            Shutdown(); // já está aberto: a janela que existe veio para a frente
             return;
         }
 

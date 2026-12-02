@@ -43,6 +43,19 @@ public partial class App : Application
             return;
         }
 
+        // Um Hub só: abrir de novo traz o que já está aberto. Espera um pouco porque, ao se atualizar,
+        // o Hub novo abre enquanto o antigo ainda fecha.
+        _instancia = InstanciaUnica.Assumir("NexusHub", TimeSpan.FromSeconds(10));
+        if (_instancia is null) { Shutdown(0); return; }
+        _instancia.AoSerChamado(() => Dispatcher.BeginInvoke(() =>
+        {
+            if (Windows.OfType<Window>().LastOrDefault(w => w.IsVisible) is not { } janela) return;
+            janela.Activate();
+            InstanciaUnica.TrazerParaFrente(new System.Windows.Interop.WindowInteropHelper(janela).Handle);
+        }));
+
         new MainWindow().Show();
     }
+
+    private static InstanciaUnica? _instancia;
 }
