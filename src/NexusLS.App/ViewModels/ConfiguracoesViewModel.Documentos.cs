@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using NexusLS.App.Impressao;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using NexusLS.Core.Models;
@@ -50,11 +51,31 @@ public sealed partial class DocumentoCupomViewModel : ObservableObject
     [ObservableProperty] private string _rodape = "";
     [ObservableProperty] private string _linhasFinais = "";
     [ObservableProperty] private bool _semContato;
+    /// <summary>O que a loja marcou para sair neste documento (nulo = o padrão).</summary>
+    [ObservableProperty] private HashSet<string>? _mostrar;
+
+    public bool TemCodigo => ItensDoCupom.TemCodigo(Chave);
 
     public bool Alterado => Titulo.Trim().Length + Topo.Trim().Length + Rodape.Trim().Length + LinhasFinais.Trim().Length > 0 || SemContato
-        || Rotulos.Any(r => r.Valor.Trim().Length > 0);
+        || Rotulos.Any(r => r.Valor.Trim().Length > 0) || Mostrar is not null;
 
-    public void Limpar() { Titulo = ""; Topo = ""; Rodape = ""; LinhasFinais = ""; SemContato = false; foreach (var r in Rotulos) r.Valor = ""; }
+    public void Limpar() { Titulo = ""; Topo = ""; Rodape = ""; LinhasFinais = ""; SemContato = false; Mostrar = null; foreach (var r in Rotulos) r.Valor = ""; }
+}
+
+/// <summary>Uma caixinha de "O que mostrar no cupom" (logo, nome, CNPJ...).</summary>
+public sealed class ItemMostrar : ObservableObject
+{
+    private readonly Func<bool> _ler;
+    private readonly Action<bool> _gravar;
+    public ItemMostrar(string chave, string nome, Func<bool> ler, Action<bool> gravar) { Chave = chave; Nome = nome; _ler = ler; _gravar = gravar; }
+    public string Chave { get; }
+    public string Nome { get; }
+    public bool Marcado
+    {
+        get => _ler();
+        set { if (_ler() == value) return; _gravar(value); OnPropertyChanged(); }
+    }
+    public void Recarregar() => OnPropertyChanged(nameof(Marcado));
 }
 
 /// <summary>Um rótulo do cupom de venda que a loja pode trocar (ex.: "Subtotal:" por "Soma:").</summary>
@@ -101,6 +122,7 @@ public sealed partial class AparenciaCupomViewModel : ObservableObject
     [ObservableProperty] private bool _cabecalhoEsquerda;
     [ObservableProperty] private string _linhasLivres = "";
     [ObservableProperty] private bool _codigoMostrar = true;
+    [ObservableProperty] private bool _rodapeMostrar = true;
     [ObservableProperty] private string _codigoLegenda = "";
     [ObservableProperty] private string _codigoAltura = "44";
 
@@ -121,7 +143,7 @@ public sealed partial class AparenciaCupomViewModel : ObservableObject
 
     public void LimparVenda()
     {
-        TituloTexto = ""; CabecalhoEsquerda = false; LinhasLivres = ""; CodigoMostrar = true;
+        TituloTexto = ""; CabecalhoEsquerda = false; LinhasLivres = ""; CodigoMostrar = true; RodapeMostrar = true;
         foreach (var r in Rotulos) r.Valor = "";
     }
 
@@ -130,7 +152,7 @@ public sealed partial class AparenciaCupomViewModel : ObservableObject
         NomeMostrar = l.NomeMostrar; NomeTexto = l.NomeTexto ?? ""; NomeTamanho = Math.Clamp(l.NomeTamanho, 0, 2);
         Separador = Math.Max(0, Array.IndexOf(Separadores.ToArray(), l.Separador)); RotulosNegrito = l.RotulosNegrito;
         TituloTexto = l.TituloTexto ?? ""; CabecalhoEsquerda = l.CabecalhoEsquerda; LinhasLivres = l.LinhasLivres ?? "";
-        CodigoMostrar = l.CodigoMostrar; CodigoLegenda = l.CodigoLegenda ?? ""; CodigoAltura = l.CodigoAltura.ToString();
+        CodigoMostrar = l.CodigoMostrar; RodapeMostrar = l.RodapeMostrar; CodigoLegenda = l.CodigoLegenda ?? ""; CodigoAltura = l.CodigoAltura.ToString();
         ExtrasMostrar = l.ExtrasMostrar; Instagram = l.Instagram ?? ""; Site = l.Site ?? ""; Horario = l.Horario ?? "";
         foreach (var r in Rotulos) r.Valor = l.Rotulos.TryGetValue(r.Chave, out var t) ? t : "";
     }
@@ -146,7 +168,7 @@ public sealed partial class AparenciaCupomViewModel : ObservableObject
             NomeMostrar = NomeMostrar, NomeTexto = V(NomeTexto), NomeTamanho = NomeTamanho,
             Separador = Separadores[Math.Clamp(Separador, 0, Separadores.Count - 1)], RotulosNegrito = RotulosNegrito,
             TituloTexto = V(TituloTexto), CabecalhoEsquerda = CabecalhoEsquerda, LinhasLivres = V(LinhasLivres),
-            CodigoMostrar = CodigoMostrar, CodigoLegenda = V(CodigoLegenda), CodigoAltura = altura,
+            CodigoMostrar = CodigoMostrar, RodapeMostrar = RodapeMostrar, CodigoLegenda = V(CodigoLegenda), CodigoAltura = altura,
             ExtrasMostrar = ExtrasMostrar, Instagram = V(Instagram), Site = V(Site), Horario = V(Horario)
         };
         foreach (var r in Rotulos.Where(r => V(r.Valor) is not null)) l.Rotulos[r.Chave] = r.Valor.Trim();
@@ -161,15 +183,13 @@ public partial class ConfiguracoesViewModel
     {
         new DocumentoCupomViewModel("venda", "Cupom de venda", "O cupom não fiscal que sai a cada venda: modelo, logo, o que aparece, textos de cada linha, mensagens, garantia e assinatura.",
             "CUPOM NÃO FISCAL", 1, temAviso: true, ehVenda: true),
-        new DocumentoCupomViewModel("geral", "Nome, letras e código de barras", "O que vale para todos os documentos: nome da loja no topo, tamanho, tipo de linha separadora e o código de barras.",
-            "", 0, ehGeral: true),
-        new DocumentoCupomViewModel(PersonalizacaoCupons.Presente, "Comprovante para presente", "Sai sem preços, para quem ganhou a peça poder trocar.",
+        new DocumentoCupomViewModel(PersonalizacaoCupons.Presente, "Presente", "Sai sem preços, para quem ganhou a peça poder trocar.",
             "*** PARA PRESENTE ***", 0, "PARA TROCAR, APRESENTE ESTE COMPROVANTE NA LOJA", temAviso: true),
-        new DocumentoCupomViewModel(PersonalizacaoCupons.Troca, "Comprovante de troca", "Registra o que o cliente devolveu e o que levou.",
+        new DocumentoCupomViewModel(PersonalizacaoCupons.Troca, "Troca", "Registra o que o cliente devolveu e o que levou.",
             "COMPROVANTE DE TROCA", 1),
         new DocumentoCupomViewModel(PersonalizacaoCupons.Vale, "Vale-troca", "O crédito que o cliente leva para usar depois.",
             "VALE-TROCA", 1, "Apresente este vale no caixa. Vale como pagamento, no todo ou em parte. Não é trocado por dinheiro."),
-        new DocumentoCupomViewModel(PersonalizacaoCupons.Defeito, "Etiqueta de peça com defeito", "Vai presa na peça que voltou com defeito.",
+        new DocumentoCupomViewModel(PersonalizacaoCupons.Defeito, "Peça com defeito", "Vai presa na peça que voltou com defeito.",
             "*** PEÇA COM DEFEITO ***", 0),
         new DocumentoCupomViewModel(PersonalizacaoCupons.Separacao, "Lista de separação", "Para a expedição conferir cada item do pedido.",
             "LISTA DE SEPARAÇÃO", 1)
@@ -184,6 +204,76 @@ public partial class ConfiguracoesViewModel
     [ObservableProperty] private bool _avisoTrocaLigado = true;
     [ObservableProperty] private string _avisoTroca = "";
     [ObservableProperty] private IReadOnlyList<IReadOnlyList<SegmentoPrevia>> _linhasPreviaDoc = Array.Empty<IReadOnlyList<SegmentoPrevia>>();
+    [ObservableProperty] private System.Windows.Media.ImageSource? _logoPreviaDoc;
+    [ObservableProperty] private IReadOnlyList<ItemMostrar> _itensMostrarDoc = Array.Empty<ItemMostrar>();
+
+    public string TituloMostrarDoc => DocumentoSelecionado is { } d ? $"O que mostrar no {(d.EhVenda ? "cupom de venda" : d.Nome.ToLowerInvariant())}" : "O que mostrar";
+
+    /// <summary>A mensagem do fim: no cupom de venda é a da loja; nos outros documentos, a de cada um.</summary>
+    public string MensagemFimDoc
+    {
+        get => DocumentoSelecionado is { EhVenda: false } d ? d.Rodape : RodapeCupom;
+        set
+        {
+            if (DocumentoSelecionado is { EhVenda: false } d) d.Rodape = value; else RodapeCupom = value;
+            OnPropertyChanged();
+        }
+    }
+
+    public string MensagemFimPadrao => DocumentoSelecionado is { EhVenda: false } d
+        ? (d.RodapePadrao is null ? "Opcional" : "Em branco = " + d.RodapePadrao)
+        : "Em branco = " + MontadorCupom.MensagemPadrao;
+
+    /// <summary>O que sai por padrão num documento (o logo segue a opção do cupom de venda).</summary>
+    private HashSet<string> MostrarPadrao(DocumentoCupomViewModel d)
+    {
+        var m = new HashSet<string>(ItensDoCupom.Padrao(d.Chave));
+        if (!CupomMostrarLogo) m.Remove(ItensDoCupom.Logo);
+        if (d.SemContato) { m.Remove(ItensDoCupom.Endereco); m.Remove(ItensDoCupom.Tel); }
+        return m;
+    }
+
+    private void MontarItensMostrar()
+    {
+        if (DocumentoSelecionado is not { } doc) { ItensMostrarDoc = Array.Empty<ItemMostrar>(); return; }
+        var itens = new List<ItemMostrar>();
+        foreach (var (chave, nome) in ItensDoCupom.Todos)
+        {
+            if (chave == ItensDoCupom.Codigo && !doc.TemCodigo) continue;
+            if (doc.EhVenda)
+            {
+                (Func<bool> ler, Action<bool> gravar) = chave switch
+                {
+                    ItensDoCupom.Logo => (() => CupomMostrarLogo, v => CupomMostrarLogo = v),
+                    ItensDoCupom.Nome => (() => Aparencia.NomeMostrar, v => Aparencia.NomeMostrar = v),
+                    ItensDoCupom.Razao => (() => CupomMostrarRazaoSocial, v => CupomMostrarRazaoSocial = v),
+                    ItensDoCupom.Cnpj => (() => CupomMostrarDocumento, v => CupomMostrarDocumento = v),
+                    ItensDoCupom.Ie => (() => CupomMostrarInscricao, v => CupomMostrarInscricao = v),
+                    ItensDoCupom.Tel => (() => CupomMostrarTelefone, v => CupomMostrarTelefone = v),
+                    ItensDoCupom.Email => (() => CupomMostrarEmail, v => CupomMostrarEmail = v),
+                    ItensDoCupom.Endereco => (() => CupomMostrarEndereco, v => CupomMostrarEndereco = v),
+                    ItensDoCupom.Cidade => (() => CupomMostrarCidade, v => CupomMostrarCidade = v),
+                    ItensDoCupom.Instagram => (() => Aparencia.ExtrasMostrar, v => Aparencia.ExtrasMostrar = v),
+                    ItensDoCupom.Rodape => (() => Aparencia.RodapeMostrar, v => Aparencia.RodapeMostrar = v),
+                    _ => ((Func<bool>)(() => Aparencia.CodigoMostrar), (Action<bool>)(v => Aparencia.CodigoMostrar = v))
+                };
+                itens.Add(new ItemMostrar(chave, nome, ler, gravar));
+            }
+            else
+            {
+                var c = chave;
+                itens.Add(new ItemMostrar(chave, nome,
+                    () => (doc.Mostrar ?? MostrarPadrao(doc)).Contains(c),
+                    v =>
+                    {
+                        var m = new HashSet<string>(doc.Mostrar ?? MostrarPadrao(doc));
+                        if (v) m.Add(c); else m.Remove(c);
+                        doc.Mostrar = m.SetEquals(MostrarPadrao(doc)) ? null : m;
+                    }));
+            }
+        }
+        ItensMostrarDoc = itens;
+    }
 
     public string AvisoTrocaPadrao => "Em branco = " + MontadorCupom.AvisoDeTroca;
 
@@ -196,12 +286,19 @@ public partial class ConfiguracoesViewModel
 
     private void DocumentoMudou(object? remetente, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName is nameof(DocumentoCupomViewModel.Titulo) or nameof(DocumentoCupomViewModel.Topo)
+        if (e.PropertyName is nameof(DocumentoCupomViewModel.Titulo) or nameof(DocumentoCupomViewModel.Topo) or nameof(DocumentoCupomViewModel.Mostrar)
             or nameof(DocumentoCupomViewModel.Rodape) or nameof(DocumentoCupomViewModel.LinhasFinais) or nameof(DocumentoCupomViewModel.SemContato) or nameof(DocumentoCupomViewModel.Rotulos))
             AtualizarPreviaDocumento();
     }
 
-    partial void OnDocumentoSelecionadoChanged(DocumentoCupomViewModel? value) => AtualizarPreviaDocumento();
+    partial void OnDocumentoSelecionadoChanged(DocumentoCupomViewModel? value)
+    {
+        MontarItensMostrar();
+        OnPropertyChanged(nameof(MensagemFimDoc));
+        OnPropertyChanged(nameof(MensagemFimPadrao));
+        OnPropertyChanged(nameof(TituloMostrarDoc));
+        AtualizarPreviaDocumento();
+    }
     partial void OnAvisoTrocaLigadoChanged(bool value) => AtualizarPreviaDocumento();
     partial void OnAvisoTrocaChanged(string value) => AtualizarPreviaDocumento();
 
@@ -218,6 +315,7 @@ public partial class ConfiguracoesViewModel
             d.Rodape = x.Rodape ?? "";
             d.LinhasFinais = x.LinhasFinais?.ToString() ?? "";
             d.SemContato = x.SemContato;
+            d.Mostrar = x.Mostrar is null ? null : new HashSet<string>(x.Mostrar);
             foreach (var r in d.Rotulos) r.Valor = x.Rotulos.TryGetValue(r.Chave, out var t) ? t : "";
         }
         Aparencia.De(p.Lay);
@@ -239,7 +337,8 @@ public partial class ConfiguracoesViewModel
             }
             p.Documentos[d.Chave] = new PersonalizacaoDocumento
             {
-                Titulo = Vazio(d.Titulo), Topo = Vazio(d.Topo), Rodape = Vazio(d.Rodape), LinhasFinais = linhas, SemContato = d.SemContato
+                Titulo = Vazio(d.Titulo), Topo = Vazio(d.Topo), Rodape = Vazio(d.Rodape), LinhasFinais = linhas, SemContato = d.SemContato,
+                Mostrar = d.Mostrar?.OrderBy(x => x).ToList()
             };
             foreach (var r in d.Rotulos.Where(r => r.Valor.Trim().Length > 0)) p.Documentos[d.Chave].Rotulos[r.Chave] = r.Valor.Trim();
         }
@@ -274,6 +373,9 @@ public partial class ConfiguracoesViewModel
                     if (MontadorCupom.CodigoDoCupomLigado(loja)) codigo = "TROCA123";
                     break;
             }
+            if (codigo is not null && !MontadorCupom.ComCodigo(loja, doc.Chave)) codigo = null;
+            LogoPreviaDoc = MontadorCupom.ComLogo(loja, doc.Chave) ? LogoCupom.ParaImpressao(loja.LogoCupom) : null;
+            foreach (var item in ItensMostrarDoc) item.Recarregar();
             var largura = Math.Clamp(loja.LarguraCupom, ConfiguracaoService.LarguraMinima, ConfiguracaoService.LarguraMaxima);
             LinhasPreviaDoc = MontadorCupom.Estilizar(texto.TrimEnd('\n', ' '), loja).Select(l => LinhaDaPrevia(l, largura)).ToList();
 

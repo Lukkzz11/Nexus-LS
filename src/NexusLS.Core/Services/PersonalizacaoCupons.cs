@@ -1,3 +1,4 @@
+using NexusLS.Core.Models;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
@@ -21,9 +22,48 @@ public sealed class PersonalizacaoDocumento
     public bool SemContato { get; set; }
     /// <summary>Rótulos que a loja trocou neste documento, por chave (ver <see cref="RotulosDosDocumentos"/>).</summary>
     public Dictionary<string, string> Rotulos { get; set; } = new();
+    /// <summary>O que sai neste documento (chaves de <see cref="ItensDoCupom"/>); nulo = o padrão do documento.</summary>
+    public List<string>? Mostrar { get; set; }
 
-    public bool EstaVazio => string.IsNullOrWhiteSpace(Titulo) && string.IsNullOrWhiteSpace(Topo)
+    public bool EstaVazio => Mostrar is null && string.IsNullOrWhiteSpace(Titulo) && string.IsNullOrWhiteSpace(Topo)
                              && string.IsNullOrWhiteSpace(Rodape) && LinhasFinais is null && !SemContato && Rotulos.Count == 0;
+}
+
+/// <summary>O que a loja marca para sair em cada documento (logo, nome, razão social, CNPJ...).</summary>
+public static class ItensDoCupom
+{
+    public const string Logo = "logo", Nome = "nome", Razao = "razao", Cnpj = "cnpj", Ie = "ie", Tel = "tel", Email = "email",
+        Endereco = "end", Cidade = "cidade", Instagram = "insta", Rodape = "rodape", Codigo = "codigo";
+
+    public static readonly IReadOnlyList<(string Chave, string Nome)> Todos = new[]
+    {
+        (Logo, "Logo"), (Nome, "Nome da loja"), (Razao, "Razão social"), (Cnpj, "CNPJ"), (Ie, "Inscrição estadual"),
+        (Tel, "Telefone / WhatsApp"), (Email, "E-mail"), (Endereco, "Endereço"), (Cidade, "Cidade e UF"), (Instagram, "Instagram"),
+        (Rodape, "Mensagem no fim"), (Codigo, "Código de barras")
+    };
+
+    /// <summary>Documentos que levam código de barras.</summary>
+    public static bool TemCodigo(string documento) =>
+        documento is PersonalizacaoCupons.Presente or PersonalizacaoCupons.Vale or PersonalizacaoCupons.Defeito or "venda";
+
+    /// <summary>O que sai quando a loja não mexeu (é o que o Nexus sempre imprimiu).</summary>
+    public static IReadOnlyCollection<string> Padrao(string documento) => documento switch
+    {
+        PersonalizacaoCupons.Presente => new[] { Logo, Nome, Endereco, Tel, Rodape, Codigo },
+        PersonalizacaoCupons.Vale or PersonalizacaoCupons.Defeito => new[] { Logo, Nome, Rodape, Codigo },
+        _ => new[] { Logo, Nome, Rodape }
+    };
+
+    /// <summary>O que sai neste documento (não serve para o cupom de venda, que usa as opções próprias).</summary>
+    public static HashSet<string> Do(ConfiguracaoLoja loja, string documento)
+    {
+        var doc = PersonalizacaoCupons.Ler(loja.CuponsPersonalizadosJson).Doc(documento);
+        if (doc.Mostrar is not null) return new(doc.Mostrar);
+        var m = new HashSet<string>(Padrao(documento));
+        // Opção antiga do presente ("não imprimir endereço e telefone"): continua valendo.
+        if (doc.SemContato) { m.Remove(Endereco); m.Remove(Tel); }
+        return m;
+    }
 }
 
 /// <summary>Os textos fixos de cada documento que a loja pode trocar (chave, descrição na tela, texto padrão).</summary>
@@ -112,6 +152,8 @@ public sealed class LayoutCupom
     public bool CabecalhoEsquerda { get; set; }
     public string? LinhasLivres { get; set; }
     public bool CodigoMostrar { get; set; } = true;
+    /// <summary>Mensagem do fim do cupom de venda (a do formulário ou "OBRIGADO PELA PREFERÊNCIA...").</summary>
+    public bool RodapeMostrar { get; set; } = true;
     /// <summary>Texto embaixo do código de barras ({codigo} = o número). Em branco = só o número.</summary>
     public string? CodigoLegenda { get; set; }
     public int CodigoAltura { get; set; } = 44;

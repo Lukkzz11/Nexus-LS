@@ -47,9 +47,10 @@ public sealed class CapturaPaginasNovas : IDisposable
         vm.Documentos.First(d => d.Chave == "troca").Rotulos.First(r => r.Chave == "devolvido").Valor = "VOLTOU:";
         foreach (var (chave, alto) in new[] { ("loja", 1000), ("impressora", 1000) })
             Capturador.SalvarConfiguracoesPagina(vm, chave, Path.Combine(saida, $"cfg-{chave}.png"), 1400, alto);
-        foreach (var (doc, escala) in new[] { ("troca", 0.55) })
+        foreach (var (doc, escala) in new[] { ("venda", 0.75), ("vale", 0.75) })
         {
             vm.DocumentoSelecionado = vm.Documentos.First(d => d.Chave == doc);
+            if (doc == "vale") vm.ItensMostrarDoc.First(i => i.Chave == "cnpj").Marcado = true;
             Capturador.SalvarConfiguracoesPagina(vm, "documentos", Path.Combine(saida, $"cfg-doc-{doc}-{escala}.png"), 1500, 1000, escala);
         }
     }

@@ -717,79 +717,246 @@
                     </Grid.ColumnDefinitions>
                     <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="0,16,12,0">
                         <StackPanel Margin="0,0,0,24">
+                            <!-- Abas: um modelo para cada documento impresso -->
+                            <ListBox ItemsSource="{Binding Documentos}" SelectedItem="{Binding DocumentoSelecionado}" DisplayMemberPath="Nome"
+                                     FontSize="14" Background="Transparent" BorderThickness="0" Margin="0,0,0,12"
+                                     ScrollViewer.HorizontalScrollBarVisibility="Disabled" AutomationProperties.Name="Documento a ajustar">
+                                <ListBox.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ListBox.ItemsPanel>
+                                <ListBox.ItemContainerStyle>
+                                    <Style TargetType="ListBoxItem">
+                                        <Setter Property="Margin" Value="0,0,6,6" />
+                                        <Setter Property="Template">
+                                            <Setter.Value>
+                                                <ControlTemplate TargetType="ListBoxItem">
+                                                    <Border x:Name="Fundo" Padding="14,8" CornerRadius="6" Background="Transparent"
+                                                            BorderBrush="{DynamicResource CorBorda}" BorderThickness="1">
+                                                        <ContentPresenter />
+                                                    </Border>
+                                                    <ControlTemplate.Triggers>
+                                                        <Trigger Property="IsMouseOver" Value="True">
+                                                            <Setter TargetName="Fundo" Property="Background" Value="{DynamicResource CorFundo}" />
+                                                        </Trigger>
+                                                        <Trigger Property="IsSelected" Value="True">
+                                                            <Setter TargetName="Fundo" Property="Background" Value="{DynamicResource CorMenuAtivo}" />
+                                                            <Setter Property="Foreground" Value="{DynamicResource CorMenuAtivoTexto}" />
+                                                        </Trigger>
+                                                    </ControlTemplate.Triggers>
+                                                </ControlTemplate>
+                                            </Setter.Value>
+                                        </Setter>
+                                    </Style>
+                                </ListBox.ItemContainerStyle>
+                            </ListBox>
+
+                            <!-- Os dados que saem no cupom -->
                             <Border Style="{StaticResource Painel}" Margin="0,0,0,16">
                                 <StackPanel>
-                                    <TextBlock Text="Cupons impressos" FontSize="18" FontWeight="SemiBold" />
-                                    <TextBlock Foreground="{DynamicResource CorTextoSuave}" FontSize="13" TextWrapping="Wrap" Margin="0,4,0,8"
-                                               Text="Escolha o documento, ajuste os textos e veja ao lado como fica no papel. O que ficar em branco usa o padrão do Nexus. A impressora e a largura do papel ficam em Impressora." />
-                                    <ListBox ItemsSource="{Binding Documentos}" SelectedItem="{Binding DocumentoSelecionado}" DisplayMemberPath="Nome"
-                                             FontSize="15" AutomationProperties.Name="Documento a ajustar">
-                                        <ListBox.ItemContainerStyle>
-                                            <Style TargetType="ListBoxItem">
-                                                <Setter Property="Template">
-                                                    <Setter.Value>
-                                                        <ControlTemplate TargetType="ListBoxItem">
-                                                            <Border x:Name="Fundo" Padding="12,8" CornerRadius="6" Background="Transparent">
-                                                                <ContentPresenter />
-                                                            </Border>
-                                                            <ControlTemplate.Triggers>
-                                                                <Trigger Property="IsMouseOver" Value="True">
-                                                                    <Setter TargetName="Fundo" Property="Background" Value="{DynamicResource CorFundo}" />
-                                                                </Trigger>
-                                                                <Trigger Property="IsSelected" Value="True">
-                                                                    <Setter TargetName="Fundo" Property="Background" Value="{DynamicResource CorMenuAtivo}" />
-                                                                    <Setter Property="Foreground" Value="{DynamicResource CorMenuAtivoTexto}" />
-                                                                </Trigger>
-                                                            </ControlTemplate.Triggers>
-                                                        </ControlTemplate>
-                                                    </Setter.Value>
-                                                </Setter>
-                                            </Style>
-                                        </ListBox.ItemContainerStyle>
-                                    </ListBox>
+                                    <TextBlock Text="Dados que saem no cupom" FontSize="18" FontWeight="SemiBold" />
+                                    <Grid>
+                                        <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="12" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+                                        <StackPanel>
+                                            <TextBlock Text="Nome da loja" Style="{StaticResource Rotulo}" />
+                                            <TextBox Text="{Binding NomeLoja, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Nome da loja" />
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="2">
+                                            <TextBlock Text="Razão social" Style="{StaticResource Rotulo}" />
+                                            <TextBox Text="{Binding RazaoSocial, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Razão social" />
+                                        </StackPanel>
+                                    </Grid>
+                                    <Grid>
+                                        <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="12" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+                                        <StackPanel>
+                                            <TextBlock Text="CNPJ" Style="{StaticResource Rotulo}" />
+                                            <TextBox Text="{Binding Documento, UpdateSourceTrigger=PropertyChanged}" TextChanged="Documento_TextChanged" AutomationProperties.Name="CNPJ" />
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="2">
+                                            <TextBlock Text="Inscrição estadual" Style="{StaticResource Rotulo}" />
+                                            <TextBox Text="{Binding InscricaoEstadual, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Inscrição estadual" />
+                                        </StackPanel>
+                                    </Grid>
+                                    <Grid>
+                                        <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="12" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+                                        <StackPanel>
+                                            <TextBlock Text="Telefone / WhatsApp" Style="{StaticResource Rotulo}" />
+                                            <TextBox Text="{Binding Telefone, UpdateSourceTrigger=PropertyChanged}" TextChanged="Telefone_TextChanged" AutomationProperties.Name="Telefone ou WhatsApp" />
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="2">
+                                            <TextBlock Text="E-mail" Style="{StaticResource Rotulo}" />
+                                            <TextBox Text="{Binding Email, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="E-mail" />
+                                        </StackPanel>
+                                    </Grid>
+                                    <Grid>
+                                        <Grid.ColumnDefinitions><ColumnDefinition Width="3*" /><ColumnDefinition Width="12" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+                                        <StackPanel>
+                                            <TextBlock Text="Endereço (rua / av.)" Style="{StaticResource Rotulo}" />
+                                            <TextBox Text="{Binding Endereco, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Endereço" />
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="2">
+                                            <TextBlock Text="Número" Style="{StaticResource Rotulo}" />
+                                            <TextBox Text="{Binding EnderecoNumero, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Número" />
+                                        </StackPanel>
+                                    </Grid>
+                                    <Grid>
+                                        <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="12" /><ColumnDefinition Width="*" /><ColumnDefinition Width="12" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+                                        <StackPanel>
+                                            <TextBlock Text="Bairro" Style="{StaticResource Rotulo}" />
+                                            <TextBox Text="{Binding Bairro, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Bairro" />
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="2">
+                                            <TextBlock Text="Cidade e UF" Style="{StaticResource Rotulo}" />
+                                            <TextBox Text="{Binding CidadeUf, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Cidade e UF" />
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="4">
+                                            <TextBlock Text="Instagram" Style="{StaticResource Rotulo}" />
+                                            <TextBox Text="{Binding Aparencia.Instagram, UpdateSourceTrigger=PropertyChanged}" MaxLength="60" AutomationProperties.Name="Instagram" />
+                                        </StackPanel>
+                                    </Grid>
+                                    <TextBlock Text="Mensagem no fim do cupom" Style="{StaticResource Rotulo}" />
+                                    <Grid>
+                                        <TextBox Text="{Binding MensagemFimDoc, UpdateSourceTrigger=PropertyChanged}" MaxLength="300"
+                                                 AcceptsReturn="True" TextWrapping="Wrap" MinLines="2" MaxLines="4" VerticalScrollBarVisibility="Auto"
+                                                 AutomationProperties.Name="Mensagem no fim do cupom" />
+                                        <TextBlock Text="{Binding MensagemFimPadrao}" IsHitTestVisible="False" Margin="12,8,12,0" VerticalAlignment="Top"
+                                                   Foreground="{DynamicResource CorTextoSuave}" Opacity="0.7" TextWrapping="Wrap">
+                                            <TextBlock.Style>
+                                                <Style TargetType="TextBlock">
+                                                    <Setter Property="Visibility" Value="Collapsed" />
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding MensagemFimDoc}" Value=""><Setter Property="Visibility" Value="Visible" /></DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </TextBlock.Style>
+                                        </TextBlock>
+                                    </Grid>
+                                    <StackPanel Orientation="Horizontal" Margin="0,14,0,0">
+                                        <Border Background="White" BorderBrush="{DynamicResource CorBorda}" BorderThickness="1" CornerRadius="4" Width="96" Height="52" Padding="4">
+                                            <Grid>
+                                                <Image Source="{Binding LogoPrevia}" Stretch="Uniform" AutomationProperties.Name="Logo do cupom" />
+                                                <TextBlock Text="Sem logo" Foreground="Gray" FontSize="12" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                                    <TextBlock.Style>
+                                                        <Style TargetType="TextBlock">
+                                                            <Setter Property="Visibility" Value="Collapsed" />
+                                                            <Style.Triggers><DataTrigger Binding="{Binding TemLogo}" Value="False"><Setter Property="Visibility" Value="Visible" /></DataTrigger></Style.Triggers>
+                                                        </Style>
+                                                    </TextBlock.Style>
+                                                </TextBlock>
+                                            </Grid>
+                                        </Border>
+                                        <Button Content="Enviar logo" Style="{StaticResource BotaoSecundario}" Margin="12,0,0,0" VerticalAlignment="Center" Command="{Binding EnviarLogoCommand}" />
+                                        <Button Content="Remover" Style="{StaticResource BotaoFantasma}" Margin="6,0,0,0" VerticalAlignment="Center" Command="{Binding RemoverLogoCommand}" />
+                                    </StackPanel>
                                 </StackPanel>
                             </Border>
 
-                            <Border Style="{StaticResource Painel}">
-                                <StackPanel DataContext="{Binding DocumentoSelecionado}">
-                                    <TextBlock Text="{Binding Nome}" FontSize="18" FontWeight="SemiBold" />
-                                    <TextBlock Text="{Binding Descricao}" Foreground="{DynamicResource CorTextoSuave}" FontSize="13" TextWrapping="Wrap" Margin="0,4,0,0" />
+                            <!-- O que mostrar neste documento -->
+                            <Border Style="{StaticResource Painel}" Margin="0,0,0,16">
+                                <StackPanel>
+                                    <TextBlock Text="{Binding TituloMostrarDoc}" FontSize="18" FontWeight="SemiBold" />
+                                    <TextBlock Foreground="{DynamicResource CorTextoSuave}" FontSize="13" TextWrapping="Wrap" Margin="0,4,0,8"
+                                               Text="Marque o que sai no papel. Cada aba tem a sua escolha." />
+                                    <ItemsControl ItemsSource="{Binding ItensMostrarDoc}" Focusable="False" AutomationProperties.Name="O que mostrar no cupom">
+                                        <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="3" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <CheckBox Content="{Binding Nome}" IsChecked="{Binding Marcado}" Margin="0,4,12,4" />
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                    <WrapPanel Margin="0,16,0,0">
+                                        <Button Content="Salvar (Ctrl+S)" Style="{StaticResource BotaoPrimario}" Margin="0,0,8,8" Command="{Binding SalvarCommand}" />
+                                        <Button Content="Imprimir teste" Style="{StaticResource BotaoSecundario}" Margin="0,0,8,8" Command="{Binding ImprimirTesteDocumentoCommand}" />
+                                        <Button Content="Voltar ao padrão" Style="{StaticResource BotaoFantasma}" Margin="0,0,8,8" Command="{Binding RestaurarDocumentoCommand}" />
+                                    </WrapPanel>
+                                    <TextBlock Text="{Binding Mensagem}" Style="{StaticResource TextoMensagem}" />
+                                </StackPanel>
+                            </Border>
 
-                                    <StackPanel Visibility="{Binding PersonalizaTexto, Converter={StaticResource BoolVis}}">
-                                        <TextBlock Text="{Binding TituloRotulo}" Style="{StaticResource Rotulo}" />
-                                        <TextBox Text="{Binding Titulo, UpdateSourceTrigger=PropertyChanged}" MaxLength="40" AutomationProperties.Name="Título do documento" />
-                                        <TextBlock Text="Mensagem logo abaixo do título (opcional)" Style="{StaticResource Rotulo}" />
-                                        <TextBox Text="{Binding Topo, UpdateSourceTrigger=PropertyChanged}" MaxLength="200"
-                                                 AcceptsReturn="True" TextWrapping="Wrap" MinLines="2" MaxLines="4" VerticalScrollBarVisibility="Auto"
-                                                 AutomationProperties.Name="Mensagem abaixo do título" />
-                                        <TextBlock Text="{Binding RodapeRotulo}" Style="{StaticResource Rotulo}" TextWrapping="Wrap" />
-                                        <TextBox Text="{Binding Rodape, UpdateSourceTrigger=PropertyChanged}" MaxLength="300"
-                                                 AcceptsReturn="True" TextWrapping="Wrap" MinLines="2" MaxLines="5" VerticalScrollBarVisibility="Auto"
-                                                 AutomationProperties.Name="Mensagem no fim do documento" />
-                                        <TextBlock Text="{Binding LinhasRotulo}" Style="{StaticResource Rotulo}" TextWrapping="Wrap" />
-                                        <TextBox Text="{Binding LinhasFinais, UpdateSourceTrigger=PropertyChanged}" Width="100" HorizontalAlignment="Left"
-                                                 AutomationProperties.Name="Linhas em branco no fim" />
+                            <!-- Mais opções: fechado; só para quem quiser mexer no resto -->
+                            <Expander Header="Mais opções (título, textos de cada linha, código de barras...)" FontSize="14" Margin="0,0,0,8">
+                                <Border Style="{StaticResource Painel}" Margin="0,8,0,0">
+                                    <StackPanel>
+                                        <StackPanel DataContext="{Binding DocumentoSelecionado}" Visibility="{Binding PersonalizaTexto, Converter={StaticResource BoolVis}}">
+                                            <TextBlock Text="{Binding TituloRotulo}" Style="{StaticResource Rotulo}" />
+                                            <TextBox Text="{Binding Titulo, UpdateSourceTrigger=PropertyChanged}" MaxLength="40" AutomationProperties.Name="Título do documento" />
+                                            <TextBlock Text="Mensagem logo abaixo do título (opcional)" Style="{StaticResource Rotulo}" />
+                                            <TextBox Text="{Binding Topo, UpdateSourceTrigger=PropertyChanged}" MaxLength="200"
+                                                     AcceptsReturn="True" TextWrapping="Wrap" MinLines="2" MaxLines="4" VerticalScrollBarVisibility="Auto"
+                                                     AutomationProperties.Name="Mensagem abaixo do título" />
+                                            <TextBlock Text="{Binding LinhasRotulo}" Style="{StaticResource Rotulo}" TextWrapping="Wrap" />
+                                            <TextBox Text="{Binding LinhasFinais, UpdateSourceTrigger=PropertyChanged}" Width="100" HorizontalAlignment="Left" AutomationProperties.Name="Linhas em branco no fim" />
+                                            <StackPanel Visibility="{Binding TemRotulos, Converter={StaticResource BoolVis}}" Margin="0,14,0,0">
+                                                <TextBlock Text="Texto de cada linha (em branco = o que aparece em cinza)" FontSize="14" FontWeight="SemiBold" />
+                                                <ItemsControl ItemsSource="{Binding Rotulos}" Focusable="False">
+                                                    <ItemsControl.ItemTemplate>
+                                                        <DataTemplate>
+                                                            <Grid Margin="0,3">
+                                                                <Grid.ColumnDefinitions><ColumnDefinition Width="170" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+                                                                <TextBlock Text="{Binding Nome}" VerticalAlignment="Center" TextWrapping="Wrap" />
+                                                                <Grid Grid.Column="1">
+                                                                    <TextBox Text="{Binding Valor, UpdateSourceTrigger=PropertyChanged}" MaxLength="80" AutomationProperties.Name="{Binding Nome}" />
+                                                                    <TextBlock Text="{Binding Padrao}" IsHitTestVisible="False" Margin="12,0,0,0" VerticalAlignment="Center"
+                                                                               Foreground="{DynamicResource CorTextoSuave}" Opacity="0.7" TextTrimming="CharacterEllipsis">
+                                                                        <TextBlock.Style>
+                                                                            <Style TargetType="TextBlock">
+                                                                                <Setter Property="Visibility" Value="Collapsed" />
+                                                                                <Style.Triggers><DataTrigger Binding="{Binding Valor}" Value=""><Setter Property="Visibility" Value="Visible" /></DataTrigger></Style.Triggers>
+                                                                            </Style>
+                                                                        </TextBlock.Style>
+                                                                    </TextBlock>
+                                                                </Grid>
+                                                            </Grid>
+                                                        </DataTemplate>
+                                                    </ItemsControl.ItemTemplate>
+                                                </ItemsControl>
+                                            </StackPanel>
+                                        </StackPanel>
 
-                                        <StackPanel Visibility="{Binding TemRotulos, Converter={StaticResource BoolVis}}" Margin="0,16,0,0">
-                                            <TextBlock Text="Texto de cada linha" FontSize="15" FontWeight="SemiBold" />
-                                            <TextBlock Foreground="{DynamicResource CorTextoSuave}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,4"
-                                                       Text="Troque o texto fixo deste documento. Em branco, vale o que aparece em cinza (o padrão do Nexus)." />
-                                            <ItemsControl ItemsSource="{Binding Rotulos}" Focusable="False">
+                                        <StackPanel Visibility="{Binding DocumentoSelecionado.EhVenda, Converter={StaticResource BoolVis}}">
+                                            <TextBlock Text="Modelo" Style="{StaticResource Rotulo}" />
+                                            <ItemsControl ItemsSource="{Binding Modelos}">
+                                                <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="3" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate>
+                                                        <RadioButton GroupName="ModeloCupomDoc" Margin="0,0,8,0" Padding="4,8" Content="{Binding Nome}" IsChecked="{Binding Escolhido, Mode=TwoWay}" />
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                            <TextBlock Text="Também no cupom de venda" Style="{StaticResource Rotulo}" Margin="0,12,0,4" />
+                                            <UniformGrid Columns="2">
+                                                <CheckBox Content="Nome do operador" IsChecked="{Binding CupomMostrarOperador}" Margin="0,3,12,3" />
+                                                <CheckBox Content="Nome do cliente" IsChecked="{Binding CupomMostrarCliente}" Margin="0,3,12,3" />
+                                                <CheckBox Content="Forma de pagamento e troco" IsChecked="{Binding CupomMostrarPagamento}" Margin="0,3,12,3" />
+                                                <CheckBox Content="Chave Pix no rodapé" IsChecked="{Binding CupomMostrarPix}" Margin="0,3,12,3" />
+                                                <CheckBox Content="Linha “Impresso pelo Nexus”" IsChecked="{Binding CupomMostrarAssinatura}" Margin="0,3,12,3" />
+                                                <CheckBox Content="Referência do produto em cada item" IsChecked="{Binding CupomMostrarReferencia}" Margin="0,3,12,3" />
+                                                <CheckBox Content="“CUPOM NÃO FISCAL” dentro de uma caixa" IsChecked="{Binding CupomTituloEmCaixa}" Margin="0,3,12,3" />
+                                                <CheckBox Content="Assinatura do cliente" IsChecked="{Binding CupomMostrarAssinaturaCliente}" Margin="0,3,12,3" />
+                                            </UniformGrid>
+                                            <TextBlock Text="Título do cupom (em branco: CUPOM NÃO FISCAL)" Style="{StaticResource Rotulo}" />
+                                            <TextBox Text="{Binding Aparencia.TituloTexto, UpdateSourceTrigger=PropertyChanged}" MaxLength="40" AutomationProperties.Name="Título do cupom de venda" />
+                                            <TextBlock Text="Mensagem no cabeçalho (opcional)" Style="{StaticResource Rotulo}" />
+                                            <TextBox Text="{Binding CupomMensagemCabecalho, UpdateSourceTrigger=PropertyChanged}" MaxLength="200"
+                                                     AcceptsReturn="True" TextWrapping="Wrap" MinLines="2" MaxLines="3" AutomationProperties.Name="Mensagem no cabeçalho do cupom" />
+                                            <TextBlock Text="Garantia / termos (opcional, sai antes da assinatura)" Style="{StaticResource Rotulo}" />
+                                            <TextBox Text="{Binding CupomTextoGarantia, UpdateSourceTrigger=PropertyChanged}" MaxLength="300"
+                                                     AcceptsReturn="True" TextWrapping="Wrap" MinLines="2" MaxLines="4" AutomationProperties.Name="Garantia e termos do cupom" />
+                                            <TextBlock Text="Linhas em branco no fim (para o corte da impressora)" Style="{StaticResource Rotulo}" />
+                                            <TextBox Text="{Binding CupomLinhasFinais, UpdateSourceTrigger=PropertyChanged}" Width="100" HorizontalAlignment="Left" />
+                                            <TextBlock Text="Texto de cada linha (em branco = o que aparece em cinza)" FontSize="14" FontWeight="SemiBold" Margin="0,14,0,0" />
+                                            <ItemsControl ItemsSource="{Binding Aparencia.Rotulos}" Focusable="False">
                                                 <ItemsControl.ItemTemplate>
                                                     <DataTemplate>
                                                         <Grid Margin="0,3">
                                                             <Grid.ColumnDefinitions><ColumnDefinition Width="170" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
                                                             <TextBlock Text="{Binding Nome}" VerticalAlignment="Center" TextWrapping="Wrap" />
                                                             <Grid Grid.Column="1">
-                                                                <TextBox Text="{Binding Valor, UpdateSourceTrigger=PropertyChanged}" MaxLength="80" AutomationProperties.Name="{Binding Nome}" />
+                                                                <TextBox Text="{Binding Valor, UpdateSourceTrigger=PropertyChanged}" MaxLength="40" AutomationProperties.Name="{Binding Nome}" />
                                                                 <TextBlock Text="{Binding Padrao}" IsHitTestVisible="False" Margin="12,0,0,0" VerticalAlignment="Center"
-                                                                           Foreground="{DynamicResource CorTextoSuave}" Opacity="0.7" TextTrimming="CharacterEllipsis">
+                                                                           Foreground="{DynamicResource CorTextoSuave}" Opacity="0.7">
                                                                     <TextBlock.Style>
                                                                         <Style TargetType="TextBlock">
                                                                             <Setter Property="Visibility" Value="Collapsed" />
-                                                                            <Style.Triggers>
-                                                                                <DataTrigger Binding="{Binding Valor}" Value=""><Setter Property="Visibility" Value="Visible" /></DataTrigger>
-                                                                            </Style.Triggers>
+                                                                            <Style.Triggers><DataTrigger Binding="{Binding Valor}" Value=""><Setter Property="Visibility" Value="Visible" /></DataTrigger></Style.Triggers>
                                                                         </Style>
                                                                     </TextBlock.Style>
                                                                 </TextBlock>
@@ -798,193 +965,45 @@
                                                     </DataTemplate>
                                                 </ItemsControl.ItemTemplate>
                                             </ItemsControl>
+                                            <CheckBox Margin="0,12,0,0" IsChecked="{Binding ImprimirAoFinalizar}" Content="Imprimir o cupom sozinho ao finalizar a venda" />
                                         </StackPanel>
-                                    </StackPanel>
 
-                                    <StackPanel Visibility="{Binding EhVenda, Converter={StaticResource BoolVis}}" Margin="0,6,0,0">
-                                    <StackPanel DataContext="{Binding DataContext, RelativeSource={RelativeSource AncestorType=UserControl}}">
-                                        <TextBlock Text="Modelo" Style="{StaticResource Rotulo}" />
-                    <ItemsControl ItemsSource="{Binding Modelos}">
-                        <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="3" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate>
-                                <RadioButton GroupName="ModeloCupomDoc" Margin="0,0,8,0" Padding="4,8" Content="{Binding Nome}"
-                                             IsChecked="{Binding Escolhido, Mode=TwoWay}" />
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
-                                        <TextBlock Text="Nome da loja, endereço, CNPJ e telefone vêm de Dados da loja; aqui você escolhe quais saem." Foreground="{DynamicResource CorTextoSuave}" FontSize="12" TextWrapping="Wrap" Margin="0,8,0,0" />
-                        <StackPanel Orientation="Horizontal" Margin="0,14,0,0">
-                            <Border Background="White" BorderBrush="{DynamicResource CorBorda}" BorderThickness="1" CornerRadius="4"
-                                    Width="110" Height="64" Padding="4">
-                                <Grid>
-                                    <Image Source="{Binding LogoPrevia}" Stretch="Uniform" AutomationProperties.Name="Logo do cupom" />
-                                    <TextBlock Text="Sem logo" Foreground="Gray" FontSize="12" HorizontalAlignment="Center" VerticalAlignment="Center">
-                                        <TextBlock.Style>
-                                            <Style TargetType="TextBlock">
-                                                <Setter Property="Visibility" Value="Collapsed" />
-                                                <Style.Triggers><DataTrigger Binding="{Binding TemLogo}" Value="False"><Setter Property="Visibility" Value="Visible" /></DataTrigger></Style.Triggers>
-                                            </Style>
-                                        </TextBlock.Style>
-                                    </TextBlock>
-                                </Grid>
-                            </Border>
-                            <Button Content="Enviar logo" Style="{StaticResource BotaoSecundario}" Margin="12,0,0,0" VerticalAlignment="Center"
-                                    Command="{Binding EnviarLogoCommand}" />
-                            <Button Content="Remover" Style="{StaticResource BotaoFantasma}" Margin="6,0,0,0" VerticalAlignment="Center"
-                                    Command="{Binding RemoverLogoCommand}" />
-                        </StackPanel>
-                        <TextBlock Foreground="{DynamicResource CorTextoSuave}" FontSize="12" TextWrapping="Wrap" Margin="0,6,0,0"
-                                   Text="Imagem PNG, JPG ou BMP. O programa reduz e imprime em tons de cinza no topo do cupom." />
+                                        <StackPanel Visibility="{Binding DocumentoSelecionado.TemAviso, Converter={StaticResource BoolVis}}" Margin="0,12,0,0">
+                                            <CheckBox IsChecked="{Binding AvisoTrocaLigado}" Content="Aviso embaixo do código de barras da troca" />
+                                            <TextBox Text="{Binding AvisoTroca, UpdateSourceTrigger=PropertyChanged}" MaxLength="200" AcceptsReturn="True" TextWrapping="Wrap"
+                                                     MinLines="2" MaxLines="4" Margin="0,6,0,0" AutomationProperties.Name="Texto do aviso de troca" />
+                                            <TextBlock Text="{Binding AvisoTrocaPadrao}" Foreground="{DynamicResource CorTextoSuave}" FontSize="12" TextWrapping="Wrap" Margin="0,4,0,0" />
+                                        </StackPanel>
 
-                        <TextBlock Text="O que mostrar no cupom" Style="{StaticResource Rotulo}" Margin="0,16,0,6" />
-                        <UniformGrid Columns="2">
-                            <CheckBox Content="Logo da loja" IsChecked="{Binding CupomMostrarLogo}" Margin="0,3,12,3" />
-                            <CheckBox Content="Razão social" IsChecked="{Binding CupomMostrarRazaoSocial}" Margin="0,3,12,3" />
-                            <CheckBox Content="Endereço" IsChecked="{Binding CupomMostrarEndereco}" Margin="0,3,12,3" />
-                            <CheckBox Content="Cidade e UF" IsChecked="{Binding CupomMostrarCidade}" Margin="0,3,12,3" />
-                            <CheckBox Content="CNPJ ou CPF" IsChecked="{Binding CupomMostrarDocumento}" Margin="0,3,12,3" />
-                            <CheckBox Content="Inscrição estadual" IsChecked="{Binding CupomMostrarInscricao}" Margin="0,3,12,3" />
-                            <CheckBox Content="Telefone / WhatsApp" IsChecked="{Binding CupomMostrarTelefone}" Margin="0,3,12,3" />
-                            <CheckBox Content="E-mail" IsChecked="{Binding CupomMostrarEmail}" Margin="0,3,12,3" />
-                            <CheckBox Content="Nome do operador" IsChecked="{Binding CupomMostrarOperador}" Margin="0,3,12,3" />
-                            <CheckBox Content="Nome do cliente" IsChecked="{Binding CupomMostrarCliente}" Margin="0,3,12,3" />
-                            <CheckBox Content="Forma de pagamento e troco" IsChecked="{Binding CupomMostrarPagamento}" Margin="0,3,12,3" />
-                            <CheckBox Content="Chave Pix no rodapé" IsChecked="{Binding CupomMostrarPix}" Margin="0,3,12,3" />
-                            <CheckBox Content="Linha “Impresso pelo Nexus”" IsChecked="{Binding CupomMostrarAssinatura}" Margin="0,3,12,3" />
-                            <CheckBox Content="Referência do produto em cada item" IsChecked="{Binding CupomMostrarReferencia}" Margin="0,3,12,3" />
-                            <CheckBox Content="“CUPOM NÃO FISCAL” dentro de uma caixa" IsChecked="{Binding CupomTituloEmCaixa}" Margin="0,3,12,3" />
-                            <CheckBox Content="Assinatura do cliente" IsChecked="{Binding CupomMostrarAssinaturaCliente}" Margin="0,3,12,3" />
-                        </UniformGrid>
-
-                        <Grid Margin="0,4,0,0">
-                            <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="12" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
-                            <StackPanel>
-                                <TextBlock Text="Mensagem no cabeçalho (opcional)" Style="{StaticResource Rotulo}" />
-                                <TextBox Text="{Binding CupomMensagemCabecalho, UpdateSourceTrigger=PropertyChanged}" MaxLength="200"
-                                         AcceptsReturn="True" TextWrapping="Wrap" MinLines="2" MaxLines="3" VerticalScrollBarVisibility="Auto"
-                                         AutomationProperties.Name="Mensagem no cabeçalho do cupom" />
-                            </StackPanel>
-                            <StackPanel Grid.Column="2">
-                                <TextBlock Text="Mensagem no rodapé" Style="{StaticResource Rotulo}" />
-                                <TextBox Text="{Binding RodapeCupom, UpdateSourceTrigger=PropertyChanged}"
-                                         AcceptsReturn="True" TextWrapping="Wrap" MinLines="2" MaxLines="3" VerticalScrollBarVisibility="Auto"
-                                         AutomationProperties.Name="Mensagem no rodapé do cupom" />
-                            </StackPanel>
-                        </Grid>
-                        <TextBlock Text="Garantia / termos (opcional, sai antes da assinatura)" Style="{StaticResource Rotulo}" Margin="0,10,0,0" />
-                        <TextBox Text="{Binding CupomTextoGarantia, UpdateSourceTrigger=PropertyChanged}" MaxLength="300"
-                                 AcceptsReturn="True" TextWrapping="Wrap" MinLines="2" MaxLines="4" VerticalScrollBarVisibility="Auto"
-                                 AutomationProperties.Name="Garantia e termos do cupom" />
-                        <TextBlock Foreground="{DynamicResource CorTextoSuave}" FontSize="13" TextWrapping="Wrap" Margin="0,4,0,0"
-                                   Text="Rodapé: agradecimento, política de trocas, redes sociais. Em branco, sai “OBRIGADO PELA PREFERÊNCIA! VOLTE SEMPRE!”." />
-                                        <TextBlock Text="Título do cupom (em branco: CUPOM NÃO FISCAL)" Style="{StaticResource Rotulo}" Margin="0,14,0,0" />
-                                        <TextBox Text="{Binding Aparencia.TituloTexto, UpdateSourceTrigger=PropertyChanged}" MaxLength="40" AutomationProperties.Name="Título do cupom de venda" />
-                                        <CheckBox Margin="0,10,0,0" IsChecked="{Binding Aparencia.CabecalhoEsquerda}" Content="Dados da loja alinhados à esquerda (no lugar de centralizados)" />
-
-                                        <TextBlock Text="Texto de cada linha" FontSize="15" FontWeight="SemiBold" Margin="0,16,0,0" />
-                                        <TextBlock Foreground="{DynamicResource CorTextoSuave}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,4"
-                                                   Text="Troque o texto que sai antes de cada valor. Em branco, vale o que aparece em cinza (o padrão do Nexus)." />
-                                        <ItemsControl ItemsSource="{Binding Aparencia.Rotulos}" Focusable="False">
-                                            <ItemsControl.ItemTemplate>
-                                                <DataTemplate>
-                                                    <Grid Margin="0,3">
-                                                        <Grid.ColumnDefinitions><ColumnDefinition Width="170" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
-                                                        <TextBlock Text="{Binding Nome}" VerticalAlignment="Center" TextWrapping="Wrap" />
-                                                        <Grid Grid.Column="1">
-                                                            <TextBox Text="{Binding Valor, UpdateSourceTrigger=PropertyChanged}" MaxLength="40" AutomationProperties.Name="{Binding Nome}" />
-                                                            <TextBlock Text="{Binding Padrao}" IsHitTestVisible="False" Margin="12,0,0,0" VerticalAlignment="Center"
-                                                                       Foreground="{DynamicResource CorTextoSuave}" Opacity="0.7">
-                                                                <TextBlock.Style>
-                                                                    <Style TargetType="TextBlock">
-                                                                        <Setter Property="Visibility" Value="Collapsed" />
-                                                                        <Style.Triggers>
-                                                                            <DataTrigger Binding="{Binding Valor}" Value=""><Setter Property="Visibility" Value="Visible" /></DataTrigger>
-                                                                        </Style.Triggers>
-                                                                    </Style>
-                                                                </TextBlock.Style>
-                                                            </TextBlock>
-                                                        </Grid>
-                                                    </Grid>
-                                                </DataTemplate>
-                                            </ItemsControl.ItemTemplate>
-                                        </ItemsControl>
-
-                                        <TextBlock Text="Linhas livres (saem centralizadas antes da garantia: Instagram, política de troca, avisos...)" Style="{StaticResource Rotulo}" TextWrapping="Wrap" Margin="0,14,0,0" />
-                                        <TextBox Text="{Binding Aparencia.LinhasLivres, UpdateSourceTrigger=PropertyChanged}" MaxLength="300"
-                                                 AcceptsReturn="True" TextWrapping="Wrap" MinLines="2" MaxLines="5" VerticalScrollBarVisibility="Auto" AutomationProperties.Name="Linhas livres do cupom" />
-
-                                        <TextBlock Text="Linhas em branco no fim (para o corte da impressora)" Style="{StaticResource Rotulo}" TextWrapping="Wrap" />
-                                        <TextBox Text="{Binding CupomLinhasFinais, UpdateSourceTrigger=PropertyChanged}" Width="100" HorizontalAlignment="Left" />
-
-                                        <CheckBox Margin="0,14,0,0" IsChecked="{Binding Aparencia.CodigoMostrar}" Content="Imprimir o código de barras da troca embaixo do cupom" />
-                                        <CheckBox Margin="0,10,0,0" IsChecked="{Binding ImprimirAoFinalizar}" Content="Imprimir o cupom sozinho ao finalizar a venda" />
-
-                                        <Grid Margin="0,6,0,0">
+                                        <TextBlock Text="Vale para todos os documentos" FontSize="14" FontWeight="SemiBold" Margin="0,16,0,0" />
+                                        <TextBlock Text="Nome no cupom (em branco: o Nome da loja acima)" Style="{StaticResource Rotulo}" />
+                                        <TextBox Text="{Binding Aparencia.NomeTexto, UpdateSourceTrigger=PropertyChanged}" MaxLength="60" AutomationProperties.Name="Texto do nome da loja no cupom" />
+                                        <Grid>
                                             <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="12" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
                                             <StackPanel>
-                                                <TextBlock Text="Impressora" Style="{StaticResource Rotulo}" />
-                                                <ComboBox ItemsSource="{Binding Impressoras}" SelectedItem="{Binding ImpressoraSelecionada}" Padding="8,7" AutomationProperties.Name="Impressora do cupom" />
+                                                <TextBlock Text="Tamanho do nome" Style="{StaticResource Rotulo}" />
+                                                <ComboBox ItemsSource="{Binding Aparencia.TamanhosDoNome}" SelectedIndex="{Binding Aparencia.NomeTamanho}" Padding="8,7" AutomationProperties.Name="Tamanho do nome" />
                                             </StackPanel>
                                             <StackPanel Grid.Column="2">
-                                                <TextBlock Text="Largura do papel" Style="{StaticResource Rotulo}" />
-                                                <ComboBox ItemsSource="{Binding Larguras}" DisplayMemberPath="Texto" SelectedItem="{Binding LarguraSelecionada}" Padding="8,7" AutomationProperties.Name="Largura do papel" />
+                                                <TextBlock Text="Linha separadora" Style="{StaticResource Rotulo}" />
+                                                <ComboBox ItemsSource="{Binding Aparencia.SeparadorNomes}" SelectedIndex="{Binding Aparencia.Separador}" Padding="8,7" AutomationProperties.Name="Linha separadora" />
+                                            </StackPanel>
+                                        </Grid>
+                                        <CheckBox Margin="0,10,0,0" IsChecked="{Binding Aparencia.RotulosNegrito}" Content="Rótulos em negrito (Venda, Data, Subtotal...)" />
+                                        <Grid>
+                                            <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="12" /><ColumnDefinition Width="120" /></Grid.ColumnDefinitions>
+                                            <StackPanel>
+                                                <TextBlock Text="Texto embaixo do código de barras ({codigo} = o número)" Style="{StaticResource Rotulo}" TextWrapping="Wrap" />
+                                                <TextBox Text="{Binding Aparencia.CodigoLegenda, UpdateSourceTrigger=PropertyChanged}" MaxLength="60" AutomationProperties.Name="Texto embaixo do código de barras" />
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="2">
+                                                <TextBlock Text="Altura (30 a 90)" Style="{StaticResource Rotulo}" />
+                                                <TextBox Text="{Binding Aparencia.CodigoAltura, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Altura do código de barras" />
                                             </StackPanel>
                                         </Grid>
                                     </StackPanel>
-                                    </StackPanel>
-
-                                    <StackPanel Visibility="{Binding EhGeral, Converter={StaticResource BoolVis}}" Margin="0,6,0,0">
-                                    <StackPanel DataContext="{Binding DataContext, RelativeSource={RelativeSource AncestorType=UserControl}}">
-                                        <TextBlock Text="Nome da loja no topo" FontSize="15" FontWeight="SemiBold" Margin="0,8,0,0" />
-                                        <CheckBox Margin="0,6,0,0" IsChecked="{Binding Aparencia.NomeMostrar}" Content="Imprimir o nome da loja no topo dos cupons" />
-                                        <TextBlock Text="Texto do nome (em branco: usa o Nome fantasia de Dados da loja)" Style="{StaticResource Rotulo}" />
-                                        <TextBox Text="{Binding Aparencia.NomeTexto, UpdateSourceTrigger=PropertyChanged}" MaxLength="60" AutomationProperties.Name="Texto do nome da loja no cupom" />
-                                        <TextBlock Text="Tamanho da letra do nome" Style="{StaticResource Rotulo}" />
-                                        <ComboBox ItemsSource="{Binding Aparencia.TamanhosDoNome}" SelectedIndex="{Binding Aparencia.NomeTamanho}" Padding="8,7" MaxWidth="260" HorizontalAlignment="Left" Width="260" AutomationProperties.Name="Tamanho do nome" />
-
-                                        <TextBlock Text="Linhas e letras" FontSize="15" FontWeight="SemiBold" Margin="0,16,0,0" />
-                                        <TextBlock Text="Linha que separa as partes do cupom" Style="{StaticResource Rotulo}" />
-                                        <ComboBox ItemsSource="{Binding Aparencia.SeparadorNomes}" SelectedIndex="{Binding Aparencia.Separador}" Padding="8,7" Width="260" HorizontalAlignment="Left" AutomationProperties.Name="Linha separadora" />
-                                        <CheckBox Margin="0,10,0,0" IsChecked="{Binding Aparencia.RotulosNegrito}" Content="Rótulos em negrito (Venda, Data, Subtotal...)" />
-
-                                        <TextBlock Text="Código de barras" FontSize="15" FontWeight="SemiBold" Margin="0,16,0,0" />
-                                        <TextBlock Text="Texto embaixo do código (use {codigo} para o número; em branco: só o número)" Style="{StaticResource Rotulo}" TextWrapping="Wrap" />
-                                        <TextBox Text="{Binding Aparencia.CodigoLegenda, UpdateSourceTrigger=PropertyChanged}" MaxLength="60" AutomationProperties.Name="Texto embaixo do código de barras" />
-                                        <TextBlock Text="Altura do código de barras (30 a 90)" Style="{StaticResource Rotulo}" />
-                                        <TextBox Text="{Binding Aparencia.CodigoAltura, UpdateSourceTrigger=PropertyChanged}" Width="100" HorizontalAlignment="Left" AutomationProperties.Name="Altura do código de barras" />
-                                        <TextBlock Foreground="{DynamicResource CorTextoSuave}" FontSize="12" TextWrapping="Wrap" Margin="0,6,0,0"
-                                                   Text="O código de barras leva o número da venda; quem lê com o leitor abre a troca. A frase de aviso embaixo dele se edita em Cupom de venda e Comprovante para presente." />
-                                    </StackPanel>
-                                    </StackPanel>
-
-                                    <StackPanel Visibility="{Binding TemContato, Converter={StaticResource BoolVis}}" Margin="0,12,0,0">
-                                        <CheckBox IsChecked="{Binding SemContato}" Content="Não imprimir endereço e telefone da loja neste documento" />
-                                    </StackPanel>
-
-                                    <StackPanel Visibility="{Binding TemAviso, Converter={StaticResource BoolVis}}" Margin="0,14,0,0">
-                                        <TextBlock Text="Aviso de troca (embaixo do código de barras TROCA)" Style="{StaticResource Rotulo}" />
-                                        <CheckBox IsChecked="{Binding DataContext.AvisoTrocaLigado, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                                  Content="Imprimir o aviso (vale para o cupom de venda e para o comprovante para presente)" />
-                                        <TextBox Text="{Binding DataContext.AvisoTroca, RelativeSource={RelativeSource AncestorType=UserControl}, UpdateSourceTrigger=PropertyChanged}"
-                                                 MaxLength="200" AcceptsReturn="True" TextWrapping="Wrap" MinLines="2" MaxLines="4" Margin="0,6,0,0"
-                                                 AutomationProperties.Name="Texto do aviso de troca" />
-                                        <TextBlock Text="Em branco, sai: Para trocar a mercadoria, traga este comprovante. A troca não tem prazo."
-                                                   Foreground="{DynamicResource CorTextoSuave}" FontSize="12" TextWrapping="Wrap" Margin="0,4,0,0" />
-                                    </StackPanel>
-
-                                    <WrapPanel Margin="0,16,0,0">
-                                        <Button Content="Imprimir exemplo" Style="{StaticResource BotaoPrimario}" Margin="0,0,8,8"
-                                                Command="{Binding DataContext.ImprimirTesteDocumentoCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" />
-                                        <Button Content="Salvar (Ctrl+S)" Style="{StaticResource BotaoSecundario}" Margin="0,0,8,8"
-                                                Command="{Binding DataContext.SalvarCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" />
-                                        <Button Content="Voltar ao padrão" Style="{StaticResource BotaoSecundario}" Margin="0,0,8,8"
-                                                Command="{Binding DataContext.RestaurarDocumentoCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" />
-                                    </WrapPanel>
-                                    <TextBlock Text="{Binding DataContext.Mensagem, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                               Style="{StaticResource TextoMensagem}" />
-                                </StackPanel>
-                            </Border>
+                                </Border>
+                            </Expander>
                         </StackPanel>
                     </ScrollViewer>
 
@@ -994,7 +1013,7 @@
                             <TextBlock Text="Pré-visualização" FontSize="16" FontWeight="SemiBold" Margin="0,0,0,10" />
                             <Border Background="White" BorderBrush="{DynamicResource CorBorda}" BorderThickness="1" CornerRadius="8" Padding="16,14">
                                 <StackPanel>
-                                <Image Source="{Binding LogoPrevia}" MaxWidth="170" MaxHeight="90" Stretch="Uniform" HorizontalAlignment="Center" Margin="0,0,0,6" AutomationProperties.Name="Logo na prévia" />
+                                <Image Source="{Binding LogoPreviaDoc}" MaxWidth="170" MaxHeight="90" Stretch="Uniform" HorizontalAlignment="Center" Margin="0,0,0,6" AutomationProperties.Name="Logo na prévia" />
                                 <ItemsControl ItemsSource="{Binding LinhasPreviaDoc}" HorizontalAlignment="Center"
                                               TextElement.FontFamily="Consolas" TextElement.FontSize="12" TextElement.Foreground="Black"
                                               AutomationProperties.Name="Prévia do documento">

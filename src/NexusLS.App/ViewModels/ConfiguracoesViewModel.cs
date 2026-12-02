@@ -228,7 +228,7 @@ public partial class ConfiguracoesViewModel : ViewModelBase
         var f = ValidadorDocumento.FormatarTelefoneDigitando(value);
         if (f != value) Telefone = f; else AtualizarPrevia();
     }
-    partial void OnRodapeCupomChanged(string value) => AtualizarPrevia();
+    partial void OnRodapeCupomChanged(string value) { AtualizarPrevia(); OnPropertyChanged(nameof(MensagemFimDoc)); }
     partial void OnRazaoSocialChanged(string value) => AtualizarPrevia();
     // O checklist fiscal usa CNPJ, inscrição e cidade da página Loja: acompanha quando mudam.
     partial void OnInscricaoEstadualChanged(string value) { AtualizarPrevia(); AtualizarChecklistFiscal(); }

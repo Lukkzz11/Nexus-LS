@@ -165,6 +165,47 @@ public class CuponsPersonalizadosTests : IDisposable
     }
 
     [Fact]
+    public void Cada_documento_mostra_so_o_que_a_loja_marcou()
+    {
+        var loja = new ConfiguracaoLoja
+        {
+            NomeLoja = "Loja X", RazaoSocial = "Loja X LTDA", Documento = "12.345.678/0001-90", Email = "a@b.com",
+            Telefone = "(11) 3333-4444", LarguraCupom = 42, MensagemCupom = "VOLTE SEMPRE"
+        };
+        var (vale, itens) = MontadorCupom.ValeDeExemplo();
+        var padrao = MontadorCupom.MontarValeTroca(vale, itens, loja);
+        Assert.Contains("Loja X", padrao);
+        Assert.DoesNotContain("LTDA", padrao);
+        Assert.True(MontadorCupom.ComCodigo(loja, PersonalizacaoCupons.Vale));
+
+        var p = new PersonalizacaoCupons();
+        p.Documentos[PersonalizacaoCupons.Vale] = new PersonalizacaoDocumento
+        {
+            Mostrar = new() { ItensDoCupom.Razao, ItensDoCupom.Cnpj, ItensDoCupom.Email }
+        };
+        loja.CuponsPersonalizadosJson = p.Gravar();
+        var texto = MontadorCupom.MontarValeTroca(vale, itens, loja);
+        Assert.Contains("Loja X LTDA", texto);
+        Assert.Contains("CNPJ/CPF: 12.345.678/0001-90", texto);
+        Assert.Contains("a@b.com", texto);
+        Assert.DoesNotContain("(11) 3333-4444", texto);
+        Assert.DoesNotContain("Apresente este vale", texto);
+        Assert.False(MontadorCupom.ComCodigo(loja, PersonalizacaoCupons.Vale));
+        Assert.False(MontadorCupom.ComLogo(loja, PersonalizacaoCupons.Vale));
+        // A razão social não vira o "nome grande" quando o nome está escondido.
+        Assert.DoesNotContain(MontadorCupom.Estilizar(texto, loja), l => l.Any(s => s.Grande));
+    }
+
+    [Fact]
+    public void Cupom_de_venda_pode_esconder_a_mensagem_do_fim()
+    {
+        var loja = new ConfiguracaoLoja { NomeLoja = "Loja", LarguraCupom = 42 };
+        Assert.Contains(MontadorCupom.MensagemPadrao, MontadorCupom.Montar(MontadorCupom.VendaDeExemplo(), loja));
+        loja.CuponsPersonalizadosJson = new PersonalizacaoCupons { Layout = new LayoutCupom { RodapeMostrar = false } }.Gravar();
+        Assert.DoesNotContain(MontadorCupom.MensagemPadrao, MontadorCupom.Montar(MontadorCupom.VendaDeExemplo(), loja));
+    }
+
+    [Fact]
     public void Layout_no_padrao_nao_gera_json_e_o_resto_volta_igual()
     {
         Assert.Equal("", new PersonalizacaoCupons { Layout = new LayoutCupom() }.Gravar());

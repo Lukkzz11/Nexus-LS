@@ -51,7 +51,17 @@ public class CupomService
     {
         var (venda, loja) = await CarregarVendaAsync(vendaId);
         if (venda.Cancelada) throw new RegraDeNegocioException("Venda cancelada não tem comprovante para presente.");
-        await _impressora.ImprimirComCodigoAsync(MontadorCupom.MontarPresente(venda, loja), loja, MontadorCupom.CodigoDeTroca(venda));
+        await EnviarAsync(PersonalizacaoCupons.Presente, MontadorCupom.MontarPresente(venda, loja), loja, MontadorCupom.CodigoDeTroca(venda));
+    }
+
+    /// <summary>Manda um documento (fora o cupom de venda) com o logo e o código de barras só se a loja marcou.</summary>
+    private Task EnviarAsync(string documento, string texto, ConfiguracaoLoja loja, string? codigo)
+    {
+        // A configuração vem nova do banco a cada impressão: mudar aqui não afeta mais nada.
+        loja.CupomMostrarLogo = MontadorCupom.ComLogo(loja, documento);
+        return codigo is not null && MontadorCupom.ComCodigo(loja, documento)
+            ? _impressora.ImprimirComCodigoAsync(texto, loja, codigo)
+            : _impressora.ImprimirAsync(texto, loja);
     }
 
     /// <summary>O comprovante da venda em PDF (padrão visual do Nexus, com campo de assinatura do cliente).</summary>
@@ -95,21 +105,21 @@ public class CupomService
         await using var db = await _fabrica.CreateDbContextAsync();
         var pedido = await db.Pedidos.AsNoTracking().Include(p => p.Itens).FirstOrDefaultAsync(p => p.Id == pedidoId)
             ?? throw new RegraDeNegocioException("Pedido não encontrado.");
-        await _impressora.ImprimirAsync(MontadorCupom.MontarListaSeparacao(pedido, loja), loja);
+        await EnviarAsync(PersonalizacaoCupons.Separacao, MontadorCupom.MontarListaSeparacao(pedido, loja), loja, null);
     }
 
     /// <summary>Imprime (ou reimprime) o vale-troca pelo código, com o saldo de agora.</summary>
     public async Task ImprimirValeTrocaAsync(string codigo)
     {
         var loja = await _configuracao.ObterAsync();
-        await _impressora.ImprimirAsync(await GerarValeTrocaAsync(codigo, loja), loja);
+        await EnviarAsync(PersonalizacaoCupons.Vale, await GerarValeTrocaAsync(codigo, loja), loja, null);
     }
 
     /// <summary>Imprime (ou reimprime) o comprovante de uma troca.</summary>
     public async Task ImprimirComprovanteTrocaAsync(int devolucaoId)
     {
         var loja = await _configuracao.ObterAsync();
-        await _impressora.ImprimirAsync(await GerarComprovanteTrocaAsync(devolucaoId, loja), loja);
+        await EnviarAsync(PersonalizacaoCupons.Troca, await GerarComprovanteTrocaAsync(devolucaoId, loja), loja, null);
     }
 
     /// <summary>O texto do comprovante da troca (o mesmo que vai para a impressora).</summary>
@@ -134,7 +144,7 @@ public class CupomService
         await using var db = await _fabrica.CreateDbContextAsync();
         var peca = await db.PecasDefeito.AsNoTracking().FirstOrDefaultAsync(p => p.Id == pecaId)
             ?? throw new RegraDeNegocioException("Peça com defeito não encontrada.");
-        await _impressora.ImprimirComCodigoAsync(MontadorCupom.MontarDefeito(peca, loja), loja, TrocaService.CodigoDeDefeito(peca.Id));
+        await EnviarAsync(PersonalizacaoCupons.Defeito, MontadorCupom.MontarDefeito(peca, loja), loja, TrocaService.CodigoDeDefeito(peca.Id));
     }
 
     /// <summary>O texto do vale-troca (o mesmo que vai para a impressora).</summary>
@@ -169,22 +179,22 @@ public class CupomService
             case PersonalizacaoCupons.Presente:
             {
                 var venda = MontadorCupom.VendaDeExemplo();
-                return _impressora.ImprimirComCodigoAsync(MontadorCupom.MontarPresente(venda, loja), loja, MontadorCupom.CodigoDeTroca(venda));
+                return EnviarAsync(documento, MontadorCupom.MontarPresente(venda, loja), loja, MontadorCupom.CodigoDeTroca(venda));
             }
             case PersonalizacaoCupons.Troca:
-                return _impressora.ImprimirAsync(MontadorCupom.MontarComprovanteTroca(MontadorCupom.TrocaDeExemplo(), null, "Consumidor Final", loja), loja);
+                return EnviarAsync(documento, MontadorCupom.MontarComprovanteTroca(MontadorCupom.TrocaDeExemplo(), null, "Consumidor Final", loja), loja, null);
             case PersonalizacaoCupons.Vale:
             {
                 var (vale, itens) = MontadorCupom.ValeDeExemplo();
-                return _impressora.ImprimirComCodigoAsync(MontadorCupom.MontarValeTroca(vale, itens, loja), loja, vale.Codigo);
+                return EnviarAsync(documento, MontadorCupom.MontarValeTroca(vale, itens, loja), loja, vale.Codigo);
             }
             case PersonalizacaoCupons.Defeito:
             {
                 var peca = MontadorCupom.DefeitoDeExemplo();
-                return _impressora.ImprimirComCodigoAsync(MontadorCupom.MontarDefeito(peca, loja), loja, TrocaService.CodigoDeDefeito(peca.Id));
+                return EnviarAsync(documento, MontadorCupom.MontarDefeito(peca, loja), loja, TrocaService.CodigoDeDefeito(peca.Id));
             }
             case PersonalizacaoCupons.Separacao:
-                return _impressora.ImprimirAsync(MontadorCupom.MontarListaSeparacao(MontadorCupom.PedidoDeExemplo(), loja), loja);
+                return EnviarAsync(documento, MontadorCupom.MontarListaSeparacao(MontadorCupom.PedidoDeExemplo(), loja), loja, null);
             default:
                 return ImprimirTesteAsync(loja);
         }
