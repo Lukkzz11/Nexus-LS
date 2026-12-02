@@ -664,9 +664,14 @@ public sealed class GestaoTelasTests : IDisposable
         var gestao = File.ReadAllText(Path.Combine(raiz, "src", "NexusLS.App", "Views", "GestaoWindow.xaml"));
         Assert.DoesNotContain("Editor do catálogo", gestao);
         Assert.DoesNotContain("IrParaEditorCatalogoCommand", gestao);
-        foreach (var comando in new[] { "IrParaComprasCommand", "IrParaFornecedoresCommand", "IrParaCalculadoraPrecosCommand", "IrParaRelatorioFinanceiroCommand",
-                     "IrParaRelatorioProdutosCommand", "IrParaGestaoEmpresaCommand", "IrParaEntradasESaidasCommand" })
+        foreach (var comando in new[] { "IrParaComprasCommand", "IrParaFornecedoresCommand", "IrParaCalculadoraPrecosCommand",
+                     "IrParaFinanceiroCommand", "IrParaRelatoriosCommand", "IrParaGestaoEmpresaCommand" })
             Assert.Contains(comando, gestao);
+
+        var vmGestao = File.ReadAllText(Path.Combine(raiz, "src", "NexusLS.App", "ViewModels", "GestaoViewModel.cs"));
+        foreach (var tipo in new[] { "RelatorioFinanceiroViewModel", "RelatorioProdutosViewModel", "EntradasESaidasViewModel",
+                     "DesempenhoVendasViewModel", "MensagensClientesViewModel" })
+            Assert.Contains(tipo, vmGestao);
     }
 
     private static string RaizDoRepositorio()
