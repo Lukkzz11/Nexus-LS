@@ -21,7 +21,7 @@ public enum ModeloCupom
 }
 
 /// <summary>Um pedaço de uma linha do cupom, em negrito ou não. Grande = nome da loja, que sai maior no papel.</summary>
-public record SegmentoCupom(string Texto, bool Negrito, bool Grande = false);
+public record SegmentoCupom(string Texto, bool Negrito, bool Grande = false, double Escala = 1.4);
 
 /// <summary>
 /// Monta o texto do cupom NÃO FISCAL de uma venda, em colunas fixas (fonte de largura fixa), pronto para a
@@ -36,25 +36,34 @@ public static class MontadorCupom
     {
         var largura = Math.Clamp(loja.LarguraCupom, ConfiguracaoService.LarguraMinima, ConfiguracaoService.LarguraMaxima);
         var linhas = new List<string>();
-        var traco = new string('-', largura);
+        var lay = Lay(loja);
+        var traco = Traco(loja, largura);
+        IEnumerable<string> Cab(string t, int l) => lay.CabecalhoEsquerda ? Quebrar(t, l) : Centralizar(t, l);
 
         // Cabeçalho da loja, na mesma ordem do ERP PDV Life: nome, razão social, endereço, cidade, CNPJ, IE, telefone, e-mail, mensagem
-        linhas.AddRange(Centralizar(loja.NomeLoja.ToUpper(new CultureInfo("pt-BR")), largura));
-        if (loja.CupomMostrarRazaoSocial && !string.IsNullOrWhiteSpace(loja.RazaoSocial)) linhas.AddRange(Centralizar(loja.RazaoSocial, largura));
+        linhas.AddRange(LinhasDoNome(loja, largura, true));
+        if (loja.CupomMostrarRazaoSocial && !string.IsNullOrWhiteSpace(loja.RazaoSocial)) linhas.AddRange(Cab(loja.RazaoSocial, largura));
         var enderecoCompleto = EnderecoCompleto(loja);
-        if (loja.CupomMostrarEndereco && enderecoCompleto.Length > 0) linhas.AddRange(Centralizar(enderecoCompleto, largura));
-        if (loja.CupomMostrarCidade && !string.IsNullOrWhiteSpace(loja.CidadeUf)) linhas.AddRange(Centralizar(loja.CidadeUf, largura));
-        if (loja.CupomMostrarDocumento && !string.IsNullOrWhiteSpace(loja.Documento)) linhas.AddRange(Centralizar($"CNPJ/CPF: {loja.Documento}", largura));
-        if (loja.CupomMostrarInscricao && !string.IsNullOrWhiteSpace(loja.InscricaoEstadual)) linhas.AddRange(Centralizar($"IE: {loja.InscricaoEstadual}", largura));
-        if (loja.CupomMostrarTelefone && !string.IsNullOrWhiteSpace(loja.Telefone)) linhas.AddRange(Centralizar($"WhatsApp / Tel: {loja.Telefone}", largura));
-        if (loja.CupomMostrarEmail && !string.IsNullOrWhiteSpace(loja.Email)) linhas.AddRange(Centralizar(loja.Email, largura));
+        if (loja.CupomMostrarEndereco && enderecoCompleto.Length > 0) linhas.AddRange(Cab(enderecoCompleto, largura));
+        if (loja.CupomMostrarCidade && !string.IsNullOrWhiteSpace(loja.CidadeUf)) linhas.AddRange(Cab(loja.CidadeUf, largura));
+        if (loja.CupomMostrarDocumento && !string.IsNullOrWhiteSpace(loja.Documento)) linhas.AddRange(Cab($"CNPJ/CPF: {loja.Documento}", largura));
+        if (loja.CupomMostrarInscricao && !string.IsNullOrWhiteSpace(loja.InscricaoEstadual)) linhas.AddRange(Cab($"IE: {loja.InscricaoEstadual}", largura));
+        if (loja.CupomMostrarTelefone && !string.IsNullOrWhiteSpace(loja.Telefone)) linhas.AddRange(Cab($"WhatsApp / Tel: {loja.Telefone}", largura));
+        if (loja.CupomMostrarEmail && !string.IsNullOrWhiteSpace(loja.Email)) linhas.AddRange(Cab(loja.Email, largura));
+        if (lay.ExtrasMostrar)
+        {
+            if (!string.IsNullOrWhiteSpace(lay.Instagram)) linhas.AddRange(Cab($"Instagram: {lay.Instagram.Trim()}", largura));
+            if (!string.IsNullOrWhiteSpace(lay.Site)) linhas.AddRange(Cab($"Site: {lay.Site.Trim()}", largura));
+            if (!string.IsNullOrWhiteSpace(lay.Horario)) linhas.AddRange(Cab($"Horário: {lay.Horario.Trim()}", largura));
+        }
         if (!string.IsNullOrWhiteSpace(loja.CupomMensagemCabecalho))
             foreach (var parte in Paragrafos(loja.CupomMensagemCabecalho))
-                linhas.AddRange(Centralizar(parte, largura));
+                linhas.AddRange(Cab(parte, largura));
 
         var modelo = (ModeloCupom)Math.Clamp(loja.CupomModelo, 0, UltimoModelo);
         var enxuto = modelo is ModeloCupom.Compacto or ModeloCupom.Economico;
-        var titulo = modelo == ModeloCupom.Comprovante ? "COMPROVANTE DE VENDA" : "CUPOM NÃO FISCAL";
+        var titulo = !string.IsNullOrWhiteSpace(lay.TituloTexto) ? lay.TituloTexto.Trim().ToUpper(new CultureInfo("pt-BR"))
+            : modelo == ModeloCupom.Comprovante ? "COMPROVANTE DE VENDA" : "CUPOM NÃO FISCAL";
         if (loja.CupomTituloEmCaixa)
         {
             // Caixa desenhada com traço contínuo: o "-" da fonte de largura fixa sai picado (parece pontilhado).
@@ -73,16 +82,16 @@ public static class MontadorCupom
             linhas.Add(DuasPontas($"Venda #{venda.Id}", venda.DataHora.ToString("dd/MM/yyyy HH:mm", CultureInfo.InvariantCulture), largura));
         else
         {
-            linhas.Add($"Venda / Pedido: #{venda.Id}");
-            linhas.Add($"Data/Hora: {venda.DataHora.ToString("dd/MM/yyyy HH:mm", CultureInfo.InvariantCulture)}");
+            linhas.Add($"{lay.Rotulo("venda", "Venda / Pedido:")} #{venda.Id}");
+            linhas.Add($"{lay.Rotulo("data", "Data/Hora:")} {venda.DataHora.ToString("dd/MM/yyyy HH:mm", CultureInfo.InvariantCulture)}");
         }
-        if (loja.CupomMostrarOperador && !string.IsNullOrWhiteSpace(venda.Operador)) linhas.AddRange(Quebrar($"Operador: {venda.Operador}", largura));
-        if (loja.CupomMostrarCliente && venda.Cliente is not null) linhas.AddRange(Quebrar($"Cliente: {venda.Cliente.Nome}", largura));
+        if (loja.CupomMostrarOperador && !string.IsNullOrWhiteSpace(venda.Operador)) linhas.AddRange(Quebrar($"{lay.Rotulo("operador", "Operador:")} {venda.Operador}", largura));
+        if (loja.CupomMostrarCliente && venda.Cliente is not null) linhas.AddRange(Quebrar($"{lay.Rotulo("cliente", "Cliente:")} {venda.Cliente.Nome}", largura));
         if (venda.TabelaPreco == TabelaPreco.Atacado) linhas.Add("Tabela: Atacado");
         linhas.Add(traco);
 
         // Itens: nome (e tamanho) numa linha, "qtd x unitário ........ total" na seguinte
-        if (!enxuto) linhas.Add("ITENS DA VENDA");
+        if (!enxuto) linhas.Add(lay.Rotulo("itens", "ITENS DA VENDA"));
         // Na conferência cada tamanho tem a sua caixinha; nos outros, o produto aparece uma vez só.
         var unidades = modelo == ModeloCupom.Conferencia
             ? venda.Itens.Select(i => new List<ItemVenda> { i }).ToList()
@@ -140,19 +149,19 @@ public static class MontadorCupom
         // Totais
         var temAjuste = venda.DescontoCentavos > 0 || venda.AcrescimoCentavos > 0;
         if (!enxuto || temAjuste)
-            linhas.Add(DuasPontas("Subtotal:", Reais(venda.SubtotalCentavos), largura));
+            linhas.Add(DuasPontas(lay.Rotulo("subtotal", "Subtotal:"), Reais(venda.SubtotalCentavos), largura));
         if (venda.DescontoCentavos > 0)
-            linhas.Add(DuasPontas("Desconto:", "- " + Reais(venda.DescontoCentavos), largura));
+            linhas.Add(DuasPontas(lay.Rotulo("desconto", "Desconto:"), "- " + Reais(venda.DescontoCentavos), largura));
         if (venda.AcrescimoCentavos > 0)
             linhas.Add(DuasPontas("Acréscimo crédito:", "+" + Reais(venda.AcrescimoCentavos), largura));
         if (venda.ValeTrocaCentavos > 0)
         {
             linhas.Add(DuasPontas("Total:", Reais(venda.TotalCentavos), largura));
             linhas.Add(DuasPontas("Vale-troca:", "- " + Reais(venda.ValeTrocaCentavos), largura));
-            linhas.Add(DuasPontas(modelo == ModeloCupom.Comprovante ? "Restante:" : "TOTAL A PAGAR:", Reais(venda.ValorPagoCentavos), largura));
+            linhas.Add(DuasPontas(modelo == ModeloCupom.Comprovante ? "Restante:" : lay.Rotulo("total", "TOTAL A PAGAR:"), Reais(venda.ValorPagoCentavos), largura));
         }
         else
-            linhas.Add(DuasPontas(modelo == ModeloCupom.Comprovante ? "Total da Nota:" : "TOTAL A PAGAR:", Reais(venda.TotalCentavos), largura));
+            linhas.Add(DuasPontas(lay.Rotulo("total", modelo == ModeloCupom.Comprovante ? "Total da Nota:" : "TOTAL A PAGAR:"), Reais(venda.TotalCentavos), largura));
 
         // Pagamento
         if (loja.CupomMostrarPagamento)
@@ -161,12 +170,12 @@ public static class MontadorCupom
             var forma = SelecaoPagamento.Nome(venda.FormaPagamento).ToUpper(new CultureInfo("pt-BR"));
             if (venda.FormaPagamento == FormaPagamento.CartaoCredito && venda.Parcelas > 1)
                 forma += $" {venda.Parcelas}x";
-            var rotuloForma = modelo == ModeloCupom.Comprovante ? "FORMA DE PGTO.:" : enxuto ? "Pgto:" : "Forma de Pagamento:";
+            var rotuloForma = lay.Rotulo("pagamento", modelo == ModeloCupom.Comprovante ? "FORMA DE PGTO.:" : enxuto ? "Pgto:" : "Forma de Pagamento:");
             linhas.AddRange(Quebrar($"{rotuloForma} {forma}", largura));
             if (venda.FormaPagamento == FormaPagamento.Dinheiro && venda.ValorRecebidoCentavos is long recebido && venda.TrocoCentavos > 0)
             {
-                linhas.Add(DuasPontas(modelo == ModeloCupom.Comprovante ? "Valor Recebido:" : "Recebido:", Reais(recebido), largura));
-                linhas.Add(DuasPontas("TROCO:", Reais(venda.TrocoCentavos), largura));
+                linhas.Add(DuasPontas(lay.Rotulo("recebido", modelo == ModeloCupom.Comprovante ? "Valor Recebido:" : "Recebido:"), Reais(recebido), largura));
+                linhas.Add(DuasPontas(lay.Rotulo("troco", "TROCO:"), Reais(venda.TrocoCentavos), largura));
             }
             if (venda.FormaPagamento == FormaPagamento.CartaoCredito && venda.Parcelas > 1)
                 linhas.Add(DuasPontas($"{venda.Parcelas}x de", Reais(PrimeiraParcela(venda.ValorPagoCentavos, venda.Parcelas)), largura));
@@ -179,6 +188,7 @@ public static class MontadorCupom
             linhas.AddRange(Centralizar(parte, largura));
         if (loja.CupomMostrarPix && !string.IsNullOrWhiteSpace(loja.ChavePix))
             linhas.AddRange(Centralizar($"Pix: {loja.ChavePix}", largura));
+        MensagemCentral(linhas, lay.LinhasLivres, largura);
         if (!string.IsNullOrWhiteSpace(loja.CupomTextoGarantia))
         {
             linhas.Add(traco);
@@ -198,7 +208,7 @@ public static class MontadorCupom
             linhas.AddRange(Centralizar("Assinatura do cliente", largura));
         }
         if (loja.CupomMostrarAssinatura)
-            linhas.AddRange(Centralizar("Impresso pelo Nexus LS", largura));
+            linhas.AddRange(Centralizar(lay.Rotulo("impresso", "Impresso pelo Nexus LS"), largura));
 
         for (var i = 0; i < Math.Clamp(loja.CupomLinhasFinais, 0, 15); i++) linhas.Add("");
         return string.Join("\n", linhas);
@@ -212,13 +222,13 @@ public static class MontadorCupom
     {
         var largura = Math.Clamp(loja.LarguraCupom, ConfiguracaoService.LarguraMinima, ConfiguracaoService.LarguraMaxima);
         var linhas = new List<string>();
-        var traco = new string('-', largura);
+        var traco = Traco(loja, largura);
 
         var p = Pers(loja, PersonalizacaoCupons.Presente);
-        linhas.AddRange(Centralizar(loja.NomeLoja.ToUpper(new CultureInfo("pt-BR")), largura));
+        linhas.AddRange(LinhasDoNome(loja, largura, true));
         var endereco = EnderecoCompleto(loja);
-        if (endereco.Length > 0) linhas.AddRange(Centralizar(endereco, largura));
-        if (!string.IsNullOrWhiteSpace(loja.Telefone)) linhas.AddRange(Centralizar($"WhatsApp / Tel: {loja.Telefone}", largura));
+        if (!p.SemContato && endereco.Length > 0) linhas.AddRange(Centralizar(endereco, largura));
+        if (!p.SemContato && !string.IsNullOrWhiteSpace(loja.Telefone)) linhas.AddRange(Centralizar($"WhatsApp / Tel: {loja.Telefone}", largura));
         linhas.AddRange(Centralizar(TituloDe(p, "*** PARA PRESENTE ***"), largura));
         MensagemCentral(linhas, p.Topo, largura);
         linhas.Add(traco);
@@ -266,7 +276,7 @@ public static class MontadorCupom
         var largura = Math.Clamp(loja.LarguraCupom, ConfiguracaoService.LarguraMinima, ConfiguracaoService.LarguraMaxima);
         var linhas = new List<string> { "" };
         linhas.AddRange(Centralizar("||| || ||| | |||| || |||", largura));
-        linhas.AddRange(Centralizar(codigo, largura));
+        linhas.AddRange(Centralizar(LegendaDoCodigo(loja, codigo), largura));
         if (AvisoSobBarras(loja, codigo) is { } aviso)
             foreach (var parte in Paragrafos(aviso)) linhas.AddRange(Centralizar(parte, largura));
         return string.Join("\n", linhas);
@@ -285,6 +295,39 @@ public static class MontadorCupom
         if (!limpo.StartsWith("TROCA", StringComparison.OrdinalIgnoreCase)) return null;
         return int.TryParse(limpo[5..].Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out var id) && id > 0 ? id : null;
     }
+
+    private static LayoutCupom Lay(ConfiguracaoLoja loja) => PersonalizacaoCupons.Ler(loja.CuponsPersonalizadosJson).Lay;
+
+    /// <summary>A linha que separa as partes do cupom, no caractere que a loja escolheu (nenhum = uma linha em branco).</summary>
+    private static string Traco(ConfiguracaoLoja loja, int largura)
+    {
+        var sep = Lay(loja).Separador;
+        return string.IsNullOrEmpty(sep) ? "" : new string(sep[0], largura);
+    }
+
+    /// <summary>O nome da loja no topo do cupom: o texto escolhido (ou o nome fantasia), ou nada se a loja desligou.</summary>
+    private static IEnumerable<string> LinhasDoNome(ConfiguracaoLoja loja, int largura, bool maiusculas)
+    {
+        var lay = Lay(loja);
+        if (!lay.NomeMostrar) return Array.Empty<string>();
+        var nome = string.IsNullOrWhiteSpace(lay.NomeTexto) ? loja.NomeLoja : lay.NomeTexto.Trim();
+        if (maiusculas) nome = nome.ToUpper(new CultureInfo("pt-BR"));
+        return Centralizar(nome, largura);
+    }
+
+    /// <summary>O que sai embaixo do código de barras (o número, ou o texto que a loja escreveu com {codigo}).</summary>
+    public static string LegendaDoCodigo(ConfiguracaoLoja loja, string codigo)
+    {
+        var t = Lay(loja).CodigoLegenda;
+        return string.IsNullOrWhiteSpace(t) ? codigo : t.Replace("{codigo}", codigo, StringComparison.OrdinalIgnoreCase).Trim();
+    }
+
+    /// <summary>Falso se a loja desligou o código de barras do cupom de venda.</summary>
+    public static bool CodigoDoCupomLigado(ConfiguracaoLoja loja) => Lay(loja).CodigoMostrar;
+
+    /// <summary>Altura do código de barras impresso, em pontos da tela (30 a 90).</summary>
+    public static int AlturaDoCodigo(ConfiguracaoLoja loja) =>
+        Math.Clamp(Lay(loja).CodigoAltura, LayoutCupom.CodigoAlturaMin, LayoutCupom.CodigoAlturaMax);
 
     private static PersonalizacaoDocumento Pers(ConfiguracaoLoja loja, string chave) =>
         PersonalizacaoCupons.Ler(loja.CuponsPersonalizadosJson).Doc(chave);
@@ -314,10 +357,17 @@ public static class MontadorCupom
     /// porque sai em letra maior. Nas demais linhas só o peso muda, então as colunas continuam alinhadas na prévia
     /// e na impressora (fonte de largura fixa).
     /// </summary>
-    public static List<List<SegmentoCupom>> Estilizar(string texto)
+    public static List<List<SegmentoCupom>> Estilizar(string texto, ConfiguracaoLoja? loja = null)
     {
+        var lay = loja is null ? new LayoutCupom() : Lay(loja);
+        var pt = new CultureInfo("pt-BR");
+        var titulo = string.IsNullOrWhiteSpace(lay.TituloTexto) ? null : lay.TituloTexto.Trim().ToUpper(pt);
+        // Linhas inteiras em negrito (totais, título) e rótulos que ficam em negrito antes do valor.
+        var inteiras = new List<string> { "TOTAL A PAGAR:", "TROCO:", "Total da Nota:", lay.Rotulo("total", "TOTAL A PAGAR:"), lay.Rotulo("troco", "TROCO:"), lay.Rotulo("itens", "ITENS DA VENDA") };
+        var rotulos = RotulosEmNegrito.Concat(new[] { "venda", "data", "operador", "cliente", "pagamento", "recebido", "subtotal" }
+            .Select(k => lay.Rotulos.TryGetValue(k, out var t) && !string.IsNullOrWhiteSpace(t) ? t.Trim() : "").Where(t => t.Length > 0)).ToArray();
         var resultado = new List<List<SegmentoCupom>>();
-        var jaAchouNome = false;
+        var jaAchouNome = !lay.NomeMostrar;
         foreach (var linha in texto.Split('\n'))
         {
             var corte = linha.TrimStart();
@@ -325,18 +375,18 @@ public static class MontadorCupom
             if (!jaAchouNome && corte.Length > 0)
             {
                 jaAchouNome = true;
-                segmentos.Add(new SegmentoCupom(linha, true, Grande: true));
+                segmentos.Add(new SegmentoCupom(linha, true, Grande: lay.NomeTamanho >= 1, Escala: lay.NomeTamanho >= 2 ? 1.8 : 1.4));
             }
-            else if (corte is "CUPOM NÃO FISCAL" or "ITENS DA VENDA" || corte.StartsWith("***", StringComparison.Ordinal)
+            else if (corte is "CUPOM NÃO FISCAL" || inteiras.Contains(corte) || (titulo is not null && (corte == titulo || corte.StartsWith("│ " + titulo, StringComparison.Ordinal)))
+                     || corte.StartsWith("***", StringComparison.Ordinal)
                      || corte.StartsWith("┌", StringComparison.Ordinal) || corte.StartsWith("└", StringComparison.Ordinal)
                      || corte.StartsWith("│ CUPOM", StringComparison.Ordinal)
                      || corte.StartsWith("COMPROVANTE DE VENDA", StringComparison.Ordinal) || corte.StartsWith("│ COMPROVANTE", StringComparison.Ordinal)
-                     || corte.StartsWith("Total da Nota:", StringComparison.Ordinal)
-                     || corte.StartsWith("TOTAL A PAGAR:", StringComparison.Ordinal) || corte.StartsWith("TROCO:", StringComparison.Ordinal))
+                     || inteiras.Any(i => i.EndsWith(':') && corte.StartsWith(i, StringComparison.Ordinal)))
             {
                 segmentos.Add(new SegmentoCupom(linha, true));
             }
-            else if (RotulosEmNegrito.FirstOrDefault(r => linha.StartsWith(r, StringComparison.Ordinal)) is { } rotulo)
+            else if (lay.RotulosNegrito && rotulos.FirstOrDefault(r => linha.StartsWith(r, StringComparison.Ordinal)) is { } rotulo)
             {
                 segmentos.Add(new SegmentoCupom(rotulo, true));
                 if (linha.Length > rotulo.Length) segmentos.Add(new SegmentoCupom(linha[rotulo.Length..], false));
@@ -371,10 +421,10 @@ public static class MontadorCupom
     {
         var largura = Math.Clamp(loja.LarguraCupom, ConfiguracaoService.LarguraMinima, ConfiguracaoService.LarguraMaxima);
         var linhas = new List<string>();
-        var traco = new string('-', largura);
+        var traco = Traco(loja, largura);
 
         var p = Pers(loja, PersonalizacaoCupons.Separacao);
-        linhas.AddRange(Centralizar(loja.NomeLoja, largura));
+        linhas.AddRange(LinhasDoNome(loja, largura, false));
         linhas.Add(traco);
         linhas.AddRange(Centralizar(TituloDe(p, "LISTA DE SEPARAÇÃO"), largura));
         MensagemCentral(linhas, p.Topo, largura);
@@ -415,10 +465,10 @@ public static class MontadorCupom
     {
         var largura = Math.Clamp(loja.LarguraCupom, ConfiguracaoService.LarguraMinima, ConfiguracaoService.LarguraMaxima);
         var linhas = new List<string>();
-        var traco = new string('-', largura);
+        var traco = Traco(loja, largura);
 
         var p = Pers(loja, PersonalizacaoCupons.Vale);
-        linhas.AddRange(Centralizar(loja.NomeLoja, largura));
+        linhas.AddRange(LinhasDoNome(loja, largura, false));
         linhas.Add(traco);
         linhas.AddRange(Centralizar(TituloDe(p, "VALE-TROCA"), largura));
         MensagemCentral(linhas, p.Topo, largura);
@@ -456,10 +506,10 @@ public static class MontadorCupom
     {
         var largura = Math.Clamp(loja.LarguraCupom, ConfiguracaoService.LarguraMinima, ConfiguracaoService.LarguraMaxima);
         var linhas = new List<string>();
-        var traco = new string('-', largura);
+        var traco = Traco(loja, largura);
 
         var p = Pers(loja, PersonalizacaoCupons.Troca);
-        linhas.AddRange(Centralizar(loja.NomeLoja, largura));
+        linhas.AddRange(LinhasDoNome(loja, largura, false));
         linhas.Add(traco);
         linhas.AddRange(Centralizar(TituloDe(p, "COMPROVANTE DE TROCA"), largura));
         linhas.AddRange(Centralizar($"Troca #{troca.Id}", largura));
@@ -513,10 +563,10 @@ public static class MontadorCupom
     {
         var largura = Math.Clamp(loja.LarguraCupom, ConfiguracaoService.LarguraMinima, ConfiguracaoService.LarguraMaxima);
         var linhas = new List<string>();
-        var traco = new string('-', largura);
+        var traco = Traco(loja, largura);
 
         var p = Pers(loja, PersonalizacaoCupons.Defeito);
-        linhas.AddRange(Centralizar(loja.NomeLoja, largura));
+        linhas.AddRange(LinhasDoNome(loja, largura, false));
         linhas.Add(traco);
         linhas.AddRange(Centralizar(TituloDe(p, "*** PEÇA COM DEFEITO ***"), largura));
         linhas.AddRange(Centralizar(TrocaService.CodigoDeDefeito(peca.Id), largura));

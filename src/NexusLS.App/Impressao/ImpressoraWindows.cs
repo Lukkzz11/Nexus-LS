@@ -117,7 +117,7 @@ public class ImpressoraWindows : IImpressoraCupom
 
         var blocos = new List<Block>();
         var paragrafo = new Paragraph { Margin = new Thickness(0) };
-        foreach (var linha in NexusLS.Core.Services.MontadorCupom.Estilizar(texto))
+        foreach (var linha in NexusLS.Core.Services.MontadorCupom.Estilizar(texto, loja))
         {
             // Nome da loja: linha própria, centralizada e com letra maior (sem os espaços de centralização, que
             // no tamanho maior empurrariam o nome para fora da bobina).
@@ -131,7 +131,8 @@ public class ImpressoraWindows : IImpressoraCupom
 
                 var nome = string.Concat(linha.Select(s => s.Texto)).Trim();
                 // Não passa de 1,4x e diminui se o nome for comprido, para nunca sair do papel.
-                var tamanho = Math.Max(fonte, Math.Min(fonte * 1.4, disponivel / (Math.Max(1, nome.Length) * 0.55)));
+                var escala = linha.First(s => s.Grande).Escala;
+                var tamanho = Math.Max(fonte, Math.Min(fonte * escala, disponivel / (Math.Max(1, nome.Length) * 0.55)));
                 blocos.Add(new Paragraph(new Run(nome) { FontWeight = FontWeights.Bold, FontSize = tamanho })
                 {
                     Margin = new Thickness(0),
@@ -187,7 +188,7 @@ public class ImpressoraWindows : IImpressoraCupom
             {
                 Source = barras,
                 Width = barras.PixelWidth * pontosPorModulo * ponto,
-                Height = 44,
+                Height = MontadorCupom.AlturaDoCodigo(loja),
                 Stretch = Stretch.Fill,
                 HorizontalAlignment = HorizontalAlignment.Center,
                 Margin = new Thickness(0, 8, 0, 0)
@@ -197,7 +198,7 @@ public class ImpressoraWindows : IImpressoraCupom
             var folga = new Thickness(0, 0, 0, Math.Max(24, linhasDeCorte * fonte * 1.2)); // folga para o corte do papel
             // O código de troca da venda leva o aviso ao cliente; a etiqueta de defeito não.
             var aviso = MontadorCupom.AvisoSobBarras(loja, codigo);
-            documento.Blocks.Add(new Paragraph(new Run(codigo))
+            documento.Blocks.Add(new Paragraph(new Run(MontadorCupom.LegendaDoCodigo(loja, codigo)))
             {
                 TextAlignment = TextAlignment.Center,
                 Margin = aviso is null ? folga : new Thickness(0)

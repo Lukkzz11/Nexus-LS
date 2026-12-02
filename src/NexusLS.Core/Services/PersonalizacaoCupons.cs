@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.Json.Serialization;
 
 namespace NexusLS.Core.Services;
 
@@ -16,9 +17,58 @@ public sealed class PersonalizacaoDocumento
     public string? Rodape { get; set; }
     /// <summary>Linhas em branco no fim (0 a 15). Nulo = o padrão do documento.</summary>
     public int? LinhasFinais { get; set; }
+    /// <summary>Esconde endereço e telefone da loja no documento (hoje só o comprovante para presente mostra).</summary>
+    public bool SemContato { get; set; }
 
     public bool EstaVazio => string.IsNullOrWhiteSpace(Titulo) && string.IsNullOrWhiteSpace(Topo)
-                             && string.IsNullOrWhiteSpace(Rodape) && LinhasFinais is null;
+                             && string.IsNullOrWhiteSpace(Rodape) && LinhasFinais is null && !SemContato;
+}
+
+/// <summary>
+/// O visual de todos os cupons e o conteúdo do cupom de venda: nome da loja, rótulos, linhas livres, separador, código de barras.
+/// Tudo em branco ou no valor de fábrica = o padrão do Nexus.
+/// </summary>
+public sealed class LayoutCupom
+{
+    public const string SeparadorTraco = "-", SeparadorIgual = "=", SeparadorAsterisco = "*", SeparadorPonto = ".", SeparadorNenhum = "";
+
+    // Nome da loja (todos os documentos)
+    public bool NomeMostrar { get; set; } = true;
+    /// <summary>O nome que sai no topo; em branco = o nome fantasia de Dados da loja.</summary>
+    public string? NomeTexto { get; set; }
+    /// <summary>0 = normal, 1 = grande (padrão), 2 = extra grande.</summary>
+    public int NomeTamanho { get; set; } = 1;
+    public string Separador { get; set; } = SeparadorTraco;
+    public bool RotulosNegrito { get; set; } = true;
+
+    // Cupom de venda
+    public string? TituloTexto { get; set; }
+    public bool CabecalhoEsquerda { get; set; }
+    public string? LinhasLivres { get; set; }
+    public bool CodigoMostrar { get; set; } = true;
+    /// <summary>Texto embaixo do código de barras ({codigo} = o número). Em branco = só o número.</summary>
+    public string? CodigoLegenda { get; set; }
+    public int CodigoAltura { get; set; } = 44;
+
+    // Contato extra (Dados da loja)
+    public bool ExtrasMostrar { get; set; } = true;
+    public string? Instagram { get; set; }
+    public string? Site { get; set; }
+    public string? Horario { get; set; }
+
+    /// <summary>Rótulos que a loja trocou, por chave (ver <see cref="Chaves"/>).</summary>
+    public Dictionary<string, string> Rotulos { get; set; } = new();
+
+    public static readonly string[] Chaves =
+        { "itens", "venda", "data", "operador", "cliente", "subtotal", "desconto", "total", "pagamento", "recebido", "troco", "impresso" };
+
+    public const int CodigoAlturaMin = 30, CodigoAlturaMax = 90;
+
+    public string Rotulo(string chave, string padrao) =>
+        Rotulos.TryGetValue(chave, out var t) && !string.IsNullOrWhiteSpace(t) ? t.Trim() : padrao;
+
+    [JsonIgnore]
+    public bool EhPadrao => JsonSerializer.Serialize(this) == JsonSerializer.Serialize(new LayoutCupom());
 }
 
 /// <summary>
@@ -40,6 +90,11 @@ public sealed class PersonalizacaoCupons
     public bool AvisoTrocaLigado { get; set; } = true;
     public string? AvisoTroca { get; set; }
     public Dictionary<string, PersonalizacaoDocumento> Documentos { get; set; } = new();
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public LayoutCupom? Layout { get; set; }
+
+    [JsonIgnore]
+    public LayoutCupom Lay => Layout ?? new LayoutCupom();
 
     public PersonalizacaoDocumento Doc(string chave) =>
         Documentos.TryGetValue(chave, out var d) && d is not null ? d : new PersonalizacaoDocumento();
@@ -60,7 +115,8 @@ public sealed class PersonalizacaoCupons
     {
         foreach (var chave in Documentos.Where(p => p.Value is null || p.Value.EstaVazio).Select(p => p.Key).ToList())
             Documentos.Remove(chave);
-        if (AvisoTrocaLigado && string.IsNullOrWhiteSpace(AvisoTroca) && Documentos.Count == 0) return "";
+        if (Layout is { EhPadrao: true }) Layout = null;
+        if (AvisoTrocaLigado && string.IsNullOrWhiteSpace(AvisoTroca) && Documentos.Count == 0 && Layout is null) return "";
         return JsonSerializer.Serialize(this, Opcoes);
     }
 }

@@ -85,4 +85,93 @@ public class CuponsPersonalizadosTests : IDisposable
         await config.SalvarAsync(new DadosLoja("Loja Nova", CuponsPersonalizadosJson: "")); // voltar ao padrão
         Assert.Null((await config.ObterAsync()).CuponsPersonalizadosJson);
     }
+
+    [Fact]
+    public void Nome_rotulos_separador_e_extras_do_cupom_de_venda()
+    {
+        var loja = Loja(p => p.Layout = new LayoutCupom
+        {
+            NomeTexto = "Minha Marca", Separador = "=", TituloTexto = "Comprovante da loja", Instagram = "@minhamarca", Horario = "9h às 18h",
+            LinhasLivres = "Trocas em 30 dias", Rotulos = { ["subtotal"] = "Soma:", ["total"] = "PAGUE:" }
+        });
+        var texto = MontadorCupom.Montar(MontadorCupom.VendaDeExemplo(), loja);
+        Assert.Contains("MINHA MARCA", texto);
+        Assert.DoesNotContain("LOJA", texto.Split((char)10)[0]);
+        Assert.Contains("COMPROVANTE DA LOJA", texto);
+        Assert.Contains("Instagram: @minhamarca", texto);
+        Assert.Contains("Horário: 9h às 18h", texto);
+        Assert.Contains("Trocas em 30 dias", texto);
+        Assert.Contains("Soma:", texto);
+        Assert.Contains("PAGUE:", texto);
+        Assert.DoesNotContain("TOTAL A PAGAR", texto);
+        Assert.Contains(new string('=', 42), texto);
+        Assert.DoesNotContain(new string('-', 42), texto);
+    }
+
+    [Fact]
+    public void Nome_pode_ser_escondido_e_o_tamanho_vai_para_a_impressao()
+    {
+        var oculto = Loja(p => p.Layout = new LayoutCupom { NomeMostrar = false });
+        var texto = MontadorCupom.Montar(MontadorCupom.VendaDeExemplo(), oculto);
+        Assert.DoesNotContain("LOJA", texto);
+        // Sem o nome, a primeira linha (o título) não pode virar o "nome grande".
+        Assert.DoesNotContain(MontadorCupom.Estilizar(texto, oculto), l => l.Any(s => s.Grande));
+
+        var extra = Loja(p => p.Layout = new LayoutCupom { NomeTamanho = 2 });
+        var grande = MontadorCupom.Estilizar(MontadorCupom.Montar(MontadorCupom.VendaDeExemplo(), extra), extra).First().First(s => s.Grande);
+        Assert.Equal(1.8, grande.Escala);
+        var normal = Loja(p => p.Layout = new LayoutCupom { NomeTamanho = 0 });
+        Assert.DoesNotContain(MontadorCupom.Estilizar(MontadorCupom.Montar(MontadorCupom.VendaDeExemplo(), normal), normal), l => l.Any(s => s.Grande));
+    }
+
+    [Fact]
+    public void Rotulo_trocado_continua_em_negrito()
+    {
+        var loja = Loja(p => p.Layout = new LayoutCupom { Rotulos = { ["subtotal"] = "Soma:", ["total"] = "PAGUE:" } });
+        var linhas = MontadorCupom.Estilizar(MontadorCupom.Montar(MontadorCupom.VendaDeExemplo(), loja), loja);
+        Assert.Contains(linhas, l => l.Any(s => s.Negrito && s.Texto.StartsWith("Soma:")));
+        Assert.Contains(linhas, l => l.Any(s => s.Negrito && s.Texto.StartsWith("PAGUE:")));
+
+        var semNegrito = Loja(p => p.Layout = new LayoutCupom { RotulosNegrito = false });
+        var l2 = MontadorCupom.Estilizar(MontadorCupom.Montar(MontadorCupom.VendaDeExemplo(), semNegrito), semNegrito);
+        Assert.DoesNotContain(l2, l => l.Any(s => s.Negrito && s.Texto.StartsWith("Subtotal:")));
+    }
+
+    [Fact]
+    public void Codigo_de_barras_legenda_altura_e_liga_desliga()
+    {
+        Assert.True(MontadorCupom.CodigoDoCupomLigado(Loja()));
+        Assert.Equal("TROCA9", MontadorCupom.LegendaDoCodigo(Loja(), "TROCA9"));
+        Assert.Equal(44, MontadorCupom.AlturaDoCodigo(Loja()));
+
+        var loja = Loja(p => p.Layout = new LayoutCupom { CodigoMostrar = false, CodigoLegenda = "Troca nº {codigo}", CodigoAltura = 500 });
+        Assert.False(MontadorCupom.CodigoDoCupomLigado(loja));
+        Assert.Equal("Troca nº TROCA9", MontadorCupom.LegendaDoCodigo(loja, "TROCA9"));
+        Assert.Equal(LayoutCupom.CodigoAlturaMax, MontadorCupom.AlturaDoCodigo(loja));
+    }
+
+    [Fact]
+    public void Presente_pode_esconder_endereco_e_telefone()
+    {
+        var comContato = new ConfiguracaoLoja { NomeLoja = "Loja", Endereco = "Rua A", Telefone = "(11) 3333-4444", LarguraCupom = 42 };
+        Assert.Contains("(11) 3333-4444", MontadorCupom.MontarPresente(MontadorCupom.VendaDeExemplo(), comContato));
+
+        var p = new PersonalizacaoCupons();
+        p.Documentos[PersonalizacaoCupons.Presente] = new PersonalizacaoDocumento { SemContato = true };
+        comContato.CuponsPersonalizadosJson = p.Gravar();
+        var texto = MontadorCupom.MontarPresente(MontadorCupom.VendaDeExemplo(), comContato);
+        Assert.DoesNotContain("(11) 3333-4444", texto);
+        Assert.DoesNotContain("Rua A", texto);
+    }
+
+    [Fact]
+    public void Layout_no_padrao_nao_gera_json_e_o_resto_volta_igual()
+    {
+        Assert.Equal("", new PersonalizacaoCupons { Layout = new LayoutCupom() }.Gravar());
+        var json = new PersonalizacaoCupons { Layout = new LayoutCupom { NomeTexto = "X", Rotulos = { ["troco"] = "VOLTA:" } } }.Gravar();
+        var volta = PersonalizacaoCupons.Ler(json).Lay;
+        Assert.Equal("X", volta.NomeTexto);
+        Assert.Equal("VOLTA:", volta.Rotulo("troco", "TROCO:"));
+        Assert.Equal("TROCO:", volta.Rotulo("itens", "TROCO:"));
+    }
 }

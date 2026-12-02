@@ -325,8 +325,14 @@ internal static class Capturador
     public static void SalvarConfiguracoesAba(ConfiguracoesViewModel vm, int aba, string caminho, int largura = 1400, int altura = 820) =>
         SalvarConfiguracoesPagina(vm, PaginasConfig[aba], caminho, largura, altura);
 
-    public static void SalvarConfiguracoesPagina(ConfiguracoesViewModel vm, string pagina, string caminho, int largura = 1400, int altura = 820) =>
-        Desenhar(() => new ConfiguracoesView { DataContext = vm }, caminho, largura, altura, tela => ((ConfiguracoesView)tela).Ir(pagina));
+    /// <summary>escala menor que 1 encolhe a tela para caber a página inteira numa captura só (a janela não passa da altura do monitor).</summary>
+    public static void SalvarConfiguracoesPagina(ConfiguracoesViewModel vm, string pagina, string caminho, int largura = 1400, int altura = 820, double escala = 1) =>
+        Desenhar(() => new ConfiguracoesView { DataContext = vm }, caminho, largura, altura, tela =>
+        {
+            var view = (ConfiguracoesView)tela;
+            view.Ir(pagina);
+            if (escala < 1) view.LayoutTransform = new System.Windows.Media.ScaleTransform(escala, escala);
+        });
 
     public static void SalvarConfiguracoes(ConfiguracoesViewModel vm, string caminho, int largura = 1400, int altura = 820) =>
         Desenhar(() => new ConfiguracoesView { DataContext = vm }, caminho, largura, altura);

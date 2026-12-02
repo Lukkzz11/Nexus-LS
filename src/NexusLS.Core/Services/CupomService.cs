@@ -43,7 +43,7 @@ public class CupomService
     {
         var (venda, loja) = await CarregarVendaAsync(vendaId);
         var texto = MontadorCupom.Montar(venda, loja);
-        if (venda.Cancelada) await _impressora.ImprimirAsync(texto, loja);
+        if (venda.Cancelada || !MontadorCupom.CodigoDoCupomLigado(loja)) await _impressora.ImprimirAsync(texto, loja);
         else await _impressora.ImprimirComCodigoAsync(texto, loja, MontadorCupom.CodigoDeTroca(venda));
     }
     /// <summary>Imprime o comprovante para presente: sem preços e com o código de barras de troca.</summary>
@@ -155,7 +155,10 @@ public class CupomService
     {
         var venda = MontadorCupom.VendaDeExemplo();
         venda.Operador = loja.NomeOperador;
-        return _impressora.ImprimirComCodigoAsync(MontadorCupom.Montar(venda, loja), loja, MontadorCupom.CodigoDeTroca(venda));
+        var texto = MontadorCupom.Montar(venda, loja);
+        return MontadorCupom.CodigoDoCupomLigado(loja)
+            ? _impressora.ImprimirComCodigoAsync(texto, loja, MontadorCupom.CodigoDeTroca(venda))
+            : _impressora.ImprimirAsync(texto, loja);
     }
 
     /// <summary>Teste de um documento com dados de exemplo e os ajustes da tela (mesmo antes de salvar).</summary>

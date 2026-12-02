@@ -40,7 +40,16 @@ public sealed class CapturaPaginasNovas : IDisposable
         for (var i = 0; i < 300 && vm!.NomeLoja != "Casa Nexus"; i++) await Task.Delay(10);
         vm!.AtualizarChecklistFiscal();
 
-        foreach (var chave in new[] { "loja", "impressora", "documentos" })
-            Capturador.SalvarConfiguracoesPagina(vm, chave, Path.Combine(saida, $"cfg-{chave}.png"), 1400, 1000);
+        vm.Aparencia.Instagram = "@casanexus"; vm.Aparencia.Horario = "Seg a Sáb, 9h às 18h";
+        vm.Aparencia.NomeTamanho = 2; vm.Aparencia.Separador = 1; vm.Aparencia.CodigoLegenda = "Troca nº {codigo}";
+        vm.Aparencia.Rotulos.First(r => r.Chave == "subtotal").Valor = "Soma:";
+        vm.Aparencia.LinhasLivres = "Trocas até 30 dias";
+        foreach (var (chave, alto) in new[] { ("loja", 1000), ("impressora", 1000) })
+            Capturador.SalvarConfiguracoesPagina(vm, chave, Path.Combine(saida, $"cfg-{chave}.png"), 1400, alto);
+        foreach (var (doc, escala) in new[] { ("venda", 0.55), ("geral", 0.55), ("presente", 0.55) })
+        {
+            vm.DocumentoSelecionado = vm.Documentos.First(d => d.Chave == doc);
+            Capturador.SalvarConfiguracoesPagina(vm, "documentos", Path.Combine(saida, $"cfg-doc-{doc}-{escala}.png"), 1500, 1000, escala);
+        }
     }
 }

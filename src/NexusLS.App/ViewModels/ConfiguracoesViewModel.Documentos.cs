@@ -10,10 +10,10 @@ namespace NexusLS.App.ViewModels;
 public sealed partial class DocumentoCupomViewModel : ObservableObject
 {
     public DocumentoCupomViewModel(string chave, string nome, string descricao, string tituloPadrao, int linhasPadrao,
-        string? rodapePadrao = null, bool temAviso = false, bool ehVenda = false)
+        string? rodapePadrao = null, bool temAviso = false, bool ehVenda = false, bool ehGeral = false)
     {
         Chave = chave; Nome = nome; Descricao = descricao; TituloPadrao = tituloPadrao; LinhasPadrao = linhasPadrao;
-        RodapePadrao = rodapePadrao; TemAviso = temAviso; EhVenda = ehVenda;
+        RodapePadrao = rodapePadrao; TemAviso = temAviso; EhVenda = ehVenda; EhGeral = ehGeral;
     }
 
     public string Chave { get; }
@@ -26,7 +26,11 @@ public sealed partial class DocumentoCupomViewModel : ObservableObject
     public bool TemAviso { get; }
     /// <summary>O cupom de venda tem a sua tela própria (modelos, garantia, assinatura...).</summary>
     public bool EhVenda { get; }
-    public bool PersonalizaTexto => !EhVenda;
+    /// <summary>Nome da loja, separador, letras e código de barras: vale para todos os documentos.</summary>
+    public bool EhGeral { get; }
+    public bool PersonalizaTexto => !EhVenda && !EhGeral;
+    /// <summary>Só o comprovante para presente mostra endereço e telefone da loja (dá para esconder).</summary>
+    public bool TemContato => Chave == PersonalizacaoCupons.Presente;
 
     public string TituloRotulo => $"Título (padrão: {TituloPadrao})";
     public string RodapeRotulo => RodapePadrao is null
@@ -38,10 +42,108 @@ public sealed partial class DocumentoCupomViewModel : ObservableObject
     [ObservableProperty] private string _topo = "";
     [ObservableProperty] private string _rodape = "";
     [ObservableProperty] private string _linhasFinais = "";
+    [ObservableProperty] private bool _semContato;
 
-    public bool Alterado => Titulo.Trim().Length + Topo.Trim().Length + Rodape.Trim().Length + LinhasFinais.Trim().Length > 0;
+    public bool Alterado => Titulo.Trim().Length + Topo.Trim().Length + Rodape.Trim().Length + LinhasFinais.Trim().Length > 0 || SemContato;
 
-    public void Limpar() { Titulo = ""; Topo = ""; Rodape = ""; LinhasFinais = ""; }
+    public void Limpar() { Titulo = ""; Topo = ""; Rodape = ""; LinhasFinais = ""; SemContato = false; }
+}
+
+/// <summary>Um rótulo do cupom de venda que a loja pode trocar (ex.: "Subtotal:" por "Soma:").</summary>
+public sealed partial class RotuloEditavel : ObservableObject
+{
+    public RotuloEditavel(string chave, string nome, string padrao) { Chave = chave; Nome = nome; Padrao = padrao; }
+    public string Chave { get; }
+    public string Nome { get; }
+    public string Padrao { get; }
+    [ObservableProperty] private string _valor = "";
+}
+
+/// <summary>O visual dos cupons que a loja ajusta (nome, letras, separador, rótulos, linhas livres, código de barras e contato).</summary>
+public sealed partial class AparenciaCupomViewModel : ObservableObject
+{
+    public static readonly IReadOnlyList<string> Separadores = new[] { "-", "=", "*", ".", "" };
+    public IReadOnlyList<string> SeparadorNomes { get; } =
+        new[] { "Traços ( ------ )", "Igual ( ====== )", "Asteriscos ( ****** )", "Pontos ( ...... )", "Nenhum (linha em branco)" };
+    public IReadOnlyList<string> TamanhosDoNome { get; } = new[] { "Normal", "Grande", "Extra grande" };
+
+    public IReadOnlyList<RotuloEditavel> Rotulos { get; } = new[]
+    {
+        new RotuloEditavel("itens", "Título da lista de itens", "ITENS DA VENDA"),
+        new RotuloEditavel("venda", "Número da venda", "Venda / Pedido:"),
+        new RotuloEditavel("data", "Data e hora", "Data/Hora:"),
+        new RotuloEditavel("operador", "Operador", "Operador:"),
+        new RotuloEditavel("cliente", "Cliente", "Cliente:"),
+        new RotuloEditavel("subtotal", "Subtotal", "Subtotal:"),
+        new RotuloEditavel("desconto", "Desconto", "Desconto:"),
+        new RotuloEditavel("total", "Total", "TOTAL A PAGAR:"),
+        new RotuloEditavel("pagamento", "Forma de pagamento", "Forma de Pagamento:"),
+        new RotuloEditavel("recebido", "Valor recebido", "Recebido:"),
+        new RotuloEditavel("troco", "Troco", "TROCO:"),
+        new RotuloEditavel("impresso", "Linha de assinatura do programa", "Impresso pelo Nexus LS")
+    };
+
+    [ObservableProperty] private bool _nomeMostrar = true;
+    [ObservableProperty] private string _nomeTexto = "";
+    [ObservableProperty] private int _nomeTamanho = 1;
+    [ObservableProperty] private int _separador;
+    [ObservableProperty] private bool _rotulosNegrito = true;
+
+    [ObservableProperty] private string _tituloTexto = "";
+    [ObservableProperty] private bool _cabecalhoEsquerda;
+    [ObservableProperty] private string _linhasLivres = "";
+    [ObservableProperty] private bool _codigoMostrar = true;
+    [ObservableProperty] private string _codigoLegenda = "";
+    [ObservableProperty] private string _codigoAltura = "44";
+
+    [ObservableProperty] private bool _extrasMostrar = true;
+    [ObservableProperty] private string _instagram = "";
+    [ObservableProperty] private string _site = "";
+    [ObservableProperty] private string _horario = "";
+
+    public AparenciaCupomViewModel()
+    {
+        foreach (var r in Rotulos) r.PropertyChanged += (_, _) => OnPropertyChanged(string.Empty);
+    }
+
+    public void LimparGeral()
+    {
+        NomeMostrar = true; NomeTexto = ""; NomeTamanho = 1; Separador = 0; RotulosNegrito = true; CodigoLegenda = ""; CodigoAltura = "44";
+    }
+
+    public void LimparVenda()
+    {
+        TituloTexto = ""; CabecalhoEsquerda = false; LinhasLivres = ""; CodigoMostrar = true;
+        foreach (var r in Rotulos) r.Valor = "";
+    }
+
+    public void De(LayoutCupom l)
+    {
+        NomeMostrar = l.NomeMostrar; NomeTexto = l.NomeTexto ?? ""; NomeTamanho = Math.Clamp(l.NomeTamanho, 0, 2);
+        Separador = Math.Max(0, Array.IndexOf(Separadores.ToArray(), l.Separador)); RotulosNegrito = l.RotulosNegrito;
+        TituloTexto = l.TituloTexto ?? ""; CabecalhoEsquerda = l.CabecalhoEsquerda; LinhasLivres = l.LinhasLivres ?? "";
+        CodigoMostrar = l.CodigoMostrar; CodigoLegenda = l.CodigoLegenda ?? ""; CodigoAltura = l.CodigoAltura.ToString();
+        ExtrasMostrar = l.ExtrasMostrar; Instagram = l.Instagram ?? ""; Site = l.Site ?? ""; Horario = l.Horario ?? "";
+        foreach (var r in Rotulos) r.Valor = l.Rotulos.TryGetValue(r.Chave, out var t) ? t : "";
+    }
+
+    public LayoutCupom Para()
+    {
+        var altura = CodigoAltura.Trim().Length == 0 ? 44
+            : int.TryParse(CodigoAltura.Trim(), out var h) && h is >= LayoutCupom.CodigoAlturaMin and <= LayoutCupom.CodigoAlturaMax ? h
+            : throw new RegraDeNegocioException($"A altura do código de barras deve ser um número de {LayoutCupom.CodigoAlturaMin} a {LayoutCupom.CodigoAlturaMax}.");
+        string? V(string t) => string.IsNullOrWhiteSpace(t) ? null : t.Trim();
+        var l = new LayoutCupom
+        {
+            NomeMostrar = NomeMostrar, NomeTexto = V(NomeTexto), NomeTamanho = NomeTamanho,
+            Separador = Separadores[Math.Clamp(Separador, 0, Separadores.Count - 1)], RotulosNegrito = RotulosNegrito,
+            TituloTexto = V(TituloTexto), CabecalhoEsquerda = CabecalhoEsquerda, LinhasLivres = V(LinhasLivres),
+            CodigoMostrar = CodigoMostrar, CodigoLegenda = V(CodigoLegenda), CodigoAltura = altura,
+            ExtrasMostrar = ExtrasMostrar, Instagram = V(Instagram), Site = V(Site), Horario = V(Horario)
+        };
+        foreach (var r in Rotulos.Where(r => V(r.Valor) is not null)) l.Rotulos[r.Chave] = r.Valor.Trim();
+        return l;
+    }
 }
 
 /// <summary>Página "Cupons impressos": ajustar os textos de cada documento que o Nexus imprime, com prévia.</summary>
@@ -49,8 +151,10 @@ public partial class ConfiguracoesViewModel
 {
     public IReadOnlyList<DocumentoCupomViewModel> Documentos { get; } = new[]
     {
-        new DocumentoCupomViewModel("venda", "Cupom de venda", "O cupom não fiscal que sai a cada venda: modelo, logo, o que aparece, mensagens, garantia e assinatura.",
+        new DocumentoCupomViewModel("venda", "Cupom de venda", "O cupom não fiscal que sai a cada venda: modelo, logo, o que aparece, textos de cada linha, mensagens, garantia e assinatura.",
             "CUPOM NÃO FISCAL", 1, temAviso: true, ehVenda: true),
+        new DocumentoCupomViewModel("geral", "Nome, letras e código de barras", "O que vale para todos os documentos: nome da loja no topo, tamanho, tipo de linha separadora e o código de barras.",
+            "", 0, ehGeral: true),
         new DocumentoCupomViewModel(PersonalizacaoCupons.Presente, "Comprovante para presente", "Sai sem preços, para quem ganhou a peça poder trocar.",
             "*** PARA PRESENTE ***", 0, "PARA TROCAR, APRESENTE ESTE COMPROVANTE NA LOJA", temAviso: true),
         new DocumentoCupomViewModel(PersonalizacaoCupons.Troca, "Comprovante de troca", "Registra o que o cliente devolveu e o que levou.",
@@ -63,7 +167,12 @@ public partial class ConfiguracoesViewModel
             "LISTA DE SEPARAÇÃO", 1)
     };
 
+    public AparenciaCupomViewModel Aparencia { get; } = new();
+
     [ObservableProperty] private DocumentoCupomViewModel? _documentoSelecionado;
+    [ObservableProperty] private System.Windows.Media.ImageSource? _codigoPreviaImagem;
+    [ObservableProperty] private double _codigoPreviaAltura = 44;
+    [ObservableProperty] private IReadOnlyList<IReadOnlyList<SegmentoPrevia>> _linhasPosCodigo = Array.Empty<IReadOnlyList<SegmentoPrevia>>();
     [ObservableProperty] private bool _avisoTrocaLigado = true;
     [ObservableProperty] private string _avisoTroca = "";
     [ObservableProperty] private IReadOnlyList<IReadOnlyList<SegmentoPrevia>> _linhasPreviaDoc = Array.Empty<IReadOnlyList<SegmentoPrevia>>();
@@ -73,13 +182,14 @@ public partial class ConfiguracoesViewModel
     private void IniciarDocumentos()
     {
         foreach (var d in Documentos) d.PropertyChanged += DocumentoMudou;
+        Aparencia.PropertyChanged += (_, _) => AtualizarPrevia();
         DocumentoSelecionado = Documentos[0];
     }
 
     private void DocumentoMudou(object? remetente, PropertyChangedEventArgs e)
     {
         if (e.PropertyName is nameof(DocumentoCupomViewModel.Titulo) or nameof(DocumentoCupomViewModel.Topo)
-            or nameof(DocumentoCupomViewModel.Rodape) or nameof(DocumentoCupomViewModel.LinhasFinais))
+            or nameof(DocumentoCupomViewModel.Rodape) or nameof(DocumentoCupomViewModel.LinhasFinais) or nameof(DocumentoCupomViewModel.SemContato))
             AtualizarPreviaDocumento();
     }
 
@@ -99,14 +209,16 @@ public partial class ConfiguracoesViewModel
             d.Topo = x.Topo ?? "";
             d.Rodape = x.Rodape ?? "";
             d.LinhasFinais = x.LinhasFinais?.ToString() ?? "";
+            d.SemContato = x.SemContato;
         }
-        AtualizarPreviaDocumento();
+        Aparencia.De(p.Lay);
+        AtualizarPrevia();
     }
 
     /// <summary>O que vai para o banco: só o que difere do padrão (vazio se nada foi mudado).</summary>
     private string MontarJsonDosDocumentos()
     {
-        var p = new PersonalizacaoCupons { AvisoTrocaLigado = AvisoTrocaLigado, AvisoTroca = AvisoTroca.Trim() };
+        var p = new PersonalizacaoCupons { AvisoTrocaLigado = AvisoTrocaLigado, AvisoTroca = AvisoTroca.Trim(), Layout = Aparencia.Para() };
         foreach (var d in Documentos.Where(d => d.PersonalizaTexto && d.Alterado))
         {
             int? linhas = null;
@@ -118,7 +230,7 @@ public partial class ConfiguracoesViewModel
             }
             p.Documentos[d.Chave] = new PersonalizacaoDocumento
             {
-                Titulo = Vazio(d.Titulo), Topo = Vazio(d.Topo), Rodape = Vazio(d.Rodape), LinhasFinais = linhas
+                Titulo = Vazio(d.Titulo), Topo = Vazio(d.Topo), Rodape = Vazio(d.Rodape), LinhasFinais = linhas, SemContato = d.SemContato
             };
         }
         return p.Gravar();
@@ -130,22 +242,59 @@ public partial class ConfiguracoesViewModel
         try
         {
             var loja = ConfigDoFormulario();
-            var texto = doc.Chave switch
+            string? codigo = null;
+            string texto;
+            switch (doc.Chave)
             {
-                PersonalizacaoCupons.Presente => MontadorCupom.MontarPresente(MontadorCupom.VendaDeExemplo(), loja)
-                    + MontadorCupom.BlocoDoCodigo(loja, "TROCA123"),
-                PersonalizacaoCupons.Troca => MontadorCupom.MontarComprovanteTroca(MontadorCupom.TrocaDeExemplo(), null, "Consumidor Final", loja),
-                PersonalizacaoCupons.Vale => MontadorCupom.ValeDeExemplo() is var (vale, itens)
-                    ? MontadorCupom.MontarValeTroca(vale, itens, loja) + MontadorCupom.BlocoDoCodigo(loja, vale.Codigo) : "",
-                PersonalizacaoCupons.Defeito => MontadorCupom.MontarDefeito(MontadorCupom.DefeitoDeExemplo(), loja)
-                    + MontadorCupom.BlocoDoCodigo(loja, "DEF7"),
-                PersonalizacaoCupons.Separacao => MontadorCupom.MontarListaSeparacao(MontadorCupom.PedidoDeExemplo(), loja),
-                _ => MontadorCupom.Montar(VendaDePrevia(), loja) + "\n" + MontadorCupom.BlocoDoCodigo(loja, "TROCA123")
-            };
+                case PersonalizacaoCupons.Presente:
+                    texto = MontadorCupom.MontarPresente(MontadorCupom.VendaDeExemplo(), loja); codigo = "TROCA123"; break;
+                case PersonalizacaoCupons.Troca:
+                    texto = MontadorCupom.MontarComprovanteTroca(MontadorCupom.TrocaDeExemplo(), null, "Consumidor Final", loja); break;
+                case PersonalizacaoCupons.Vale:
+                {
+                    var (vale, itens) = MontadorCupom.ValeDeExemplo();
+                    texto = MontadorCupom.MontarValeTroca(vale, itens, loja); codigo = vale.Codigo; break;
+                }
+                case PersonalizacaoCupons.Defeito:
+                    texto = MontadorCupom.MontarDefeito(MontadorCupom.DefeitoDeExemplo(), loja); codigo = "DEF7"; break;
+                case PersonalizacaoCupons.Separacao:
+                    texto = MontadorCupom.MontarListaSeparacao(MontadorCupom.PedidoDeExemplo(), loja); break;
+                default:
+                    texto = MontadorCupom.Montar(VendaDePrevia(), loja);
+                    if (MontadorCupom.CodigoDoCupomLigado(loja)) codigo = "TROCA123";
+                    break;
+            }
             var largura = Math.Clamp(loja.LarguraCupom, ConfiguracaoService.LarguraMinima, ConfiguracaoService.LarguraMaxima);
-            LinhasPreviaDoc = MontadorCupom.Estilizar(texto).Select(l => LinhaDaPrevia(l, largura)).ToList();
+            LinhasPreviaDoc = MontadorCupom.Estilizar(texto.TrimEnd('\n', ' '), loja).Select(l => LinhaDaPrevia(l, largura)).ToList();
+
+            if (codigo is null) { CodigoPreviaImagem = null; LinhasPosCodigo = Array.Empty<IReadOnlyList<SegmentoPrevia>>(); return; }
+            CodigoPreviaImagem = NexusLS.App.Impressao.ImpressoraWindows.CodigoDeBarras(codigo);
+            CodigoPreviaAltura = MontadorCupom.AlturaDoCodigo(loja);
+            var sob = new List<IReadOnlyList<SegmentoPrevia>>
+            {
+                new List<SegmentoPrevia> { new(MontadorCupom.LegendaDoCodigo(loja, codigo), System.Windows.FontWeights.Normal) }
+            };
+            if (MontadorCupom.AvisoSobBarras(loja, codigo) is { } aviso)
+                foreach (var parte in Quebrar(aviso.ReplaceLineEndings("\n").Split('\n'), largura))
+                    sob.Add(new List<SegmentoPrevia> { new(parte, System.Windows.FontWeights.Bold) });
+            LinhasPosCodigo = sob;
         }
         catch (RegraDeNegocioException) { /* campo ainda incompleto: mantém a prévia anterior */ }
+    }
+
+    /// <summary>Quebra o texto por palavras para caber em <paramref name="largura"/> colunas (a prévia do aviso embaixo do código).</summary>
+    private static IEnumerable<string> Quebrar(IEnumerable<string> paragrafos, int largura)
+    {
+        foreach (var paragrafo in paragrafos)
+        {
+            var atual = "";
+            foreach (var palavra in paragrafo.Split(' ', StringSplitOptions.RemoveEmptyEntries))
+            {
+                if (atual.Length > 0 && atual.Length + 1 + palavra.Length > largura) { yield return atual; atual = palavra; }
+                else atual = atual.Length == 0 ? palavra : atual + " " + palavra;
+            }
+            if (atual.Length > 0) yield return atual;
+        }
     }
 
     [RelayCommand]
@@ -162,6 +311,8 @@ public partial class ConfiguracoesViewModel
     {
         if (DocumentoSelecionado is not { } doc) return;
         doc.Limpar();
+        if (doc.EhGeral) Aparencia.LimparGeral();
+        if (doc.EhVenda) Aparencia.LimparVenda();
         if (doc.TemAviso) { AvisoTroca = ""; AvisoTrocaLigado = true; }
         MostrarSucesso($"\"{doc.Nome}\" voltou ao padrão. Clique em Salvar para guardar.");
     }

@@ -418,7 +418,7 @@ public partial class ConfiguracoesViewModel : ViewModelBase
             var loja = ConfigDoFormulario();
             Previa = MontadorCupom.Montar(VendaDePrevia(), loja);
             var largura = Math.Clamp(loja.LarguraCupom, ConfiguracaoService.LarguraMinima, ConfiguracaoService.LarguraMaxima);
-            LinhasPrevia = MontadorCupom.Estilizar(Previa).Select(l => LinhaDaPrevia(l, largura)).ToList();
+            LinhasPrevia = MontadorCupom.Estilizar(Previa, loja).Select(l => LinhaDaPrevia(l, largura)).ToList();
             AtualizarPreviaDocumento();
         }
         catch (RegraDeNegocioException) { /* campo numérico ainda incompleto: mantém a prévia anterior */ }
@@ -434,7 +434,8 @@ public partial class ConfiguracoesViewModel : ViewModelBase
         if (nome.Length == 0)
             return linha.Select(s => new SegmentoPrevia(s.Texto.Length == 0 ? " " : s.Texto, Peso(s.Negrito))).ToList();
 
-        var tamanho = Math.Max(12, Math.Min(17, 12.0 * largura / nome.Length));
+        var escala = linha.First(s => s.Grande).Escala;
+        var tamanho = Math.Max(12, Math.Min(12 * escala, 12.0 * largura / nome.Length));
         // O nome maior ocupa mais colunas; o que sobra da largura do papel vira espaço dos dois lados.
         var espaco = Math.Max(0, (int)Math.Round((largura - nome.Length * tamanho / 12) / 2));
         return new List<SegmentoPrevia>

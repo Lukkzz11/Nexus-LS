@@ -630,6 +630,28 @@
                                 </StackPanel>
                             </Border>
 
+                            <Border Style="{StaticResource Painel}" Margin="0,0,0,16">
+                                <StackPanel>
+                                    <TextBlock Text="Redes e atendimento (saem no cupom)" FontSize="18" FontWeight="SemiBold" />
+                                    <TextBlock Foreground="{DynamicResource CorTextoSuave}" FontSize="13" TextWrapping="Wrap" Margin="0,4,0,0"
+                                               Text="Opcional. O que você preencher sai embaixo do e-mail, no topo do cupom de venda." />
+                                    <Grid>
+                                        <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="12" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+                                        <StackPanel>
+                                            <TextBlock Text="Instagram" Style="{StaticResource Rotulo}" />
+                                            <TextBox Text="{Binding Aparencia.Instagram, UpdateSourceTrigger=PropertyChanged}" MaxLength="60" AutomationProperties.Name="Instagram da loja" />
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="2">
+                                            <TextBlock Text="Site" Style="{StaticResource Rotulo}" />
+                                            <TextBox Text="{Binding Aparencia.Site, UpdateSourceTrigger=PropertyChanged}" MaxLength="80" AutomationProperties.Name="Site da loja" />
+                                        </StackPanel>
+                                    </Grid>
+                                    <TextBlock Text="Horário de atendimento" Style="{StaticResource Rotulo}" />
+                                    <TextBox Text="{Binding Aparencia.Horario, UpdateSourceTrigger=PropertyChanged}" MaxLength="80" AutomationProperties.Name="Horário de atendimento" />
+                                    <CheckBox Margin="0,10,0,0" IsChecked="{Binding Aparencia.ExtrasMostrar}" Content="Imprimir estes dados no cupom de venda" />
+                                </StackPanel>
+                            </Border>
+
                             <Border Style="{StaticResource Painel}">
                                 <StackPanel>
                                     <TextBlock Text="O que sai no papel" FontSize="18" FontWeight="SemiBold" />
@@ -749,8 +771,8 @@
                                                  AutomationProperties.Name="Linhas em branco no fim" />
                                     </StackPanel>
 
-                                    <StackPanel Visibility="{Binding EhVenda, Converter={StaticResource BoolVis}}" Margin="0,6,0,0"
-                                                DataContext="{Binding DataContext, RelativeSource={RelativeSource AncestorType=UserControl}}">
+                                    <StackPanel Visibility="{Binding EhVenda, Converter={StaticResource BoolVis}}" Margin="0,6,0,0">
+                                    <StackPanel DataContext="{Binding DataContext, RelativeSource={RelativeSource AncestorType=UserControl}}">
                                         <TextBlock Text="Modelo" Style="{StaticResource Rotulo}" />
                     <ItemsControl ItemsSource="{Binding Modelos}">
                         <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="3" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
@@ -826,9 +848,88 @@
                                  AutomationProperties.Name="Garantia e termos do cupom" />
                         <TextBlock Foreground="{DynamicResource CorTextoSuave}" FontSize="13" TextWrapping="Wrap" Margin="0,4,0,0"
                                    Text="Rodapé: agradecimento, política de trocas, redes sociais. Em branco, sai “OBRIGADO PELA PREFERÊNCIA! VOLTE SEMPRE!”." />
+                                        <TextBlock Text="Título do cupom (em branco: CUPOM NÃO FISCAL)" Style="{StaticResource Rotulo}" Margin="0,14,0,0" />
+                                        <TextBox Text="{Binding Aparencia.TituloTexto, UpdateSourceTrigger=PropertyChanged}" MaxLength="40" AutomationProperties.Name="Título do cupom de venda" />
+                                        <CheckBox Margin="0,10,0,0" IsChecked="{Binding Aparencia.CabecalhoEsquerda}" Content="Dados da loja alinhados à esquerda (no lugar de centralizados)" />
+
+                                        <TextBlock Text="Texto de cada linha" FontSize="15" FontWeight="SemiBold" Margin="0,16,0,0" />
+                                        <TextBlock Foreground="{DynamicResource CorTextoSuave}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,4"
+                                                   Text="Troque o texto que sai antes de cada valor. Em branco, vale o que aparece em cinza (o padrão do Nexus)." />
+                                        <ItemsControl ItemsSource="{Binding Aparencia.Rotulos}" Focusable="False">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate>
+                                                    <Grid Margin="0,3">
+                                                        <Grid.ColumnDefinitions><ColumnDefinition Width="170" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+                                                        <TextBlock Text="{Binding Nome}" VerticalAlignment="Center" TextWrapping="Wrap" />
+                                                        <Grid Grid.Column="1">
+                                                            <TextBox Text="{Binding Valor, UpdateSourceTrigger=PropertyChanged}" MaxLength="40" AutomationProperties.Name="{Binding Nome}" />
+                                                            <TextBlock Text="{Binding Padrao}" IsHitTestVisible="False" Margin="12,0,0,0" VerticalAlignment="Center"
+                                                                       Foreground="{DynamicResource CorTextoSuave}" Opacity="0.7">
+                                                                <TextBlock.Style>
+                                                                    <Style TargetType="TextBlock">
+                                                                        <Setter Property="Visibility" Value="Collapsed" />
+                                                                        <Style.Triggers>
+                                                                            <DataTrigger Binding="{Binding Valor}" Value=""><Setter Property="Visibility" Value="Visible" /></DataTrigger>
+                                                                        </Style.Triggers>
+                                                                    </Style>
+                                                                </TextBlock.Style>
+                                                            </TextBlock>
+                                                        </Grid>
+                                                    </Grid>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+
+                                        <TextBlock Text="Linhas livres (saem centralizadas antes da garantia: Instagram, política de troca, avisos...)" Style="{StaticResource Rotulo}" TextWrapping="Wrap" Margin="0,14,0,0" />
+                                        <TextBox Text="{Binding Aparencia.LinhasLivres, UpdateSourceTrigger=PropertyChanged}" MaxLength="300"
+                                                 AcceptsReturn="True" TextWrapping="Wrap" MinLines="2" MaxLines="5" VerticalScrollBarVisibility="Auto" AutomationProperties.Name="Linhas livres do cupom" />
+
                                         <TextBlock Text="Linhas em branco no fim (para o corte da impressora)" Style="{StaticResource Rotulo}" TextWrapping="Wrap" />
                                         <TextBox Text="{Binding CupomLinhasFinais, UpdateSourceTrigger=PropertyChanged}" Width="100" HorizontalAlignment="Left" />
-                                        <CheckBox Margin="0,12,0,0" IsChecked="{Binding ImprimirAoFinalizar}" Content="Imprimir o cupom sozinho ao finalizar a venda" />
+
+                                        <CheckBox Margin="0,14,0,0" IsChecked="{Binding Aparencia.CodigoMostrar}" Content="Imprimir o código de barras da troca embaixo do cupom" />
+                                        <CheckBox Margin="0,10,0,0" IsChecked="{Binding ImprimirAoFinalizar}" Content="Imprimir o cupom sozinho ao finalizar a venda" />
+
+                                        <Grid Margin="0,6,0,0">
+                                            <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="12" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+                                            <StackPanel>
+                                                <TextBlock Text="Impressora" Style="{StaticResource Rotulo}" />
+                                                <ComboBox ItemsSource="{Binding Impressoras}" SelectedItem="{Binding ImpressoraSelecionada}" Padding="8,7" AutomationProperties.Name="Impressora do cupom" />
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="2">
+                                                <TextBlock Text="Largura do papel" Style="{StaticResource Rotulo}" />
+                                                <ComboBox ItemsSource="{Binding Larguras}" DisplayMemberPath="Texto" SelectedItem="{Binding LarguraSelecionada}" Padding="8,7" AutomationProperties.Name="Largura do papel" />
+                                            </StackPanel>
+                                        </Grid>
+                                    </StackPanel>
+                                    </StackPanel>
+
+                                    <StackPanel Visibility="{Binding EhGeral, Converter={StaticResource BoolVis}}" Margin="0,6,0,0">
+                                    <StackPanel DataContext="{Binding DataContext, RelativeSource={RelativeSource AncestorType=UserControl}}">
+                                        <TextBlock Text="Nome da loja no topo" FontSize="15" FontWeight="SemiBold" Margin="0,8,0,0" />
+                                        <CheckBox Margin="0,6,0,0" IsChecked="{Binding Aparencia.NomeMostrar}" Content="Imprimir o nome da loja no topo dos cupons" />
+                                        <TextBlock Text="Texto do nome (em branco: usa o Nome fantasia de Dados da loja)" Style="{StaticResource Rotulo}" />
+                                        <TextBox Text="{Binding Aparencia.NomeTexto, UpdateSourceTrigger=PropertyChanged}" MaxLength="60" AutomationProperties.Name="Texto do nome da loja no cupom" />
+                                        <TextBlock Text="Tamanho da letra do nome" Style="{StaticResource Rotulo}" />
+                                        <ComboBox ItemsSource="{Binding Aparencia.TamanhosDoNome}" SelectedIndex="{Binding Aparencia.NomeTamanho}" Padding="8,7" MaxWidth="260" HorizontalAlignment="Left" Width="260" AutomationProperties.Name="Tamanho do nome" />
+
+                                        <TextBlock Text="Linhas e letras" FontSize="15" FontWeight="SemiBold" Margin="0,16,0,0" />
+                                        <TextBlock Text="Linha que separa as partes do cupom" Style="{StaticResource Rotulo}" />
+                                        <ComboBox ItemsSource="{Binding Aparencia.SeparadorNomes}" SelectedIndex="{Binding Aparencia.Separador}" Padding="8,7" Width="260" HorizontalAlignment="Left" AutomationProperties.Name="Linha separadora" />
+                                        <CheckBox Margin="0,10,0,0" IsChecked="{Binding Aparencia.RotulosNegrito}" Content="Rótulos em negrito (Venda, Data, Subtotal...)" />
+
+                                        <TextBlock Text="Código de barras" FontSize="15" FontWeight="SemiBold" Margin="0,16,0,0" />
+                                        <TextBlock Text="Texto embaixo do código (use {codigo} para o número; em branco: só o número)" Style="{StaticResource Rotulo}" TextWrapping="Wrap" />
+                                        <TextBox Text="{Binding Aparencia.CodigoLegenda, UpdateSourceTrigger=PropertyChanged}" MaxLength="60" AutomationProperties.Name="Texto embaixo do código de barras" />
+                                        <TextBlock Text="Altura do código de barras (30 a 90)" Style="{StaticResource Rotulo}" />
+                                        <TextBox Text="{Binding Aparencia.CodigoAltura, UpdateSourceTrigger=PropertyChanged}" Width="100" HorizontalAlignment="Left" AutomationProperties.Name="Altura do código de barras" />
+                                        <TextBlock Foreground="{DynamicResource CorTextoSuave}" FontSize="12" TextWrapping="Wrap" Margin="0,6,0,0"
+                                                   Text="O código de barras leva o número da venda; quem lê com o leitor abre a troca. A frase de aviso embaixo dele se edita em Cupom de venda e Comprovante para presente." />
+                                    </StackPanel>
+                                    </StackPanel>
+
+                                    <StackPanel Visibility="{Binding TemContato, Converter={StaticResource BoolVis}}" Margin="0,12,0,0">
+                                        <CheckBox IsChecked="{Binding SemContato}" Content="Não imprimir endereço e telefone da loja neste documento" />
                                     </StackPanel>
 
                                     <StackPanel Visibility="{Binding TemAviso, Converter={StaticResource BoolVis}}" Margin="0,14,0,0">
@@ -862,6 +963,8 @@
                         <StackPanel>
                             <TextBlock Text="Pré-visualização" FontSize="16" FontWeight="SemiBold" Margin="0,0,0,10" />
                             <Border Background="White" BorderBrush="{DynamicResource CorBorda}" BorderThickness="1" CornerRadius="8" Padding="16,14">
+                                <StackPanel>
+                                <Image Source="{Binding LogoPrevia}" MaxWidth="170" MaxHeight="90" Stretch="Uniform" HorizontalAlignment="Center" Margin="0,0,0,6" AutomationProperties.Name="Logo na prévia" />
                                 <ItemsControl ItemsSource="{Binding LinhasPreviaDoc}" HorizontalAlignment="Center"
                                               TextElement.FontFamily="Consolas" TextElement.FontSize="12" TextElement.Foreground="Black"
                                               AutomationProperties.Name="Prévia do documento">
@@ -880,8 +983,24 @@
                                         </DataTemplate>
                                     </ItemsControl.ItemTemplate>
                                 </ItemsControl>
+                                <Image Source="{Binding CodigoPreviaImagem}" Height="{Binding CodigoPreviaAltura}" Width="220" Stretch="Fill" HorizontalAlignment="Center" Margin="0,10,0,0"
+                                       RenderOptions.BitmapScalingMode="NearestNeighbor" AutomationProperties.Name="Código de barras na prévia" />
+                                <ItemsControl ItemsSource="{Binding LinhasPosCodigo}" HorizontalAlignment="Center" Margin="0,4,0,0"
+                                              TextElement.FontFamily="Consolas" TextElement.FontSize="12" TextElement.Foreground="Black" AutomationProperties.Name="Texto embaixo do código">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <ItemsControl ItemsSource="{Binding}" HorizontalAlignment="Center">
+                                                <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate><TextBlock Text="{Binding Texto}" FontWeight="{Binding Peso}" /></DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                </StackPanel>
                             </Border>
-                            <TextBlock Text="Itens e valores de exemplo. O código de barras de verdade só aparece na impressora."
+                            <TextBlock Text="Itens e valores de exemplo. O código de barras e o logo aparecem como vão sair no papel."
                                        Foreground="{DynamicResource CorTextoSuave}" FontSize="13" Margin="0,10,0,10" TextWrapping="Wrap" />
                         </StackPanel>
                     </ScrollViewer>
