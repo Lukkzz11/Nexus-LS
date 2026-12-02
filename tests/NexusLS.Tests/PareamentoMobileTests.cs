@@ -14,6 +14,14 @@ public class PareamentoMobileTests
     }
 
     [Fact]
+    public void Pareamento_com_o_erp_leva_projeto_chave_e_empresa()
+    {
+        var c = new NexusLS.Core.Importacao.Erp.ConfiguracaoErp { ProjectId = "meu-erp-1a2b3", ApiKey = "AIzaChaveDoErp", EmpresaId = "minha-empresa" };
+        Assert.Equal(new DadosDePareamento("meu-erp-1a2b3", "AIzaChaveDoErp", "minha-empresa"), DadosDePareamento.Ler(DadosDePareamento.Montar(c)));
+        Assert.Throws<InvalidOperationException>(() => DadosDePareamento.Montar(new NexusLS.Core.Importacao.Erp.ConfiguracaoErp()));
+    }
+
+    [Fact]
     public void O_codigo_nunca_leva_senha_nem_email()
     {
         var texto = DadosDePareamento.Montar(Config());

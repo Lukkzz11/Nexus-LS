@@ -39,6 +39,7 @@ public sealed class ConexaoBancoWindow : Window
         Text = "Atenção: isto grava na base REAL da loja. Antes, faça backup do Firestore do ERP ou use uma empresa de teste. O Nexus só cria vendas novas (nunca sobrescreve), baixa o estoque por incremento e atualiza só os campos de cadastro de clientes e produtos." };
     private readonly Button _enviarErp = new() { Content = "Enviar ao ERP agora", Padding = new Thickness(16, 8, 16, 8), MinWidth = 140, HorizontalAlignment = HorizontalAlignment.Left };
     private readonly Button _parear = new() { Content = "Parear o celular (QR)", Padding = new Thickness(14, 7, 14, 7), HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 4, 0, 0) };
+    private readonly Button _parearErp = new() { Content = "Parear o celular (QR)", Padding = new Thickness(14, 7, 14, 7), HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 4, 0, 10) };
     private readonly Button _colar = new() { Content = "Colar configuração do Firebase", Padding = new Thickness(14, 7, 14, 7), HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 0, 0, 14) };
     private readonly TextBlock _aviso = new() { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 10, 0, 0), MinHeight = 20 };
 
@@ -92,6 +93,9 @@ public sealed class ConexaoBancoWindow : Window
             Rotulo("E-mail do ERP"), _erpEmail,
             Rotulo("Senha do ERP"), _erpSenha,
             _testar,
+            Secao("Celular (Nexus Mobile)"),
+            Texto("Mostra um QR para o Nexus Mobile se ligar a este mesmo Firebase do ERP. No celular você entra com o e-mail e a senha do ERP. O celular só consulta."),
+            _parearErp,
             Secao("Gravar no ERP (as duas bases conversam)"),
             _erpGravar, _erpGravarAviso, _enviarErp,
             _erpAviso);
@@ -127,13 +131,28 @@ public sealed class ConexaoBancoWindow : Window
         MostrarPainel();
         salvar.Click += (_, _) => Salvar();
         _colar.Click += (_, _) => ColarConfiguracao();
+        _parearErp.Click += (_, _) =>
+        {
+            try
+            {
+                if (_erp is null) throw new InvalidOperationException("A conexão com o ERP não está disponível aqui.");
+                var c = _erp.Carregar();
+                if (!string.IsNullOrWhiteSpace(_erpProjeto.Text)) c.ProjectId = _erpProjeto.Text.Trim();
+                if (!string.IsNullOrWhiteSpace(_erpEmpresa.Text)) c.EmpresaId = _erpEmpresa.Text.Trim();
+                new ParearCelularWindow(DadosDePareamento.Montar(c)) { Owner = this }.ShowDialog();
+            }
+            catch (InvalidOperationException ex)
+            {
+                MessageBox.Show(this, ex.Message, "Parear o celular", MessageBoxButton.OK, MessageBoxImage.Information);
+            }
+        };
         _parear.Click += (_, _) =>
         {
             try
             {
                 var c = new ConfiguracaoOperacional { ProjectId = _opProjeto.Text, ApiKey = _opChave.Text, LojaId = _opLoja.Text };
                 c.Validar();
-                new ParearCelularWindow(c) { Owner = this }.ShowDialog();
+                new ParearCelularWindow(DadosDePareamento.Montar(c)) { Owner = this }.ShowDialog();
             }
             catch (Exception ex) when (ex is NexusLS.Core.Services.RegraDeNegocioException or InvalidOperationException)
             {

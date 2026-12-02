@@ -1,4 +1,4 @@
-using System.Windows;
+﻿using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
@@ -11,14 +11,14 @@ namespace NexusLS.App.Views;
 /// <summary>Mostra o QR que o Nexus Mobile lê para achar a nuvem da loja (sem digitar endereço). Não leva senha.</summary>
 public sealed class ParearCelularWindow : Window
 {
-    public ParearCelularWindow(ConfiguracaoOperacional configuracao)
+    public ParearCelularWindow(string codigo)
     {
         Title = "Parear o celular";
         SizeToContent = SizeToContent.WidthAndHeight;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
         ResizeMode = ResizeMode.NoResize;
 
-        var qr = new Image { Width = 300, Height = 300, Margin = new Thickness(0, 12, 0, 12), Source = Gerar(DadosDePareamento.Montar(configuracao), 300) };
+        var qr = new Image { Width = 300, Height = 300, Margin = new Thickness(0, 12, 0, 12), Source = Gerar(codigo, 300) };
         RenderOptions.SetBitmapScalingMode(qr, BitmapScalingMode.NearestNeighbor);
         Content = new StackPanel
         {
@@ -26,7 +26,7 @@ public sealed class ParearCelularWindow : Window
             Children =
             {
                 new TextBlock { Text = "Parear o Nexus Mobile", FontSize = 20, FontWeight = FontWeights.SemiBold },
-                new TextBlock { Text = "No celular, abra o Nexus Mobile e toque em \"Ler QR do Nexus\". Depois digite o e-mail e a senha do seu usuário.\nO código leva só o endereço da nuvem da loja, nunca a senha.",
+                new TextBlock { Text = "No celular, abra o Nexus Mobile e toque em \"Ler QR do Nexus\". Depois digite o e-mail e a senha do seu usuário.\nO código leva só o endereço do Firebase da loja, nunca a senha. O celular só consulta (não grava nada).",
                                 TextWrapping = TextWrapping.Wrap, MaxWidth = 320, Margin = new Thickness(0, 8, 0, 0) },
                 qr
             }

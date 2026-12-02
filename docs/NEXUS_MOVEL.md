@@ -226,8 +226,8 @@ computador da loja. A versão do projeto fica no `NexusLS.Movel.csproj`; no rele
 
 ### Parear o Nexus Mobile sem IP (etapa N1)
 
-1. No Nexus do computador: **Conexão com a nuvem > Nuvem operacional > Parear o celular (QR)**. O QR leva só projeto, chave pública da API e código da loja. **Nunca leva senha.**
-2. No celular, abra o Nexus Mobile e toque em **Ler QR do Nexus**; depois entre com o e-mail e a senha do seu usuário (o mesmo usuário que o Nexus usa nessa nuvem).
+1. No Nexus do computador: **Conexão com a nuvem > ERP PDV Life > Parear o celular (QR)** (o mesmo Firebase do ERP, onde já estão as vendas e o estoque; o celular só consulta). O QR leva só projeto, chave pública da API e empresa. **Nunca leva senha.**
+2. No celular, abra o Nexus Mobile e toque em **Ler QR do Nexus**; depois entre com o e-mail e a senha do seu usuário (o mesmo do ERP).
 3. O celular guarda só o token de renovação, no cofre do Android; a senha não é guardada. **Sair e desparear** apaga tudo.
 4. A rede da loja (endereço do computador) continua disponível em **Abrir na rede da loja**, mas não é mais obrigatória.
 
