@@ -1,4 +1,4 @@
-<Project Sdk="Microsoft.NET.Sdk">
+﻿<Project Sdk="Microsoft.NET.Sdk">
 
   <ItemGroup>
     <ProjectReference Include="..\NexusLS.Core\NexusLS.Core.csproj" />
@@ -21,5 +21,11 @@
     <Resource Include="nexus.ico" />
     <Resource Include="Assets\emblema.png" />
     <Resource Include="Assets\emblema-branco.png" />
+    <Resource Include="Assets\app-pdv.png" />
+    <Resource Include="Assets\app-etiquetas.png" />
+    <Resource Include="Assets\app-hub.png" />
+    <Resource Include="Assets\mono-pdv.png" />
+    <Resource Include="Assets\mono-etiquetas.png" />
+    <Resource Include="Assets\mono-hub.png" />
   </ItemGroup>
 </Project>

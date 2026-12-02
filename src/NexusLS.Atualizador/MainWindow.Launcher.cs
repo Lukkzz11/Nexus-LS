@@ -235,6 +235,10 @@ public partial class MainWindow
         BtnAlternarSidebar.HorizontalAlignment = aberta ? HorizontalAlignment.Stretch : HorizontalAlignment.Center;
         BtnAlternarSidebar.Margin = aberta ? new Thickness(0) : new Thickness(0, 6, 0, 0);
         TxtSetaSidebar.Text = aberta ? "‹" : "›";
+        // Fechada não há espaço para o selo "Novo": vira só um ponto ao lado do ícone.
+        LblBadgeNovo.Visibility = aberta ? Visibility.Visible : Visibility.Collapsed;
+        BadgeMenuUpdate.Padding = aberta ? new Thickness(6, 1, 6, 1) : new Thickness(0);
+        BadgeMenuUpdate.Width = BadgeMenuUpdate.Height = aberta ? double.NaN : 7;
     }
 
     private void MarcaSidebar_MouseDown(object sender, MouseButtonEventArgs e)
