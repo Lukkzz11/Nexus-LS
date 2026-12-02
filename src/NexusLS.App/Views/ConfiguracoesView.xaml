@@ -769,6 +769,36 @@
                                         <TextBlock Text="{Binding LinhasRotulo}" Style="{StaticResource Rotulo}" TextWrapping="Wrap" />
                                         <TextBox Text="{Binding LinhasFinais, UpdateSourceTrigger=PropertyChanged}" Width="100" HorizontalAlignment="Left"
                                                  AutomationProperties.Name="Linhas em branco no fim" />
+
+                                        <StackPanel Visibility="{Binding TemRotulos, Converter={StaticResource BoolVis}}" Margin="0,16,0,0">
+                                            <TextBlock Text="Texto de cada linha" FontSize="15" FontWeight="SemiBold" />
+                                            <TextBlock Foreground="{DynamicResource CorTextoSuave}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,4"
+                                                       Text="Troque o texto fixo deste documento. Em branco, vale o que aparece em cinza (o padrão do Nexus)." />
+                                            <ItemsControl ItemsSource="{Binding Rotulos}" Focusable="False">
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate>
+                                                        <Grid Margin="0,3">
+                                                            <Grid.ColumnDefinitions><ColumnDefinition Width="170" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+                                                            <TextBlock Text="{Binding Nome}" VerticalAlignment="Center" TextWrapping="Wrap" />
+                                                            <Grid Grid.Column="1">
+                                                                <TextBox Text="{Binding Valor, UpdateSourceTrigger=PropertyChanged}" MaxLength="80" AutomationProperties.Name="{Binding Nome}" />
+                                                                <TextBlock Text="{Binding Padrao}" IsHitTestVisible="False" Margin="12,0,0,0" VerticalAlignment="Center"
+                                                                           Foreground="{DynamicResource CorTextoSuave}" Opacity="0.7" TextTrimming="CharacterEllipsis">
+                                                                    <TextBlock.Style>
+                                                                        <Style TargetType="TextBlock">
+                                                                            <Setter Property="Visibility" Value="Collapsed" />
+                                                                            <Style.Triggers>
+                                                                                <DataTrigger Binding="{Binding Valor}" Value=""><Setter Property="Visibility" Value="Visible" /></DataTrigger>
+                                                                            </Style.Triggers>
+                                                                        </Style>
+                                                                    </TextBlock.Style>
+                                                                </TextBlock>
+                                                            </Grid>
+                                                        </Grid>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                        </StackPanel>
                                     </StackPanel>
 
                                     <StackPanel Visibility="{Binding EhVenda, Converter={StaticResource BoolVis}}" Margin="0,6,0,0">

@@ -19,9 +19,75 @@ public sealed class PersonalizacaoDocumento
     public int? LinhasFinais { get; set; }
     /// <summary>Esconde endereço e telefone da loja no documento (hoje só o comprovante para presente mostra).</summary>
     public bool SemContato { get; set; }
+    /// <summary>Rótulos que a loja trocou neste documento, por chave (ver <see cref="RotulosDosDocumentos"/>).</summary>
+    public Dictionary<string, string> Rotulos { get; set; } = new();
 
     public bool EstaVazio => string.IsNullOrWhiteSpace(Titulo) && string.IsNullOrWhiteSpace(Topo)
-                             && string.IsNullOrWhiteSpace(Rodape) && LinhasFinais is null && !SemContato;
+                             && string.IsNullOrWhiteSpace(Rodape) && LinhasFinais is null && !SemContato && Rotulos.Count == 0;
+}
+
+/// <summary>Os textos fixos de cada documento que a loja pode trocar (chave, descrição na tela, texto padrão).</summary>
+public static class RotulosDosDocumentos
+{
+    public sealed record Rotulo(string Chave, string Nome, string Padrao);
+
+    public static readonly IReadOnlyDictionary<string, Rotulo[]> Por = new Dictionary<string, Rotulo[]>
+    {
+        [PersonalizacaoCupons.Presente] = new[]
+        {
+            new Rotulo("venda", "Número da venda", "Venda / Pedido:"),
+            new Rotulo("data", "Data e hora", "Data/Hora:"),
+            new Rotulo("troca", "Número da troca (embaixo)", "Troca nº")
+        },
+        [PersonalizacaoCupons.Troca] = new[]
+        {
+            new Rotulo("troca", "Número da troca", "Troca"),
+            new Rotulo("data", "Data", "Data:"),
+            new Rotulo("venda", "Número da venda", "Venda / Pedido:"),
+            new Rotulo("cliente", "Cliente", "Cliente:"),
+            new Rotulo("atendeu", "Quem atendeu", "Quem atendeu:"),
+            new Rotulo("devolvido", "Lista do que voltou", "DEVOLVIDO:"),
+            new Rotulo("levou", "Lista do que levou", "LEVOU NO LUGAR:"),
+            new Rotulo("mesmo", "Frase da troca pelo mesmo modelo", "Troca pelo mesmo modelo: sem diferença a pagar."),
+            new Rotulo("total", "Total devolvido", "Total devolvido:"),
+            new Rotulo("vale", "Vale-troca", "Vale-troca:"),
+            new Rotulo("motivo", "Motivo", "Motivo:"),
+            new Rotulo("assinatura", "Linha da assinatura", "Assinatura do cliente")
+        },
+        [PersonalizacaoCupons.Vale] = new[]
+        {
+            new Rotulo("valor", "Valor", "Valor:"),
+            new Rotulo("saldo", "Saldo", "Saldo:"),
+            new Rotulo("emitido", "Data de emissão", "Emitido em:"),
+            new Rotulo("origem", "Venda de origem", "Troca da venda"),
+            new Rotulo("cliente", "Cliente", "Cliente:")
+        },
+        [PersonalizacaoCupons.Defeito] = new[]
+        {
+            new Rotulo("defeito", "Descrição do defeito", "DEFEITO:"),
+            new Rotulo("venda", "Número da venda", "Venda / Pedido:"),
+            new Rotulo("recebida", "Data em que voltou", "Recebida em:"),
+            new Rotulo("quem", "Quem recebeu", "Quem recebeu:"),
+            new Rotulo("naovender", "Aviso final", "NÃO COLOCAR À VENDA")
+        },
+        [PersonalizacaoCupons.Separacao] = new[]
+        {
+            new Rotulo("pedido", "Número do pedido", "Pedido"),
+            new Rotulo("etapa", "Etapa", "Etapa:"),
+            new Rotulo("cliente", "Cliente", "Cliente:"),
+            new Rotulo("tel", "Telefone", "Tel:"),
+            new Rotulo("total", "Total de peças", "Total de peças:"),
+            new Rotulo("obs", "Observação", "Obs:"),
+            new Rotulo("separado", "Linha de conferência", "Separado por:")
+        }
+    };
+
+    /// <summary>O texto que sai: o que a loja escreveu ou, em branco, o padrão do Nexus.</summary>
+    public static string Texto(PersonalizacaoDocumento p, string documento, string chave)
+    {
+        if (p.Rotulos.TryGetValue(chave, out var t) && !string.IsNullOrWhiteSpace(t)) return t.Trim();
+        return Por[documento].First(r => r.Chave == chave).Padrao;
+    }
 }
 
 /// <summary>

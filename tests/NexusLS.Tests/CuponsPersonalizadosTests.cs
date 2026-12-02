@@ -174,4 +174,65 @@ public class CuponsPersonalizadosTests : IDisposable
         Assert.Equal("VOLTA:", volta.Rotulo("troco", "TROCO:"));
         Assert.Equal("TROCO:", volta.Rotulo("itens", "TROCO:"));
     }
+
+    [Fact]
+    public void Textos_fixos_de_cada_documento_podem_ser_trocados()
+    {
+        var loja = Loja(p =>
+        {
+            p.Documentos[PersonalizacaoCupons.Troca] = new PersonalizacaoDocumento
+            {
+                Rotulos = { ["devolvido"] = "VOLTOU:", ["assinatura"] = "Assinatura", ["total"] = "Soma devolvida:", ["motivo"] = "Por quê:" }
+            };
+            p.Documentos[PersonalizacaoCupons.Vale] = new PersonalizacaoDocumento { Rotulos = { ["valor"] = "Crédito:", ["origem"] = "Veio da venda" } };
+            p.Documentos[PersonalizacaoCupons.Defeito] = new PersonalizacaoDocumento { Rotulos = { ["naovender"] = "SEPARAR DO ESTOQUE", ["defeito"] = "PROBLEMA:" } };
+            p.Documentos[PersonalizacaoCupons.Separacao] = new PersonalizacaoDocumento { Rotulos = { ["total"] = "Peças:", ["separado"] = "Conferido por:" } };
+            p.Documentos[PersonalizacaoCupons.Presente] = new PersonalizacaoDocumento { Rotulos = { ["troca"] = "Código" } };
+        });
+
+        var troca = MontadorCupom.MontarComprovanteTroca(MontadorCupom.TrocaDeExemplo(), null, "Ana", loja);
+        Assert.Contains("VOLTOU:", troca);
+        Assert.DoesNotContain("DEVOLVIDO:", troca);
+        Assert.Contains("Soma devolvida:", troca);
+        Assert.Contains("Por quê:", troca);
+        Assert.Contains("Assinatura", troca);
+        Assert.Contains("Cliente: Ana", troca); // o que não foi trocado continua
+
+        var (vale, itens) = MontadorCupom.ValeDeExemplo();
+        var valeTexto = MontadorCupom.MontarValeTroca(vale, itens, loja);
+        Assert.Contains("Crédito:", valeTexto);
+        Assert.DoesNotContain("Valor:", valeTexto);
+
+        var defeito = MontadorCupom.MontarDefeito(MontadorCupom.DefeitoDeExemplo(), loja);
+        Assert.Contains("SEPARAR DO ESTOQUE", defeito);
+        Assert.Contains("PROBLEMA:", defeito);
+
+        var sep = MontadorCupom.MontarListaSeparacao(MontadorCupom.PedidoDeExemplo(), loja);
+        Assert.Contains("Peças:", sep);
+        Assert.Contains("Conferido por: ____", sep);
+
+        Assert.Contains("Código ", MontadorCupom.MontarPresente(MontadorCupom.VendaDeExemplo(), loja));
+    }
+
+    [Fact]
+    public void Todo_rotulo_tem_padrao_e_aparece_no_documento_de_exemplo()
+    {
+        // Sem ajustes cada texto padrão do catálogo tem de estar no documento (senão a tela mostraria um campo que não faz nada).
+        var loja = Loja();
+        var (vale, itens) = MontadorCupom.ValeDeExemplo();
+        var textos = new Dictionary<string, string>
+        {
+            [PersonalizacaoCupons.Presente] = MontadorCupom.MontarPresente(MontadorCupom.VendaDeExemplo(), loja),
+            [PersonalizacaoCupons.Troca] = MontadorCupom.MontarComprovanteTroca(MontadorCupom.TrocaDeExemplo(), "VALE1", "Ana", loja),
+            [PersonalizacaoCupons.Vale] = MontadorCupom.MontarValeTroca(vale with { UsadoCentavos = 100 }, itens, loja),
+            [PersonalizacaoCupons.Defeito] = MontadorCupom.MontarDefeito(MontadorCupom.DefeitoDeExemplo(), loja),
+            [PersonalizacaoCupons.Separacao] = MontadorCupom.MontarListaSeparacao(MontadorCupom.PedidoDeExemplo(), loja)
+        };
+        foreach (var (doc, lista) in RotulosDosDocumentos.Por)
+            foreach (var r in lista)
+            {
+                if (doc == PersonalizacaoCupons.Troca && r.Chave is "mesmo" or "levou") continue; // só na troca pelo mesmo modelo
+                Assert.True(textos[doc].Contains(r.Padrao), $"{doc}/{r.Chave}: \"{r.Padrao}\" não aparece");
+            }
+    }
 }

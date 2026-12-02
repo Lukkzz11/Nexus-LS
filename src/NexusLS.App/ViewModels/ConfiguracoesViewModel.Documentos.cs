@@ -14,7 +14,14 @@ public sealed partial class DocumentoCupomViewModel : ObservableObject
     {
         Chave = chave; Nome = nome; Descricao = descricao; TituloPadrao = tituloPadrao; LinhasPadrao = linhasPadrao;
         RodapePadrao = rodapePadrao; TemAviso = temAviso; EhVenda = ehVenda; EhGeral = ehGeral;
+        if (RotulosDosDocumentos.Por.TryGetValue(chave, out var lista))
+            Rotulos = lista.Select(r => new RotuloEditavel(r.Chave, r.Nome, r.Padrao)).ToList();
+        foreach (var r in Rotulos) r.PropertyChanged += (_, _) => OnPropertyChanged(nameof(Rotulos));
     }
+
+    /// <summary>Os textos fixos deste documento que a loja pode trocar.</summary>
+    public IReadOnlyList<RotuloEditavel> Rotulos { get; } = Array.Empty<RotuloEditavel>();
+    public bool TemRotulos => Rotulos.Count > 0;
 
     public string Chave { get; }
     public string Nome { get; }
@@ -44,9 +51,10 @@ public sealed partial class DocumentoCupomViewModel : ObservableObject
     [ObservableProperty] private string _linhasFinais = "";
     [ObservableProperty] private bool _semContato;
 
-    public bool Alterado => Titulo.Trim().Length + Topo.Trim().Length + Rodape.Trim().Length + LinhasFinais.Trim().Length > 0 || SemContato;
+    public bool Alterado => Titulo.Trim().Length + Topo.Trim().Length + Rodape.Trim().Length + LinhasFinais.Trim().Length > 0 || SemContato
+        || Rotulos.Any(r => r.Valor.Trim().Length > 0);
 
-    public void Limpar() { Titulo = ""; Topo = ""; Rodape = ""; LinhasFinais = ""; SemContato = false; }
+    public void Limpar() { Titulo = ""; Topo = ""; Rodape = ""; LinhasFinais = ""; SemContato = false; foreach (var r in Rotulos) r.Valor = ""; }
 }
 
 /// <summary>Um rótulo do cupom de venda que a loja pode trocar (ex.: "Subtotal:" por "Soma:").</summary>
@@ -189,7 +197,7 @@ public partial class ConfiguracoesViewModel
     private void DocumentoMudou(object? remetente, PropertyChangedEventArgs e)
     {
         if (e.PropertyName is nameof(DocumentoCupomViewModel.Titulo) or nameof(DocumentoCupomViewModel.Topo)
-            or nameof(DocumentoCupomViewModel.Rodape) or nameof(DocumentoCupomViewModel.LinhasFinais) or nameof(DocumentoCupomViewModel.SemContato))
+            or nameof(DocumentoCupomViewModel.Rodape) or nameof(DocumentoCupomViewModel.LinhasFinais) or nameof(DocumentoCupomViewModel.SemContato) or nameof(DocumentoCupomViewModel.Rotulos))
             AtualizarPreviaDocumento();
     }
 
@@ -210,6 +218,7 @@ public partial class ConfiguracoesViewModel
             d.Rodape = x.Rodape ?? "";
             d.LinhasFinais = x.LinhasFinais?.ToString() ?? "";
             d.SemContato = x.SemContato;
+            foreach (var r in d.Rotulos) r.Valor = x.Rotulos.TryGetValue(r.Chave, out var t) ? t : "";
         }
         Aparencia.De(p.Lay);
         AtualizarPrevia();
@@ -232,6 +241,7 @@ public partial class ConfiguracoesViewModel
             {
                 Titulo = Vazio(d.Titulo), Topo = Vazio(d.Topo), Rodape = Vazio(d.Rodape), LinhasFinais = linhas, SemContato = d.SemContato
             };
+            foreach (var r in d.Rotulos.Where(r => r.Valor.Trim().Length > 0)) p.Documentos[d.Chave].Rotulos[r.Chave] = r.Valor.Trim();
         }
         return p.Gravar();
     }

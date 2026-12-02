@@ -225,6 +225,7 @@ public static class MontadorCupom
         var traco = Traco(loja, largura);
 
         var p = Pers(loja, PersonalizacaoCupons.Presente);
+        string R(string k) => RotulosDosDocumentos.Texto(p, PersonalizacaoCupons.Presente, k);
         linhas.AddRange(LinhasDoNome(loja, largura, true));
         var endereco = EnderecoCompleto(loja);
         if (!p.SemContato && endereco.Length > 0) linhas.AddRange(Centralizar(endereco, largura));
@@ -232,8 +233,8 @@ public static class MontadorCupom
         linhas.AddRange(Centralizar(TituloDe(p, "*** PARA PRESENTE ***"), largura));
         MensagemCentral(linhas, p.Topo, largura);
         linhas.Add(traco);
-        linhas.Add($"Venda / Pedido: #{venda.Id}");
-        linhas.Add($"Data/Hora: {venda.DataHora.ToString("dd/MM/yyyy HH:mm", CultureInfo.InvariantCulture)}");
+        linhas.Add($"{R("venda")} #{venda.Id}");
+        linhas.Add($"{R("data")} {venda.DataHora.ToString("dd/MM/yyyy HH:mm", CultureInfo.InvariantCulture)}");
         linhas.Add(traco);
         foreach (var item in venda.Itens.Where(i => i.Quantidade > 0))
         {
@@ -253,7 +254,7 @@ public static class MontadorCupom
             linhas.AddRange(Centralizar("COMPROVANTE NA LOJA", largura));
         }
         else MensagemCentral(linhas, p.Rodape, largura);
-        linhas.AddRange(Centralizar($"Troca nº {venda.Id}", largura));
+        linhas.AddRange(Centralizar($"{R("troca")} {venda.Id}", largura));
         LinhasDoFim(linhas, p, 0);
         return string.Join("\n", linhas);
     }
@@ -424,14 +425,15 @@ public static class MontadorCupom
         var traco = Traco(loja, largura);
 
         var p = Pers(loja, PersonalizacaoCupons.Separacao);
+        string R(string k) => RotulosDosDocumentos.Texto(p, PersonalizacaoCupons.Separacao, k);
         linhas.AddRange(LinhasDoNome(loja, largura, false));
         linhas.Add(traco);
         linhas.AddRange(Centralizar(TituloDe(p, "LISTA DE SEPARAÇÃO"), largura));
         MensagemCentral(linhas, p.Topo, largura);
-        linhas.Add(DuasPontas($"Pedido {pedido.Numero}", pedido.CriadoEm.ToString("dd/MM/yyyy HH:mm", CultureInfo.InvariantCulture), largura));
-        linhas.Add($"Etapa: {RegrasPedido.Nome(pedido.Status)}  ({RegrasPedido.Nome(pedido.Origem)})");
-        linhas.AddRange(Quebrar($"Cliente: {pedido.ClienteNome}", largura));
-        if (!string.IsNullOrWhiteSpace(pedido.ClienteTelefone)) linhas.Add($"Tel: {pedido.ClienteTelefone}");
+        linhas.Add(DuasPontas($"{R("pedido")} {pedido.Numero}", pedido.CriadoEm.ToString("dd/MM/yyyy HH:mm", CultureInfo.InvariantCulture), largura));
+        linhas.Add($"{R("etapa")} {RegrasPedido.Nome(pedido.Status)}  ({RegrasPedido.Nome(pedido.Origem)})");
+        linhas.AddRange(Quebrar($"{R("cliente")} {pedido.ClienteNome}", largura));
+        if (!string.IsNullOrWhiteSpace(pedido.ClienteTelefone)) linhas.Add($"{R("tel")} {pedido.ClienteTelefone}");
         linhas.Add(traco);
 
         foreach (var item in pedido.Itens)
@@ -440,11 +442,11 @@ public static class MontadorCupom
             linhas.AddRange(Quebrar($"[ ] {item.Quantidade} x {nome}", largura));
         }
         linhas.Add(traco);
-        linhas.Add($"Total de peças: {pedido.Itens.Sum(i => i.Quantidade)}");
+        linhas.Add($"{R("total")} {pedido.Itens.Sum(i => i.Quantidade)}");
         if (!string.IsNullOrWhiteSpace(pedido.Observacao))
         {
             linhas.Add(traco);
-            linhas.AddRange(Quebrar($"Obs: {pedido.Observacao}", largura));
+            linhas.AddRange(Quebrar($"{R("obs")} {pedido.Observacao}", largura));
         }
         if (!string.IsNullOrWhiteSpace(p.Rodape))
         {
@@ -452,7 +454,7 @@ public static class MontadorCupom
             MensagemCentral(linhas, p.Rodape, largura);
         }
         linhas.Add("");
-        linhas.Add("Separado por: ____________________");
+        linhas.Add(R("separado") + " ____________________");
         LinhasDoFim(linhas, p, 1);
         return string.Join("\n", linhas);
     }
@@ -468,6 +470,7 @@ public static class MontadorCupom
         var traco = Traco(loja, largura);
 
         var p = Pers(loja, PersonalizacaoCupons.Vale);
+        string R(string k) => RotulosDosDocumentos.Texto(p, PersonalizacaoCupons.Vale, k);
         linhas.AddRange(LinhasDoNome(loja, largura, false));
         linhas.Add(traco);
         linhas.AddRange(Centralizar(TituloDe(p, "VALE-TROCA"), largura));
@@ -475,11 +478,11 @@ public static class MontadorCupom
         linhas.Add("");
         linhas.AddRange(Centralizar(vale.Codigo, largura));
         linhas.Add("");
-        linhas.Add(DuasPontas("Valor:", Reais(vale.ValorCentavos), largura));
-        if (vale.UsadoCentavos > 0) linhas.Add(DuasPontas("Saldo:", Reais(vale.SaldoCentavos), largura));
-        linhas.Add(DuasPontas("Emitido em:", vale.CriadoEm.ToString("dd/MM/yyyy HH:mm", CultureInfo.InvariantCulture), largura));
-        if (vale.VendaOrigemId is int origem) linhas.Add($"Troca da venda #{origem}");
-        if (!string.IsNullOrWhiteSpace(vale.Cliente)) linhas.AddRange(Quebrar($"Cliente: {vale.Cliente}", largura));
+        linhas.Add(DuasPontas(R("valor"), Reais(vale.ValorCentavos), largura));
+        if (vale.UsadoCentavos > 0) linhas.Add(DuasPontas(R("saldo"), Reais(vale.SaldoCentavos), largura));
+        linhas.Add(DuasPontas(R("emitido"), vale.CriadoEm.ToString("dd/MM/yyyy HH:mm", CultureInfo.InvariantCulture), largura));
+        if (vale.VendaOrigemId is int origem) linhas.Add($"{R("origem")} #{origem}");
+        if (!string.IsNullOrWhiteSpace(vale.Cliente)) linhas.AddRange(Quebrar($"{R("cliente")} {vale.Cliente}", largura));
         if (itens.Count > 0)
         {
             linhas.Add(traco);
@@ -509,18 +512,19 @@ public static class MontadorCupom
         var traco = Traco(loja, largura);
 
         var p = Pers(loja, PersonalizacaoCupons.Troca);
+        string R(string k) => RotulosDosDocumentos.Texto(p, PersonalizacaoCupons.Troca, k);
         linhas.AddRange(LinhasDoNome(loja, largura, false));
         linhas.Add(traco);
         linhas.AddRange(Centralizar(TituloDe(p, "COMPROVANTE DE TROCA"), largura));
-        linhas.AddRange(Centralizar($"Troca #{troca.Id}", largura));
+        linhas.AddRange(Centralizar($"{R("troca")} #{troca.Id}", largura));
         MensagemCentral(linhas, p.Topo, largura);
         linhas.Add("");
-        linhas.Add(DuasPontas("Data:", troca.DataHora.ToString("dd/MM/yyyy HH:mm", CultureInfo.InvariantCulture), largura));
-        linhas.Add($"Venda / Pedido: #{troca.VendaId}");
-        if (!string.IsNullOrWhiteSpace(cliente)) linhas.AddRange(Quebrar($"Cliente: {cliente}", largura));
-        if (!string.IsNullOrWhiteSpace(troca.Operador)) linhas.AddRange(Quebrar($"Quem atendeu: {troca.Operador}", largura));
+        linhas.Add(DuasPontas(R("data"), troca.DataHora.ToString("dd/MM/yyyy HH:mm", CultureInfo.InvariantCulture), largura));
+        linhas.Add($"{R("venda")} #{troca.VendaId}");
+        if (!string.IsNullOrWhiteSpace(cliente)) linhas.AddRange(Quebrar($"{R("cliente")} {cliente}", largura));
+        if (!string.IsNullOrWhiteSpace(troca.Operador)) linhas.AddRange(Quebrar($"{R("atendeu")} {troca.Operador}", largura));
         linhas.Add(traco);
-        linhas.Add("DEVOLVIDO:");
+        linhas.Add(R("devolvido"));
         foreach (var item in troca.Itens.OrderBy(i => i.Id))
         {
             var nome = item.Tamanho == Tamanhos.SemTamanho ? item.NomeProduto : $"{item.NomeProduto} ({item.Tamanho})";
@@ -530,7 +534,7 @@ public static class MontadorCupom
         linhas.Add(traco);
         if (troca.MesmoModelo)
         {
-            linhas.Add("LEVOU NO LUGAR:");
+            linhas.Add(R("levou"));
             foreach (var item in troca.Itens.OrderBy(i => i.Id))
             {
                 var tamanho = item.TamanhoNovo ?? item.Tamanho;
@@ -538,12 +542,12 @@ public static class MontadorCupom
                 linhas.AddRange(Quebrar($"{item.Quantidade} x {nome}", largura));
             }
             linhas.Add(traco);
-            linhas.AddRange(Quebrar("Troca pelo mesmo modelo: sem diferença a pagar.", largura));
+            linhas.AddRange(Quebrar(R("mesmo"), largura));
         }
-        else linhas.Add(DuasPontas("Total devolvido:", Reais(troca.ValorCentavos), largura));
-        if (codigoVale is not null) linhas.Add(DuasPontas("Vale-troca:", codigoVale, largura));
+        else linhas.Add(DuasPontas(R("total"), Reais(troca.ValorCentavos), largura));
+        if (codigoVale is not null) linhas.Add(DuasPontas(R("vale"), codigoVale, largura));
         linhas.Add("");
-        foreach (var parte in Paragrafos("Motivo: " + troca.Motivo))
+        foreach (var parte in Paragrafos(R("motivo") + " " + troca.Motivo))
             linhas.AddRange(Quebrar(parte, largura));
         if (!string.IsNullOrWhiteSpace(p.Rodape))
         {
@@ -553,7 +557,7 @@ public static class MontadorCupom
         linhas.Add("");
         linhas.Add("");
         linhas.Add(new string('_', largura));
-        linhas.AddRange(Centralizar("Assinatura do cliente", largura));
+        linhas.AddRange(Centralizar(R("assinatura"), largura));
         LinhasDoFim(linhas, p, 1);
         return string.Join("\n", linhas);
     }
@@ -566,6 +570,7 @@ public static class MontadorCupom
         var traco = Traco(loja, largura);
 
         var p = Pers(loja, PersonalizacaoCupons.Defeito);
+        string R(string k) => RotulosDosDocumentos.Texto(p, PersonalizacaoCupons.Defeito, k);
         linhas.AddRange(LinhasDoNome(loja, largura, false));
         linhas.Add(traco);
         linhas.AddRange(Centralizar(TituloDe(p, "*** PEÇA COM DEFEITO ***"), largura));
@@ -575,15 +580,15 @@ public static class MontadorCupom
         var nome = peca.Tamanho == Tamanhos.SemTamanho ? peca.NomeProduto : $"{peca.NomeProduto} ({peca.Tamanho})";
         linhas.AddRange(Quebrar($"{peca.Quantidade} x {nome}", largura));
         linhas.Add("");
-        linhas.Add("DEFEITO:");
+        linhas.Add(R("defeito"));
         foreach (var parte in Paragrafos(peca.Defeito))
             linhas.AddRange(Quebrar(parte, largura));
         linhas.Add(traco);
-        linhas.Add($"Venda / Pedido: #{peca.VendaId}");
-        linhas.Add($"Recebida em: {peca.CriadoEm.ToString("dd/MM/yyyy HH:mm", CultureInfo.InvariantCulture)}");
-        if (!string.IsNullOrWhiteSpace(peca.Operador)) linhas.AddRange(Quebrar($"Quem recebeu: {peca.Operador}", largura));
+        linhas.Add($"{R("venda")} #{peca.VendaId}");
+        linhas.Add($"{R("recebida")} {peca.CriadoEm.ToString("dd/MM/yyyy HH:mm", CultureInfo.InvariantCulture)}");
+        if (!string.IsNullOrWhiteSpace(peca.Operador)) linhas.AddRange(Quebrar($"{R("quem")} {peca.Operador}", largura));
         linhas.Add("");
-        linhas.AddRange(Centralizar("NÃO COLOCAR À VENDA", largura));
+        linhas.AddRange(Centralizar(R("naovender"), largura));
         MensagemCentral(linhas, p.Rodape, largura);
         LinhasDoFim(linhas, p, 0);
         return string.Join("\n", linhas);
