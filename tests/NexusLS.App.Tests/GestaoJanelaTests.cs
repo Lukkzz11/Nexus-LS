@@ -72,7 +72,7 @@ public sealed class GestaoJanelaTests : IDisposable
 
     public sealed class GestaoFalsa
     {
-        public ItemMenu ItemAtivo => ItemMenu.Agenda;
+        public ItemMenu ItemAtivo => ItemMenu.Secretaria;
         public object? TelaAtual => null;
         public double Zoom => 1.0;
         public bool VerClientes => true;
@@ -83,6 +83,7 @@ public sealed class GestaoJanelaTests : IDisposable
         public bool VerCompras => true;
         public bool VerEstoque => true;
         public bool VerGrupoEstoque => true;
+        public bool VerGrupoAnalises => true;
         public bool VerGrupoPessoas => true;
         public bool VerGrupoEmpresa => true;
         public string UsuarioTexto => "Maria (Gerente)";
@@ -106,11 +107,11 @@ public sealed class GestaoJanelaTests : IDisposable
         });
         Assert.Equal(new[]
         {
-            "Secretaria", "Agenda", "Clientes", "MensagensClientes", "Relatorios", "Gaveta", "Planilhas", "WhatsApp",
-            "Financeiro", "ContasESaldos", "RelatorioFinanceiro",
-            "RelatorioProdutos", "Compras", "Fornecedores", "CalculadoraPrecos",
-            "Funcionarios", "Atividades",
-            "GestaoEmpresa", "EntradasESaidas", "AbrirNexusCatalogo", "Configuracoes"
+            "Secretaria", "Agenda", "Clientes", "WhatsApp",
+            "Financeiro",
+            "EstoqueDaLoja", "Compras", "Fornecedores", "CalculadoraPrecos",
+            "Relatorios", "Funcionarios", "Atividades",
+            "GestaoEmpresa", "AbrirNexusCatalogo", "Configuracoes"
         }, tags);
         Assert.Equal("ok", botaoFechar);
         Assert.True(fechou);

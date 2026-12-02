@@ -25,6 +25,45 @@ public partial class GestaoWindow : Window
 
     private void Fechar_Click(object sender, RoutedEventArgs e) => Close();
 
+    private void BuscaMenu_TextChanged(object sender, System.Windows.Controls.TextChangedEventArgs e)
+    {
+        var filtro = (CaixaBuscaMenu.Text ?? "").Trim();
+        DicaBuscaMenu.Visibility = string.IsNullOrEmpty(CaixaBuscaMenu.Text) ? Visibility.Visible : Visibility.Collapsed;
+
+        foreach (var item in PainelMenuLateral.Children.OfType<FrameworkElement>())
+        {
+            if (item is System.Windows.Controls.Button btn)
+            {
+                if (string.IsNullOrEmpty(filtro))
+                {
+                    btn.ClearValue(VisibilityProperty);
+                }
+                else
+                {
+                    var nome = (btn.GetValue(System.Windows.Automation.AutomationProperties.NameProperty) as string) ?? "";
+                    var dica = btn.ToolTip as string ?? "";
+                    var bate = nome.Contains(filtro, StringComparison.OrdinalIgnoreCase)
+                        || dica.Contains(filtro, StringComparison.OrdinalIgnoreCase);
+                    btn.Visibility = bate ? Visibility.Visible : Visibility.Collapsed;
+                }
+            }
+            else if (item is System.Windows.Controls.TextBlock titulo)
+            {
+                if (string.IsNullOrEmpty(filtro)) titulo.ClearValue(VisibilityProperty);
+                else titulo.Visibility = Visibility.Collapsed;
+            }
+        }
+    }
+
+    private void BuscaMenu_KeyDown(object sender, System.Windows.Input.KeyEventArgs e)
+    {
+        if (e.Key == System.Windows.Input.Key.Escape && !string.IsNullOrEmpty(CaixaBuscaMenu.Text))
+        {
+            CaixaBuscaMenu.Text = "";
+            e.Handled = true;
+        }
+    }
+
     /// <summary>
     /// Abre a Gestão. Sem login ativo, abre direto. Com login, usa quem já está no balcão se ele tem acesso à gestão;
     /// senão pede o PIN. Devolve só quando a janela for fechada.

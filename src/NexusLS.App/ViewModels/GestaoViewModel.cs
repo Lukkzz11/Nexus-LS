@@ -35,7 +35,7 @@ public partial class GestaoViewModel : ObservableObject
     /// <summary>Solta o ouvinte da sessão ao fechar a janela.</summary>
     public void Encerrar() => Sessao.Mudou -= AtualizarPermissoes;
 
-    /// <summary>Quais itens da Gestão cada permissão libera. A Agenda é de quem entrou na Gestão.</summary>
+    /// <summary>Quais itens da Gestão cada permissão libera. Meu dia e Agenda são de quem entrou na Gestão.</summary>
     public static bool Permitido(ItemMenu item) => item switch
     {
         ItemMenu.Agenda or ItemMenu.Secretaria => true,
@@ -44,9 +44,9 @@ public partial class GestaoViewModel : ObservableObject
         ItemMenu.Clientes or ItemMenu.MensagensClientes => Sessao.Pode(Permissao.Clientes),
         ItemMenu.Financeiro or ItemMenu.ContasESaldos => Sessao.Pode(Permissao.Financeiro),
         ItemMenu.EntradasESaidas or ItemMenu.RelatorioFinanceiro => Sessao.Pode(Permissao.Financeiro),
-        ItemMenu.Relatorios or ItemMenu.RelatorioProdutos or ItemMenu.Gaveta => Sessao.Pode(Permissao.Relatorios),
+        ItemMenu.Relatorios or ItemMenu.RelatorioProdutos or ItemMenu.Gaveta or ItemMenu.Desempenho => Sessao.Pode(Permissao.Relatorios),
         ItemMenu.Compras or ItemMenu.Fornecedores => Sessao.Pode(Permissao.Compras),
-        ItemMenu.CalculadoraPrecos => Sessao.Pode(Permissao.Estoque),
+        ItemMenu.CalculadoraPrecos or ItemMenu.EstoqueDaLoja => Sessao.Pode(Permissao.Estoque),
         ItemMenu.Funcionarios => Sessao.Pode(Permissao.Funcionarios),
         // Gestão da empresa (lojas e preços) é só do administrador: quem tem Configurações.
         ItemMenu.Configuracoes or ItemMenu.CatalogoOnline or ItemMenu.GestaoEmpresa or ItemMenu.Atividades => Sessao.Pode(Permissao.Configuracoes),
@@ -63,8 +63,10 @@ public partial class GestaoViewModel : ObservableObject
     public bool VerFinanceiro => Sessao.Pode(Permissao.Financeiro);
     public bool VerRelatorios => Sessao.Pode(Permissao.Relatorios);
     public bool VerConfiguracoes => Sessao.Pode(Permissao.Configuracoes);
+    public bool VerGrupoClientes => VerClientes;
+    public bool VerGrupoAnalises => VerRelatorios || VerFuncionarios || VerConfiguracoes || VerPlanilhas;
     // Os títulos de grupo do menu só aparecem se sobrou algum item dentro.
-    public bool VerGrupoEstoque => VerRelatorios || VerCompras || VerEstoque;
+    public bool VerGrupoEstoque => VerEstoque || VerCompras;
     public bool VerGrupoPessoas => VerFuncionarios || VerConfiguracoes;
     public bool VerGrupoEmpresa => VerConfiguracoes || VerFinanceiro;
     public bool VerCompras => Sessao.Pode(Permissao.Compras);
@@ -75,20 +77,27 @@ public partial class GestaoViewModel : ObservableObject
 
     private void AtualizarPermissoes()
     {
-        foreach (var nome in new[] { nameof(VerClientes), nameof(VerFinanceiro), nameof(VerRelatorios), nameof(VerConfiguracoes), nameof(VerCompras), nameof(VerEstoque), nameof(VerGrupoEstoque), nameof(VerGrupoPessoas), nameof(VerGrupoEmpresa), nameof(VerFuncionarios), nameof(VerPlanilhas), nameof(UsuarioTexto) })
+        foreach (var nome in new[] { nameof(VerClientes), nameof(VerGrupoClientes), nameof(VerFinanceiro), nameof(VerRelatorios), nameof(VerGrupoAnalises), nameof(VerConfiguracoes), nameof(VerCompras), nameof(VerEstoque), nameof(VerGrupoEstoque), nameof(VerGrupoPessoas), nameof(VerGrupoEmpresa), nameof(VerFuncionarios), nameof(VerPlanilhas), nameof(UsuarioTexto) })
             OnPropertyChanged(nome);
     }
 
     public void Ir(ItemMenu item)
     {
-        if (!Permitido(item)) item = ItemMenu.Agenda;
+        if (!Permitido(item)) item = ItemMenu.Secretaria;
         switch (item)
         {
-            case ItemMenu.Clientes: IrParaClientes(); break;
-            case ItemMenu.MensagensClientes: IrParaMensagensClientes(); break;
-            case ItemMenu.Financeiro: IrParaFinanceiro(); break;
-            case ItemMenu.ContasESaldos: IrParaContasESaldos(); break;
-            case ItemMenu.Relatorios: IrParaRelatorios(); break;
+            case ItemMenu.Clientes: IrParaClientesHub("cadastro"); break;
+            case ItemMenu.MensagensClientes: IrParaClientesHub("mensagens"); break;
+            case ItemMenu.Financeiro: IrParaFinanceiroHub("lancamentos"); break;
+            case ItemMenu.ContasESaldos: IrParaFinanceiroHub("contas"); break;
+            case ItemMenu.EntradasESaidas: IrParaFinanceiroHub("entradas"); break;
+            case ItemMenu.RelatorioFinanceiro: IrParaFinanceiroHub("relatorio"); break;
+            case ItemMenu.Relatorios: IrParaRelatoriosHub("vendas"); break;
+            case ItemMenu.Desempenho: IrParaRelatoriosHub("desempenho"); break;
+            case ItemMenu.RelatorioProdutos: IrParaRelatoriosHub("produtos"); break;
+            case ItemMenu.Planilhas: IrParaRelatoriosHub("planilhas"); break;
+            case ItemMenu.Gaveta: IrParaRelatoriosHub("gaveta"); break;
+            case ItemMenu.EstoqueDaLoja: IrParaEstoqueGestao(); break;
             case ItemMenu.Funcionarios: IrParaFuncionarios(); break;
             case ItemMenu.Atividades: IrParaAtividades(); break;
             case ItemMenu.Configuracoes: IrParaConfiguracoes(); break;
@@ -96,14 +105,9 @@ public partial class GestaoViewModel : ObservableObject
             case ItemMenu.Compras: IrParaCompras(); break;
             case ItemMenu.Fornecedores: IrParaFornecedores(); break;
             case ItemMenu.CalculadoraPrecos: IrParaCalculadoraPrecos(); break;
-            case ItemMenu.RelatorioFinanceiro: IrParaRelatorioFinanceiro(); break;
-            case ItemMenu.RelatorioProdutos: IrParaRelatorioProdutos(); break;
             case ItemMenu.GestaoEmpresa: IrParaGestaoEmpresa(); break;
-            case ItemMenu.EntradasESaidas: IrParaEntradasESaidas(); break;
-            case ItemMenu.Gaveta: IrParaGaveta(); break;
-            case ItemMenu.Secretaria: IrParaSecretaria(); break;
-            case ItemMenu.Planilhas: IrParaPlanilhas(); break;
-            default: IrParaAgenda(); break;
+            case ItemMenu.Agenda: IrParaAgenda(); break;
+            default: IrParaSecretaria(); break;
         }
     }
 
@@ -171,6 +175,12 @@ public partial class GestaoViewModel : ObservableObject
         }
     }
 
+    [RelayCommand]
+    private void IrParaEstoqueGestao() => Abrir(
+        new EstoqueLojaViewModel(_servicos.Produtos, _servicos.Estoque, _servicos.Fotos, _servicos.Configuracao,
+            ajustesCatalogo: new NexusLS.Core.Vitrine.AjustesProdutoStore(NexusLS.Core.Vitrine.AjustesProdutoStore.CaminhoPadrao()), trocas: _servicos.Trocas),
+        ItemMenu.EstoqueDaLoja);
+
     [RelayCommand] private void IrParaCompras() => Abrir(new ComprasViewModel(_servicos.Compras, _servicos.Produtos, _servicos.Fornecedores), ItemMenu.Compras);
     [RelayCommand] private void IrParaFornecedores() => Abrir(new FornecedoresViewModel(_servicos.Fornecedores), ItemMenu.Fornecedores);
     [RelayCommand] private void IrParaCalculadoraPrecos() => Abrir(new CalculadoraPrecosViewModel(_servicos.Produtos,
@@ -210,6 +220,10 @@ public partial class GestaoViewModel : ObservableObject
             async () => (await _servicos.Configuracao.ObterAsync()).NomeLoja,
             Sessao.Pode(Permissao.Financeiro), Sessao.Pode(Permissao.Clientes))
         {
+            VerEstoque = Sessao.Pode(Permissao.Estoque),
+            VerCompras = Sessao.Pode(Permissao.Compras),
+            VerConfiguracoes = Sessao.Pode(Permissao.Configuracoes),
+            IrParaTela = Ir,
             AbrirWhatsApp = (telefone, mensagem) => NexusLS.App.Views.WhatsAppWindow.Abrir(null, telefone, mensagem)
         };
         Abrir(secretaria, ItemMenu.Secretaria);
@@ -219,34 +233,85 @@ public partial class GestaoViewModel : ObservableObject
     private void IrParaPlanilhas() => Abrir(new PlanilhasViewModel(_servicos.Planilhas, Sessao.Pode(Permissao.Estoque),
         Sessao.Pode(Permissao.Relatorios), Sessao.Pode(Permissao.Financeiro), Sessao.Pode(Permissao.Clientes)), ItemMenu.Planilhas);
 
-    [RelayCommand] private void IrParaClientes()
+    [RelayCommand] private void IrParaClientes() => IrParaClientesHub("cadastro");
+
+    private void IrParaClientesHub(string abaInicial)
     {
-        var clientes = new ClientesViewModel(_servicos.Clientes, _servicos.TitulosPrazo);
-        _ = CarregarNomeLojaAsync(clientes);
-        Abrir(clientes, ItemMenu.Clientes);
+        var abas = new List<AbaDoHub>
+        {
+            new("cadastro", "Cadastro e crediário", () =>
+            {
+                var clientes = new ClientesViewModel(_servicos.Clientes, _servicos.TitulosPrazo);
+                _ = CarregarNomeLojaAsync(clientes);
+                return clientes;
+            }),
+            new("mensagens", "Mensagens (WhatsApp)", () => new MensagensClientesViewModel(
+                _servicos.MensagensClientes,
+                _servicos.ModelosMensagens,
+                _servicos.Seguranca,
+                async () => (await _servicos.Configuracao.ObterAsync()).NomeLoja)
+            {
+                AbrirWhatsApp = (telefone, texto) => NexusLS.App.Views.WhatsAppWindow.Abrir(null, telefone, texto)
+            })
+        };
+        Abrir(new GestaoHubViewModel("Clientes", "Cadastro, histórico de compras, crediário e mensagens manuais no WhatsApp.", abas, abaInicial), ItemMenu.Clientes);
     }
 
-    [RelayCommand] private void IrParaMensagensClientes()
-    {
-        var mensagens = new MensagensClientesViewModel(
-            _servicos.MensagensClientes,
-            _servicos.ModelosMensagens,
-            _servicos.Seguranca,
-            async () => (await _servicos.Configuracao.ObterAsync()).NomeLoja)
-        {
-            AbrirWhatsApp = (telefone, texto) => NexusLS.App.Views.WhatsAppWindow.Abrir(null, telefone, texto)
-        };
-        Abrir(mensagens, ItemMenu.MensagensClientes);
-    }
+    [RelayCommand] private void IrParaMensagensClientes() => IrParaClientesHub("mensagens");
 
     private async Task CarregarNomeLojaAsync(ClientesViewModel clientes)
     {
         try { clientes.NomeLoja = (await _servicos.Configuracao.ObterAsync()).NomeLoja; }
         catch (Exception ex) when (ex is not OutOfMemoryException) { /* sem o nome, a mensagem usa "nossa loja" */ RegistroDeLog.Falha("ler o nome da loja (clientes)", ex); }
     }
-    [RelayCommand] private void IrParaFinanceiro() => Abrir(new FinanceiroViewModel(_servicos.Financeiro, null, _servicos.CategoriasFinanceiras), ItemMenu.Financeiro);
-    [RelayCommand] private void IrParaContasESaldos() => Abrir(new ContasESaldosViewModel(_servicos.Posicao, _servicos.ContasFinanceiras, _servicos.Cartoes, _servicos.Cheques, chequesEmitidos: _servicos.ChequesEmitidos), ItemMenu.ContasESaldos);
-    [RelayCommand] private void IrParaRelatorios() => Abrir(new RelatoriosViewModel(_servicos.Relatorios, null, _servicos.Demonstrativo), ItemMenu.Relatorios);
+
+    [RelayCommand] private void IrParaFinanceiro() => IrParaFinanceiroHub("lancamentos");
+
+    private void IrParaFinanceiroHub(string abaInicial)
+    {
+        var abas = new List<AbaDoHub>
+        {
+            new("lancamentos", "Contas a pagar e receber", () => new FinanceiroViewModel(_servicos.Financeiro, null, _servicos.CategoriasFinanceiras)),
+            new("contas", "Contas, cartões e saldos", () => new ContasESaldosViewModel(_servicos.Posicao, _servicos.ContasFinanceiras, _servicos.Cartoes, _servicos.Cheques, chequesEmitidos: _servicos.ChequesEmitidos)),
+            new("entradas", "Entradas e saídas", () => CriarEntradasESaidas()),
+            new("relatorio", "Relatório financeiro", () => new RelatorioFinanceiroViewModel(_servicos.RelatorioFinanceiro))
+        };
+        Abrir(new GestaoHubViewModel("Financeiro", "Lançamentos, contas e saldos, comprovantes e resultado do período.", abas, abaInicial), ItemMenu.Financeiro);
+    }
+
+    [RelayCommand] private void IrParaContasESaldos() => IrParaFinanceiroHub("contas");
+
+    [RelayCommand] private void IrParaRelatorios() => IrParaRelatoriosHub("vendas");
+
+    private void IrParaRelatoriosHub(string abaInicial)
+    {
+        var abas = new List<AbaDoHub>();
+        if (Sessao.Pode(Permissao.Relatorios))
+        {
+            abas.Add(new("vendas", "Vendas e DRE", () => new RelatoriosViewModel(_servicos.Relatorios, null, _servicos.Demonstrativo)));
+            abas.Add(new("desempenho", "Desempenho de vendas", () => new DesempenhoVendasViewModel(_servicos.Desempenho, resumo: _servicos.ResumoVendas)));
+            abas.Add(new("produtos", "Produtos (ABC e parados)", () => new RelatorioProdutosViewModel(_servicos.RelatorioProdutos)));
+        }
+        if (Permitido(ItemMenu.Planilhas))
+        {
+            abas.Add(new("planilhas", "Planilhas", () => new PlanilhasViewModel(_servicos.Planilhas, Sessao.Pode(Permissao.Estoque),
+                Sessao.Pode(Permissao.Relatorios), Sessao.Pode(Permissao.Financeiro), Sessao.Pode(Permissao.Clientes))));
+        }
+        if (Sessao.Pode(Permissao.Relatorios))
+        {
+            abas.Add(new("gaveta", "Gaveta de PDFs", () =>
+            {
+                var gaveta = new GavetaViewModel(_servicos.Gaveta);
+                gaveta.EnviarPorWhatsApp = async arquivo =>
+                {
+                    var nomeLoja = (await _servicos.Configuracao.ObterAsync()).NomeLoja;
+                    NexusLS.App.Views.WhatsAppWindow.Abrir(null, null, NexusLS.Core.Comunicacao.RegrasWhatsApp.MensagemDocumento(arquivo.Nome, nomeLoja), arquivo.Caminho);
+                };
+                return gaveta;
+            }));
+        }
+        Abrir(new GestaoHubViewModel("Relatórios e documentos", "Desempenho de vendas, lucro (DRE), análise de produtos, planilhas e PDFs.", abas, abaInicial), ItemMenu.Relatorios);
+    }
     [RelayCommand] private void IrParaFuncionarios() => Abrir(new FuncionariosViewModel(_servicos.Funcionarios), ItemMenu.Funcionarios);
     [RelayCommand] private void IrParaAtividades() => Abrir(new AtividadesViewModel(_servicos.Atividades), ItemMenu.Atividades);
 

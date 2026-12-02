@@ -136,7 +136,7 @@ public partial class MainViewModel : ObservableObject
     private void AbrirGestao()
     {
         if (AbrirGestaoComoApp is { } abrir) abrir();
-        else AbrirGestaoCom(ItemMenu.Agenda);
+        else AbrirGestaoCom(ItemMenu.Secretaria);
     }
 
     private void AbrirGestaoCom(ItemMenu item) => AbrirJanelaGestao?.Invoke(item);

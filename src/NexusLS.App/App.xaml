@@ -168,6 +168,9 @@
             <DataTemplate DataType="{x:Type vm:MensagensClientesViewModel}">
                 <views:MensagensClientesView />
             </DataTemplate>
+            <DataTemplate DataType="{x:Type vm:GestaoHubViewModel}">
+                <views:GestaoHubView />
+            </DataTemplate>
             <DataTemplate DataType="{x:Type vm:ConfiguracoesViewModel}">
                 <views:ConfiguracoesView />
             </DataTemplate>

@@ -7,7 +7,7 @@ using NexusLS.Core.Services;
 
 namespace NexusLS.App.ViewModels;
 
-public sealed record LinhaTarefa(string Etiqueta, string Titulo, string Detalhe, bool Urgente, string? Telefone, string? Mensagem)
+public sealed record LinhaTarefa(string Etiqueta, string Titulo, string Detalhe, bool Urgente, string? Telefone, string? Mensagem, AssuntoTarefa Assunto = AssuntoTarefa.Pagar)
 {
     public bool TemWhatsApp => !string.IsNullOrWhiteSpace(Telefone);
 }
@@ -48,6 +48,13 @@ public partial class SecretariaViewModel : ViewModelBase
     public Task Carregamento { get; private set; }
 
     public bool VerFinanceiro { get; }
+    public bool VerClientes => _clientes;
+    public bool VerEstoque { get; init; }
+    public bool VerCompras { get; init; }
+    public bool VerConfiguracoes { get; init; }
+    public bool TemAtalhos => IrParaTela is not null;
+    public Action<ItemMenu>? IrParaTela { get; set; }
+
     public ObservableCollection<LinhaTarefa> Tarefas { get; } = new();
     public ObservableCollection<CelulaDia> Dias { get; } = new();
     public ObservableCollection<LinhaContaDoDia> ContasDoDia { get; } = new();
@@ -75,7 +82,7 @@ public partial class SecretariaViewModel : ViewModelBase
             var tarefas = await _secretaria.TarefasAsync(VerFinanceiro, _clientes, await _nomeLoja());
             Tarefas.Clear();
             foreach (var t in tarefas)
-                Tarefas.Add(new LinhaTarefa(Etiqueta(t.Assunto), t.Titulo, t.Detalhe, t.Urgente, t.Telefone, t.Mensagem));
+                Tarefas.Add(new LinhaTarefa(Etiqueta(t.Assunto), t.Titulo, t.Detalhe, t.Urgente, t.Telefone, t.Mensagem, t.Assunto));
             var urgentes = tarefas.Count(t => t.Urgente);
             Resumo = tarefas.Count == 0 ? "Tudo em dia. Nada pendente por aqui."
                 : $"{tarefas.Count} item(ns) para olhar" + (urgentes > 0 ? $", {urgentes} urgente(s)." : ".");
@@ -158,6 +165,27 @@ public partial class SecretariaViewModel : ViewModelBase
     {
         if (tarefa is { TemWhatsApp: true }) AbrirWhatsApp(tarefa.Telefone!, tarefa.Mensagem ?? "");
     }
+
+    [RelayCommand]
+    private void AbrirTarefa(LinhaTarefa? tarefa)
+    {
+        if (tarefa is null || IrParaTela is null) return;
+        var destino = tarefa.Assunto switch
+        {
+            AssuntoTarefa.Pagar or AssuntoTarefa.Receber => ItemMenu.Financeiro,
+            AssuntoTarefa.Aniversario => ItemMenu.MensagensClientes,
+            AssuntoTarefa.Compromisso => ItemMenu.Agenda,
+            AssuntoTarefa.Estoque => ItemMenu.EstoqueDaLoja,
+            _ => ItemMenu.Clientes
+        };
+        IrParaTela(destino);
+    }
+
+    [RelayCommand] private void IrFinanceiro() => IrParaTela?.Invoke(ItemMenu.Financeiro);
+    [RelayCommand] private void IrEstoque() => IrParaTela?.Invoke(ItemMenu.EstoqueDaLoja);
+    [RelayCommand] private void IrMensagens() => IrParaTela?.Invoke(ItemMenu.MensagensClientes);
+    [RelayCommand] private void IrCompras() => IrParaTela?.Invoke(ItemMenu.Compras);
+    [RelayCommand] private void IrConfiguracoes() => IrParaTela?.Invoke(ItemMenu.Configuracoes);
 
     /// <summary>Marca a conta no dia escolhido. Repetindo, cria uma por mês, todas com o mesmo valor.</summary>
     [RelayCommand]

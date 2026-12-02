@@ -162,7 +162,7 @@ public partial class App
             relogio.Start();
 
             _ = Dispatcher.BeginInvoke(async () => await vm.VerificarLicencaNuvemAsync(), System.Windows.Threading.DispatcherPriority.ApplicationIdle);
-            Views.GestaoWindow.Abrir(Servicos, null, ItemMenu.Agenda, vm.Zoom, z => vm.Zoom = z, () => vm.LicencaTexto);
+            Views.GestaoWindow.Abrir(Servicos, null, ItemMenu.Secretaria, vm.Zoom, z => vm.Zoom = z, () => vm.LicencaTexto);
         }
         catch (Exception ex)
         {

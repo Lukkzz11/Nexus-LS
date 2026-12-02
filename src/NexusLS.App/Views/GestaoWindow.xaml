@@ -44,10 +44,20 @@
                     <Button Content="Fechar a gestão" Style="{StaticResource BotaoSecundario}" Padding="12,6" FontSize="13"
                             AutomationProperties.Name="Fechar a gestão" Click="Fechar_Click" />
                 </StackPanel>
+                <Border DockPanel.Dock="Top" Margin="14,14,14,4" CornerRadius="8" BorderThickness="1"
+                        BorderBrush="{DynamicResource CorBorda}" Background="{DynamicResource CorCartao}" Padding="8,5">
+                    <Grid>
+                        <TextBox x:Name="CaixaBuscaMenu" BorderThickness="0" Background="Transparent" Padding="2,2" FontSize="13"
+                                 AutomationProperties.Name="Buscar tela na gestão"
+                                 TextChanged="BuscaMenu_TextChanged" KeyDown="BuscaMenu_KeyDown" />
+                        <TextBlock x:Name="DicaBuscaMenu" Text="Buscar tela..." IsHitTestVisible="False"
+                                   Foreground="{DynamicResource CorTextoSuave}" VerticalAlignment="Center" Margin="4,0,0,0" FontSize="12.5" />
+                    </Grid>
+                </Border>
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
-                    <StackPanel Margin="0,16,0,16">
-                        <TextBlock Text="VENDAS" Style="{StaticResource SecaoMenu}" Margin="20,0,18,6" />
-                        <Button Tag="Secretaria" AutomationProperties.Name="Meu dia" Style="{StaticResource ItemDoMenu}" Command="{Binding IrParaSecretariaCommand}">
+                    <StackPanel x:Name="PainelMenuLateral" Margin="0,10,0,16">
+                        <TextBlock Text="DIA A DIA" Style="{StaticResource SecaoMenu}" Margin="20,0,18,6" />
+                        <Button Tag="Secretaria" AutomationProperties.Name="Meu dia" ToolTip="Pendências de hoje, atalhos rápidos e calendário financeiro" Style="{StaticResource ItemDoMenu}" Command="{Binding IrParaSecretariaCommand}">
                             <StackPanel Orientation="Horizontal">
                                 <ui:SymbolIcon Symbol="ClipboardTaskListLtr24" Style="{StaticResource IconeDoMenu}" />
                                 <TextBlock Text="Meu dia" VerticalAlignment="Center" />
@@ -59,34 +69,10 @@
                                 <TextBlock Text="Agenda" VerticalAlignment="Center" />
                             </StackPanel>
                         </Button>
-                        <Button Tag="Clientes" Visibility="{Binding VerClientes, Converter={StaticResource BoolVis}}" AutomationProperties.Name="Clientes" Style="{StaticResource ItemDoMenu}" Command="{Binding IrParaClientesCommand}">
+                        <Button Tag="Clientes" Visibility="{Binding VerClientes, Converter={StaticResource BoolVis}}" AutomationProperties.Name="Clientes" ToolTip="Cadastro, histórico, crediário e mensagens no WhatsApp" Style="{StaticResource ItemDoMenu}" Command="{Binding IrParaClientesCommand}">
                             <StackPanel Orientation="Horizontal">
                                 <ui:SymbolIcon Symbol="People24" Style="{StaticResource IconeDoMenu}" />
                                 <TextBlock Text="Clientes" VerticalAlignment="Center" />
-                            </StackPanel>
-                        </Button>
-                        <Button Tag="MensagensClientes" Visibility="{Binding VerClientes, Converter={StaticResource BoolVis}}" AutomationProperties.Name="Mensagens para clientes" ToolTip="Aniversariantes, cobrança vencida e clientes sumidos (envio manual no WhatsApp)" Style="{StaticResource ItemDoMenu}" Command="{Binding IrParaMensagensClientesCommand}">
-                            <StackPanel Orientation="Horizontal">
-                                <ui:SymbolIcon Symbol="Mail24" Style="{StaticResource IconeDoMenu}" />
-                                <TextBlock Text="Mensagens" VerticalAlignment="Center" />
-                            </StackPanel>
-                        </Button>
-                        <Button Tag="Relatorios" Visibility="{Binding VerRelatorios, Converter={StaticResource BoolVis}}" AutomationProperties.Name="Relatórios" ToolTip="Gráficos, vendas e demonstrativo de resultado (DRE)" Style="{StaticResource ItemDoMenu}" Command="{Binding IrParaRelatoriosCommand}">
-                            <StackPanel Orientation="Horizontal">
-                                <ui:SymbolIcon Symbol="DataBarVertical24" Style="{StaticResource IconeDoMenu}" />
-                                <TextBlock Text="Relatórios" VerticalAlignment="Center" />
-                            </StackPanel>
-                        </Button>
-                        <Button Tag="Gaveta" Visibility="{Binding VerRelatorios, Converter={StaticResource BoolVis}}" AutomationProperties.Name="Gaveta de documentos" ToolTip="PDFs e documentos guardados no computador: cupons, relatórios, notas" Style="{StaticResource ItemDoMenu}" Command="{Binding IrParaGavetaCommand}">
-                            <StackPanel Orientation="Horizontal">
-                                <ui:SymbolIcon Symbol="Folder24" Style="{StaticResource IconeDoMenu}" />
-                                <TextBlock Text="Gaveta" VerticalAlignment="Center" />
-                            </StackPanel>
-                        </Button>
-                        <Button Tag="Planilhas" Visibility="{Binding VerPlanilhas, Converter={StaticResource BoolVis}}" AutomationProperties.Name="Planilhas" ToolTip="Contagem de estoque, vendas e lucro, contas e fiado em planilha" Style="{StaticResource ItemDoMenu}" Command="{Binding IrParaPlanilhasCommand}">
-                            <StackPanel Orientation="Horizontal">
-                                <ui:SymbolIcon Symbol="Table24" Style="{StaticResource IconeDoMenu}" />
-                                <TextBlock Text="Planilhas" VerticalAlignment="Center" />
                             </StackPanel>
                         </Button>
                         <Button Tag="WhatsApp" Visibility="{Binding VerRelatorios, Converter={StaticResource BoolVis}}" AutomationProperties.Name="WhatsApp" ToolTip="Mandar ofertas do catálogo, comprovantes e documentos pelo WhatsApp (sem custo)" Style="{StaticResource ItemDoMenu}" Command="{Binding AbrirWhatsAppCommand}">
@@ -96,29 +82,17 @@
                             </StackPanel>
                         </Button>
                         <TextBlock Text="FINANCEIRO" Style="{StaticResource SecaoMenu}" Margin="20,14,18,6" Visibility="{Binding VerFinanceiro, Converter={StaticResource BoolVis}}" />
-                        <Button Tag="Financeiro" Visibility="{Binding VerFinanceiro, Converter={StaticResource BoolVis}}" AutomationProperties.Name="Financeiro" Style="{StaticResource ItemDoMenu}" Command="{Binding IrParaFinanceiroCommand}">
+                        <Button Tag="Financeiro" Visibility="{Binding VerFinanceiro, Converter={StaticResource BoolVis}}" AutomationProperties.Name="Financeiro" ToolTip="Contas a pagar/receber, contas e saldos, entradas e saídas e relatório financeiro" Style="{StaticResource ItemDoMenu}" Command="{Binding IrParaFinanceiroCommand}">
                             <StackPanel Orientation="Horizontal">
                                 <ui:SymbolIcon Symbol="Wallet24" Style="{StaticResource IconeDoMenu}" />
                                 <TextBlock Text="Financeiro" VerticalAlignment="Center" />
                             </StackPanel>
                         </Button>
-                        <Button Tag="ContasESaldos" Visibility="{Binding VerFinanceiro, Converter={StaticResource BoolVis}}" AutomationProperties.Name="Contas e saldos" Style="{StaticResource ItemDoMenu}" Command="{Binding IrParaContasESaldosCommand}">
-                            <StackPanel Orientation="Horizontal">
-                                <ui:SymbolIcon Symbol="Money24" Style="{StaticResource IconeDoMenu}" />
-                                <TextBlock Text="Contas e saldos" VerticalAlignment="Center" />
-                            </StackPanel>
-                        </Button>
-                        <Button Tag="RelatorioFinanceiro" Visibility="{Binding VerFinanceiro, Converter={StaticResource BoolVis}}" AutomationProperties.Name="Relatório financeiro" ToolTip="Entradas, saídas e saldo de um período" Style="{StaticResource ItemDoMenu}" Command="{Binding IrParaRelatorioFinanceiroCommand}">
-                            <StackPanel Orientation="Horizontal">
-                                <ui:SymbolIcon Symbol="DocumentData24" Style="{StaticResource IconeDoMenu}" />
-                                <TextBlock Text="Relatório financeiro" VerticalAlignment="Center" />
-                            </StackPanel>
-                        </Button>
                         <TextBlock Text="ESTOQUE E COMPRAS" Style="{StaticResource SecaoMenu}" Margin="20,14,18,6" Visibility="{Binding VerGrupoEstoque, Converter={StaticResource BoolVis}}" />
-                        <Button Tag="RelatorioProdutos" Visibility="{Binding VerRelatorios, Converter={StaticResource BoolVis}}" AutomationProperties.Name="Relatório de produtos" ToolTip="Mais vendidos, curva ABC, por categoria, por tamanho e parados" Style="{StaticResource ItemDoMenu}" Command="{Binding IrParaRelatorioProdutosCommand}">
+                        <Button Tag="EstoqueDaLoja" Visibility="{Binding VerEstoque, Converter={StaticResource BoolVis}}" AutomationProperties.Name="Produtos e estoque" ToolTip="Cadastrar produtos, ajustar estoque, preços e fotos" Style="{StaticResource ItemDoMenu}" Command="{Binding IrParaEstoqueGestaoCommand}">
                             <StackPanel Orientation="Horizontal">
-                                <ui:SymbolIcon Symbol="DataPie24" Style="{StaticResource IconeDoMenu}" />
-                                <TextBlock Text="Relatório de produtos" VerticalAlignment="Center" />
+                                <ui:SymbolIcon Symbol="Box24" Style="{StaticResource IconeDoMenu}" />
+                                <TextBlock Text="Produtos e estoque" VerticalAlignment="Center" />
                             </StackPanel>
                         </Button>
                         <Button Tag="Compras" Visibility="{Binding VerCompras, Converter={StaticResource BoolVis}}" AutomationProperties.Name="Compras" Style="{StaticResource ItemDoMenu}" Command="{Binding IrParaComprasCommand}">
@@ -139,7 +113,13 @@
                                 <TextBlock Text="Calculadora de preços" VerticalAlignment="Center" />
                             </StackPanel>
                         </Button>
-                        <TextBlock Text="PESSOAS" Style="{StaticResource SecaoMenu}" Margin="20,14,18,6" Visibility="{Binding VerGrupoPessoas, Converter={StaticResource BoolVis}}" />
+                        <TextBlock Text="ANÁLISES E PESSOAS" Style="{StaticResource SecaoMenu}" Margin="20,14,18,6" Visibility="{Binding VerGrupoAnalises, Converter={StaticResource BoolVis}}" />
+                        <Button Tag="Relatorios" Visibility="{Binding VerGrupoAnalises, Converter={StaticResource BoolVis}}" AutomationProperties.Name="Relatórios e PDFs" ToolTip="Vendas e DRE, desempenho, produtos, planilhas e gaveta de PDFs" Style="{StaticResource ItemDoMenu}" Command="{Binding IrParaRelatoriosCommand}">
+                            <StackPanel Orientation="Horizontal">
+                                <ui:SymbolIcon Symbol="DataBarVertical24" Style="{StaticResource IconeDoMenu}" />
+                                <TextBlock Text="Relatórios e PDFs" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Button>
                         <Button Tag="Funcionarios" Visibility="{Binding VerFuncionarios, Converter={StaticResource BoolVis}}" AutomationProperties.Name="Funcionários" Style="{StaticResource ItemDoMenu}" Command="{Binding IrParaFuncionariosCommand}">
                             <StackPanel Orientation="Horizontal">
                                 <ui:SymbolIcon Symbol="Person24" Style="{StaticResource IconeDoMenu}" />
@@ -157,12 +137,6 @@
                             <StackPanel Orientation="Horizontal">
                                 <ui:SymbolIcon Symbol="BuildingShop24" Style="{StaticResource IconeDoMenu}" />
                                 <TextBlock Text="Gestão da empresa" VerticalAlignment="Center" />
-                            </StackPanel>
-                        </Button>
-                        <Button Tag="EntradasESaidas" Visibility="{Binding VerFinanceiro, Converter={StaticResource BoolVis}}" AutomationProperties.Name="Entradas e saídas" ToolTip="Lançar dinheiro que entrou ou saiu da empresa, com foto ou documento anexado" Style="{StaticResource ItemDoMenu}" Command="{Binding IrParaEntradasESaidasCommand}">
-                            <StackPanel Orientation="Horizontal">
-                                <ui:SymbolIcon Symbol="ArrowSwap24" Style="{StaticResource IconeDoMenu}" />
-                                <TextBlock Text="Entradas e saídas" VerticalAlignment="Center" />
                             </StackPanel>
                         </Button>
                         <Button Tag="AbrirNexusCatalogo" Visibility="{Binding VerConfiguracoes, Converter={StaticResource BoolVis}}" AutomationProperties.Name="Abrir o Nexus Catálogo" ToolTip="Abre o aplicativo Nexus Catálogo (editor e vitrine online)" Style="{StaticResource ItemDoMenu}" Command="{Binding AbrirNexusCatalogoCommand}">
