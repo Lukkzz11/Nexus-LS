@@ -23,6 +23,22 @@ public partial class App : Application
     {
         base.OnStartup(e);
 
+        var idxAbertura = Array.FindIndex(e.Args, a => a.Equals("--capturar-abertura", StringComparison.OrdinalIgnoreCase));
+        if (idxAbertura >= 0)
+        {
+            try
+            {
+                var pasta = idxAbertura < e.Args.Length - 1 ? e.Args[idxAbertura + 1] : Path.Combine(Path.GetTempPath(), "NexusHubAbertura");
+                AberturaHub.SalvarQuadros(pasta);
+            }
+            catch (Exception ex)
+            {
+                RegistroDeLog.Erro("Hub: falha ao gerar os quadros da abertura.", ex);
+            }
+            Shutdown(0);
+            return;
+        }
+
         if (e.Args.Any(a => a.Equals("--capturar-prints", StringComparison.OrdinalIgnoreCase)))
         {
             try

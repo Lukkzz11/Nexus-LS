@@ -44,11 +44,33 @@ public partial class MainWindow : Window
         TxtHubVersaoRodape.Text = "Nexus Hub v" + versaoHub;
         TxtHubVersaoSobre.Text = "v" + versaoHub;
         TxtSeloHub.Text = "v" + versaoHub;
+        PrepararAbertura();
         Loaded += MainWindow_Loaded;
+    }
+
+    private AberturaHub? _abertura;
+
+    /// <summary>
+    /// Primeira abertura do dia: a animação fica por cima de tudo desde o primeiro quadro, enquanto o Hub
+    /// carrega por baixo, e sai sozinha no fim (ou ao clicar / apertar uma tecla).
+    /// </summary>
+    private void PrepararAbertura()
+    {
+        if (!AberturaHub.DeveMostrarHoje(Environment.GetCommandLineArgs())) return;
+        _abertura = new AberturaHub();
+        Grid.SetColumnSpan(_abertura, 2);
+        Panel.SetZIndex(_abertura, 100);
+        RootGrid.Children.Add(_abertura);
+        _abertura.Concluida += () =>
+        {
+            RootGrid.Children.Remove(_abertura);
+            _abertura = null;
+        };
     }
 
     private void MainWindow_Loaded(object sender, RoutedEventArgs e)
     {
+        _abertura?.Iniciar();
         IniciarLauncher();
         TxtCaminhoExe.Text = LocalizarExecutavelPadrao();
         TxtCaminhoBarTenderExe.Text = LocalizarBarTenderPadrao();
