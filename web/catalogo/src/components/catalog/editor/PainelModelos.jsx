@@ -63,12 +63,12 @@ export default function PainelModelos({ vitrine, alterar }) {
                 type="button"
                 onClick={() => usarModelo(id)}
                 aria-pressed={atual}
-                className={cn("rounded-xl border p-3 text-left transition", atual ? "border-teal-600 bg-teal-50/60" : "border-zinc-300 bg-zinc-50 hover:border-slate-500")}
+                className={cn("cursor-pointer rounded-xl border p-3 text-left transition", atual ? "border-teal-600 bg-teal-50/60" : "border-zinc-200 bg-zinc-50 hover:border-zinc-300")}
               >
                 <Amostra cores={m.cores} />
                 <span className="mt-2 flex items-center justify-between text-sm font-medium text-zinc-900">
                   {m.rotulo}
-                  {atual && <span className="text-[11px] font-normal text-sky-300">{personalizado ? "em uso, com ajustes" : "em uso"}</span>}
+                  {atual && <span className="text-[11px] font-medium text-teal-700">{personalizado ? "em uso, com ajustes" : "em uso"}</span>}
                 </span>
                 <span className="block text-xs text-zinc-500">{m.descricao}</span>
               </button>

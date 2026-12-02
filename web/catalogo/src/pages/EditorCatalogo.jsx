@@ -171,6 +171,7 @@ export default function EditorCatalogo() {
             vitrineSalva={dados.vitrine}
             empresa={dados.empresa}
             aoSalvar={(vitrine) => setDados((d) => (d ? { ...d, vitrine } : d))}
+            aoEditarAparencia={() => irParaEditor("loja")}
           />
         )}
       </main>

@@ -72,7 +72,7 @@ export default function PainelCores({ vitrine, alterar }) {
                 key={c.nome}
                 type="button"
                 onClick={() => aplicarCombinacao(c)}
-                className="rounded-xl border border-zinc-300 bg-zinc-50 p-2 text-left transition hover:border-sky-400"
+                className="cursor-pointer rounded-xl border border-zinc-200 bg-zinc-50 p-2 text-left transition hover:border-teal-600"
               >
                 <span className="mb-1.5 flex h-7 overflow-hidden rounded-md border border-zinc-300" aria-hidden="true">
                   {[e.fundo, e.cartao, e.titulo, e.destaque].map((cor, i) => (
@@ -87,8 +87,8 @@ export default function PainelCores({ vitrine, alterar }) {
       </section>
 
       {avisos.length > 0 && (
-        <section className="space-y-2 rounded-xl border border-amber-500/40 bg-amber-500/5 p-3" role="status">
-          <h3 className="flex items-center gap-2 text-sm font-semibold text-amber-300">
+        <section className="space-y-2 rounded-xl border border-amber-200 bg-amber-50 p-3" role="status">
+          <h3 className="flex items-center gap-2 text-sm font-semibold text-amber-800">
             <AlertTriangle className="h-4 w-4" />
             Texto difícil de ler
           </h3>
