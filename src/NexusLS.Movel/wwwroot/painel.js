@@ -50,6 +50,35 @@
     return b;
   }
 
+  // Últimos 7 dias em colunas; tocar numa coluna mostra o valor do dia.
+  function colunasDias(dias, hoje) {
+    const b = no("section", "bloco");
+    b.appendChild(no("h3", "", "Vendas nos últimos 7 dias"));
+    if (!dias.length) {
+      b.appendChild(no("p", "vazio-texto", "Sem vendas registradas."));
+      return b;
+    }
+    const legenda = no("p", "colunas-legenda", "Toque num dia para ver o valor.");
+    const grade = no("div", "colunas");
+    const maior = Math.max(1, ...dias.map((d) => Number(d.totalCentavos) || 0));
+    dias.forEach((d) => {
+      const col = no("button", "coluna" + (d.dia === hoje ? " hoje" : ""));
+      col.type = "button";
+      col.setAttribute("aria-label", dataCurta(d.dia) + ": " + dinheiro(d.totalCentavos));
+      const poste = no("span", "poste");
+      poste.style.height = Math.max(2, Math.round((Number(d.totalCentavos) || 0) / maior * 100)) + "%";
+      col.appendChild(poste);
+      col.appendChild(no("small", "", dataCurta(d.dia)));
+      col.addEventListener("click", () => {
+        legenda.textContent = dataCurta(d.dia) + ": " + dinheiro(d.totalCentavos) + " em " + plural(d.vendas, "venda", "vendas");
+      });
+      grade.appendChild(col);
+    });
+    b.appendChild(grade);
+    b.appendChild(legenda);
+    return b;
+  }
+
   function desenhar(p) {
     const raiz = el("painel-conteudo");
     raiz.replaceChildren();
@@ -66,7 +95,7 @@
       varOntem = sinal + pct.toLocaleString("pt-BR", { maximumFractionDigits: 1 }) + "% vs ontem (" + dinheiro(v.totalOntemCentavos) + ")";
     }
 
-    const kpis = no("div", "kpis");
+    const kpis = no("div", "kpis dois");
     kpis.appendChild(kpiSimples(
       "Situação do caixa",
       p.caixa.aberto ? "Aberto" : "Fechado",
@@ -83,7 +112,7 @@
     const linhasContas = (cp.itens || []).map((c) =>
       linha(
         c.descricao,
-        (c.atrasada ? "ATRASADA · " : "Vence em ") + dataCurta(c.vencimento),
+        (c.atrasada ? "Atrasada · " : "Vence em ") + dataCurta(c.vencimento),
         dinheiro(c.valorCentavos),
         c.atrasada
       )
@@ -119,10 +148,7 @@
     raiz.appendChild(bloco(tituloEstoque, linhasEstoque, "Nenhum produto abaixo do estoque mínimo."));
 
     // 5. Últimos 7 dias
-    const linhasDias = (p.ultimosDias || []).slice().reverse().map((d) =>
-      linha(dataCurta(d.dia), plural(d.vendas, "venda", "vendas"), dinheiro(d.totalCentavos), false)
-    );
-    raiz.appendChild(bloco("Vendas nos últimos 7 dias", linhasDias, "Sem vendas registradas."));
+    raiz.appendChild(colunasDias(p.ultimosDias || [], p.dia));
   }
 
   async function carregar() {

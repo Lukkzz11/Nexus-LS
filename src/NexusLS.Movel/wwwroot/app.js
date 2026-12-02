@@ -77,6 +77,7 @@
     ponto.classList.toggle("ok", conectado);
     ponto.classList.toggle("ruim", !conectado);
     ponto.title = conectado ? "Conectado ao computador da loja" : "Sem conexão com o computador";
+    el("status-texto").textContent = conectado ? "conectado" : "sem conexão";
   }
 
   // ---------------------------------------------------------------------------
@@ -120,7 +121,7 @@
 
       marcarStatus(saude.ok !== false);
       mostrarHistorico();
-      el("codigo").focus();
+      mostrarAba("inicio");
     } catch (erro) {
       el("pin-erro").textContent = erro.message;
       el("pin").select();
@@ -159,12 +160,11 @@
     } catch (erro) {
       marcarStatus(false);
       el("resultado").innerHTML =
-        `<div class="cartao"><div class="vazio">
-           <span class="simbolo">⚠</span>
-           <h3>Sem resposta do computador</h3>
+        `<div class="vazio">
+           <h3>Sem resposta do computador da loja</h3>
            <p>${escapar(erro.message)}</p>
            <p>Confira se o NexusMovel está aberto e se o celular está no mesmo Wi-Fi.</p>
-         </div></div>`;
+         </div>`;
     } finally {
       estado.ocupado = false;
     }
@@ -195,11 +195,31 @@
   // ---------------------------------------------------------------------------
 
   function carregandoHtml() {
-    return `<div class="cartao"><div class="vazio">
-      <span class="simbolo">⌛</span>
-      <h3>Consultando…</h3>
-      <p>Falando com o computador da loja.</p>
-    </div></div>`;
+    return `<div class="vazio"><h3>Consultando…</h3></div>`;
+  }
+
+  function precoEtiqueta(centavos) {
+    const texto = dinheiro(centavos);
+    const virgula = texto.lastIndexOf(",");
+    if (virgula < 0) return escapar(texto);
+    return `${escapar(texto.slice(0, virgula))}<sup>${escapar(texto.slice(virgula))}</sup>`;
+  }
+
+  // Texto para mandar ao cliente pelo WhatsApp: só nome, referência, preço e tamanhos.
+  function textoWhatsApp(p) {
+    const disponiveis = p.tamanhos
+      .filter((t) => p.venderSemBaixa || t.estoque > 0)
+      .map((t) => t.nome);
+    const linhas = [
+      p.nome + (p.referencia ? " (Ref. " + p.referencia + ")" : ""),
+      dinheiro(p.precoVarejoCentavos)
+    ];
+    if (p.tamanhos.length > 0) {
+      linhas.push(disponiveis.length ? "Tamanhos disponíveis: " + disponiveis.join(", ") : "Sem estoque no momento");
+    } else if (!p.venderSemBaixa && p.estoqueTotal <= 0) {
+      linhas.push("Sem estoque no momento");
+    }
+    return linhas.join("\n");
   }
 
   function produtoHtml(resposta) {
@@ -213,71 +233,65 @@
     ].filter(Boolean).join(" · ");
 
     const selo = p.venderSemBaixa
-      ? `<span class="selo ok">Sem controle de estoque</span>`
+      ? `<span class="selo">Vende sem baixar estoque</span>`
       : p.estoqueTotal <= 0
         ? `<span class="selo sem">Sem estoque</span>`
         : p.estoqueBaixo
           ? `<span class="selo baixo">Estoque baixo: ${p.estoqueTotal}</span>`
-          : `<span class="selo ok">${p.estoqueTotal} em estoque</span>`;
+          : `<span class="selo">${p.estoqueTotal} em estoque</span>`;
 
     const foto = p.foto
-      ? `<img class="foto" src="${escapar(p.foto)}?pin=${encodeURIComponent(estado.pin)}" alt="" loading="lazy">`
-      : `<div class="foto-vazia" aria-hidden="true">▢</div>`;
-
-    const atacado = p.precoAtacadoCentavos > 0 && p.precoAtacadoCentavos !== p.precoVarejoCentavos
-      ? `<div class="preco-caixa">
-           <div class="preco-rotulo">Atacado</div>
-           <div class="preco-valor">${dinheiro(p.precoAtacadoCentavos)}</div>
-         </div>`
+      ? `<img class="foto" src="${escapar(p.foto)}?pin=${encodeURIComponent(estado.pin)}" alt="Foto de ${escapar(p.nome)}" loading="lazy">`
       : "";
 
-    const tamanhos = p.tamanhos.map((t) => `
-      <button class="tamanho ${t.selecionado ? "selecionado" : ""} ${t.estoque <= 0 ? "esgotado" : ""}"
-              type="button"
+    const atacado = p.precoAtacadoCentavos > 0 && p.precoAtacadoCentavos !== p.precoVarejoCentavos
+      ? `<p class="atacado">Atacado <strong>${dinheiro(p.precoAtacadoCentavos)}</strong></p>`
+      : "";
+
+    const tamanhos = p.tamanhos.map((t) => {
+      const classes = ["tamanho"];
+      if (t.selecionado) classes.push("selecionado");
+      if (!p.venderSemBaixa && t.estoque <= 0) classes.push("esgotado");
+      else if (!p.venderSemBaixa && t.estoque <= 2) classes.push("pouco");
+      return `
+      <button class="${classes.join(" ")}" type="button"
               data-codigo="${escapar(t.codigo || "")}"
               data-nome="${escapar(t.nome)}"
-              title="${t.estoque} em estoque">
-        <span>${escapar(t.nome)}</span>
+              aria-label="Tamanho ${escapar(t.nome)}, ${t.estoque} em estoque">
+        <span class="nome">${escapar(t.nome)}</span>
         <span class="qtd">${t.estoque}</span>
-      </button>`).join("");
+      </button>`;
+    }).join("");
 
     const linhaTamanho = selecionado
-      ? `<p class="codigo-tamanho">Tamanho lido: <strong>${escapar(selecionado.nome)}</strong>${
+      ? `Tamanho lido: <strong>${escapar(selecionado.nome)}</strong>${
           selecionado.codigo
             ? ` · código <strong>${escapar(selecionado.codigo)}</strong>
                <button class="link" type="button" data-copiar="${escapar(selecionado.codigo)}">Copiar</button>`
             : ""
-        }</p>`
+        }`
+      : "";
+
+    const grade = p.tamanhos.length
+      ? `<div class="grade-titulo">
+           <span>Tamanhos e peças</span>
+           <span>${p.tamanhos.length} ${p.tamanhos.length === 1 ? "tamanho" : "tamanhos"}</span>
+         </div>
+         <div class="tamanhos">${tamanhos}</div>
+         <p class="codigo-tamanho">${linhaTamanho}</p>`
       : "";
 
     return `
-      <div class="cartao">
-        <div class="produto-topo">
-          ${foto}
-          <div>
-            <h2 class="produto-nome">${escapar(p.nome)}</h2>
-            <p class="produto-meta">${meta || "Sem referência"}</p>
-            ${selo}
-          </div>
-        </div>
-
-        <div class="precos">
-          <div class="preco-caixa destaque">
-            <div class="preco-rotulo">Varejo</div>
-            <div class="preco-valor">${dinheiro(p.precoVarejoCentavos)}</div>
-          </div>
-          ${atacado}
-        </div>
-
-        <div class="grade">
-          <div class="grade-titulo">
-            <span>Tamanhos</span>
-            <span>${p.tamanhos.length} ${p.tamanhos.length === 1 ? "opção" : "opções"}</span>
-          </div>
-          <div class="tamanhos">${tamanhos}</div>
-          ${linhaTamanho}
-        </div>
-      </div>`;
+      ${foto}
+      <div class="etiqueta">
+        <h2>${escapar(p.nome)}</h2>
+        <p class="meta">${meta || "Sem referência"}</p>
+        <div class="preco-grande" aria-label="Preço ${escapar(dinheiro(p.precoVarejoCentavos))}">${precoEtiqueta(p.precoVarejoCentavos)}</div>
+        ${atacado}
+      </div>
+      ${selo}
+      ${grade}
+      <button class="botao secundario largo" type="button" data-whatsapp="${escapar(textoWhatsApp(p))}">Mandar no WhatsApp</button>`;
   }
 
   function vazioHtml(resposta) {
@@ -291,12 +305,9 @@
       </button>`).join("");
 
     return `
-      <div class="cartao">
-        <div class="vazio">
-          <span class="simbolo">⌕</span>
-          <h3>Nada encontrado</h3>
-          <p>${escapar(resposta.mensagem || "Confira o código e tente de novo.")}</p>
-        </div>
+      <div class="vazio">
+        <h3>Nada encontrado</h3>
+        <p>${escapar(resposta.mensagem || "Confira o código e tente de novo.")}</p>
       </div>
       ${sugestoes ? `<div class="sugestoes">${sugestoes}</div>` : ""}`;
   }
@@ -529,6 +540,13 @@
     });
 
     el("resultado").addEventListener("click", async (e) => {
+      const zap = e.target.closest("[data-whatsapp]");
+      if (zap) {
+        // Só abre o WhatsApp com o texto pronto; quem escolhe o contato e envia é o vendedor.
+        window.open("https://wa.me/?text=" + encodeURIComponent(zap.dataset.whatsapp), "_blank", "noopener");
+        return;
+      }
+
       const copiar = e.target.closest("[data-copiar]");
       if (copiar) {
         try {
@@ -557,17 +575,33 @@
       }
     });
 
-    // Foto que não carrega vira o quadrinho vazio, sem quebrar o layout.
+    // Foto que não carrega some, sem deixar espaço vazio.
     document.addEventListener("error", (e) => {
       const img = e.target;
-      if (!(img instanceof HTMLImageElement) || !img.classList.contains("foto")) return;
-
-      const vazio = document.createElement("div");
-      vazio.className = "foto-vazia";
-      vazio.setAttribute("aria-hidden", "true");
-      vazio.textContent = "▢";
-      img.replaceWith(vazio);
+      if (img instanceof HTMLImageElement && img.classList.contains("foto")) img.remove();
     }, true);
+
+    ABAS.forEach((nome) => el("aba-btn-" + nome).addEventListener("click", () => mostrarAba(nome)));
+  }
+
+  // ---------------------------------------------------------------------------
+  // Abas (barra de baixo)
+  // ---------------------------------------------------------------------------
+
+  const ABAS = ["inicio", "consulta", "vendas", "painel", "contagem"];
+  const AO_ABRIR = { inicio: "aoAbrirInicio", vendas: "aoAbrirVendas", painel: "aoAbrirPainel", contagem: "aoAbrirContagem" };
+
+  function mostrarAba(nome) {
+    ABAS.forEach((id) => {
+      const ativa = id === nome;
+      el("aba-" + id).hidden = !ativa;
+      const b = el("aba-btn-" + id);
+      b.classList.toggle("ativa", ativa);
+      b.setAttribute("aria-selected", String(ativa));
+    });
+    window.scrollTo(0, 0);
+    const gancho = window.NexusMovel[AO_ABRIR[nome]];
+    if (typeof gancho === "function") gancho();
   }
 
   function registrarServiceWorker() {
@@ -590,7 +624,14 @@
   }
 
   // Pequena ponte para as outras abas (vendas.js) usarem o mesmo PIN e a mesma saída.
-  window.NexusMovel = { api, dinheiro, marcarStatus };
+  window.NexusMovel = {
+    api,
+    dinheiro,
+    marcarStatus,
+    mostrarAba,
+    lerCodigo: () => { mostrarAba("consulta"); abrirCamera(); },
+    consultarPreco: () => { mostrarAba("consulta"); el("codigo").focus(); }
+  };
 
   document.addEventListener("DOMContentLoaded", iniciar);
 })();

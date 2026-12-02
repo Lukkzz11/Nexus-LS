@@ -1,6 +1,6 @@
 # Plano único do Nexus LS
 
-Conferido em 01/12/2026, na versão 1.2.113. Reúne os planos que existiam (ajustes de novembro, próxima fase, NCM e aniversário, roadmap de pendências, lista e plano de trabalho) e diz, item por item, o que já está feito e o que falta. O histórico dos planos antigos está no Git e em `HISTORICO_DOS_PLANOS.md`.
+Conferido em 02/12/2026, na versão publicada 1.2.126 (pelos commits e releases; nada foi testado na loja nem lido no banco nesta conferência). Reúne os planos que existiam (ajustes de novembro, próxima fase, NCM e aniversário, roadmap de pendências, lista e plano de trabalho) e diz, item por item, o que já está feito e o que falta. O histórico dos planos antigos está no Git e em `HISTORICO_DOS_PLANOS.md`.
 
 **Quem:** Loja = você faz · Dev = o Claude faz · Juntos = precisa de uma decisão sua antes.
 **Esforço:** P = até 1 dia · M = 2 a 5 dias · G = mais de uma semana.
@@ -16,7 +16,7 @@ Conferido em 01/12/2026, na versão 1.2.113. Reúne os planos que existiam (ajus
 | **Roadmap de pendências**: CI, log, bloqueio do PIN, backup com senha, LGPD por cliente, primeiros passos, tela do cliente | Feito |
 | **Lista de trabalhos**: planilhas, limpeza de instaladores, correções de tela, Estoque, quadro "Falta configurar", registro das falhas no log, documentos atualizados | Feito |
 | **Hub de apps**: Order Separator, Secretária (Meu dia), Orçamentos, Agenda de produção, Planilhas, Gestão como app à parte | Feito |
-| **Hoje**: segunda cópia do backup em outro disco, com aviso quando ela ou o envio ao Drive falham | Feito no código e no GitHub (1.2.113 é a anterior; a próxima versão a leva) |
+| **Hoje**: segunda cópia do backup em outro disco, com aviso quando ela ou o envio ao Drive falham | Feito e publicado |
 | **Atalho da Gestão (Antigravity)**: entrega direta de `--gestao` pelo Hub e pelo Nexus, foco garantido quando a Gestão já está aberta, preservação de `--gestao` ao atualizar e atalho `Nexus Gestão.lnk` no instalador | Feito e publicado na 1.2.116 |
 | **Divisão de arquivos grandes (Antigravity)**: `Atualizador/MainWindow.xaml.cs` e `BarTender/DesignerView.xaml.cs` separados em arquivos `partial` por responsabilidade, sem mudar comportamento | Feito e publicado na 1.2.116 |
 | **Manutenção**: teste de backup instável (4 classes de teste que soltam as conexões do SQLite rodavam em paralelo com os de backup; agora ficam na mesma coleção). Fila da nuvem com 729 itens: conferido, não é defeito, há no máximo uma linha por registro e tudo sai na primeira ligação da nuvem | Feito e publicado na 1.2.116 |
@@ -27,10 +27,14 @@ Conferido em 01/12/2026, na versão 1.2.113. Reúne os planos que existiam (ajus
 | **App "Nexus Catálogo" no Hub — etapas 1 e 2 (Antigravity)**: cartão **Nexus Catálogo** no Hub (abrir, ver versão/estado, instalar e atualizar `NexusLojaOnline.exe`), inclusão padrão opcional no instalador (`--sem-catalogo`/`--sem-loja`) e atalho **Abrir o Nexus Catálogo** na Gestão (sem apagar a tela Catálogo online) | Feito no código e no GitHub (publicado até a 1.2.118) |
 | **Contagem de estoque pelo celular**: aba Contagem no Nexus Móvel; a contagem fica em arquivo próprio e vira a planilha que o Nexus já importa (não grava no banco). App Android 0.2.0 (`src/NexusLS.Android`) compila o `.apk`; falta testar no celular | Publicado na 1.2.118 |
 | **Nexus Mobile**: app Android com atualização automática pelo GitHub e `NexusMobile.apk` em toda release (chave própria fora do repositório) | Publicado na 1.2.119 |
+| **Nexus Mobile pela nuvem, etapa N1**: pareamento por QR (sem digitar IP), usando o Firebase do ERP só para leitura, e login com o usuário. Ainda não há telas com dados da nuvem | Publicado na 1.2.120 e 1.2.123 |
+| **Catálogo**: visual novo, aba Ajustes com link, domínio e QR Code offline, correção dos acentos; o bloco "Catálogo online" saiu do menu lateral (o envio continua funcionando) | Publicado até a 1.2.122 |
+| **Cupons**: Dados da loja separado de Cupons impressos; editor por documento (venda, presente, troca, vale, defeito, separação) com textos, o que mostrar e prévia | Publicado de 1.2.122 a 1.2.126 |
+| **Nexus Móvel com visual novo**: tela Início (vendido hoje, ler código, atalhos e avisos), preço em etiqueta, tamanhos com pouco estoque destacados, botão Mandar no WhatsApp, Vendas e Painel com barras, Contagem com − e +, menu embaixo e paleta azul-marinho e amarelo (claro e escuro). Ver `NEXUS_MOVEL_VISUAL.md`. Falta: mesmas cores nas telas do app Android (início, QR e login) | Publicado na 1.2.127 |
 
 ## 2. Testar na loja (Loja)
 
-- [ ] Atualizar pelo Nexus Hub (instalado: Nexus 1.2.111 e Hub 1.2.109; publicado: 1.2.116)
+- [ ] Atualizar pelo Nexus Hub (publicado: 1.2.126; na última anotação, instalados Nexus 1.2.111 e Hub 1.2.109)
 - [ ] BarTender: "Salvar como padrão", fechar, abrir e conferir
 - [ ] PDV: ref. 828 na ordem P, M, G, GG, G1, G2, G3, G4
 - [ ] Conferir as peças das refs. 1014, 1020, 1013, 828 e 08261
@@ -45,6 +49,8 @@ Conferido em 01/12/2026, na versão 1.2.113. Reúne os planos que existiam (ajus
 - [ ] Tela do cliente no segundo monitor
 - [ ] Planilha de contagem aberta no Excel e importada de volta
 - [ ] Fechar o caixa com a nuvem ligada, se for usar
+- [ ] Cupons: ajustar em Configurações > Cupons impressos, imprimir um de cada tipo e conferir com a prévia
+- [ ] Nexus Mobile: instalar o `NexusMobile.apk` no celular, parear pelo QR, entrar, testar câmera, Contagem e a atualização do app
 - [ ] Pix com pagamento real (há 7 cobranças, nenhuma confirmada)
 
 ## 3. Dados da loja (Loja)
@@ -80,7 +86,8 @@ Conferido em 01/12/2026, na versão 1.2.113. Reúne os planos que existiam (ajus
 |---|---|---|---|
 | 1 | ~~Mensagens para clientes (aniversário, cobrança, sumidos) em um lugar só; o envio continua manual~~ | Feito no código (publicado até a 1.2.118; textos padrão editáveis direto na tela) | M |
 | 2 | ~~Painel do dono no celular~~ | Feito no código (publicado até a 1.2.118; funciona no Wi-Fi da loja via `NexusMovel.exe`, acesso fora da loja fica para etapa futura) | M/G |
-| 2b | **App Android** (pedido de 01/12; **M1 começou**: `src/NexusLS.Android` compila o `.apk`, falta testar no celular, assinar e publicar; ver `PROJETO_ANDROID_E_CATALOGO.md`), instalado por fora da Play Store, baixando o arquivo `.apk`. Deve fazer quase o mesmo que o Nexus e ter as etiquetas embutidas. Hoje há o Nexus Móvel, que é uma página no navegador do celular, só na rede da loja | Quais telas vêm primeiro, se funciona fora do Wi-Fi da loja e como o celular é atualizado | G |
+| 2b | **App Android / Nexus Mobile**: instalável, assinado, com atualização automática e pareamento por QR (publicado). Falta testar num celular; **N2** telas de leitura pela nuvem (produtos, estoque, vendas, caixa, clientes, contas, painel); **N3** contagem pela nuvem; **N4** ações com permissão; etiquetas e venda ficam depois. Ver `PROJETO_ANDROID_E_CATALOGO.md` | Antes da N4: regras do Firestore por usuário. Para etiquetas: qual impressora | G |
+| 2c | **App Nexus Catálogo, etapa 3**: levar a tela "Catálogo online" da Gestão para o app | Você conferir as etapas 1 e 2 | G |
 | 3 | Licença por aplicativo | Preço e regra de cada um | M |
 
 ## 7. Projetos grandes

@@ -2,12 +2,15 @@
   Guarda a casca do Nexus Móvel no aparelho para abrir rápido.
   Os dados nunca são guardados: eles vêm sempre do computador da loja.
 */
-const VERSAO = "nexus-movel-v2";
+const VERSAO = "nexus-movel-v3";
 const CASCA = [
   "/",
   "/estilo.css",
   "/app.js",
+  "/inicio.js",
   "/vendas.js",
+  "/painel.js",
+  "/contagem.js",
   "/manifest.webmanifest",
   "/vendor/zxing.min.js",
   "/icone-192.png",

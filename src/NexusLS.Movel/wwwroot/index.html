@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#2563eb">
+  <meta name="theme-color" content="#001d3d">
   <meta name="description" content="Consulta de produtos do Nexus LS pelo celular, na rede da loja.">
   <title>Nexus Móvel</title>
   <link rel="manifest" href="/manifest.webmanifest">
@@ -31,37 +31,26 @@
   <!-- Aplicativo -->
   <div id="app" class="app" hidden>
     <header class="topo">
-      <div class="loja">
-        <span id="status" class="ponto" title="Conexão com o computador"></span>
-        <span id="nome-loja">Nexus</span>
-      </div>
-      <button id="sair" class="link" type="button">Sair</button>
+      <span id="nome-loja" class="loja">Nexus</span>
+      <span class="conexao"><span id="status" class="ponto" title="Conexão com o computador"></span><span id="status-texto">conectado</span></span>
     </header>
 
-    <nav class="abas" aria-label="Seções">
-      <button id="aba-btn-consulta" class="aba ativa" type="button" role="tab" aria-selected="true" aria-controls="aba-consulta">Produtos</button>
-      <button id="aba-btn-vendas" class="aba" type="button" role="tab" aria-selected="false" aria-controls="aba-vendas">Vendas</button>
-      <button id="aba-btn-painel" class="aba" type="button" role="tab" aria-selected="false" aria-controls="aba-painel">Painel</button>
-      <button id="aba-btn-contagem" class="aba" type="button" role="tab" aria-selected="false" aria-controls="aba-contagem">Contagem</button>
-    </nav>
+    <main id="aba-inicio" class="tela" role="tabpanel">
+      <div id="inicio-conteudo" aria-live="polite"></div>
+      <button id="sair" class="link sair" type="button">Sair deste aparelho</button>
+    </main>
 
-    <main id="aba-consulta" role="tabpanel">
+    <main id="aba-consulta" class="tela" role="tabpanel" hidden>
       <section class="busca" aria-label="Consultar produto">
-        <label for="codigo">Código, referência ou nome</label>
+        <label class="oculto" for="codigo">Código, referência ou nome</label>
         <div class="campo">
           <input id="codigo" type="search" enterkeyhint="search" autocomplete="off"
                  autocapitalize="characters" spellcheck="false"
-                 placeholder="Bipe, digite ou fale o código">
+                 placeholder="Código, referência ou nome">
           <button id="limpar" class="limpar" type="button" aria-label="Limpar" hidden>×</button>
+          <button id="camera" class="botao primario ler" type="button">Ler código</button>
         </div>
-
-        <div class="acoes">
-          <button id="camera" class="botao secundario" type="button">
-            <span class="icone" aria-hidden="true">▣</span> Ler com a câmera
-          </button>
-          <input id="foto" type="file" accept="image/*" capture="environment" hidden>
-        </div>
-
+        <input id="foto" type="file" accept="image/*" capture="environment" hidden>
         <div id="sugestoes" class="sugestoes" role="listbox" aria-label="Sugestões"></div>
       </section>
 
@@ -69,21 +58,21 @@
 
       <section id="historico-area" class="historico" hidden>
         <div class="titulo-linha">
-          <h2>Consultas de agora</h2>
+          <h2>Consultados agora</h2>
           <button id="limpar-historico" class="link" type="button">Limpar</button>
         </div>
         <div id="historico" class="lista-historico"></div>
       </section>
     </main>
 
-    <main id="aba-vendas" class="vendas" role="tabpanel" hidden>
-      <div class="periodos" role="group" aria-label="Período">
+    <main id="aba-vendas" class="tela" role="tabpanel" hidden>
+      <div class="segmentos" role="group" aria-label="Período">
         <button class="periodo ativa" type="button" data-periodo="hoje">Hoje</button>
         <button class="periodo" type="button" data-periodo="semana">7 dias</button>
         <button class="periodo" type="button" data-periodo="mes">Mês</button>
       </div>
 
-      <div id="vendas-resumo" aria-live="polite"></div>
+      <div id="vendas-resumo" class="pilha" aria-live="polite"></div>
 
       <section class="busca" aria-label="Pesquisar vendas por referência ou produto">
         <label for="vendas-texto">Quanto vendeu de uma referência ou produto?</label>
@@ -93,20 +82,20 @@
         </div>
       </section>
 
-      <div id="vendas-busca" aria-live="polite"></div>
+      <div id="vendas-busca" class="pilha" aria-live="polite"></div>
     </main>
 
-    <main id="aba-painel" class="vendas" role="tabpanel" hidden>
+    <main id="aba-painel" class="tela" role="tabpanel" hidden>
       <div class="titulo-linha">
         <span id="painel-atualizado" class="vazio-texto"></span>
         <button id="painel-atualizar" class="link" type="button">Atualizar</button>
       </div>
-      <div id="painel-conteudo" aria-live="polite"></div>
+      <div id="painel-conteudo" class="pilha" aria-live="polite"></div>
     </main>
 
-    <main id="aba-contagem" class="vendas" role="tabpanel" hidden>
+    <main id="aba-contagem" class="tela" role="tabpanel" hidden>
       <section class="busca" aria-label="Contar estoque">
-        <label for="contagem-codigo">Código, referência ou nome</label>
+        <label class="oculto" for="contagem-codigo">Código, referência ou nome</label>
         <div class="campo">
           <input id="contagem-codigo" type="search" enterkeyhint="search" autocomplete="off"
                  autocapitalize="characters" spellcheck="false" placeholder="Bipe ou digite o código">
@@ -114,14 +103,25 @@
       </section>
       <p id="contagem-aviso" class="vazio-texto" role="alert"></p>
       <section id="contagem-produto" aria-live="polite"></section>
-      <div class="titulo-linha"><strong>Contado neste aparelho</strong><span id="contagem-total" class="vazio-texto"></span></div>
-      <div id="contagem-lista"></div>
-      <div class="titulo-linha">
-        <button id="contagem-finalizar" class="botao primario" type="button">Gerar planilha</button>
-        <button id="contagem-limpar" class="link" type="button">Limpar contagem</button>
-      </div>
+      <div class="titulo-linha"><h2>Contado neste aparelho</h2><span id="contagem-total" class="vazio-texto"></span></div>
+      <div id="contagem-lista" class="bloco"></div>
+      <button id="contagem-finalizar" class="botao primario largo" type="button">Gerar planilha</button>
+      <button id="contagem-limpar" class="link" type="button">Limpar contagem</button>
       <p class="vazio-texto">A contagem não muda o estoque. A planilha gerada é aplicada no computador, em Planilhas &gt; Contagem.</p>
     </main>
+
+    <nav class="barra" aria-label="Seções">
+      <button id="aba-btn-inicio" class="aba ativa" type="button" role="tab" aria-selected="true" aria-controls="aba-inicio">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7v9h-6v-6H9v6H3z"/></svg>Início</button>
+      <button id="aba-btn-consulta" class="aba" type="button" role="tab" aria-selected="false" aria-controls="aba-consulta">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12V4h8l10 10-8 8zM7.5 8.5h.01"/></svg>Produtos</button>
+      <button id="aba-btn-vendas" class="aba" type="button" role="tab" aria-selected="false" aria-controls="aba-vendas">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V11M12 20V4M19 20v-7"/></svg>Vendas</button>
+      <button id="aba-btn-painel" class="aba" type="button" role="tab" aria-selected="false" aria-controls="aba-painel">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg>Painel</button>
+      <button id="aba-btn-contagem" class="aba" type="button" role="tab" aria-selected="false" aria-controls="aba-contagem">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11l3 3 8-8M20 12v8H4V4h11"/></svg>Contagem</button>
+    </nav>
   </div>
 
   <!-- Leitura ao vivo da câmera (quando o navegador permite) -->
@@ -136,6 +136,7 @@
 
   <script src="/vendor/zxing.min.js" defer></script>
   <script src="/app.js" defer></script>
+  <script src="/inicio.js" defer></script>
   <script src="/vendas.js" defer></script>
   <script src="/painel.js" defer></script>
   <script src="/contagem.js" defer></script>
