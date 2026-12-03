@@ -52,12 +52,12 @@ public partial class MainWindow : Window
     private AberturaHub? _abertura;
 
     /// <summary>
-    /// Primeira abertura do dia: a animação fica por cima de tudo desde o primeiro quadro, enquanto o Hub
+    /// Hub abrindo do zero: a animação fica por cima de tudo desde o primeiro quadro, enquanto o Hub
     /// carrega por baixo, e sai sozinha no fim (ou ao clicar / apertar uma tecla).
     /// </summary>
     private void PrepararAbertura()
     {
-        if (!AberturaHub.DeveMostrarHoje(Environment.GetCommandLineArgs())) return;
+        if (!AberturaHub.DeveMostrar(Environment.GetCommandLineArgs())) return;
         _abertura = new AberturaHub();
         Grid.SetColumnSpan(_abertura, 2);
         Panel.SetZIndex(_abertura, 100);

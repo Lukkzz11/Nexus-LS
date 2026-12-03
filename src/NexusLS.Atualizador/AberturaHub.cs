@@ -13,7 +13,7 @@ using NexusLS.Core.Diagnostico;
 namespace NexusLS.Atualizador;
 
 /// <summary>
-/// Abertura animada do Hub, mostrada na primeira vez que ele abre no dia. Conta em ~4 s que os apps da
+/// Abertura animada do Hub, mostrada sempre que ele abre do zero. Conta em ~4 s que os apps da
 /// empresa se juntam num lugar só: a tela acende, os cartões dos apps chegam em volta dela, são puxados
 /// em espiral para o centro, sai um flash e nasce a logo do Nexus Hub, que desbota revelando o Hub.
 /// Fica por cima da janela enquanto o Hub carrega por baixo. Clique ou tecla pula.
@@ -82,30 +82,12 @@ public sealed class AberturaHub : Grid
 
     // ==================== QUANDO MOSTRAR ====================
 
-    private static string ArquivoUltimaAbertura => System.IO.Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "NexusLS", "hub-abertura.txt");
-
-    /// <summary>Primeira abertura do dia (ou forçada com --abertura). Já marca o dia como visto.</summary>
-    public static bool DeveMostrarHoje(string[] args)
-    {
-        if (args.Any(a => a.Equals("--capturar-prints", StringComparison.OrdinalIgnoreCase))) return false;
-        var forcar = args.Any(a => a.Equals("--abertura", StringComparison.OrdinalIgnoreCase));
-        var hoje = DateTime.Today.ToString("yyyy-MM-dd");
-        try
-        {
-            if (!forcar && File.Exists(ArquivoUltimaAbertura) && File.ReadAllText(ArquivoUltimaAbertura).Trim() == hoje)
-                return false;
-            Directory.CreateDirectory(System.IO.Path.GetDirectoryName(ArquivoUltimaAbertura)!);
-            File.WriteAllText(ArquivoUltimaAbertura, hoje);
-        }
-        catch (Exception ex)
-        {
-            // Sem conseguir guardar a data, melhor não repetir a abertura a cada vez que o Hub abre.
-            RegistroDeLog.Erro("Hub: falha ao registrar a abertura do dia.", ex);
-            return forcar;
-        }
-        return true;
-    }
+    /// <summary>
+    /// Toda vez que o Hub abre do zero (depois de fechado de vez pela bandeja ou ao ligar o PC).
+    /// Voltar da bandeja não passa por aqui: a janela já está aberta. Nos modos de captura não aparece.
+    /// </summary>
+    public static bool DeveMostrar(string[] args) =>
+        !args.Any(a => a.Equals("--capturar-prints", StringComparison.OrdinalIgnoreCase));
 
     // ==================== CICLO ====================
 
