@@ -1,7 +1,8 @@
 <UserControl x:Class="NexusLS.App.Views.PdvView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:vm="clr-namespace:NexusLS.App.ViewModels">
+             xmlns:vm="clr-namespace:NexusLS.App.ViewModels"
+             xmlns:local="clr-namespace:NexusLS.App.Views">
 
     <UserControl.Resources>
         <!-- "Azulejo" usado nos modais (tamanho, pagamento, parcelas...): o selecionado fica azul. -->
@@ -718,7 +719,8 @@
             <Border Style="{StaticResource Painel}" Width="620" Padding="30" VerticalAlignment="Center" HorizontalAlignment="Center"
                     Visibility="{Binding EmSucesso, Converter={StaticResource BoolVis}}">
                 <StackPanel HorizontalAlignment="Stretch">
-                    <TextBlock Text="✔" FontSize="64" HorizontalAlignment="Center" Foreground="{DynamicResource CorSucesso}" />
+                    <!-- O ✓ se desenha toda vez que a tela de sucesso aparece, igual ao da tela do cliente. -->
+                    <local:CheckAnimado Width="104" Height="104" HorizontalAlignment="Center" Cor="{DynamicResource CorSucesso}" />
                     <TextBlock Text="{Binding SucessoTitulo}" Style="{StaticResource TituloModal}" HorizontalAlignment="Center" />
                     <TextBlock Text="{Binding SucessoDetalhe}" FontSize="20" HorizontalAlignment="Center" Margin="0,6,0,18"
                                Foreground="{DynamicResource CorTextoSuave}" TextWrapping="Wrap" TextAlignment="Center" />

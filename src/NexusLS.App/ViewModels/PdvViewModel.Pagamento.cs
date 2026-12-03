@@ -327,6 +327,8 @@ public partial class PdvViewModel
         if (venda.ValeTrocaCentavos > 0 && venda.FormaPagamento != FormaPagamento.ValeTroca)
             pagou = $"Vale-troca {Dinheiro.Formatar(venda.ValeTrocaCentavos)} + {pagou} {Dinheiro.Formatar(venda.ValorPagoCentavos)}";
         SucessoTitulo = $"Venda #{venda.Id} finalizada!";
+        SucessoTotalCliente = Dinheiro.Formatar(venda.TotalCentavos);
+        SucessoTrocoCliente = venda.TrocoCentavos > 0 ? Dinheiro.Formatar(venda.TrocoCentavos) : "";
         SucessoDetalhe = $"{Dinheiro.Formatar(venda.TotalCentavos)}  ·  {pagou}"
                          + (venda.TrocoCentavos > 0 ? $"  ·  Troco {Dinheiro.Formatar(venda.TrocoCentavos)}" : "");
         if (_clienteFixo is not null) SucessoDetalhe += await DetalheDoClienteAposVendaAsync();

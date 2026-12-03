@@ -223,6 +223,9 @@ public partial class PdvViewModel : ViewModelBase, IEditorCarrinho
     // ----- Modal de sucesso -----
     [ObservableProperty] private string _sucessoTitulo = "";
     [ObservableProperty] private string _sucessoDetalhe = "";
+    /// <summary>Só o que a tela do cliente mostra no fim da venda: o total pago e o troco ("" quando não tem).</summary>
+    [ObservableProperty] private string _sucessoTotalCliente = "";
+    [ObservableProperty] private string _sucessoTrocoCliente = "";
 
     // ================= Mudanças de texto =================
 
