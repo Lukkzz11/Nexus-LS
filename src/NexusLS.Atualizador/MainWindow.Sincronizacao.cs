@@ -181,6 +181,7 @@ public partial class MainWindow
         int idxBt = texto.IndexOf("BarTender:", StringComparison.OrdinalIgnoreCase);
         if (idxBt < 0) idxBt = texto.IndexOf("[BarTender]", StringComparison.OrdinalIgnoreCase);
         if (idxBt < 0) idxBt = texto.IndexOf("Nexus BarTender:", StringComparison.OrdinalIgnoreCase);
+        if (idxBt < 0) idxBt = texto.IndexOf("Nexus Etiquetas:", StringComparison.OrdinalIgnoreCase);
 
         if (idxBt >= 0)
         {
@@ -236,6 +237,7 @@ public partial class MainWindow
         int idxBt = texto.IndexOf("BarTender:", StringComparison.OrdinalIgnoreCase);
         if (idxBt < 0) idxBt = texto.IndexOf("[BarTender]", StringComparison.OrdinalIgnoreCase);
         if (idxBt < 0) idxBt = texto.IndexOf("Nexus BarTender:", StringComparison.OrdinalIgnoreCase);
+        if (idxBt < 0) idxBt = texto.IndexOf("Nexus Etiquetas:", StringComparison.OrdinalIgnoreCase);
 
         if (idxBt >= 0)
         {
@@ -263,7 +265,7 @@ public partial class MainWindow
             return string.Join(". ", partesBt) + ".";
         }
 
-        return $"Atualização oficial do BarTender (v{versao}): Otimização no envio e formatação de etiquetas térmicas, código de barras e sincronização com o banco de dados.";
+        return $"Atualização oficial do Nexus Etiquetas (v{versao}): Otimização no envio e formatação de etiquetas térmicas, código de barras e sincronização com o banco de dados.";
     }
 
     private async void BtnSincronizarTudo_Click(object sender, RoutedEventArgs e)
@@ -306,7 +308,7 @@ public partial class MainWindow
                     "Sistemas Atualizados",
                     $"Todos os aplicativos do Nexus já estão na versão mais recente oficial (v{resNexus.Atual}) sincronizada com a nuvem!\n\n" +
                     $"• Nexus LS: Sincronizado e pronto\n" +
-                    $"• Nexus BarTender: Sincronizado e pronto\n" +
+                    $"• Nexus Etiquetas: Sincronizado e pronto\n" +
                     (linhaLoja is null ? "" : linhaLoja + "\n") + "\n" +
                     "O programa está pronto e nenhuma atualização é necessária.",
                     TipoDialogo.Sucesso,
@@ -318,7 +320,7 @@ public partial class MainWindow
                 "Atualização do Sistema",
                 $"Uma nova versão oficial foi encontrada na nuvem:\n\n" +
                 (precisaNexus ? $"• Nexus LS: nova versão v{resNexus.Nova!.Versao}\n" : "• Nexus LS: Atualizado\n") +
-                (precisaBt ? $"• Nexus BarTender: nova versão v{resBt.Nova!.Versao}\n" : "• Nexus BarTender: Atualizado\n") +
+                (precisaBt ? $"• Nexus Etiquetas: nova versão v{resBt.Nova!.Versao}\n" : "• Nexus Etiquetas: Atualizado\n") +
                 (linhaLoja is null ? "" : linhaLoja + "\n") +
                 (precisaAlinhavo ? $"• Alinhavo: nova versão v{_infoAlinhavo?.Versao}\n" : "") +
                 "\nDeseja baixar e instalar a atualização agora?",

@@ -448,7 +448,7 @@ public partial class MainWindow
     private (string Nome, Geometry Icone, Brush Cor, Brush Fundo) VisualDoApp(string chave) => chave switch
     {
         "gestao" => ("Nexus Gestão", (Geometry)FindResource("IconeEmpresa"), new SolidColorBrush(Cor("#0369A1")), (Brush)FindResource("GradGestao")),
-        "bartender" => ("Nexus BarTender", (Geometry)FindResource("IconeEtiqueta"), new SolidColorBrush(Cor("#B45309")), (Brush)FindResource("GradBarTender")),
+        "bartender" => ("Nexus Etiquetas", (Geometry)FindResource("IconeEtiqueta"), new SolidColorBrush(Cor("#B45309")), (Brush)FindResource("GradBarTender")),
         "catalogo" => ("Nexus Catálogo", (Geometry)FindResource("IconeCatalogo"), new SolidColorBrush(Cor("#047857")), (Brush)FindResource("GradCatalogo")),
         "alinhavo" => ("Alinhavo", (Geometry)FindResource("IconeAlinhavo"), new SolidColorBrush(Cor("#6D28D9")), (Brush)FindResource("GradAlinhavo")),
         "movel" => ("Nexus Móvel", (Geometry)FindResource("IconeNuvem"), new SolidColorBrush(Cor("#003566")),
@@ -583,7 +583,7 @@ public partial class MainWindow
             "gestao" => ("Nexus Gestão", "Administração completa da loja, no mesmo banco do Nexus",
                 "Meu Dia, estoque, financeiro, clientes, fornecedores e relatórios em um só lugar.",
                 "GradGestao", TxtBadgeGestao.Text, TxtVersaoDetalheGestao.Text, TxtCaminhoExe.Text.Trim()),
-            "bartender" => ("Nexus BarTender", "Etiquetas térmicas e códigos de barras",
+            "bartender" => ("Nexus Etiquetas", "Etiquetas térmicas e códigos de barras",
                 "Imprime etiquetas, códigos de barras e etiquetas de gôndola com o logotipo da loja.",
                 "GradBarTender", TxtBadgeBarTender.Text, TxtVersaoDetalheBarTender.Text, TxtCaminhoBarTenderExe.Text.Trim()),
             "catalogo" => ("Nexus Catálogo", "Vitrine online sincronizada com o estoque",
@@ -672,7 +672,7 @@ public partial class MainWindow
         AtualizarLinhasOpcionais();
         var pendentes = new List<string>();
         if (_versaoDisponivel is not null) pendentes.Add("Nexus LS");
-        if (_versaoDisponivelBarTender is not null) pendentes.Add("BarTender");
+        if (_versaoDisponivelBarTender is not null) pendentes.Add("Nexus Etiquetas");
         if (_estadoLojaOnline == EstadoLojaOnline.Atualizar) pendentes.Add("Catálogo");
         if (_estadoAlinhavo == EstadoAlinhavo.Atualizar) pendentes.Add("Alinhavo");
 

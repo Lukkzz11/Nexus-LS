@@ -74,11 +74,11 @@ public partial class App : Application
             try
             {
                 continuar = Services.DialogoService.Instancia.Confirmar(
-                    "O Nexus BarTender encontrou um erro inesperado.\n\n" +
+                    "O Nexus Etiquetas encontrou um erro inesperado.\n\n" +
                     $"Detalhe: {args.Exception.Message}\n\n" +
                     "Deseja continuar? Os dados que não foram salvos podem ser perdidos.\n" +
                     $"Se preferir, feche o programa e envie o log:\n{LogFile}",
-                    "Nexus BarTender",
+                    "Nexus Etiquetas",
                     "Continuar",
                     "Fechar Programa");
             }

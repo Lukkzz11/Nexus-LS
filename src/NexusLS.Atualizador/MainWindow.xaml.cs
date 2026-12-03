@@ -388,7 +388,7 @@ public partial class MainWindow : Window
         }
         catch
         {
-            TxtStatusModuloBarTender.Text = "Módulo BarTender opcional.";
+            TxtStatusModuloBarTender.Text = "Módulo Nexus Etiquetas opcional.";
             TxtVersaoDetalheBarTender.Text = "Opcional";
             TxtBadgeBarTender.Text = "○ Opcional";
         }
@@ -480,7 +480,7 @@ public partial class MainWindow : Window
         {
             JanelaDialogo.Mostrar(
                 "Licença Necessária",
-                $"Não é possível iniciar o Nexus BarTender porque a licença não está ativa neste computador.\n\nSituação atual: {TxtLicencaStatus.Text}\nDetalhe: {avaliacao.Mensagem}\n\nAtive ou valide sua chave no menu 'Licença'.",
+                $"Não é possível iniciar o Nexus Etiquetas porque a licença não está ativa neste computador.\n\nSituação atual: {TxtLicencaStatus.Text}\nDetalhe: {avaliacao.Mensagem}\n\nAtive ou valide sua chave no menu 'Licença'.",
                 TipoDialogo.Aviso,
                 this);
             NavegarPara("licenca");
@@ -498,7 +498,7 @@ public partial class MainWindow : Window
         var exe = candidatos.FirstOrDefault(File.Exists);
         if (exe == null)
         {
-            JanelaDialogo.Mostrar("Módulo Não Encontrado", "Executável do Nexus BarTender (NexusBarTender.exe) não foi localizado neste computador.\nVocê pode instalá-lo ou atualizar pelo menu Atualizações.", TipoDialogo.Aviso, this);
+            JanelaDialogo.Mostrar("Módulo Não Encontrado", "Executável do Nexus Etiquetas (NexusBarTender.exe) não foi localizado neste computador.\nVocê pode instalá-lo ou atualizar pelo menu Atualizações.", TipoDialogo.Aviso, this);
             return;
         }
 
@@ -509,12 +509,12 @@ public partial class MainWindow : Window
                 UseShellExecute = true,
                 WorkingDirectory = Path.GetDirectoryName(exe)!
             });
-            TxtStatusGeral.Text = "Nexus BarTender iniciado com sucesso.";
+            TxtStatusGeral.Text = "Nexus Etiquetas iniciado com sucesso.";
             SinalizarAbrindo(sender);
         }
         catch (Exception ex)
         {
-            JanelaDialogo.Mostrar("Erro de Inicialização", "Erro ao iniciar o Nexus BarTender: " + ex.Message, TipoDialogo.Erro, this);
+            JanelaDialogo.Mostrar("Erro de Inicialização", "Erro ao iniciar o Nexus Etiquetas: " + ex.Message, TipoDialogo.Erro, this);
         }
     }
 

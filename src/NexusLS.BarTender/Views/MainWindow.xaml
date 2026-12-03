@@ -9,7 +9,7 @@
         xmlns:designer="clr-namespace:NexusLS.BarTender.Views.Designer"
         xmlns:views="clr-namespace:NexusLS.BarTender.Views"
         mc:Ignorable="d"
-        Title="Nexus BarTender · Estúdio de Etiquetas &amp; Códigos de Barras"
+        Title="Nexus Etiquetas · Estúdio de Etiquetas &amp; Códigos de Barras"
         Height="860" Width="1440" MinHeight="680" MinWidth="1100"
         WindowStartupLocation="CenterScreen" WindowState="Maximized"
         ExtendsContentIntoTitleBar="True"
@@ -76,7 +76,7 @@
         </Grid.RowDefinitions>
 
         <!-- Barra de título Fluent com botões minimizar/maximizar/fechar nativos -->
-        <ui:TitleBar Grid.Row="0" Title="Nexus BarTender · Estúdio de Etiquetas &amp; Códigos" />
+        <ui:TitleBar Grid.Row="0" Title="Nexus Etiquetas · Estúdio de Etiquetas &amp; Códigos" />
 
         <Grid Grid.Row="1">
             <Grid.ColumnDefinitions>
@@ -112,9 +112,9 @@
                                 <StackPanel x:Name="PainelTituloMenu" VerticalAlignment="Center">
                                     <StackPanel Orientation="Horizontal">
                                         <TextBlock Text="NEXUS " FontWeight="Bold" FontSize="14" Foreground="{StaticResource CorTexto}" />
-                                        <TextBlock Text="BARTENDER" FontWeight="Black" FontSize="14" Foreground="{StaticResource CorPrimaria}" />
+                                        <TextBlock Text="ETIQUETAS" FontWeight="Black" FontSize="14" Foreground="{StaticResource CorPrimaria}" />
                                     </StackPanel>
-                                    <TextBlock Text="ETIQUETAS &amp; CÓDIGOS" FontSize="9.5" FontWeight="SemiBold" Foreground="{StaticResource CorTextoSuave}" Margin="0,1,0,0" />
+                                    <TextBlock Text="CÓDIGOS DE BARRAS" FontSize="9.5" FontWeight="SemiBold" Foreground="{StaticResource CorTextoSuave}" Margin="0,1,0,0" />
                                 </StackPanel>
                             </StackPanel>
                             <Button Grid.Column="1" Click="AlternarMenuLateral_Click" Style="{StaticResource BotaoFantasma}"

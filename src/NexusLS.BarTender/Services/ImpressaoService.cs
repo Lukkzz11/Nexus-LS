@@ -93,7 +93,7 @@ public class ImpressaoService
         var dialogo = PrepararImpressao(nomeImpressora, formatoCore.PaginaLarguraMm, formatoCore.PaginaAlturaMm);
 
         var paginator = new BarTenderPaginator(listaItens, config, primeiraPosicao) { DpiImpressora = Resolucao(dialogo) };
-        dialogo.PrintDocument(paginator, "Nexus BarTender - Impressão de Etiquetas");
+        dialogo.PrintDocument(paginator, "Nexus Etiquetas - Impressão de Etiquetas");
         return true;
     }
 
@@ -110,7 +110,7 @@ public class ImpressaoService
         var dialogo = PrepararImpressao(nomeImpressora, modelo.LarguraMm, modelo.AlturaMm);
 
         var paginator = new BarTenderDesignPaginator(listaItens, modelo, nomeLoja, primeiraPosicao) { DpiImpressora = Resolucao(dialogo) };
-        dialogo.PrintDocument(paginator, $"Nexus BarTender - {modelo.Nome}");
+        dialogo.PrintDocument(paginator, $"Nexus Etiquetas - {modelo.Nome}");
         return true;
     }
 
@@ -148,7 +148,7 @@ public class ImpressaoService
         }
 
         var paginator = new BarTenderMidiaPaginator(listaItens, modelo, nomeLoja, midia, primeiraPosicao) { DpiImpressora = Resolucao(dialogo) };
-        dialogo.PrintDocument(paginator, $"Nexus BarTender - {midia.Nome}");
+        dialogo.PrintDocument(paginator, $"Nexus Etiquetas - {midia.Nome}");
         return true;
     }
 }

@@ -371,7 +371,7 @@ public partial class EtiquetasViewModel : ViewModelBase
 
         if (!AbrirNoBarTender(PedidoBarTender.Montar(itens)))
             throw new RegraDeNegocioException(
-                "O Nexus BarTender não foi encontrado neste computador. Instale-o pelo instalador do Nexus ou pelo Atualizador.");
+                "O Nexus Etiquetas não foi encontrado neste computador. Instale-o pelo instalador do Nexus ou pelo Atualizador.");
 
         MostrarSucesso("Fila enviada ao BarTender.");
         return Task.CompletedTask;

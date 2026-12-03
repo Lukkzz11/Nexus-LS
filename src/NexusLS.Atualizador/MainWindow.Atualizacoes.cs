@@ -238,8 +238,8 @@ public partial class MainWindow
     {
         var d = new OpenFileDialog
         {
-            Title = "Selecionar Executável do Nexus BarTender",
-            Filter = "Executável Nexus BarTender|NexusBarTender.exe|Executáveis (*.exe)|*.exe|Todos os Arquivos|*.*"
+            Title = "Selecionar Executável do Nexus Etiquetas",
+            Filter = "Executável Nexus Etiquetas|NexusBarTender.exe|Executáveis (*.exe)|*.exe|Todos os Arquivos|*.*"
         };
 
         if (d.ShowDialog(this) == true)
@@ -252,7 +252,7 @@ public partial class MainWindow
     private async void BtnVerificarAtualizacaoBarTender_Click(object sender, RoutedEventArgs e)
     {
         BtnVerificarAtualizacaoBarTender.IsEnabled = false;
-        TxtStatusGeral.Text = "Consultando atualizações online para o Nexus BarTender...";
+        TxtStatusGeral.Text = "Consultando atualizações online para o Nexus Etiquetas...";
         try
         {
             var repo = ConfiguracaoAtualizacao.Repositorio();
@@ -276,7 +276,7 @@ public partial class MainWindow
                 BrdNovidadeBarTender.Visibility = Visibility.Visible;
                 TxtNovidadeTituloBarTender.Text = $"Versão {_versaoDisponivelBarTender.Versao} disponível";
                 TxtNovidadeNotasBarTender.Text = ObterNotasBarTender(_versaoDisponivelBarTender.Notas, _versaoDisponivelBarTender.Versao.ToString());
-                TxtStatusGeral.Text = $"Nova versão {_versaoDisponivelBarTender.Versao} do BarTender encontrada na nuvem!";
+                TxtStatusGeral.Text = $"Nova versão {_versaoDisponivelBarTender.Versao} do Nexus Etiquetas encontrada na nuvem!";
                 BadgeMenuUpdate.Visibility = Visibility.Visible;
                 TxtBadgeBarTender.Text = $"● Atualização v{_versaoDisponivelBarTender.Versao}";
                 TxtBadgeBarTender.Foreground = (SolidColorBrush)FindResource("CorAviso");
@@ -294,20 +294,20 @@ public partial class MainWindow
                 TxtBadgeBarTender.Text = "● Instalado";
                 TxtBadgeBarTender.Foreground = (SolidColorBrush)FindResource("CorPositivo");
                 TxtVersaoDetalheBarTender.Text = $"v{res.Atual}";
-                TxtStatusGeral.Text = "O Nexus BarTender já está na versão mais recente disponível na nuvem.";
-                JanelaDialogo.Mostrar("Módulo Atualizado", $"O Nexus BarTender já está totalmente atualizado na versão v{res.Atual}.\nO executável instalado confere com a versão oficial da nuvem.", TipoDialogo.Sucesso, this);
+                TxtStatusGeral.Text = "O Nexus Etiquetas já está na versão mais recente disponível na nuvem.";
+                JanelaDialogo.Mostrar("Módulo Atualizado", $"O Nexus Etiquetas já está totalmente atualizado na versão v{res.Atual}.\nO executável instalado confere com a versão oficial da nuvem.", TipoDialogo.Sucesso, this);
             }
             else
             {
                 BrdNovidadeBarTender.Visibility = Visibility.Collapsed;
                 TxtStatusGeral.Text = res.Mensagem;
-                JanelaDialogo.Mostrar("Verificação BarTender", res.Mensagem, TipoDialogo.Aviso, this);
+                JanelaDialogo.Mostrar("Verificação Nexus Etiquetas", res.Mensagem, TipoDialogo.Aviso, this);
             }
         }
         catch (Exception ex)
         {
-            TxtStatusGeral.Text = "Erro ao verificar BarTender: " + ex.Message;
-            JanelaDialogo.Mostrar("Erro", "Falha ao verificar atualizações do BarTender:\n" + ex.Message, TipoDialogo.Erro, this);
+            TxtStatusGeral.Text = "Erro ao verificar Nexus Etiquetas: " + ex.Message;
+            JanelaDialogo.Mostrar("Erro", "Falha ao verificar atualizações do Nexus Etiquetas:\n" + ex.Message, TipoDialogo.Erro, this);
         }
         finally
         {
@@ -324,7 +324,7 @@ public partial class MainWindow
         PrgAtualizacaoBarTender.Visibility = Visibility.Visible;
         PrgAtualizacaoBarTender.IsIndeterminate = true;
         var versaoBaixando = _versaoDisponivelBarTender.Versao;
-        TxtStatusGeral.Text = $"Baixando BarTender versão {versaoBaixando}...";
+        TxtStatusGeral.Text = $"Baixando Nexus Etiquetas versão {versaoBaixando}...";
 
         try
         {
@@ -336,11 +336,11 @@ public partial class MainWindow
             });
 
             var arquivoBaixado = await _atualizadorBarTender.BaixarAsync(_versaoDisponivelBarTender, progresso, "NexusBarTender");
-            TxtStatusGeral.Text = "Download do BarTender concluído com verificação SHA-256.";
+            TxtStatusGeral.Text = "Download do Nexus Etiquetas concluído com verificação SHA-256.";
 
             if (!FecharProcessoSeguro("NexusBarTender"))
             {
-                AvisarQueNaoFechou("Nexus BarTender");
+                AvisarQueNaoFechou("Nexus Etiquetas");
                 return;
             }
 
@@ -357,13 +357,13 @@ public partial class MainWindow
             CarregarStatusVersaoBarTender();
             _versaoDisponivelBarTender = null;
             BrdNovidadeBarTender.Visibility = Visibility.Collapsed;
-            TxtStatusGeral.Text = "Nexus BarTender atualizado com sucesso para a versão " + versaoBaixando;
-            JanelaDialogo.Mostrar("Atualização Concluída", "Nexus BarTender atualizado com sucesso!", TipoDialogo.Sucesso, this);
+            TxtStatusGeral.Text = "Nexus Etiquetas atualizado com sucesso para a versão " + versaoBaixando;
+            JanelaDialogo.Mostrar("Atualização Concluída", "Nexus Etiquetas atualizado com sucesso!", TipoDialogo.Sucesso, this);
         }
         catch (Exception ex)
         {
-            TxtStatusGeral.Text = "Erro na atualização do BarTender: " + ex.Message;
-            JanelaDialogo.Mostrar("Falha na Atualização", "Falha na atualização do BarTender:\n" + ex.Message, TipoDialogo.Erro, this);
+            TxtStatusGeral.Text = "Erro na atualização do Nexus Etiquetas: " + ex.Message;
+            JanelaDialogo.Mostrar("Falha na Atualização", "Falha na atualização do Nexus Etiquetas:\n" + ex.Message, TipoDialogo.Erro, this);
         }
         finally
         {
@@ -380,17 +380,17 @@ public partial class MainWindow
 
         if (!File.Exists(backup))
         {
-            JanelaDialogo.Mostrar("Backup Não Encontrado", "Nenhum arquivo de backup anterior do BarTender encontrado em:\n" + backup, TipoDialogo.Aviso, this);
+            JanelaDialogo.Mostrar("Backup Não Encontrado", "Nenhum arquivo de backup anterior do Nexus Etiquetas encontrado em:\n" + backup, TipoDialogo.Aviso, this);
             return;
         }
 
-        if (JanelaDialogo.Confirmar("Confirmar Restauração", $"Deseja restaurar a versão anterior do BarTender ({backup})?", this))
+        if (JanelaDialogo.Confirmar("Confirmar Restauração", $"Deseja restaurar a versão anterior do Nexus Etiquetas ({backup})?", this))
         {
             try
             {
                 if (!FecharProcessoSeguro("NexusBarTender"))
                 {
-                    AvisarQueNaoFechou("Nexus BarTender");
+                    AvisarQueNaoFechou("Nexus Etiquetas");
                     return;
                 }
 
@@ -399,11 +399,11 @@ public partial class MainWindow
                 File.Copy(backup, intermediario, overwrite: true);
                 AtualizadorService.TrocarExecutavel(exeAlvo, intermediario);
                 CarregarStatusVersaoBarTender();
-                JanelaDialogo.Mostrar("Sucesso", "Versão anterior do BarTender restaurada com sucesso!", TipoDialogo.Sucesso, this);
+                JanelaDialogo.Mostrar("Sucesso", "Versão anterior do Nexus Etiquetas restaurada com sucesso!", TipoDialogo.Sucesso, this);
             }
             catch (Exception ex)
             {
-                JanelaDialogo.Mostrar("Erro", "Erro ao restaurar backup do BarTender: " + ex.Message, TipoDialogo.Erro, this);
+                JanelaDialogo.Mostrar("Erro", "Erro ao restaurar backup do Nexus Etiquetas: " + ex.Message, TipoDialogo.Erro, this);
             }
         }
     }
@@ -425,7 +425,7 @@ public partial class MainWindow
 
                 if (!FecharProcessoSeguro("NexusBarTender"))
                 {
-                    AvisarQueNaoFechou("Nexus BarTender");
+                    AvisarQueNaoFechou("Nexus Etiquetas");
                     return;
                 }
 
@@ -440,11 +440,11 @@ public partial class MainWindow
                 File.Copy(d.FileName, intermediario, overwrite: true);
                 AtualizadorService.TrocarExecutavel(destino, intermediario);
                 CarregarStatusVersaoBarTender();
-                JanelaDialogo.Mostrar("Atualizado", "Executável do BarTender atualizado com sucesso!", TipoDialogo.Sucesso, this);
+                JanelaDialogo.Mostrar("Atualizado", "Executável do Nexus Etiquetas atualizado com sucesso!", TipoDialogo.Sucesso, this);
             }
             catch (Exception ex)
             {
-                JanelaDialogo.Mostrar("Erro", "Erro ao copiar arquivo do BarTender: " + ex.Message, TipoDialogo.Erro, this);
+                JanelaDialogo.Mostrar("Erro", "Erro ao copiar arquivo do Nexus Etiquetas: " + ex.Message, TipoDialogo.Erro, this);
             }
         }
     }

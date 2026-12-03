@@ -163,7 +163,7 @@ public sealed class Instalador
     {
         var programas = ObterProgramasSelecionados();
         if (programas.Count == 0 && !_op.InstalarAlinhavo)
-            throw new InvalidOperationException("Selecione pelo menos um programa para instalar (Nexus LS, BarTender, Alinhavo ou Atualizador).");
+            throw new InvalidOperationException("Selecione pelo menos um programa para instalar (Nexus LS, Nexus Etiquetas, Alinhavo ou Atualizador).");
 
         if (HaProgramaAberto())
             throw new InvalidOperationException("Feche os programas do Nexus que estiverem abertos antes de prosseguir com a instalação.");
@@ -311,7 +311,7 @@ public sealed class Instalador
         var mapaNomes = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
         {
             ["NexusLS.exe"] = "Nexus LS",
-            ["NexusBarTender.exe"] = "Nexus BarTender",
+            ["NexusBarTender.exe"] = "Nexus Etiquetas",
             ["NexusLojaOnline.exe"] = "Nexus Catálogo",
             ["atualizador.exe"] = "Nexus Atualizador",
             [ExeAlinhavo] = "Alinhavo"

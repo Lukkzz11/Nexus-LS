@@ -159,7 +159,7 @@ public partial class MainWindow
                 $"Cliente: {TxtLicencaCliente.Text} | Empresa: {TxtLicencaEmpresa.Text}\r\n" +
                 $"Plano: {TxtLicencaPlano.Text} | Validade: {TxtLicencaValidade.Text}\r\n" +
                 $"Executável Nexus LS: {TxtCaminhoExe.Text} ({TxtVersaoStatus.Text})\r\n" +
-                $"Executável BarTender: {TxtCaminhoBarTenderExe.Text} ({TxtStatusModuloBarTender.Text})\r\n" +
+                $"Executável Nexus Etiquetas: {TxtCaminhoBarTenderExe.Text} ({TxtStatusModuloBarTender.Text})\r\n" +
                 $"Executável Alinhavo: {_exeAlinhavo} ({TxtStatusModuloAlinhavo.Text})";
 
             Clipboard.SetText(relatorio);
@@ -318,7 +318,7 @@ public partial class MainWindow
             try
             {
                 // 1. Popup de Atualização Oficial Disponível (Confirmação com botão largo sem cortes)
-                var diagUpdate = new JanelaDialogo("Atualização Disponível", "Foram encontradas atualizações oficiais na nuvem:\n\n• Nexus LS (ERP & PDV): nova versão v1.2.61\n• Nexus BarTender (Etiquetas): nova versão v1.2.61\n\nDeseja baixar e instalar a atualização agora?", TipoDialogo.Confirmacao, this);
+                var diagUpdate = new JanelaDialogo("Atualização Disponível", "Foram encontradas atualizações oficiais na nuvem:\n\n• Nexus LS (ERP & PDV): nova versão v1.2.61\n• Nexus Etiquetas: nova versão v1.2.61\n\nDeseja baixar e instalar a atualização agora?", TipoDialogo.Confirmacao, this);
                 diagUpdate.BtnConfirmar.Content = "Atualizar Agora";
                 diagUpdate.BtnCancelar.Content = "Agora Não";
                 diagUpdate.Show();
@@ -336,7 +336,7 @@ public partial class MainWindow
                 diagUpdate.Close();
 
                 // 2. Popup de Sucesso / Mensagem do Sistema
-                var diag = new JanelaDialogo("Sistemas Sincronizados", "Todos os aplicativos do Nexus foram verificados e conferem com a versão oficial na nuvem (v" + VersaoDoHub() + ").\n\n• Nexus LS: Pronto para inicialização\n• Nexus BarTender: Pronto para inicialização\n• Alinhavo: Pronto para inicialização", TipoDialogo.Sucesso, this);
+                var diag = new JanelaDialogo("Sistemas Sincronizados", "Todos os aplicativos do Nexus foram verificados e conferem com a versão oficial na nuvem (v" + VersaoDoHub() + ").\n\n• Nexus LS: Pronto para inicialização\n• Nexus Etiquetas: Pronto para inicialização\n• Alinhavo: Pronto para inicialização", TipoDialogo.Sucesso, this);
                 diag.Show();
                 diag.UpdateLayout();
                 Dispatcher.Invoke(() => { }, System.Windows.Threading.DispatcherPriority.Render);

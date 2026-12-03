@@ -429,7 +429,7 @@
                                             <Image Source="pack://application:,,,/Assets/app-etiquetas.png" Width="40" Height="40" Stretch="UniformToFill" RenderOptions.BitmapScalingMode="HighQuality" />
                                         </Border>
                                         <StackPanel Grid.Column="2" VerticalAlignment="Center">
-                                            <TextBlock Text="Nexus BarTender — Etiquetas" FontSize="13.5" FontWeight="Bold" Foreground="#0F172A" />
+                                            <TextBlock Text="Nexus Etiquetas — Etiquetas e códigos de barras" FontSize="13.5" FontWeight="Bold" Foreground="#0F172A" />
                                             <TextBlock Text="Impressão térmica de gôndola, códigos de barras e preços." FontSize="11.5" Foreground="#64748B" TextWrapping="Wrap" />
                                         </StackPanel>
                                     </Grid>
