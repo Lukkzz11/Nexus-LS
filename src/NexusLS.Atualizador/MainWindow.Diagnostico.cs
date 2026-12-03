@@ -353,6 +353,7 @@ public partial class MainWindow
             }
             catch (Exception erro) { RegistroDeLog.Falha("mostrar o aviso de atualização", erro); }
 
+            _saindoDeVez = true;
             Close();
         }
         catch (Exception ex)

@@ -63,12 +63,8 @@ public partial class App : Application
         // o Hub novo abre enquanto o antigo ainda fecha.
         _instancia = InstanciaUnica.Assumir("NexusHub", TimeSpan.FromSeconds(10));
         if (_instancia is null) { Shutdown(0); return; }
-        _instancia.AoSerChamado(() => Dispatcher.BeginInvoke(() =>
-        {
-            if (Windows.OfType<Window>().LastOrDefault(w => w.IsVisible) is not { } janela) return;
-            janela.Activate();
-            InstanciaUnica.TrazerParaFrente(new System.Windows.Interop.WindowInteropHelper(janela).Handle);
-        }));
+        // Abriu de novo (atalho, menu Iniciar): mostra o Hub, mesmo que esteja escondido na bandeja.
+        _instancia.AoSerChamado(() => Dispatcher.BeginInvoke(() => (MainWindow as MainWindow)?.MostrarDaBandeja()));
 
         new MainWindow().Show();
     }

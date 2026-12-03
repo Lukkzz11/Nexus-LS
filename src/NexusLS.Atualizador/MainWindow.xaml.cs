@@ -46,6 +46,7 @@ public partial class MainWindow : Window
         TxtSeloHub.Text = "v" + versaoHub;
         PrepararAbertura();
         Loaded += MainWindow_Loaded;
+        Loaded += (_, _) => PrepararBandeja();
     }
 
     private AberturaHub? _abertura;

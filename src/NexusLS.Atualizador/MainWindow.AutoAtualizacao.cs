@@ -38,7 +38,7 @@ public partial class MainWindow
             {
                 JanelaDialogo.Mostrar("Nexus Hub Atualizado", $"O Nexus Hub foi atualizado para a versão {res.Nova.Versao} e será reiniciado agora.", TipoDialogo.Sucesso, this);
                 Process.Start(new ProcessStartInfo(meuExe) { UseShellExecute = true });
-                Application.Current.Shutdown();
+                SairDeVez();
             });
         }
         catch (Exception erro)
