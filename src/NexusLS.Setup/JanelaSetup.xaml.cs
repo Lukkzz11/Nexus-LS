@@ -89,7 +89,37 @@ public partial class JanelaSetup : Window
 
         AtualizarStepper(passo);
         AtualizarEstadoBotoes();
+        if (passo == 6) MostrarCenaConclusao();
     }
+
+    // ==================== CENA DE CONCLUSÃO ====================
+
+    /// <summary>Ícones dos apps escolhidos, na ordem da lista de instalação.</summary>
+    private List<FrameworkElement> IconesInstalados()
+    {
+        var icones = new List<FrameworkElement>();
+        if (ChkNexus.IsChecked == true) icones.Add(CenaConclusao.IconeImagem("app-pdv.png"));
+        if (ChkBarTender.IsChecked == true) icones.Add(CenaConclusao.IconeImagem("app-etiquetas.png"));
+        if (ChkAlinhavo.IsChecked == true) icones.Add(CenaConclusao.IconeDesenhado((Brush)FindResource("GradAlinhavo"), (Geometry)FindResource("IconeAlinhavo")));
+        if (ChkLojaOnline.IsChecked == true) icones.Add(CenaConclusao.IconeDesenhado((Brush)FindResource("GradCatalogo"), (Geometry)FindResource("IconeCatalogo")));
+        if (ChkAtualizador.IsChecked == true) icones.Add(CenaConclusao.IconeImagem("app-hub.png"));
+        return icones;
+    }
+
+    private void MostrarCenaConclusao()
+    {
+        var icones = IconesInstalados();
+        if (icones.Count == 0) { HostCenaConclusao.Content = null; return; }
+        var cena = new CenaConclusao(icones);
+        cena.TextosDaTela.Add(TxtTituloConclusao);
+        cena.TextosDaTela.Add(TxtConclusaoInfo);
+        cena.TextosDaTela.Add(BrdAbrirHubAoFinalizar);
+        HostCenaConclusao.Content = cena;
+        cena.Iniciar();
+    }
+
+    /// <summary>Quadros da cena de conclusão em PNG, sem abrir janela (--capturar-conclusao [pasta]).</summary>
+    public void CapturarConclusao(string pasta) => CenaConclusao.SalvarQuadros(pasta, IconesInstalados());
 
     private void AtualizarStepper(int passo)
     {

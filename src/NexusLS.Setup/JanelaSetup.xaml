@@ -523,15 +523,14 @@
                 <Grid x:Name="PanelPasso6" Visibility="Collapsed">
                     <Border Background="#FFFFFF" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="16" Padding="34,36" VerticalAlignment="Center">
                         <StackPanel HorizontalAlignment="Center" MaxWidth="520">
-                            <Border Background="#DCFCE7" BorderBrush="#86EFAC" BorderThickness="1" CornerRadius="32" Width="64" Height="64" Margin="0,0,0,18" HorizontalAlignment="Center">
-                                <Path Data="{StaticResource IconeCheck}" Width="28" Height="28" Fill="#16A34A" Stretch="Uniform" HorizontalAlignment="Center" VerticalAlignment="Center" />
-                            </Border>
+                            <!-- Cena animada: os apps instalados se encaixam e ganham um ✓ (CenaConclusao.cs) -->
+                            <ContentControl x:Name="HostCenaConclusao" HorizontalAlignment="Center" Margin="0,0,0,14" Focusable="False" />
 
-                            <TextBlock Text="Instalação Concluída com Sucesso!" FontSize="21" FontWeight="ExtraBold" Foreground="#0F172A" TextAlignment="Center" Margin="0,0,0,8" />
+                            <TextBlock x:Name="TxtTituloConclusao" Text="Instalação Concluída com Sucesso!" FontSize="21" FontWeight="ExtraBold" Foreground="#0F172A" TextAlignment="Center" Margin="0,0,0,8" />
                             <TextBlock x:Name="TxtConclusaoInfo" Text="O ecossistema Nexus foi instalado com êxito neste computador. Você pode iniciar os aplicativos e gerenciar licenças diretamente pelo Nexus Hub."
                                        FontSize="13" Foreground="#475569" TextAlignment="Center" TextWrapping="Wrap" Margin="0,0,0,22" LineHeight="20" />
 
-                            <Border Background="#F3F6FB" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="12" Padding="18,12" HorizontalAlignment="Center">
+                            <Border x:Name="BrdAbrirHubAoFinalizar" Background="#F3F6FB" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="12" Padding="18,12" HorizontalAlignment="Center">
                                 <CheckBox x:Name="ChkIniciarHubAoFinalizar" IsChecked="True" FontSize="13" FontWeight="Bold" Foreground="#0F172A"
                                           Content="Abrir o Nexus Hub ao concluir" />
                             </Border>

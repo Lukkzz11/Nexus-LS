@@ -34,6 +34,23 @@ public static class Program
             }
         }
 
+        var idxConclusao = Array.FindIndex(args, a => a.Equals("--capturar-conclusao", StringComparison.OrdinalIgnoreCase));
+        if (idxConclusao >= 0)
+        {
+            try
+            {
+                _ = new Application();
+                var pasta = idxConclusao < args.Length - 1 ? args[idxConclusao + 1] : Path.Combine(Path.GetTempPath(), "NexusSetupConclusao");
+                new JanelaSetup(op).CapturarConclusao(pasta);
+                return 0;
+            }
+            catch (Exception ex)
+            {
+                File.WriteAllText(Path.Combine(Path.GetTempPath(), "nexus-setup-fatal.txt"), ex.ToString());
+                return 1;
+            }
+        }
+
         if (args.Any(a => a.Equals("--capturar-prints", StringComparison.OrdinalIgnoreCase)))
         {
             try
