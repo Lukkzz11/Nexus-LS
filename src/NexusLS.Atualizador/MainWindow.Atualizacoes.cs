@@ -109,11 +109,13 @@ public partial class MainWindow
         PrgAtualizacao.Visibility = Visibility.Visible;
         PrgAtualizacao.IsIndeterminate = true;
         TxtStatusGeral.Text = $"Baixando versão {_versaoDisponivel.Versao}...";
+        using var tarefa = NovaTarefa("pdv", "Nexus LS e Gestão");
 
         try
         {
             var progresso = new Progress<double>(p =>
             {
+                tarefa.Progresso(p);
                 PrgAtualizacao.IsIndeterminate = false;
                 PrgAtualizacao.Value = p * 100;
                 TxtStatusGeral.Text = $"Baixando atualização do Nexus LS... {p:P0}";
@@ -122,6 +124,7 @@ public partial class MainWindow
             var versaoInstaladaNova = _versaoDisponivel.Versao;
             var arquivoBaixado = await _atualizador.BaixarAsync(_versaoDisponivel, progresso, "NexusLS");
             TxtStatusGeral.Text = "Download concluído e conferido com assinatura SHA-256.";
+            tarefa.Etapa("Instalando…");
 
             if (!FecharProcessoSeguro("NexusLS"))
             {
@@ -141,10 +144,11 @@ public partial class MainWindow
             _versaoDisponivel = null;
             BrdNovidade.Visibility = Visibility.Collapsed;
             TxtStatusGeral.Text = "Nexus LS atualizado com sucesso para a versão " + versaoInstaladaNova;
-            JanelaDialogo.Mostrar("Atualização Concluída", "Nexus LS atualizado com sucesso para a versão " + versaoInstaladaNova + "!", TipoDialogo.Sucesso, this);
+            tarefa.Concluir("Atualizado para a v" + versaoInstaladaNova);
         }
         catch (Exception ex)
         {
+            tarefa.Falhar();
             TxtStatusGeral.Text = "Erro na atualização: " + ex.Message;
             JanelaDialogo.Mostrar("Falha na Atualização", "Falha na atualização:\n" + ex.Message, TipoDialogo.Erro, this);
         }
@@ -325,11 +329,13 @@ public partial class MainWindow
         PrgAtualizacaoBarTender.IsIndeterminate = true;
         var versaoBaixando = _versaoDisponivelBarTender.Versao;
         TxtStatusGeral.Text = $"Baixando Nexus Etiquetas versão {versaoBaixando}...";
+        using var tarefa = NovaTarefa("etiquetas", "Nexus Etiquetas");
 
         try
         {
             var progresso = new Progress<double>(p =>
             {
+                tarefa.Progresso(p);
                 PrgAtualizacaoBarTender.IsIndeterminate = false;
                 PrgAtualizacaoBarTender.Value = p * 100;
                 TxtStatusGeral.Text = $"Baixando atualização do BarTender... {p:P0}";
@@ -337,6 +343,7 @@ public partial class MainWindow
 
             var arquivoBaixado = await _atualizadorBarTender.BaixarAsync(_versaoDisponivelBarTender, progresso, "NexusBarTender");
             TxtStatusGeral.Text = "Download do Nexus Etiquetas concluído com verificação SHA-256.";
+            tarefa.Etapa("Instalando…");
 
             if (!FecharProcessoSeguro("NexusBarTender"))
             {
@@ -358,10 +365,11 @@ public partial class MainWindow
             _versaoDisponivelBarTender = null;
             BrdNovidadeBarTender.Visibility = Visibility.Collapsed;
             TxtStatusGeral.Text = "Nexus Etiquetas atualizado com sucesso para a versão " + versaoBaixando;
-            JanelaDialogo.Mostrar("Atualização Concluída", "Nexus Etiquetas atualizado com sucesso!", TipoDialogo.Sucesso, this);
+            tarefa.Concluir("Atualizado para a v" + versaoBaixando);
         }
         catch (Exception ex)
         {
+            tarefa.Falhar();
             TxtStatusGeral.Text = "Erro na atualização do Nexus Etiquetas: " + ex.Message;
             JanelaDialogo.Mostrar("Falha na Atualização", "Falha na atualização do Nexus Etiquetas:\n" + ex.Message, TipoDialogo.Erro, this);
         }

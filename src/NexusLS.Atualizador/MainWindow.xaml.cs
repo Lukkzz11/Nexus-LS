@@ -465,7 +465,7 @@ public partial class MainWindow : Window
             RegistroDeLog.Info($"Hub iniciando {nome}: \"{exe}\" {argumento}".TrimEnd());
             Process.Start(psi);
             TxtStatusGeral.Text = nome + " iniciado com sucesso.";
-            SinalizarAbrindo(origem);
+            SinalizarAbrindo(origem, argumento == "--gestao" ? "gestao" : "pdv", nome);
         }
         catch (Exception ex)
         {
@@ -510,7 +510,7 @@ public partial class MainWindow : Window
                 WorkingDirectory = Path.GetDirectoryName(exe)!
             });
             TxtStatusGeral.Text = "Nexus Etiquetas iniciado com sucesso.";
-            SinalizarAbrindo(sender);
+            SinalizarAbrindo(sender, "etiquetas", "Nexus Etiquetas");
         }
         catch (Exception ex)
         {

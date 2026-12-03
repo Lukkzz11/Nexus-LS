@@ -23,6 +23,20 @@ public partial class App : Application
     {
         base.OnStartup(e);
 
+        var idxAnimacoes = Array.FindIndex(e.Args, a => a.Equals("--capturar-animacoes", StringComparison.OrdinalIgnoreCase));
+        if (idxAnimacoes >= 0)
+        {
+            var pasta = idxAnimacoes < e.Args.Length - 1 ? e.Args[idxAnimacoes + 1] : Path.Combine(Path.GetTempPath(), "NexusHubAnimacoes");
+            ShutdownMode = ShutdownMode.OnExplicitShutdown;
+            Dispatcher.InvokeAsync(async () =>
+            {
+                try { await EfeitosHub.SalvarQuadrosAsync(pasta); }
+                catch (Exception ex) { RegistroDeLog.Erro("Hub: falha ao gerar os quadros das animações.", ex); }
+                Shutdown(0);
+            });
+            return;
+        }
+
         var idxAbertura = Array.FindIndex(e.Args, a => a.Equals("--capturar-abertura", StringComparison.OrdinalIgnoreCase));
         if (idxAbertura >= 0)
         {

@@ -260,7 +260,7 @@ public partial class MainWindow
                 WorkingDirectory = Path.GetDirectoryName(exe)!
             });
             TxtStatusGeral.Text = "Alinhavo iniciado com sucesso.";
-            SinalizarAbrindo(sender);
+            SinalizarAbrindo(sender, "alinhavo", "Alinhavo");
         }
         catch (Exception ex)
         {
@@ -278,6 +278,7 @@ public partial class MainWindow
         PrgAlinhavo.Visibility = Visibility.Visible;
         PrgAlinhavo.IsIndeterminate = true;
         TxtBtnAlinhavo.Text = "Consultando…";
+        using var tarefa = NovaTarefa("alinhavo", "Alinhavo");
         try
         {
             if (_infoAlinhavo is null) _infoAlinhavo = await FonteDoAlinhavo.UltimaAsync();
@@ -291,6 +292,7 @@ public partial class MainWindow
             TxtStatusGeral.Text = $"Baixando o Alinhavo v{info.Versao}...";
             var progresso = new Progress<double>(p =>
             {
+                tarefa.Progresso(p);
                 PrgAlinhavo.IsIndeterminate = false;
                 PrgAlinhavo.Value = p * 100;
                 TxtBtnAlinhavo.Text = $"Baixando… {p:P0}";
@@ -299,6 +301,7 @@ public partial class MainWindow
             var zip = await InstalacaoAlinhavo.BaixarAsync(FonteDoAlinhavo.FonteDoZip, info.Zip, temp, progresso);
 
             TxtBtnAlinhavo.Text = "Instalando…";
+            tarefa.Etapa("Instalando…");
             PrgAlinhavo.IsIndeterminate = true;
             if (!FecharProcessoSeguro("alinhavo"))
             {
@@ -312,14 +315,11 @@ public partial class MainWindow
             CriarAtalhosAlinhavo(_exeAlinhavo);
 
             TxtStatusGeral.Text = $"Alinhavo v{info.Versao} {(atualizando ? "atualizado" : "instalado")} com sucesso.";
-            JanelaDialogo.Mostrar(
-                atualizando ? "Atualização Concluída" : "Instalação Concluída",
-                $"Alinhavo v{info.Versao} {(atualizando ? "atualizado" : "instalado")} com sucesso!\nO atalho \"Alinhavo\" está na Área de Trabalho e no Menu Iniciar.",
-                TipoDialogo.Sucesso,
-                this);
+            tarefa.Concluir(atualizando ? $"Atualizado para a v{info.Versao}" : $"v{info.Versao} instalado • atalho na Área de Trabalho");
         }
         catch (Exception ex)
         {
+            tarefa.Falhar();
             TxtStatusGeral.Text = "Alinhavo: " + InstalacaoAlinhavo.Traduzir(ex);
             JanelaDialogo.Mostrar(atualizando ? "Falha na Atualização" : "Falha na Instalação", InstalacaoAlinhavo.Traduzir(ex), TipoDialogo.Erro, this);
         }

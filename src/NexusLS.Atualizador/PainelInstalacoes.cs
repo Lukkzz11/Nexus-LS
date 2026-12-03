@@ -1,0 +1,328 @@
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media;
+using System.Windows.Media.Animation;
+using System.Windows.Shapes;
+using System.Windows.Threading;
+using Path = System.Windows.Shapes.Path;
+
+namespace NexusLS.Atualizador;
+
+/// <summary>
+/// Painel flutuante (canto inferior direito) que acompanha as instalações e atualizações de apps, uma linha
+/// por app: o ícone tem um anel que enche com o download, gira enquanto instala e, no fim, fica verde e
+/// ganha um ✓ que se desenha. Não bloqueia o Hub e aguenta várias ao mesmo tempo ("Atualizar tudo").
+/// Some sozinho pouco depois que tudo termina.
+/// </summary>
+public sealed class PainelInstalacoes : Border
+{
+    private static readonly Duration Rapido = new(TimeSpan.FromMilliseconds(260));
+    private static readonly IEasingFunction Suave = new CubicEase { EasingMode = EasingMode.EaseOut };
+
+    public event Action? Fechado;
+
+    private readonly StackPanel _linhas = new();
+    private readonly TextBlock _titulo;
+    private readonly TextBlock _resumo;
+    private readonly TranslateTransform _desloc = new(0, 30);
+    private readonly List<TarefaInstalacao> _tarefas = new();
+    private DispatcherTimer? _timerFechar;
+    private bool _fechando;
+
+    internal static bool Animado => SystemParameters.ClientAreaAnimation;
+
+    public PainelInstalacoes()
+    {
+        Width = 360;
+        HorizontalAlignment = HorizontalAlignment.Right;
+        VerticalAlignment = VerticalAlignment.Bottom;
+        Margin = new Thickness(0, 0, 24, 24);
+        Background = Brushes.White;
+        BorderBrush = Pincel("#E2E8F0");
+        BorderThickness = new Thickness(1);
+        CornerRadius = new CornerRadius(14);
+        Padding = new Thickness(16, 14, 16, 8);
+        Effect = new System.Windows.Media.Effects.DropShadowEffect
+        {
+            BlurRadius = 28, ShadowDepth = 6, Opacity = 0.18, Color = Color.FromRgb(15, 23, 42),
+        };
+        RenderTransform = _desloc;
+        Opacity = 0;
+
+        var raiz = new StackPanel();
+        var topo = new DockPanel { Margin = new Thickness(0, 0, 0, 6) };
+        _resumo = new TextBlock { FontSize = 12, Foreground = Pincel("#64748B"), VerticalAlignment = VerticalAlignment.Center };
+        DockPanel.SetDock(_resumo, Dock.Right);
+        topo.Children.Add(_resumo);
+        _titulo = new TextBlock { Text = "Instalações", FontSize = 14, FontWeight = FontWeights.Bold, Foreground = Pincel("#0F172A") };
+        topo.Children.Add(_titulo);
+        raiz.Children.Add(topo);
+        raiz.Children.Add(_linhas);
+        Child = raiz;
+
+        Loaded += (_, _) => Entrar();
+    }
+
+    private void Entrar()
+    {
+        if (!Animado) { Opacity = 1; _desloc.Y = 0; return; }
+        BeginAnimation(OpacityProperty, new DoubleAnimation(1, Rapido) { EasingFunction = Suave });
+        _desloc.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(0, Rapido) { EasingFunction = Suave });
+    }
+
+    internal TarefaInstalacao Adicionar(FrameworkElement icone, Color cor, string nome)
+    {
+        _timerFechar?.Stop();
+        var tarefa = new TarefaInstalacao(this, icone, cor, nome);
+        _tarefas.Add(tarefa);
+        _linhas.Children.Add(tarefa.Linha);
+        AtualizarResumo();
+        return tarefa;
+    }
+
+    internal void Remover(TarefaInstalacao tarefa)
+    {
+        _tarefas.Remove(tarefa);
+        _linhas.Children.Remove(tarefa.Linha);
+        VerificarFim();
+    }
+
+    internal void VerificarFim()
+    {
+        AtualizarResumo();
+        if (_tarefas.Any(t => !t.Terminada)) return;
+        if (_tarefas.Count == 0) { Fechar(); return; }
+
+        _titulo.Text = _tarefas.All(t => t.Sucesso) ? "Tudo pronto" : "Instalações";
+        _timerFechar?.Stop();
+        _timerFechar = new DispatcherTimer { Interval = TimeSpan.FromSeconds(2.6) };
+        _timerFechar.Tick += (_, _) => { _timerFechar.Stop(); Fechar(); };
+        _timerFechar.Start();
+    }
+
+    private void AtualizarResumo()
+    {
+        var andamento = _tarefas.Count(t => !t.Terminada);
+        _resumo.Text = andamento switch
+        {
+            0 => "",
+            1 => "1 em andamento",
+            _ => $"{andamento} em andamento",
+        };
+        if (andamento > 0) _titulo.Text = "Instalações";
+    }
+
+    private void Fechar()
+    {
+        if (_fechando) return;
+        _fechando = true;
+        if (!Animado) { Fechado?.Invoke(); return; }
+        var saida = new DoubleAnimation(0, Rapido) { EasingFunction = Suave };
+        saida.Completed += (_, _) => Fechado?.Invoke();
+        BeginAnimation(OpacityProperty, saida);
+        _desloc.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(24, Rapido) { EasingFunction = Suave });
+    }
+
+    internal static SolidColorBrush Pincel(string hex) => new((Color)ColorConverter.ConvertFromString(hex));
+}
+
+/// <summary>Uma linha do painel. Use com <c>using</c>: se o fluxo sair no meio (cancelado), a linha some.</summary>
+public sealed class TarefaInstalacao : IDisposable
+{
+    private const double Tamanho = 52, Raio = 23, Espessura = 4;
+
+    internal Grid Linha { get; } = new() { Margin = new Thickness(0, 6, 0, 6) };
+    internal bool Terminada { get; private set; }
+    internal bool Sucesso { get; private set; }
+
+    private readonly PainelInstalacoes _painel;
+    private readonly Path _arco;
+    private readonly RotateTransform _giro = new(0, Tamanho / 2, Tamanho / 2);
+    private readonly ScaleTransform _escalaIcone = new(1, 1);
+    private readonly Border _selo;
+    private readonly ScaleTransform _escalaSelo = new(0, 0);
+    private readonly Path _marca;
+    private readonly TextBlock _etapa;
+    private readonly Color _cor;
+    private bool _baixando = true;
+    private bool _girando;
+
+    internal TarefaInstalacao(PainelInstalacoes painel, FrameworkElement icone, Color cor, string nome)
+    {
+        _painel = painel;
+        _cor = cor;
+        Linha.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        Linha.ColumnDefinitions.Add(new ColumnDefinition());
+
+        var areaIcone = new Grid { Width = Tamanho, Height = Tamanho, Margin = new Thickness(0, 0, 12, 0) };
+        areaIcone.Children.Add(new Ellipse { Stroke = PainelInstalacoes.Pincel("#E2E8F0"), StrokeThickness = Espessura, Margin = new Thickness(Tamanho / 2 - Raio - Espessura / 2) });
+        _arco = new Path
+        {
+            Stroke = new SolidColorBrush(cor), StrokeThickness = Espessura,
+            StrokeStartLineCap = PenLineCap.Round, StrokeEndLineCap = PenLineCap.Round,
+            RenderTransform = _giro,
+        };
+        areaIcone.Children.Add(_arco);
+        icone.Width = icone.Height = 32;
+        icone.HorizontalAlignment = HorizontalAlignment.Center;
+        icone.VerticalAlignment = VerticalAlignment.Center;
+        icone.RenderTransformOrigin = new Point(0.5, 0.5);
+        icone.RenderTransform = _escalaIcone;
+        areaIcone.Children.Add(icone);
+
+        _marca = new Path
+        {
+            Data = Geometry.Parse("M5.5,10.5 L8.8,13.6 L14.8,7"), Stroke = Brushes.White, StrokeThickness = 2.4,
+            StrokeStartLineCap = PenLineCap.Round, StrokeEndLineCap = PenLineCap.Round, StrokeLineJoin = PenLineJoin.Round,
+            StrokeDashArray = new DoubleCollection { 6, 6 }, StrokeDashOffset = 6,
+        };
+        _selo = new Border
+        {
+            Width = 20, Height = 20, CornerRadius = new CornerRadius(10), Background = PainelInstalacoes.Pincel("#16A34A"),
+            BorderBrush = Brushes.White, BorderThickness = new Thickness(2),
+            HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Bottom,
+            RenderTransformOrigin = new Point(0.5, 0.5), RenderTransform = _escalaSelo,
+            Child = new Canvas { Width = 16, Height = 16, Margin = new Thickness(-2), Children = { _marca } },
+        };
+        areaIcone.Children.Add(_selo);
+        Linha.Children.Add(areaIcone);
+
+        var textos = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
+        textos.Children.Add(new TextBlock { Text = nome, FontSize = 13, FontWeight = FontWeights.SemiBold, Foreground = PainelInstalacoes.Pincel("#0F172A") });
+        _etapa = new TextBlock { Text = "Consultando a nuvem…", FontSize = 12, Foreground = PainelInstalacoes.Pincel("#64748B"), Margin = new Thickness(0, 2, 0, 0), TextTrimming = TextTrimming.CharacterEllipsis };
+        textos.Children.Add(_etapa);
+        Grid.SetColumn(textos, 1);
+        Linha.Children.Add(textos);
+
+        Girar();
+
+        if (PainelInstalacoes.Animado)
+        {
+            var desloc = new TranslateTransform(0, 10);
+            Linha.RenderTransform = desloc;
+            Linha.Opacity = 0;
+            var d = new Duration(TimeSpan.FromMilliseconds(240));
+            Linha.BeginAnimation(UIElement.OpacityProperty, new DoubleAnimation(1, d));
+            desloc.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(0, d) { EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut } });
+        }
+    }
+
+    /// <summary>Download de 0 a 1: o anel enche.</summary>
+    public void Progresso(double p)
+    {
+        if (Terminada || !_baixando) return;
+        PararGiro();
+        DesenharArco(Math.Clamp(p, 0, 1));
+        _etapa.Text = $"Baixando… {p:P0}";
+    }
+
+    /// <summary>Etapa sem porcentagem (instalando, conferindo): o anel gira.</summary>
+    public void Etapa(string texto)
+    {
+        if (Terminada) return;
+        _baixando = false;
+        _etapa.Text = texto;
+        Girar();
+    }
+
+    public void Concluir(string texto)
+    {
+        if (Terminada) return;
+        Terminada = Sucesso = true;
+        PararGiro();
+        var verde = PainelInstalacoes.Pincel("#16A34A");
+        _arco.Stroke = verde;
+        DesenharArco(1);
+        _etapa.Text = texto;
+        _etapa.Foreground = PainelInstalacoes.Pincel("#15803D");
+        Carimbar();
+        _painel.VerificarFim();
+    }
+
+    public void Falhar(string texto = "Não foi possível concluir")
+    {
+        if (Terminada) return;
+        Terminada = true;
+        PararGiro();
+        var vermelho = PainelInstalacoes.Pincel("#DC2626");
+        _arco.Stroke = vermelho;
+        DesenharArco(1);
+        _selo.Background = vermelho;
+        _marca.Data = Geometry.Parse("M6.5,6.5 L13.5,13.5 M13.5,6.5 L6.5,13.5");
+        _marca.StrokeDashArray = new DoubleCollection { 10, 10 };
+        _marca.StrokeDashOffset = 10;
+        _etapa.Text = texto;
+        _etapa.Foreground = vermelho;
+        Carimbar();
+        _painel.VerificarFim();
+    }
+
+    /// <summary>Saiu sem concluir nem falhar (ex.: o usuário não fechou o app): a linha some.</summary>
+    public void Dispose()
+    {
+        if (Terminada) return;
+        Terminada = true;
+        PararGiro();
+        _painel.Remover(this);
+    }
+
+    private void Carimbar()
+    {
+        var offsetFinal = 0d;
+        if (!PainelInstalacoes.Animado)
+        {
+            _escalaSelo.ScaleX = _escalaSelo.ScaleY = 1;
+            _marca.StrokeDashOffset = offsetFinal;
+            return;
+        }
+        var pop = new DoubleAnimation(0, 1, new Duration(TimeSpan.FromMilliseconds(320))) { EasingFunction = new BackEase { Amplitude = 0.6, EasingMode = EasingMode.EaseOut } };
+        _escalaSelo.BeginAnimation(ScaleTransform.ScaleXProperty, pop);
+        _escalaSelo.BeginAnimation(ScaleTransform.ScaleYProperty, pop);
+        _marca.BeginAnimation(Shape.StrokeDashOffsetProperty, new DoubleAnimation(offsetFinal, new Duration(TimeSpan.FromMilliseconds(260)))
+        {
+            BeginTime = TimeSpan.FromMilliseconds(200), EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut },
+        });
+        // O ícone dá um "pulinho" de comemoração.
+        var pulo = new DoubleAnimationUsingKeyFrames { Duration = TimeSpan.FromMilliseconds(380) };
+        pulo.KeyFrames.Add(new EasingDoubleKeyFrame(1.12, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(160)), new CubicEase { EasingMode = EasingMode.EaseOut }));
+        pulo.KeyFrames.Add(new EasingDoubleKeyFrame(1, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(380)), new CubicEase { EasingMode = EasingMode.EaseInOut }));
+        _escalaIcone.BeginAnimation(ScaleTransform.ScaleXProperty, pulo);
+        _escalaIcone.BeginAnimation(ScaleTransform.ScaleYProperty, pulo);
+    }
+
+    private void Girar()
+    {
+        DesenharArco(0.28);
+        if (_girando || !PainelInstalacoes.Animado) return;
+        _girando = true;
+        _giro.BeginAnimation(RotateTransform.AngleProperty, new DoubleAnimation(0, 360, new Duration(TimeSpan.FromSeconds(0.9))) { RepeatBehavior = RepeatBehavior.Forever });
+    }
+
+    private void PararGiro()
+    {
+        if (!_girando) return;
+        _girando = false;
+        _giro.BeginAnimation(RotateTransform.AngleProperty, null);
+        _giro.Angle = 0;
+    }
+
+    private void DesenharArco(double fracao)
+    {
+        const double c = Tamanho / 2;
+        if (fracao >= 0.999)
+        {
+            _arco.Data = new EllipseGeometry(new Point(c, c), Raio, Raio);
+            return;
+        }
+        if (fracao <= 0.001) { _arco.Data = null; return; }
+        var fim = -Math.PI / 2 + fracao * 2 * Math.PI;
+        var g = new StreamGeometry();
+        using (var ctx = g.Open())
+        {
+            ctx.BeginFigure(new Point(c, c - Raio), false, false);
+            ctx.ArcTo(new Point(c + Raio * Math.Cos(fim), c + Raio * Math.Sin(fim)), new Size(Raio, Raio), 0, fracao > 0.5, SweepDirection.Clockwise, true, false);
+        }
+        g.Freeze();
+        _arco.Data = g;
+    }
+}

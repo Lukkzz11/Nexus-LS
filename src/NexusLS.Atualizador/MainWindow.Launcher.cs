@@ -358,8 +358,9 @@ public partial class MainWindow
     // ==================== "ABRINDO…" ====================
 
     /// <summary>Depois de mandar abrir um app, o botão mostra "Abrindo…" por alguns segundos (e não aceita outro clique).</summary>
-    private void SinalizarAbrindo(object? origem)
+    private void SinalizarAbrindo(object? origem, string app, string nome = "")
     {
+        AnimarLancamento(origem, app, nome);
         var botao = origem switch
         {
             Button b => b,

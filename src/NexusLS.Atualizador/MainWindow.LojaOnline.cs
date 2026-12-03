@@ -208,7 +208,7 @@ public partial class MainWindow
                 WorkingDirectory = Path.GetDirectoryName(exe)!
             });
             TxtStatusGeral.Text = "Nexus Catálogo iniciado com sucesso.";
-            SinalizarAbrindo(sender);
+            SinalizarAbrindo(sender, "catalogo", "Nexus Catálogo");
         }
         catch (Exception ex)
         {
@@ -224,6 +224,7 @@ public partial class MainWindow
         PrgCatalogo.Visibility = Visibility.Visible;
         PrgCatalogo.IsIndeterminate = true;
         TxtBtnCatalogo.Text = "Consultando…";
+        using var tarefa = NovaTarefa("catalogo", "Nexus Catálogo");
         try
         {
             var fonte = new FonteGitHub(HttpCompartilhado, ConfiguracaoAtualizacao.Repositorio(), ExeLojaOnline, ExeLojaOnline + ".sha256");
@@ -239,6 +240,7 @@ public partial class MainWindow
             TxtStatusGeral.Text = $"Baixando o Nexus Catálogo v{info.Versao}...";
             var progresso = new Progress<double>(p =>
             {
+                tarefa.Progresso(p);
                 PrgCatalogo.IsIndeterminate = false;
                 PrgCatalogo.Value = p * 100;
                 TxtBtnCatalogo.Text = $"Baixando… {p:P0}";
@@ -248,6 +250,7 @@ public partial class MainWindow
             var baixado = await servico.BaixarAsync(info, progresso, "NexusLojaOnline");
 
             TxtBtnCatalogo.Text = "Instalando…";
+            tarefa.Etapa("Instalando…");
             PrgCatalogo.IsIndeterminate = true;
             if (!FecharProcessoSeguro("NexusLojaOnline"))
             {
@@ -265,14 +268,11 @@ public partial class MainWindow
             CriarAtalhosLojaOnline(destino);
 
             TxtStatusGeral.Text = $"Nexus Catálogo v{info.Versao} {(atualizando ? "atualizado" : "instalado")} com sucesso.";
-            JanelaDialogo.Mostrar(
-                atualizando ? "Atualização Concluída" : "Instalação Concluída",
-                $"Nexus Catálogo v{info.Versao} {(atualizando ? "atualizado" : "instalado")} com sucesso!\nO atalho \"Nexus Catálogo\" está na Área de Trabalho e no Menu Iniciar.",
-                TipoDialogo.Sucesso,
-                this);
+            tarefa.Concluir(atualizando ? $"Atualizado para a v{info.Versao}" : $"v{info.Versao} instalado • atalho na Área de Trabalho");
         }
         catch (Exception ex)
         {
+            tarefa.Falhar();
             TxtStatusGeral.Text = "Nexus Catálogo: " + ex.Message;
             JanelaDialogo.Mostrar(atualizando ? "Falha na Atualização" : "Falha na Instalação", "Não foi possível instalar o Nexus Catálogo:\n" + ex.Message, TipoDialogo.Erro, this);
         }
@@ -345,12 +345,15 @@ public partial class MainWindow
             if (res.Estado != EstadoVerificacao.Disponivel || res.Nova is null)
                 return $"• Nexus Catálogo: atualizado (v{res.Atual})";
 
-            var baixado = await servico.BaixarAsync(res.Nova, new Progress<double>(), "NexusLojaOnline");
+            using var tarefa = NovaTarefa("catalogo", "Nexus Catálogo");
+            var baixado = await servico.BaixarAsync(res.Nova, new Progress<double>(tarefa.Progresso), "NexusLojaOnline");
             if (!FecharProcessoSeguro("NexusLojaOnline"))
                 return "• Nexus Catálogo: feche o programa e verifique de novo para atualizar";
 
+            tarefa.Etapa("Instalando…");
             File.Copy(exe, Path.Combine(Path.GetDirectoryName(exe)!, "NexusLojaOnline.anterior.exe"), overwrite: true);
             AtualizadorService.TrocarExecutavel(exe, baixado);
+            tarefa.Concluir($"Atualizado para a v{res.Nova.Versao}");
             _infoLojaOnline = res.Nova;
             CarregarStatusVersaoLojaOnline();
             return $"• Nexus Catálogo: atualizado para v{res.Nova.Versao}";

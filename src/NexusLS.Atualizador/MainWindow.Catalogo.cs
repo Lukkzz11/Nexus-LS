@@ -132,6 +132,7 @@ public partial class MainWindow
             {
                 var exe = Path.Combine(PastaDoApp(app), app.Exe!);
                 Process.Start(new ProcessStartInfo(exe) { UseShellExecute = true, WorkingDirectory = PastaDoApp(app) });
+                AnimarLancamento(sender, "app", app.Nome);
             }
         }
         catch (Exception ex)
@@ -146,6 +147,7 @@ public partial class MainWindow
         var app = cartao.App;
         var temp = Path.Combine(Path.GetTempPath(), "NexusHub-" + Guid.NewGuid().ToString("N"));
         cartao.Mostrar("Consultando a nuvem...", "Aguarde", livre: false);
+        using var tarefa = NovaTarefa("app", app.Nome);
         try
         {
             var fonte = new FonteGitHub(HttpCompartilhado, ConfiguracaoAtualizacao.Repositorio(), app.Pacote!, app.Pacote + ".sha256");
@@ -155,6 +157,7 @@ public partial class MainWindow
             var progresso = new Progress<double>(p =>
             {
                 if (!cartao.Livre) cartao.Mostrar($"Baixando... {p:P0}", "Aguarde", livre: false);
+                tarefa.Progresso(p);
             });
             var zip = await InstalacaoAlinhavo.BaixarAsync(fonte, info, temp, progresso, nomeDoApp: app.Nome, nomeDoZip: app.Pacote!);
 
@@ -165,13 +168,19 @@ public partial class MainWindow
             }
 
             cartao.Mostrar("Instalando...", "Aguarde", livre: false);
+            tarefa.Etapa("Instalando…");
             var pasta = PastaDoApp(app);
             await Task.Run(() =>
             {
                 InstalacaoAlinhavo.Instalar(zip, pasta, app.Nome, app.Exe!);
                 File.WriteAllText(Path.Combine(pasta, InstalacaoAlinhavo.ArquivoVersao), app.Versao + "\n");
             });
-            JanelaDialogo.Mostrar("Instalação Concluída", $"{app.Nome} v{app.Versao} instalado. Abra por esta tela.", TipoDialogo.Sucesso, this);
+            tarefa.Concluir($"v{app.Versao} instalado • abra por esta tela");
+        }
+        catch
+        {
+            tarefa.Falhar();
+            throw;
         }
         finally
         {
