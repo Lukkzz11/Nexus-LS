@@ -80,6 +80,37 @@ public sealed class TrocaTelaTests : IDisposable
     }
 
     [Fact]
+    public async Task F7_depois_da_venda_prepara_o_comprovante_em_PDF_no_WhatsApp()
+    {
+        var configuracao = new ConfiguracaoService(_banco.Fabrica);
+        var gaveta = new NexusLS.Core.Gaveta.GavetaService(Path.Combine(_pasta, "gaveta"));
+        var cupons = new CupomService(_banco.Fabrica, configuracao, _impressora, gaveta);
+        var rascunho = new RascunhoService(new RascunhoStore(Path.Combine(_pasta, "r7.json")), _banco.Fabrica);
+        var pdv = new PdvViewModel(_produtos, _vendas, rascunho, new ClienteService(_banco.Fabrica), cupons, TimeSpan.Zero);
+        (string Telefone, string Mensagem, string Anexo)? aberto = null;
+        pdv.AbrirWhatsApp = (t, m, a) => aberto = (t, m, a);
+        await _produtos.CadastrarAsync(new DadosProduto("Boné", "555", 2000, 800, 1), 10);
+
+        pdv.Busca = "555";
+        pdv.ProcessarTecla(ComandoTecla.Enter);
+        await AteAsync(() => pdv.Etapa == EtapaPdv.Tamanho, "tamanho");
+        pdv.ProcessarTecla(ComandoTecla.Enter);
+        await AteAsync(() => pdv.Etapa == EtapaPdv.Quantidade, "quantidade");
+        pdv.ProcessarTecla(ComandoTecla.Enter);
+        await AteAsync(() => pdv.Etapa == EtapaPdv.Busca, "carrinho");
+        pdv.ProcessarTecla(ComandoTecla.F10);
+        pdv.ProcessarTecla(ComandoTecla.Enter); pdv.ProcessarTecla(ComandoTecla.Enter);
+        await AteAsync(() => pdv.Etapa == EtapaPdv.Sucesso, "venda");
+
+        pdv.ProcessarTecla(ComandoTecla.F7);
+        await AteAsync(() => aberto is not null, "WhatsApp");
+
+        Assert.EndsWith(".pdf", aberto!.Value.Anexo);
+        Assert.True(File.Exists(aberto.Value.Anexo));
+        Assert.Contains("comprovante", aberto.Value.Mensagem);
+    }
+
+    [Fact]
     public async Task Peca_com_defeito_nao_volta_ao_estoque_ganha_etiqueta_e_pode_ser_consertada()
     {
         var venda = await VendaDeDoisBonesAsync();

@@ -80,6 +80,14 @@ public class CupomService
         return _gaveta.Salvar(Gaveta.CategoriaGaveta.Cupons, Pdf.DocumentosPdf.NomeComprovante(venda), bytes);
     }
 
+    /// <summary>Tudo o que o envio por WhatsApp precisa: o PDF (guardado na gaveta), o telefone do cliente (vazio sem cliente) e a mensagem.</summary>
+    public async Task<(string Telefone, string Mensagem, string Caminho)> PrepararWhatsAppAsync(int vendaId)
+    {
+        var (venda, loja) = await CarregarVendaAsync(vendaId);
+        var caminho = await GuardarPdfNaGavetaAsync(vendaId);
+        return (venda.Cliente?.Telefone ?? "", Comunicacao.RegrasWhatsApp.MensagemComprovante(venda, loja.NomeLoja), caminho);
+    }
+
     /// <summary>
     /// Chamado logo após finalizar a venda: guarda o PDF na gaveta (se a opção estiver ligada) e imprime (se a impressão
     /// automática estiver ligada). Falha ao guardar o PDF nunca impede a venda nem a impressão. Devolve se imprimiu.

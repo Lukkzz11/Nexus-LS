@@ -286,10 +286,8 @@ public partial class VendasViewModel : ViewModelBase
     private Task EnviarWhatsAppAsync() => ExecutarAsync(async () =>
     {
         if (Selecionada is not { } venda) return;
-        var caminho = await _cupons.GuardarPdfNaGavetaAsync(venda.Id);
-        var nomeLoja = _configuracao is null ? "Nexus LS" : (await _configuracao.ObterAsync()).NomeLoja;
-        var mensagem = NexusLS.Core.Comunicacao.RegrasWhatsApp.MensagemComprovante(venda, nomeLoja);
-        NexusLS.App.Views.WhatsAppWindow.Abrir(null, venda.Cliente?.Telefone ?? "", mensagem, caminho);
+        var (telefone, mensagem, caminho) = await _cupons.PrepararWhatsAppAsync(venda.Id);
+        NexusLS.App.Views.WhatsAppWindow.Abrir(null, telefone, mensagem, caminho);
         MostrarSucesso("Comprovante guardado na gaveta e preparado no WhatsApp.");
     });
 

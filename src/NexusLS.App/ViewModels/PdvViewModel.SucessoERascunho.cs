@@ -46,6 +46,19 @@ public partial class PdvViewModel
         MostrarSucesso("Comprovante para presente enviado para a impressora.");
     });
 
+    /// <summary>A tela do WhatsApp recebe (telefone, mensagem, PDF). Trocável nos testes.</summary>
+    public Action<string, string, string> AbrirWhatsApp { get; set; } =
+        (telefone, mensagem, anexo) => NexusLS.App.Views.WhatsAppWindow.Abrir(null, telefone, mensagem, anexo);
+
+    /// <summary>Comprovante não fiscal em PDF da venda que acabou de ser finalizada, já preparado no WhatsApp.</summary>
+    [RelayCommand]
+    private Task EnviarWhatsAppAsync() => ExecutarOcupadoAsync(async () =>
+    {
+        var (telefone, mensagem, caminho) = await _cupons.PrepararWhatsAppAsync(_ultimaVendaId);
+        AbrirWhatsApp(telefone, mensagem, caminho);
+        MostrarSucesso("Comprovante em PDF preparado no WhatsApp: confira o número e clique em Enviar.");
+    });
+
     // ================= Rascunho =================
 
     /// <summary>

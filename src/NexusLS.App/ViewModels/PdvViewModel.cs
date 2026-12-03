@@ -11,7 +11,7 @@ namespace NexusLS.App.ViewModels;
 public enum EtapaPdv { Busca, Tamanho, Quantidade, Desconto, Pagamento, Sucesso, Troca, MaisTamanhos }
 
 /// <summary>As teclas que o fluxo entende. A tela traduz as teclas do WPF para estas.</summary>
-public enum ComandoTecla { Enter, Esc, Esquerda, Direita, Cima, Baixo, F10, Espaco, F6 }
+public enum ComandoTecla { Enter, Esc, Esquerda, Direita, Cima, Baixo, F10, Espaco, F6, F7 }
 
 /// <summary>Para onde o ViewModel pede que o cursor vá (a tela é quem sabe mexer no foco).</summary>
 public enum AlvoFoco { Busca, Modal, Quantidade, Desconto, ValorRecebido, Cliente, MaisTamanhos }

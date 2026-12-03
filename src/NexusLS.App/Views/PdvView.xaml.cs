@@ -140,8 +140,11 @@ public partial class PdvView : UserControl
                 vm.AlternarTabelaCommand.Execute(null);
                 e.Handled = true;
                 return;
-            case Key.F6 when vm.Etapa == EtapaPdv.Pagamento:
+            case Key.F6 when vm.Etapa is EtapaPdv.Pagamento or EtapaPdv.Sucesso:
                 e.Handled = vm.ProcessarTecla(ComandoTecla.F6);
+                return;
+            case Key.F7 when vm.Etapa == EtapaPdv.Sucesso:
+                e.Handled = vm.ProcessarTecla(ComandoTecla.F7);
                 return;
             // Espaço com a busca VAZIA troca varejo/atacado. Com texto digitado, o espaço é só um espaço (ex.: "camiseta azul").
             case Key.Space when vm.Etapa == EtapaPdv.Busca && vm.Busca.Length == 0 && CaixaBusca.IsKeyboardFocused:

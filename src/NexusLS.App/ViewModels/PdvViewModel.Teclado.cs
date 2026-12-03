@@ -206,6 +206,7 @@ public partial class PdvViewModel
                 else _ = ExecutarOcupadoAsync(ReimprimirCupomAsync);
                 return true;
             case ComandoTecla.F6: ImprimirPresenteCommand.Execute(null); return true;
+            case ComandoTecla.F7: EnviarWhatsAppCommand.Execute(null); return true;
             case ComandoTecla.Esc: NovaVenda(); return true;
             default: return false;
         }
