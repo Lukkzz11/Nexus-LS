@@ -117,6 +117,7 @@
             </StackPanel>
 
             <Border Grid.Row="3" Style="{StaticResource Painel}" Padding="0">
+              <Grid>
                 <DataGrid ItemsSource="{Binding Produtos}"
                           SelectedItem="{Binding Selecionado, Mode=TwoWay}"
                           AutoGenerateColumns="False" IsReadOnly="True"
@@ -161,6 +162,21 @@
                                             Binding="{Binding Sobra, Mode=OneWay, Converter={StaticResource BoolTexto}, ConverterParameter='Sobra|'}" />
                     </DataGrid.Columns>
                 </DataGrid>
+                <local:EstadoVazio Ilustracao="estoque" Titulo="Nenhum produto por aqui"
+                                   Texto="Cadastre em Novo produto (Ctrl+N) ou mude a busca e os filtros."
+                                   TextoAcao="Novo produto" Acao="{Binding NovoProdutoTelaCommand}">
+                    <local:EstadoVazio.Style>
+                        <Style TargetType="local:EstadoVazio">
+                            <Setter Property="Visibility" Value="Collapsed" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding Produtos.Count}" Value="0">
+                                    <Setter Property="Visibility" Value="Visible" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </local:EstadoVazio.Style>
+                </local:EstadoVazio>
+              </Grid>
             </Border>
 
             <TextBlock Grid.Row="4" Text="Histórico do produto selecionado" FontWeight="SemiBold" Margin="0,14,0,6" />

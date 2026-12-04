@@ -10,6 +10,7 @@
     <Resource Include="Assets\icone.png" />
     <Resource Include="Assets\nexus.ico" />
     <Resource Include="Assets\gestao.ico" />
+    <Resource Include="Assets\Ilustracoes\*.png" />
   </ItemGroup>
 
   <ItemGroup>

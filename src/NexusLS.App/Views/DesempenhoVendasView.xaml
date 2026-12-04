@@ -121,16 +121,17 @@
                 </ItemsControl>
                 <TextBlock Text="{Binding AvisoLucro}" Foreground="DarkOrange" TextWrapping="Wrap" Margin="0,0,0,12" />
 
-                <TextBlock Text="Nenhuma venda neste período." Margin="0,8" Opacity="0.75">
-                    <TextBlock.Style>
-                        <Style TargetType="TextBlock">
+                <v:EstadoVazio Ilustracao="vendas" Titulo="Nenhuma venda neste período"
+                               Texto="Escolha outro período ou limpe os filtros acima.">
+                    <v:EstadoVazio.Style>
+                        <Style TargetType="v:EstadoVazio">
                             <Setter Property="Visibility" Value="Visible" />
                             <Style.Triggers>
                                 <DataTrigger Binding="{Binding TemVendas}" Value="True"><Setter Property="Visibility" Value="Collapsed" /></DataTrigger>
                             </Style.Triggers>
                         </Style>
-                    </TextBlock.Style>
-                </TextBlock>
+                    </v:EstadoVazio.Style>
+                </v:EstadoVazio>
 
                 <!-- Vendas no tempo -->
                 <Border Style="{StaticResource Painel}" Margin="0,0,0,12">

@@ -164,9 +164,10 @@
 
             <TextBlock DockPanel.Dock="Top" Text="Fechamentos anteriores" FontSize="18" FontWeight="SemiBold" Margin="0,0,0,10" />
             <Grid>
-                <TextBlock Text="Nenhum fechamento feito ainda." Foreground="{DynamicResource CorTextoSuave}">
-                    <TextBlock.Style>
-                        <Style TargetType="TextBlock">
+                <v:EstadoVazio Ilustracao="caixa" Tamanho="96" Titulo="Nenhum fechamento feito ainda"
+                               Texto="Quando você fechar o caixa, o fechamento aparece aqui." VerticalAlignment="Top">
+                    <v:EstadoVazio.Style>
+                        <Style TargetType="v:EstadoVazio">
                             <Setter Property="Visibility" Value="Collapsed" />
                             <Style.Triggers>
                                 <DataTrigger Binding="{Binding Historico.Count}" Value="0">
@@ -174,8 +175,8 @@
                                 </DataTrigger>
                             </Style.Triggers>
                         </Style>
-                    </TextBlock.Style>
-                </TextBlock>
+                    </v:EstadoVazio.Style>
+                </v:EstadoVazio>
                 <ListBox x:Name="ListaHistorico" ItemsSource="{Binding Historico}" BorderThickness="0" Background="Transparent"
                          HorizontalContentAlignment="Stretch" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                          AutomationProperties.Name="Histórico de fechamentos">
