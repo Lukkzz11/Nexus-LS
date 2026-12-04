@@ -1,4 +1,4 @@
-using NexusLS.Core.Diagnostico;
+﻿using NexusLS.Core.Diagnostico;
 using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
@@ -83,6 +83,8 @@ public partial class MainWindow
             ? "Nenhum app novo por enquanto. Quando um for publicado, ele aparece aqui sozinho."
             : "";
         TxtCatalogoAviso.Visibility = cartoes.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+        ImgCatalogoVazio.Visibility = TxtCatalogoAviso.Visibility;
+        TxtCatalogoAviso.TextAlignment = cartoes.Count == 0 ? TextAlignment.Center : TextAlignment.Left;
     }
 
     private static void AtualizarCartao(CartaoDoCatalogo cartao)

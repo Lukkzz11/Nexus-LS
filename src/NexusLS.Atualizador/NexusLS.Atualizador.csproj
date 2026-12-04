@@ -36,5 +36,6 @@
     <Resource Include="Assets\mono-hub.png" />
     <Resource Include="Assets\app-gestao.png" />
     <Resource Include="Assets\mono-gestao.png" />
+    <Resource Include="Assets\Ilustracoes\*.png" />
   </ItemGroup>
 </Project>

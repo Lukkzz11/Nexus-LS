@@ -1,10 +1,11 @@
-using System.Diagnostics;
+﻿using System.Diagnostics;
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
+using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using NexusLS.Core.Atualizacao;
 using NexusLS.Core.Diagnostico;
@@ -282,19 +283,19 @@ public partial class MainWindow
 
     // ==================== BANNER DO INÍCIO ====================
 
-    private sealed record SlideHero(string Olho, string Titulo, string Descricao, string Botao, string[] Cores);
+    private sealed record SlideHero(string Olho, string Titulo, string Descricao, string Botao, string[] Cores, string Ilustracao);
 
     private static readonly SlideHero[] Slides =
     [
         new("DESTAQUE • SUÍTE NEXUS", "Nexus Gestão: Meu Dia e estoque juntos",
             "Acompanhe as vendas do dia, o estoque baixo e as contas a vencer, e abra cada operação em um clique.",
-            "Abrir Nexus Gestão", ["#0D1B3E", "#1E3A8A", "#0284C7"]),
+            "Abrir Nexus Gestão", ["#0D1B3E", "#1E3A8A", "#0284C7"], "hub-gestao"),
         new("FRENTE DE CAIXA • PDV", "Nexus LS: vendas rápidas no balcão",
             "Leitura de código de barras, recebimento por PIX e fechamento de caixa simples.",
-            "Abrir Nexus LS", ["#1E3A8A", "#2563EB", "#38BDF8"]),
+            "Abrir Nexus LS", ["#1E3A8A", "#2563EB", "#38BDF8"], "hub-pdv"),
         new("VITRINE ONLINE", "Nexus Catálogo: sua loja sempre atualizada",
             "Edite produtos, fotos e destaques da vitrine, com o estoque sincronizado sozinho.",
-            "Abrir Nexus Catálogo", ["#065F46", "#059669", "#34D399"]),
+            "Abrir Nexus Catálogo", ["#065F46", "#059669", "#34D399"], "hub-catalogo"),
     ];
 
     private void BtnHeroSlide_Click(object sender, RoutedEventArgs e)
@@ -309,6 +310,25 @@ public partial class MainWindow
 
     private void HeroBanner_MouseEnter(object sender, MouseEventArgs e) => _heroMouseDentro = true;
     private void HeroBanner_MouseLeave(object sender, MouseEventArgs e) => _heroMouseDentro = false;
+
+    /// <summary>Com a janela estreita (banner com menos de ~940 px, janela com menos de ~1100), a ilustração some para não apertar o texto.</summary>
+    private void HeroBanner_SizeChanged(object sender, SizeChangedEventArgs e) =>
+        GrdHeroIlustracao.Visibility = e.NewSize.Width < 940 ? Visibility.Collapsed : Visibility.Visible;
+
+    private static readonly Dictionary<string, BitmapImage> _ilustracoes = new();
+
+    /// <summary>Imagem de Assets/Ilustracoes, lida uma vez e congelada.</summary>
+    private static BitmapImage Ilustracao(string nome)
+    {
+        if (_ilustracoes.TryGetValue(nome, out var pronta)) return pronta;
+        var bmp = new BitmapImage();
+        bmp.BeginInit();
+        bmp.UriSource = new Uri($"pack://application:,,,/Assets/Ilustracoes/{nome}.png");
+        bmp.CacheOption = BitmapCacheOption.OnLoad;
+        bmp.EndInit();
+        bmp.Freeze();
+        return _ilustracoes[nome] = bmp;
+    }
 
     private void AplicarHeroSlide(int idx)
     {
@@ -338,11 +358,16 @@ public partial class MainWindow
             TxtHeroTitulo.Text = slide.Titulo;
             TxtHeroDesc.Text = slide.Descricao;
             TxtHeroBtnLabel.Text = slide.Botao;
+            ImgHeroIlustracao.Source = Ilustracao(slide.Ilustracao);
             PnlHeroConteudo.BeginAnimation(OpacityProperty, new DoubleAnimation(1, Rapido) { EasingFunction = Suave });
+            GrdHeroIlustracao.BeginAnimation(OpacityProperty, new DoubleAnimation(1, Rapido) { EasingFunction = Suave });
+            if (GrdHeroIlustracao.RenderTransform is TranslateTransform ti)
+                ti.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(12, 0, Rapido) { EasingFunction = Suave });
             if (PnlHeroConteudo.RenderTransform is TranslateTransform t)
                 t.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(12, 0, Rapido) { EasingFunction = Suave });
         };
         PnlHeroConteudo.BeginAnimation(OpacityProperty, saida);
+        GrdHeroIlustracao.BeginAnimation(OpacityProperty, new DoubleAnimation(0, new Duration(TimeSpan.FromMilliseconds(140))));
     }
 
     private void BtnHeroPrincipal_Click(object sender, RoutedEventArgs e)
@@ -532,6 +557,8 @@ public partial class MainWindow
             _ => "Nenhum app instalado neste computador."
         };
         TxtFiltroVazio.Visibility = visiveis == 0 ? Visibility.Visible : Visibility.Collapsed;
+        ImgFiltroVazio.Source = Ilustracao(_filtroApps switch { "atualizacao" or "naoinstalados" => "tudo-em-dia", _ => "boas-vindas" });
+        ImgFiltroVazio.Visibility = TxtFiltroVazio.Visibility;
     }
 
     private (bool Instalado, bool Atualizacao) EstadoDoApp(string chave) => chave switch
