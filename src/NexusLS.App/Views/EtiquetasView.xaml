@@ -1,6 +1,7 @@
 <UserControl x:Class="NexusLS.App.Views.EtiquetasView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:v="clr-namespace:NexusLS.App.Views">
 
     <UserControl.Resources>
         <Style x:Key="CelaCentralizada" TargetType="TextBlock">
@@ -122,9 +123,7 @@
                         </DataGrid.Columns>
                     </DataGrid>
 
-                    <TextBlock Text="2. A fila está vazia. Escolha um produto acima e tecle Adicionar."
-                               HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="16"
-                               Foreground="{DynamicResource CorTextoSuave}" IsHitTestVisible="False"
+                    <v:EstadoVazio Ilustracao="etiquetas" Titulo="A fila está vazia" Texto="Escolha um produto acima e tecle Adicionar." Tamanho="96" IsHitTestVisible="False"
                                Visibility="{Binding FilaVazia, Converter={StaticResource BoolVis}}" />
                 </Grid>
             </Border>

@@ -1,6 +1,7 @@
 <UserControl x:Class="NexusLS.App.Views.ComprasView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:v="clr-namespace:NexusLS.App.Views">
 
     <UserControl.Resources>
         <Style x:Key="ColunaNumero" TargetType="TextBlock">
@@ -106,8 +107,7 @@
                             </DataGridTemplateColumn>
                         </DataGrid.Columns>
                     </DataGrid>
-                    <TextBlock Text="Nenhum produto na compra ainda. Busque acima e tecle Enter." HorizontalAlignment="Center" VerticalAlignment="Center"
-                               Foreground="{DynamicResource CorTextoSuave}"
+                    <v:EstadoVazio Ilustracao="lista" Titulo="Nenhum produto na compra ainda" Texto="Busque acima e tecle Enter." Tamanho="96" IsHitTestVisible="False"
                                Visibility="{Binding TemItens, Converter={StaticResource BoolInverso}}" />
                 </Grid>
             </Border>

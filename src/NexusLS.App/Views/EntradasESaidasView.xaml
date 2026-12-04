@@ -97,8 +97,7 @@
                             <DataGridTextColumn Header="Anexo" Binding="{Binding Anexos, Mode=OneWay}" Width="0.9*" MinWidth="70" />
                         </DataGrid.Columns>
                     </DataGrid>
-                    <TextBlock Text="Nenhum lançamento neste período. Use o formulário ao lado para lançar uma entrada ou saída."
-                               Style="{StaticResource TextoApoio}" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="24" TextAlignment="Center"
+                    <v:EstadoVazio Ilustracao="financeiro" Titulo="Nenhum lançamento neste período" Texto="Use o formulário ao lado para lançar uma entrada ou saída." IsHitTestVisible="False"
                                Visibility="{Binding Vazio, Converter={StaticResource BoolVis}}" />
                 </Grid>
             </Border>
