@@ -8,7 +8,7 @@
         FontFamily="{StaticResource FonteTexto}" FontSize="{StaticResource TamCorpo}">
 
     <Window.Resources>
-        <Style x:Key="ItemDoMenu" TargetType="Button" BasedOn="{StaticResource BotaoMenu}">
+        <Style x:Key="ItemDoMenu" TargetType="Button" BasedOn="{StaticResource BotaoMenuEscuro}">
             <Style.Triggers>
                 <DataTrigger Value="True">
                     <DataTrigger.Binding>
@@ -17,10 +17,10 @@
                             <Binding Path="Tag" RelativeSource="{RelativeSource Self}" />
                         </MultiBinding>
                     </DataTrigger.Binding>
-                    <Setter Property="Background" Value="{DynamicResource CorMenuAtivo}" />
-                    <Setter Property="BorderBrush" Value="{DynamicResource CorSelecao}" />
+                    <Setter Property="Background" Value="{DynamicResource CorMenuItemAtivo}" />
+                    <Setter Property="BorderBrush" Value="{DynamicResource CorMenuPilar}" />
                     <Setter Property="FontWeight" Value="SemiBold" />
-                    <Setter Property="Foreground" Value="{DynamicResource CorMenuAtivoTexto}" />
+                    <Setter Property="Foreground" Value="{DynamicResource CorMenuTextoForte}" />
                 </DataTrigger>
             </Style.Triggers>
         </Style>
@@ -37,26 +37,27 @@
             <ColumnDefinition Width="*" />
         </Grid.ColumnDefinitions>
 
-        <Border Style="{StaticResource PainelLateral}">
+        <Border Style="{StaticResource PainelMenuEscuro}">
             <DockPanel>
                 <StackPanel DockPanel.Dock="Bottom" Margin="18,10,14,16">
                     <TextBlock Text="{Binding UsuarioTexto}" TextWrapping="Wrap" FontSize="12" Opacity="0.7" Margin="0,0,0,8" />
-                    <Button Content="Fechar a gestão" Style="{StaticResource BotaoSecundario}" Padding="12,6" FontSize="13"
+                    <Button Content="Fechar a gestão" Style="{StaticResource BotaoRodapeMenu}" Padding="12,6" FontSize="13"
                             AutomationProperties.Name="Fechar a gestão" Click="Fechar_Click" />
                 </StackPanel>
-                <Border DockPanel.Dock="Top" Margin="14,14,14,4" CornerRadius="8" BorderThickness="1"
-                        BorderBrush="{DynamicResource CorBorda}" Background="{DynamicResource CorCartao}" Padding="8,5">
+                <Border DockPanel.Dock="Top" Margin="14,14,14,4" CornerRadius="{StaticResource RaioMedio}" BorderThickness="1"
+                        BorderBrush="{DynamicResource CorMenuBorda}" Background="{DynamicResource CorMenuHover}" Padding="8,5">
                     <Grid>
                         <TextBox x:Name="CaixaBuscaMenu" BorderThickness="0" Background="Transparent" Padding="2,2" FontSize="13"
+                                 Foreground="{DynamicResource CorMenuTextoForte}" CaretBrush="{DynamicResource CorMenuTextoForte}"
                                  AutomationProperties.Name="Buscar tela na gestão"
                                  TextChanged="BuscaMenu_TextChanged" KeyDown="BuscaMenu_KeyDown" />
                         <TextBlock x:Name="DicaBuscaMenu" Text="Buscar tela..." IsHitTestVisible="False"
-                                   Foreground="{DynamicResource CorTextoSuave}" VerticalAlignment="Center" Margin="4,0,0,0" FontSize="12.5" />
+                                   Foreground="{DynamicResource CorMenuSuave}" VerticalAlignment="Center" Margin="4,0,0,0" FontSize="12.5" />
                     </Grid>
                 </Border>
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
                     <StackPanel x:Name="PainelMenuLateral" Margin="0,10,0,16">
-                        <TextBlock Text="DIA A DIA" Style="{StaticResource SecaoMenu}" Margin="20,0,18,6" />
+                        <TextBlock Text="DIA A DIA" Style="{StaticResource SecaoMenuEscuro}" Margin="20,0,18,6" />
                         <Button Tag="Secretaria" AutomationProperties.Name="Meu dia" ToolTip="Pendências de hoje, atalhos rápidos e calendário financeiro" Style="{StaticResource ItemDoMenu}" Command="{Binding IrParaSecretariaCommand}">
                             <StackPanel Orientation="Horizontal">
                                 <ui:SymbolIcon Symbol="ClipboardTaskListLtr24" Style="{StaticResource IconeDoMenu}" />
@@ -81,14 +82,14 @@
                                 <TextBlock Text="WhatsApp" VerticalAlignment="Center" />
                             </StackPanel>
                         </Button>
-                        <TextBlock Text="FINANCEIRO" Style="{StaticResource SecaoMenu}" Margin="20,14,18,6" Visibility="{Binding VerFinanceiro, Converter={StaticResource BoolVis}}" />
+                        <TextBlock Text="FINANCEIRO" Style="{StaticResource SecaoMenuEscuro}" Margin="20,14,18,6" Visibility="{Binding VerFinanceiro, Converter={StaticResource BoolVis}}" />
                         <Button Tag="Financeiro" Visibility="{Binding VerFinanceiro, Converter={StaticResource BoolVis}}" AutomationProperties.Name="Financeiro" ToolTip="Contas a pagar/receber, contas e saldos, entradas e saídas e relatório financeiro" Style="{StaticResource ItemDoMenu}" Command="{Binding IrParaFinanceiroCommand}">
                             <StackPanel Orientation="Horizontal">
                                 <ui:SymbolIcon Symbol="Wallet24" Style="{StaticResource IconeDoMenu}" />
                                 <TextBlock Text="Financeiro" VerticalAlignment="Center" />
                             </StackPanel>
                         </Button>
-                        <TextBlock Text="ESTOQUE E COMPRAS" Style="{StaticResource SecaoMenu}" Margin="20,14,18,6" Visibility="{Binding VerGrupoEstoque, Converter={StaticResource BoolVis}}" />
+                        <TextBlock Text="ESTOQUE E COMPRAS" Style="{StaticResource SecaoMenuEscuro}" Margin="20,14,18,6" Visibility="{Binding VerGrupoEstoque, Converter={StaticResource BoolVis}}" />
                         <Button Tag="EstoqueDaLoja" Visibility="{Binding VerEstoque, Converter={StaticResource BoolVis}}" AutomationProperties.Name="Produtos e estoque" ToolTip="Cadastrar produtos, ajustar estoque, preços e fotos" Style="{StaticResource ItemDoMenu}" Command="{Binding IrParaEstoqueGestaoCommand}">
                             <StackPanel Orientation="Horizontal">
                                 <ui:SymbolIcon Symbol="Box24" Style="{StaticResource IconeDoMenu}" />
@@ -113,7 +114,7 @@
                                 <TextBlock Text="Calculadora de preços" VerticalAlignment="Center" />
                             </StackPanel>
                         </Button>
-                        <TextBlock Text="ANÁLISES E PESSOAS" Style="{StaticResource SecaoMenu}" Margin="20,14,18,6" Visibility="{Binding VerGrupoAnalises, Converter={StaticResource BoolVis}}" />
+                        <TextBlock Text="ANÁLISES E PESSOAS" Style="{StaticResource SecaoMenuEscuro}" Margin="20,14,18,6" Visibility="{Binding VerGrupoAnalises, Converter={StaticResource BoolVis}}" />
                         <Button Tag="Relatorios" Visibility="{Binding VerGrupoAnalises, Converter={StaticResource BoolVis}}" AutomationProperties.Name="Relatórios e PDFs" ToolTip="Vendas e DRE, desempenho, produtos, planilhas e gaveta de PDFs" Style="{StaticResource ItemDoMenu}" Command="{Binding IrParaRelatoriosCommand}">
                             <StackPanel Orientation="Horizontal">
                                 <ui:SymbolIcon Symbol="DataBarVertical24" Style="{StaticResource IconeDoMenu}" />
@@ -132,7 +133,7 @@
                                 <TextBlock Text="Atividades" VerticalAlignment="Center" />
                             </StackPanel>
                         </Button>
-                        <TextBlock Text="EMPRESA" Style="{StaticResource SecaoMenu}" Margin="20,14,18,6" Visibility="{Binding VerGrupoEmpresa, Converter={StaticResource BoolVis}}" />
+                        <TextBlock Text="EMPRESA" Style="{StaticResource SecaoMenuEscuro}" Margin="20,14,18,6" Visibility="{Binding VerGrupoEmpresa, Converter={StaticResource BoolVis}}" />
                         <Button Tag="GestaoEmpresa" Visibility="{Binding VerConfiguracoes, Converter={StaticResource BoolVis}}" AutomationProperties.Name="Gestão da empresa" ToolTip="Lojas e desempenho de cada uma (só o administrador)" Style="{StaticResource ItemDoMenu}" Command="{Binding IrParaGestaoEmpresaCommand}">
                             <StackPanel Orientation="Horizontal">
                                 <ui:SymbolIcon Symbol="BuildingShop24" Style="{StaticResource IconeDoMenu}" />

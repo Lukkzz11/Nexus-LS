@@ -12,7 +12,7 @@
 
     <!-- Base: forma, tamanho e o halo de foco. Cada variante define as cores e a troca de cor ao passar o mouse. -->
     <Style x:Key="BotaoBase" TargetType="Button">
-        <Setter Property="Padding" Value="16,8" />
+        <Setter Property="Padding" Value="14,6" />  <!-- 32 px de altura com o texto de 14 -->
         <Setter Property="Cursor" Value="Hand" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="FontWeight" Value="SemiBold" />
@@ -34,7 +34,7 @@
                         <Trigger Property="IsKeyboardFocused" Value="True">
                             <Setter TargetName="borda" Property="Effect">
                                 <Setter.Value>
-                                    <DropShadowEffect ShadowDepth="0" BlurRadius="7" Color="#2563EB" Opacity="0.75" />
+                                    <DropShadowEffect ShadowDepth="0" BlurRadius="7" Color="#0067B8" Opacity="0.75" />
                                 </Setter.Value>
                             </Setter>
                         </Trigger>
@@ -160,7 +160,7 @@
                         <Trigger Property="IsKeyboardFocused" Value="True">
                             <Setter TargetName="borda" Property="Effect">
                                 <Setter.Value>
-                                    <DropShadowEffect ShadowDepth="0" BlurRadius="7" Color="#2563EB" Opacity="0.75" />
+                                    <DropShadowEffect ShadowDepth="0" BlurRadius="7" Color="#0067B8" Opacity="0.75" />
                                 </Setter.Value>
                             </Setter>
                         </Trigger>

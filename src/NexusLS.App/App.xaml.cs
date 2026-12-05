@@ -87,7 +87,7 @@ public partial class App : Application
 
         // Cor de destaque da biblioteca WPF-UI (foco dos campos, seleção, abas...) igual ao azul do Nexus.
         Wpf.Ui.Appearance.ApplicationAccentColorManager.Apply(
-            System.Windows.Media.Color.FromRgb(0x25, 0x63, 0xEB), Wpf.Ui.Appearance.ApplicationTheme.Light);
+            System.Windows.Media.Color.FromRgb(0x00, 0x67, 0xB8), Wpf.Ui.Appearance.ApplicationTheme.Light);
 
         // Tema Claro / Escuro / Automático (segue o Windows): aplica o que está guardado nas preferências deste computador.
         Aparencia.GerenciadorDeTema.Iniciar(NexusLS.Core.Services.RegrasDeTema.Ler(Servicos.Preferencias.Carregar().Tema));

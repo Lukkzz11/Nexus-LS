@@ -162,10 +162,13 @@ public sealed class TemaETelaDeConfiguracoesTests : IDisposable
         string C(string k) => escuro && GerenciadorDeTema.PaletaEscura.TryGetValue(k, out var d) ? d : tokens[k];
 
         // texto de corpo (mínimo 4,5:1 das recomendações de acessibilidade)
-        foreach (var fundo in new[] { "CorFundo", "CorPainel", "CorMenu", "CorHover", "CorCabecalho", "CorSelecao", "CorMenuAtivo" })
+        foreach (var fundo in new[] { "CorFundo", "CorPainel", "CorHover", "CorCabecalho", "CorSelecao", "CorMenuAtivo" })
             Assert.True(Contraste(C("CorTexto"), C(fundo)) >= 7, $"CorTexto sobre {fundo}: {Contraste(C("CorTexto"), C(fundo)):0.0}");
-        foreach (var fundo in new[] { "CorFundo", "CorPainel", "CorMenu", "CorCabecalho" })
+        foreach (var fundo in new[] { "CorFundo", "CorPainel", "CorCabecalho" })
             Assert.True(Contraste(C("CorTextoSuave"), C(fundo)) >= 4.5, $"CorTextoSuave sobre {fundo}: {Contraste(C("CorTextoSuave"), C(fundo)):0.0}");
+        // menu lateral escuro (nos dois temas)
+        Assert.True(Contraste(C("CorMenuTexto"), C("CorMenu")) >= 7, "texto do menu escuro");
+        Assert.True(Contraste(C("CorMenuSuave"), C("CorMenu")) >= 4.5, "título de grupo do menu escuro");
         // texto colorido sobre painel
         foreach (var texto in new[] { "CorPositivo", "CorNegativo", "CorAviso", "CorSucesso" })
             Assert.True(Contraste(C(texto), C("CorPainel")) >= 4.5, $"{texto} sobre CorPainel: {Contraste(C(texto), C("CorPainel")):0.0}");
@@ -186,8 +189,8 @@ public sealed class TemaETelaDeConfiguracoesTests : IDisposable
         {
             GerenciadorDeTema.Aplicar(true);
             Assert.True(GerenciadorDeTema.EscuroAtivo);
-            Assert.Equal(Cor("#0F1217"), ((SolidColorBrush)Application.Current.Resources["CorFundo"]).Color);
-            Assert.Equal(Cor("#E8EAED"), ((SolidColorBrush)Application.Current.Resources["CorTexto"]).Color);
+            Assert.Equal(Cor("#10151D"), ((SolidColorBrush)Application.Current.Resources["CorFundo"]).Color);
+            Assert.Equal(Cor("#DDE3EA"), ((SolidColorBrush)Application.Current.Resources["CorTexto"]).Color);
 
             GerenciadorDeTema.Aplicar(false);
             Assert.False(GerenciadorDeTema.EscuroAtivo);
@@ -208,8 +211,8 @@ public sealed class TemaETelaDeConfiguracoesTests : IDisposable
             try
             {
                 GerenciadorDeTema.Aplicar(true);
-                Assert.Equal(Cor("#151920"), ((SolidColorBrush)painel.Background).Color);
-                Assert.Equal(Cor("#E8EAED"), ((SolidColorBrush)botao.Foreground).Color);
+                Assert.Equal(Cor("#161C25"), ((SolidColorBrush)painel.Background).Color);
+                Assert.Equal(Cor("#DDE3EA"), ((SolidColorBrush)botao.Foreground).Color);
             }
             finally { janela.Close(); }
         });

@@ -18,7 +18,7 @@
 
     <ui:FluentWindow.Resources>
         <!-- Um estilo só para todos os itens do menu: o botão cujo Tag é igual ao item ativo fica azul claro. -->
-        <Style x:Key="ItemDoMenu" TargetType="Button" BasedOn="{StaticResource BotaoMenu}">
+        <Style x:Key="ItemDoMenu" TargetType="Button" BasedOn="{StaticResource BotaoMenuEscuro}">
             <Style.Triggers>
                 <DataTrigger Value="True">
                     <DataTrigger.Binding>
@@ -27,10 +27,10 @@
                             <Binding Path="Tag" RelativeSource="{RelativeSource Self}" />
                         </MultiBinding>
                     </DataTrigger.Binding>
-                    <Setter Property="Background" Value="{DynamicResource CorMenuAtivo}" />
-                    <Setter Property="BorderBrush" Value="{DynamicResource CorSelecao}" />
+                    <Setter Property="Background" Value="{DynamicResource CorMenuItemAtivo}" />
+                    <Setter Property="BorderBrush" Value="{DynamicResource CorMenuPilar}" />
                     <Setter Property="FontWeight" Value="SemiBold" />
-                    <Setter Property="Foreground" Value="{DynamicResource CorMenuAtivoTexto}" />
+                    <Setter Property="Foreground" Value="{DynamicResource CorMenuTextoForte}" />
                 </DataTrigger>
             </Style.Triggers>
         </Style>
@@ -59,19 +59,19 @@
             </Grid.ColumnDefinitions>
 
             <!-- Menu lateral, agrupado: Vendas, Estoque, Gestão -->
-            <Border Style="{StaticResource PainelLateral}">
+            <Border Style="{StaticResource PainelMenuEscuro}">
             <ScrollViewer VerticalScrollBarVisibility="Auto">
                 <StackPanel Margin="0,12,0,16">
                     <Image Source="pack://application:,,,/Assets/logo.png" Width="96" Height="120" HorizontalAlignment="Center" Margin="0,4,0,4" RenderOptions.BitmapScalingMode="HighQuality" AutomationProperties.Name="Logo do Nexus" />
                     <TextBlock Text="{Binding LojaNomeTexto}" HorizontalAlignment="Center" FontSize="12" Opacity="0.7" Margin="0,0,0,10" TextTrimming="CharacterEllipsis" MaxWidth="200"
-                               AutomationProperties.Name="Nome desta loja" ToolTip="Nome desta loja (mude em Configurações, página Loja)" /><Button Tag="Inicio" AutomationProperties.Name="Início" Style="{StaticResource ItemDoMenu}" Command="{Binding IrParaInicioCommand}" Margin="0,0,0,8">
+                               AutomationProperties.Name="Nome desta loja" ToolTip="Nome desta loja (mude em Configurações, página Loja)" /><Button Tag="Inicio" AutomationProperties.Name="Início" Style="{StaticResource ItemDoMenu}" Command="{Binding IrParaInicioCommand}" Margin="10,1,10,8">
                         <StackPanel Orientation="Horizontal">
                             <ui:SymbolIcon Symbol="Home24" Style="{StaticResource IconeDoMenu}" />
                             <TextBlock Text="Início" VerticalAlignment="Center" />
                         </StackPanel>
                     </Button>
 
-                    <TextBlock Text="VENDAS" Style="{StaticResource SecaoMenu}" Visibility="{Binding VerSecaoVendas, Converter={StaticResource BoolVis}}" />
+                    <TextBlock Text="VENDAS" Style="{StaticResource SecaoMenuEscuro}" Visibility="{Binding VerSecaoVendas, Converter={StaticResource BoolVis}}" />
                     <Button Tag="Pdv" Visibility="{Binding VerPdv, Converter={StaticResource BoolVis}}" AutomationProperties.Name="PDV" Style="{StaticResource ItemDoMenu}" Command="{Binding IrParaPdvCommand}">
                         <StackPanel Orientation="Horizontal">
                             <ui:SymbolIcon Symbol="Cart24" Style="{StaticResource IconeDoMenu}" />
@@ -121,7 +121,7 @@
                         </StackPanel>
                     </Button>
 
-                    <TextBlock Text="ESTOQUE" Style="{StaticResource SecaoMenu}" Visibility="{Binding VerSecaoEstoque, Converter={StaticResource BoolVis}}" />
+                    <TextBlock Text="ESTOQUE" Style="{StaticResource SecaoMenuEscuro}" Visibility="{Binding VerSecaoEstoque, Converter={StaticResource BoolVis}}" />
                     <Button Tag="ResumoEstoque" Visibility="{Binding VerEstoque, Converter={StaticResource BoolVis}}" AutomationProperties.Name="Resumo" Style="{StaticResource ItemDoMenu}" Command="{Binding IrParaResumoEstoqueCommand}">
                         <StackPanel Orientation="Horizontal">
                             <ui:SymbolIcon Symbol="DataBarVertical24" Style="{StaticResource IconeDoMenu}" />
@@ -141,7 +141,7 @@
                         </StackPanel>
                     </Button>
 
-                    <TextBlock Text="GESTÃO" Style="{StaticResource SecaoMenu}" Visibility="{Binding VerGestao, Converter={StaticResource BoolVis}}" />
+                    <TextBlock Text="GESTÃO" Style="{StaticResource SecaoMenuEscuro}" Visibility="{Binding VerGestao, Converter={StaticResource BoolVis}}" />
                     <Button Tag="Gestao" Visibility="{Binding VerGestao, Converter={StaticResource BoolVis}}" AutomationProperties.Name="Gestão" ToolTip="Abre o app de Gestão: relatórios, financeiro, compras, funcionários, empresa e configurações. Pede o PIN de um gerente ou administrador." Style="{StaticResource ItemDoMenu}" Command="{Binding AbrirGestaoCommand}">
                         <StackPanel Orientation="Horizontal">
                             <ui:SymbolIcon Symbol="LockClosed24" Style="{StaticResource IconeDoMenu}" />
@@ -157,43 +157,43 @@
 
                     <!-- Catálogo online: situação da fila de envio e conta do Firebase (escondido do menu a pedido; o envio continua funcionando) -->
                     <StackPanel Margin="18,18,14,0" DataContext="{Binding Sincronizacao}" Visibility="Collapsed">
-                        <TextBlock Text="Catálogo online" Style="{StaticResource SecaoMenu}" Margin="0,0,0,2" />
+                        <TextBlock Text="Catálogo online" Style="{StaticResource SecaoMenuEscuro}" Margin="0,0,0,2" />
                         <TextBlock Text="{Binding Texto}" TextWrapping="Wrap" FontSize="13" AutomationProperties.Name="Situação da sincronização" ToolTip="{Binding Detalhe}" />
                         <TextBlock Text="{Binding UsuarioTexto}" TextWrapping="Wrap" FontSize="12" Margin="0,2,0,0" Opacity="0.7"
                                    Visibility="{Binding TemSessao, Converter={StaticResource BoolVis}}" />
                         <WrapPanel Margin="0,8,0,0">
-                            <Button Content="Sincronizar agora" Style="{StaticResource BotaoSecundario}" Padding="12,6" FontSize="13" Margin="0,0,6,6"
+                            <Button Content="Sincronizar agora" Style="{StaticResource BotaoRodapeMenu}" Padding="12,6" FontSize="13" Margin="0,0,6,6"
                                     Command="{Binding SincronizarAgoraCommand}" />
-                            <Button Content="Reenviar com erro" Style="{StaticResource BotaoSecundario}" Padding="12,6" FontSize="13" Margin="0,0,6,6"
+                            <Button Content="Reenviar com erro" Style="{StaticResource BotaoRodapeMenu}" Padding="12,6" FontSize="13" Margin="0,0,6,6"
                                     Command="{Binding ReenviarErrosCommand}" Visibility="{Binding TemErros, Converter={StaticResource BoolVis}}" />
-                            <Button Content="Entrar" Style="{StaticResource BotaoSecundario}" Padding="12,6" FontSize="13" Margin="0,0,6,6"
+                            <Button Content="Entrar" Style="{StaticResource BotaoRodapeMenu}" Padding="12,6" FontSize="13" Margin="0,0,6,6"
                                     Command="{Binding EntrarCommand}" Visibility="{Binding PodeEntrar, Converter={StaticResource BoolVis}}" />
-                            <Button Content="Sair da conta" Style="{StaticResource BotaoSecundario}" Padding="12,6" FontSize="13" Margin="0,0,6,6"
+                            <Button Content="Sair da conta" Style="{StaticResource BotaoRodapeMenu}" Padding="12,6" FontSize="13" Margin="0,0,6,6"
                                     Command="{Binding SairCommand}" Visibility="{Binding TemSessao, Converter={StaticResource BoolVis}}" />
                         </WrapPanel>
                     </StackPanel>
 
                     <StackPanel Margin="18,18,14,0">
-                        <TextBlock Text="Versão" Style="{StaticResource SecaoMenu}" Margin="0,0,0,2" />
+                        <TextBlock Text="Versão" Style="{StaticResource SecaoMenuEscuro}" Margin="0,0,0,2" />
                         <TextBlock Text="{Binding VersaoTexto}" TextWrapping="Wrap" FontSize="13" AutomationProperties.Name="Versão do programa" />
                         <TextBlock Text="{Binding LicencaTexto}" TextWrapping="Wrap" FontSize="12" Opacity="0.8" Margin="0,2,0,0" AutomationProperties.Name="Situação da licença" />
-                        <Button Content="Atualizador" Style="{StaticResource BotaoSecundario}" Margin="0,8,0,0" Padding="12,6" FontSize="13"
+                        <Button Content="Atualizador" Style="{StaticResource BotaoRodapeMenu}" Margin="0,8,0,0" Padding="12,6" FontSize="13"
                                 HorizontalAlignment="Left" Command="{Binding AbrirAtualizadorCommand}"
                                 ToolTip="Abrir o utilitário de atualização" />
                     </StackPanel>
 
                     <StackPanel Margin="18,18,14,0">
-                        <TextBlock Text="Nuvem (Firebase)" Style="{StaticResource SecaoMenu}" Margin="0,0,0,2" />
+                        <TextBlock Text="Nuvem (Firebase)" Style="{StaticResource SecaoMenuEscuro}" Margin="0,0,0,2" />
                         <TextBlock Text="{Binding BancoTexto}" TextWrapping="Wrap" FontSize="13" AutomationProperties.Name="Situação do banco de dados" />
-                        <Button Content="Conexão com a nuvem" Style="{StaticResource BotaoSecundario}" Margin="0,8,0,0" Padding="12,6" FontSize="13"
+                        <Button Content="Conexão com a nuvem" Style="{StaticResource BotaoRodapeMenu}" Margin="0,8,0,0" Padding="12,6" FontSize="13"
                                 HorizontalAlignment="Left" Command="{Binding AbrirConexaoBancoDeDadosCommand}"
                                 ToolTip="Configurar o projeto Firebase desta loja" />
                     </StackPanel>
 
                     <StackPanel Margin="18,18,14,0" Visibility="{Binding TemUsuario, Converter={StaticResource BoolVis}}">
-                        <TextBlock Text="Usuário" Style="{StaticResource SecaoMenu}" Margin="0,0,0,2" />
+                        <TextBlock Text="Usuário" Style="{StaticResource SecaoMenuEscuro}" Margin="0,0,0,2" />
                         <TextBlock Text="{Binding UsuarioTexto}" TextWrapping="Wrap" FontSize="13" AutomationProperties.Name="Usuário atual" />
-                        <Button Content="Trocar usuário" Style="{StaticResource BotaoSecundario}" Margin="0,8,0,0" Padding="12,6" FontSize="13"
+                        <Button Content="Trocar usuário" Style="{StaticResource BotaoRodapeMenu}" Margin="0,8,0,0" Padding="12,6" FontSize="13"
                                 HorizontalAlignment="Left" Command="{Binding TrocarUsuarioCommand}" />
                     </StackPanel>
                 </StackPanel>
