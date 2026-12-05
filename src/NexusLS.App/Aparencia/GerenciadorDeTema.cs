@@ -63,6 +63,7 @@ public static class GerenciadorDeTema
         ["CorMenuSuave"] = "#7A8699",
         ["CorMenuHover"] = "#0AFFFFFF",
         ["CorMenuItemAtivo"] = "#12FFFFFF",
+        ["CorBarraTitulo"] = "#0B1017",
         // Pedidos: as cores das etapas são texto e faixa; no escuro precisam clarear para manter o contraste.
         ["CorEtapaNovo"] = "#5FA0DC",
         ["CorEtapaSeparacao"] = "#F59E0B",

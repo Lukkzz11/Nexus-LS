@@ -40,6 +40,7 @@
     <SolidColorBrush x:Key="CorMenuSuave" Color="#7F8B9E" />        <!-- títulos de grupo (VENDAS, ESTOQUE) -->
     <SolidColorBrush x:Key="CorMenuHover" Color="#0DFFFFFF" />
     <SolidColorBrush x:Key="CorMenuItemAtivo" Color="#14FFFFFF" />
+    <SolidColorBrush x:Key="CorBarraTitulo" Color="#F4F6F9" />     <!-- barra de título da janela principal -->
     <SolidColorBrush x:Key="CorMenuPilar" Color="#4FA3F7" />        <!-- barrinha azul do item aberto -->
 
     <!-- ===== Cores: estados ===== -->

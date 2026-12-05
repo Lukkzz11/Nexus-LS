@@ -68,8 +68,8 @@ public sealed class LojaEMenuEstoqueTests : IDisposable
         var dir = new DirectoryInfo(AppContext.BaseDirectory);
         while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "NexusLS.slnx"))) dir = dir.Parent;
         var xaml = File.ReadAllText(Path.Combine(dir!.FullName, "src", "NexusLS.App", "MainWindow.xaml"));
-        var ini = xaml.IndexOf("Text=\"ESTOQUE\"", StringComparison.Ordinal);
-        var fim = xaml.IndexOf("Text=\"GESTÃO\"", StringComparison.Ordinal);
+        var ini = xaml.IndexOf("Text=\"Estoque\" Style", StringComparison.Ordinal);
+        var fim = xaml.IndexOf("Text=\"Gestão\" Style", StringComparison.Ordinal);
         Assert.True(ini > 0 && fim > ini);
         var secao = xaml[ini..fim];
         var tags = Regex.Matches(secao, "<Button Tag=\"(\\w+)\"").Select(m => m.Groups[1].Value).ToArray();
