@@ -98,6 +98,6 @@
 
     <!-- ===== Medidas de controles ===== -->
     <sys:Double x:Key="AlturaControle">32</sys:Double>   <!-- botões e campos -->
-    <sys:Double x:Key="AlturaCabecalhoTabela">36</sys:Double>
+    <sys:Double x:Key="AlturaCabecalhoTabela">34</sys:Double>
     <sys:Double x:Key="TamIcone">18</sys:Double>
 </ResourceDictionary>

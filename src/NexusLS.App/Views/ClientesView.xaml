@@ -470,7 +470,7 @@
                                    Text="{Binding ArquivoImportacao, StringFormat='Arquivo: {0}. Nada foi gravado ainda: confira a lista e confirme.'}" />
                     </StackPanel>
 
-                    <Border Grid.Row="1" Style="{StaticResource FaixaAviso}" Margin="0,14,0,12" Background="{DynamicResource CorSelecaoSuave}">
+                    <Border Grid.Row="1" Style="{StaticResource FaixaAviso}" Margin="0,14,0,12" BorderBrush="{DynamicResource CorPrimaria}">
                         <TextBlock Text="{Binding ResumoImportacao}" FontWeight="SemiBold" Foreground="{DynamicResource CorTexto}"
                                    TextWrapping="Wrap" AutomationProperties.Name="Resumo da importação" />
                     </Border>

@@ -31,8 +31,7 @@
                                  Visibility="{Binding Ocupado, Converter={StaticResource BoolVis}}" />
 
                     <!-- Confirmação antes de enviar -->
-                    <Border Margin="0,14,0,0" Padding="14" CornerRadius="6" BorderThickness="1"
-                            BorderBrush="{DynamicResource CorBorda}" Background="{DynamicResource CorAvisoFundo}"
+                    <Border Margin="0,14,0,0" Padding="14" Style="{StaticResource FaixaAviso}"
                             Visibility="{Binding AguardandoConfirmacao, Converter={StaticResource BoolVis}}">
                         <StackPanel>
                             <TextBlock Text="{Binding TextoConfirmacao}" TextWrapping="Wrap" FontWeight="SemiBold"

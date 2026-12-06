@@ -19,9 +19,12 @@
         <Setter Property="Padding" Value="18" />
     </Style>
 
-    <!-- Aviso em faixa (ex.: "2 produtos abaixo do mínimo"). -->
+    <!-- Aviso em faixa (ex.: "2 produtos abaixo do mínimo"). Visual novo: fundo neutro e só uma barrinha âmbar à
+         esquerda (cor é sinal, não fundo). Para outro sinal, troque o BorderBrush (ex.: CorAtencaoBorda). -->
     <Style x:Key="FaixaAviso" TargetType="Border">
-        <Setter Property="Background" Value="{DynamicResource CorAlerta}" />
+        <Setter Property="Background" Value="{DynamicResource CorCabecalho}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource CorAviso}" />
+        <Setter Property="BorderThickness" Value="3,0,0,0" />
         <Setter Property="CornerRadius" Value="{StaticResource RaioMedio}" />
         <Setter Property="Padding" Value="14,10" />
     </Style>

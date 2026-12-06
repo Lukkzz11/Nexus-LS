@@ -101,12 +101,12 @@
             </StackPanel>
 
             <StackPanel Grid.Row="2">
-                <Border Background="{DynamicResource CorAlerta}" CornerRadius="6" Padding="12,8"
+                <Border Style="{StaticResource FaixaAviso}" Padding="12,8"
                         Margin="0,0,0,10"
                         Visibility="{Binding TemAlerta, Converter={StaticResource BoolVis}}">
                     <TextBlock Text="{Binding TextoAlerta}" FontWeight="SemiBold" />
                 </Border>
-                <Border Background="{DynamicResource CorAlerta}" CornerRadius="6" Padding="12,8"
+                <Border Style="{StaticResource FaixaAviso}" Padding="12,8"
                         Margin="0,0,0,10" Cursor="Hand"
                         Visibility="{Binding TemDefeitos, Converter={StaticResource BoolVis}}">
                     <Border.InputBindings>

@@ -26,8 +26,7 @@
         <StackPanel Margin="0,0,12,16">
 
             <!-- Aviso: coisas que não entraram nos saldos -->
-            <Border Visibility="{Binding TemAvisos, Converter={StaticResource BoolVis}}" Background="{DynamicResource CorAlerta}"
-                    CornerRadius="6" Padding="14,10" Margin="0,0,0,12">
+            <Border Visibility="{Binding TemAvisos, Converter={StaticResource BoolVis}}" Style="{StaticResource FaixaAviso}" Margin="0,0,0,12">
                 <ItemsControl ItemsSource="{Binding Avisos}">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>

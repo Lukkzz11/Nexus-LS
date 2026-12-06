@@ -347,8 +347,8 @@
             <Border Grid.Column="2" Style="{StaticResource Painel}" VerticalAlignment="Stretch">
                 <StackPanel>
                     <!-- Venda Cliente: quem está comprando e quanto já deve -->
-                    <Border Visibility="{Binding EmModoCliente, Converter={StaticResource BoolVis}}" Background="{DynamicResource CorAtencaoFundo}"
-                            BorderBrush="{DynamicResource CorAtencaoBorda}" BorderThickness="1" CornerRadius="6" Padding="10" Margin="0,0,0,12">
+                    <Border Visibility="{Binding EmModoCliente, Converter={StaticResource BoolVis}}" Style="{StaticResource FaixaAviso}"
+                            BorderBrush="{DynamicResource CorAtencaoBorda}" Padding="10" Margin="0,0,0,12">
                         <StackPanel>
                             <TextBlock Text="Venda Cliente" Style="{StaticResource Rotulo}" />
                             <TextBlock Text="{Binding ClienteFixoNome}" FontSize="16" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
@@ -395,8 +395,8 @@
                             Padding="16,14" Margin="0,24,0,0" Command="{Binding FecharVendaCommand}" Focusable="False" />
 
                     <!-- Troca em andamento: o vale esperando o produto novo -->
-                    <Border Visibility="{Binding TemValeDaTroca, Converter={StaticResource BoolVis}}" Background="{DynamicResource CorAtencaoFundo}"
-                            BorderBrush="{DynamicResource CorAtencaoBorda}" BorderThickness="1" CornerRadius="6" Padding="10" Margin="0,16,0,0">
+                    <Border Visibility="{Binding TemValeDaTroca, Converter={StaticResource BoolVis}}" Style="{StaticResource FaixaAviso}"
+                            BorderBrush="{DynamicResource CorEtapaSeparado}" Padding="10" Margin="0,16,0,0">
                         <StackPanel>
                             <TextBlock Text="TROCA" FontSize="18" FontWeight="Bold" />
                             <TextBlock Text="{Binding ValeDaTrocaTexto}" TextWrapping="Wrap" Margin="0,2,0,8" />
