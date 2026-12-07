@@ -15,7 +15,7 @@ public partial class MaisVendidosViewModel : ViewModelBase
     {
         _relatorio = relatorio;
         var dia = (hoje ?? DateTime.Today).Date;
-        _de = new DateTime(dia.Year, dia.Month, 1); // campos diretos: não disparam o carregamento duas vezes
+        _de = dia.AddDays(-6); // como na web: começa em "7 dias" (campos diretos: não disparam o carregamento duas vezes)
         _ate = dia;
         _ = CarregarAsync();
     }
@@ -24,6 +24,27 @@ public partial class MaisVendidosViewModel : ViewModelBase
     public Func<string, string?> EscolherArquivoParaSalvar { get; set; } = _ => null;
 
     public ObservableCollection<ProdutoMaisVendido> Ranking { get; } = new();
+    /// <summary>As linhas da tabela da web: nome com "Ref. · categoria" embaixo e a barrinha da quantidade.</summary>
+    public ObservableCollection<LinhaMaisVendido> Linhas { get; } = new();
+    public bool SemVendas => Linhas.Count == 0;
+    /// <summary>Como na web: a tela mostra os 40 primeiros; o CSV leva o ranking inteiro.</summary>
+    public const int MaximoLinhas = 40;
+
+    /// <summary>"01/12/2026 a 07/12/2026", ao lado do título.</summary>
+    public string PeriodoTexto => De is DateTime de && Ate is DateTime ate ? $"{de:dd/MM/yyyy} a {ate:dd/MM/yyyy}" : "";
+
+    // Os três segmentos da web (Hoje | 7 dias | Este mês): marcado quando as datas batem com o atalho.
+    public bool PeriodoHoje { get => De == DateTime.Today && Ate == DateTime.Today; set { if (value) Hoje(); } }
+    public bool PeriodoSeteDias { get => De == DateTime.Today.AddDays(-6) && Ate == DateTime.Today; set { if (value) UltimosSeteDias(); } }
+    public bool PeriodoMes { get => De == new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1) && Ate == DateTime.Today && !PeriodoHoje && !PeriodoSeteDias; set { if (value) MesAtual(); } }
+
+    private void AvisarPeriodo()
+    {
+        OnPropertyChanged(nameof(PeriodoTexto));
+        OnPropertyChanged(nameof(PeriodoHoje));
+        OnPropertyChanged(nameof(PeriodoSeteDias));
+        OnPropertyChanged(nameof(PeriodoMes));
+    }
 
     [ObservableProperty] private DateTime? _de;
     [ObservableProperty] private DateTime? _ate;
@@ -38,8 +59,8 @@ public partial class MaisVendidosViewModel : ViewModelBase
 
     private bool _definindoPeriodo; // true enquanto um atalho troca as duas datas de uma vez (carrega só no fim)
 
-    partial void OnDeChanged(DateTime? value) { if (!_definindoPeriodo) _ = CarregarAsync(); }
-    partial void OnAteChanged(DateTime? value) { if (!_definindoPeriodo) _ = CarregarAsync(); }
+    partial void OnDeChanged(DateTime? value) { AvisarPeriodo(); if (!_definindoPeriodo) _ = CarregarAsync(); }
+    partial void OnAteChanged(DateTime? value) { AvisarPeriodo(); if (!_definindoPeriodo) _ = CarregarAsync(); }
     partial void OnPorTamanhoChanged(bool value) => _ = CarregarAsync();
 
     [RelayCommand]
@@ -60,7 +81,7 @@ public partial class MaisVendidosViewModel : ViewModelBase
         {
             if (versao == _versao)
             {
-                Ranking.Clear(); Resumo = "";
+                Ranking.Clear(); Linhas.Clear(); OnPropertyChanged(nameof(SemVendas)); Resumo = "";
                 PizzaProdutos.Clear(); PizzaCategorias.Clear(); PizzaFormas.Clear(); TemPizzas = false;
             }
             throw; // a mensagem (ex.: data final antes da inicial) aparece na tela
@@ -69,11 +90,17 @@ public partial class MaisVendidosViewModel : ViewModelBase
 
         Ranking.Clear();
         foreach (var p in lista) Ranking.Add(p);
+        Linhas.Clear();
+        var maior = Math.Max(1, lista.Count == 0 ? 1 : lista.Max(p => p.Quantidade));
+        foreach (var p in lista.Take(MaximoLinhas)) Linhas.Add(new LinhaMaisVendido(p, (double)p.Quantidade / maior, PorTamanho));
+        OnPropertyChanged(nameof(SemVendas));
 
         // As três pizzas usam a mesma base (itens líquidos, desconto da venda rateado) e fecham com o faturamento do cabeçalho.
         Preencher(PizzaProdutos, part.Produtos);
         Preencher(PizzaCategorias, part.Categorias);
         Preencher(PizzaFormas, part.Formas);
+        // Como na web: cada forma tem a sua cor fixa (a mesma dos selos do Caixa).
+        for (var i = 0; i < PizzaFormas.Count; i++) PizzaFormas[i] = PizzaFormas[i] with { ChaveCor = CorDaForma(PizzaFormas[i].Rotulo) };
         TemPizzas = PizzaProdutos.Count > 0;
 
         Mensagem = "";
@@ -83,6 +110,17 @@ public partial class MaisVendidosViewModel : ViewModelBase
               $"Faturamento {Dinheiro.Formatar(part.TotalLiquidoCentavos)}" +
               (part.DescontosCentavos > 0 ? $" (já abatidos {Dinheiro.Formatar(part.DescontosCentavos)} de desconto)" : "");
     });
+
+    public static string CorDaForma(string forma) => forma switch
+    {
+        "Pix" => "CorSerie1",
+        "Dinheiro" => "CorSerie2",
+        "A prazo" => "CorSerie3",
+        "Cartão crédito" => "CorSerie5",
+        "Cartão débito" => "CorSerie6",
+        "Cheque" => "CorSerie7",
+        _ => PizzaGrafico.CorOutros
+    };
 
     private static void Preencher(ObservableCollection<FatiaDesenhada> destino, IEnumerable<(string Rotulo, long ValorCentavos)> itens)
     {
@@ -120,4 +158,23 @@ public partial class MaisVendidosViewModel : ViewModelBase
         MostrarSucesso($"Arquivo salvo: {caminho}");
         return Task.CompletedTask;
     });
+}
+
+/// <summary>Uma linha da tabela Mais vendidos (web): posição, nome com "Ref. X · Categoria", tamanho, barrinha e números.</summary>
+public record LinhaMaisVendido(ProdutoMaisVendido Produto, double Fracao, bool PorTamanho)
+{
+    public int Posicao => Produto.Posicao;
+    public string Nome => Produto.Nome;
+    public string SubTexto => string.Join(" · ", new[]
+    {
+        string.IsNullOrWhiteSpace(Produto.Referencia) ? null : "Ref. " + Produto.Referencia,
+        string.IsNullOrWhiteSpace(Produto.Categoria) ? null : Produto.Categoria
+    }.Where(t => t is not null));
+    public bool TemSubTexto => SubTexto.Length > 0;
+    public string TamanhoTexto => string.IsNullOrWhiteSpace(Produto.Tamanho) || Produto.Tamanho == NexusLS.Core.Models.Tamanhos.SemTamanho ? "—" : Produto.Tamanho!;
+    public int Quantidade => Produto.Quantidade;
+    public string FaturamentoTexto => Dinheiro.Formatar(Produto.FaturamentoCentavos);
+    public int Vendas => Produto.NumeroDeVendas;
+    public System.Windows.GridLength ColunaCheia => new(Fracao, System.Windows.GridUnitType.Star);
+    public System.Windows.GridLength ColunaVazia => new(1 - Fracao, System.Windows.GridUnitType.Star);
 }

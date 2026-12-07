@@ -55,8 +55,15 @@ public static class GerenciadorDeTema
         ["CorAtencaoTexto"] = "#FDBA74",
         ["CorSobreposicao"] = "#B305080D",
         ["CorColunaFundo"] = "#0D1218",
-        ["CorSerieOutros"] = "#6B7280",
+        // Paleta dos gráficos no escuro (web aprovada, rodada 3).
+        ["CorSerieOutros"] = "#4A5463",
         ["CorSerie1"] = "#2F7FC8",
+        ["CorSerie2"] = "#6FA3D6",
+        ["CorSerie3"] = "#4FA79B",
+        ["CorSerie4"] = "#C99A4E",
+        ["CorSerie5"] = "#8391A5",
+        ["CorSerie6"] = "#5C7F9E",
+        ["CorSerie7"] = "#B57F87",
         // Menu lateral: já é escuro no tema claro; no escuro fica um tom mais fundo, igual ao Hub.
         ["CorMenuBorda"] = "#1A212C",
         ["CorMenuTexto"] = "#C3CCD8",

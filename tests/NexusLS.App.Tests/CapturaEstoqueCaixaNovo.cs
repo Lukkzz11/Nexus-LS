@@ -120,6 +120,10 @@ public sealed class CapturaEstoqueCaixaNovo : IDisposable
         var vm = new MaisVendidosViewModel(new RelatorioService(_banco.Fabrica));
         await AteAsync(() => vm.TemPizzas);
         Capturador.Desenhar(() => new NexusLS.App.Views.MaisVendidosView { DataContext = vm }, Path.Combine(saida, "mais-vendidos-muitos.png"), 1400, 1000);
+        Capturador.Desenhar(() => new NexusLS.App.Views.MaisVendidosView { DataContext = vm }, Path.Combine(saida, "mais-vendidos-estreito.png"), 950, 900);
+        Capturador.Rodar(() => NexusLS.App.Aparencia.GerenciadorDeTema.Aplicar(true));
+        try { Capturador.Desenhar(() => new NexusLS.App.Views.MaisVendidosView { DataContext = vm }, Path.Combine(saida, "mais-vendidos-escuro.png"), 1400, 1000); }
+        finally { Capturador.Rodar(() => NexusLS.App.Aparencia.GerenciadorDeTema.Aplicar(false)); }
     }
 
     [Fact]

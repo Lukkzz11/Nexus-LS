@@ -65,14 +65,15 @@
     <SolidColorBrush x:Key="CorEtapaSeparado" Color="#7C3AED" />
     <SolidColorBrush x:Key="CorEtapaPronto" Color="#0D9488" />
     <SolidColorBrush x:Key="CorEtapaEntregue" Color="#15803D" />
+    <!-- Paleta sóbria da web aprovada (rodada 3): azul primeiro, depois tons apagados; "Outros" cinza-claro. -->
     <SolidColorBrush x:Key="CorSerie1" Color="#0067B8" />
-    <SolidColorBrush x:Key="CorSerie2" Color="#16A34A" />
-    <SolidColorBrush x:Key="CorSerie3" Color="#F59E0B" />
-    <SolidColorBrush x:Key="CorSerie4" Color="#DC2626" />
-    <SolidColorBrush x:Key="CorSerie5" Color="#7C3AED" />
-    <SolidColorBrush x:Key="CorSerie6" Color="#0891B2" />
-    <SolidColorBrush x:Key="CorSerie7" Color="#DB2777" />
-    <SolidColorBrush x:Key="CorSerieOutros" Color="#94A3B8" />
+    <SolidColorBrush x:Key="CorSerie2" Color="#5B9BD5" />
+    <SolidColorBrush x:Key="CorSerie3" Color="#0F766E" />
+    <SolidColorBrush x:Key="CorSerie4" Color="#B7791F" />
+    <SolidColorBrush x:Key="CorSerie5" Color="#64748B" />
+    <SolidColorBrush x:Key="CorSerie6" Color="#7FA7C9" />
+    <SolidColorBrush x:Key="CorSerie7" Color="#A3606A" />
+    <SolidColorBrush x:Key="CorSerieOutros" Color="#C3CAD3" />
 
     <!-- ===== Tipografia ===== -->
     <FontFamily x:Key="FonteTexto">Segoe UI Variable Text, Segoe UI</FontFamily>

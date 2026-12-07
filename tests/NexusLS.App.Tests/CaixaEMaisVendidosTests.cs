@@ -200,7 +200,7 @@ public sealed class CaixaEMaisVendidosTests : IDisposable
     // ---------- Mais vendidos ----------
 
     [Fact]
-    public async Task Comeca_no_mes_atual_e_mostra_o_ranking_com_resumo()
+    public async Task Comeca_nos_ultimos_7_dias_e_mostra_o_ranking_com_resumo()
     {
         await PrepararAsync();
         await VenderAsync(FormaPagamento.Pix, I(_boneId, 5), I(_camisetaId, 2, "M"));
@@ -209,8 +209,13 @@ public sealed class CaixaEMaisVendidosTests : IDisposable
         var vm = new MaisVendidosViewModel(_relatorio);
         await AteAsync(() => vm.Ranking.Count == 2, "ranking");
 
-        Assert.Equal(new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1), vm.De);
+        Assert.Equal(DateTime.Today.AddDays(-6), vm.De); // como na web: começa em "7 dias"
         Assert.Equal(DateTime.Today, vm.Ate);
+        Assert.True(vm.PeriodoSeteDias);
+        Assert.False(vm.PeriodoHoje);
+        Assert.Equal($"{DateTime.Today.AddDays(-6):dd/MM/yyyy} a {DateTime.Today:dd/MM/yyyy}", vm.PeriodoTexto);
+        Assert.Equal(1.0, vm.Linhas[0].Fracao);
+        Assert.Equal(0.6, vm.Linhas[1].Fracao, 3);
         Assert.Equal(new[] { "Boné", "Camiseta" }, vm.Ranking.Select(r => r.Nome));
         Assert.Equal(5, vm.Ranking[0].Quantidade);
         Assert.Equal(3, vm.Ranking[1].Quantidade);          // 2 (M) + 1 (P)

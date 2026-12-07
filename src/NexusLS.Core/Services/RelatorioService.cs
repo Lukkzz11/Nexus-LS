@@ -6,8 +6,10 @@ namespace NexusLS.Core.Services;
 
 /// <summary>Uma linha do ranking de mais vendidos.</summary>
 /// <param name="Tamanho">Só preenchido quando o ranking é separado por tamanho.</param>
+/// <param name="Referencia">Referência do cadastro (a tela mostra "Ref. X · Categoria" embaixo do nome).</param>
 public record ProdutoMaisVendido(
-    int Posicao, int ProdutoId, string Nome, string? Tamanho, int Quantidade, long FaturamentoCentavos, int NumeroDeVendas);
+    int Posicao, int ProdutoId, string Nome, string? Tamanho, int Quantidade, long FaturamentoCentavos, int NumeroDeVendas,
+    string? Referencia = null, string? Categoria = null);
 
 /// <summary>Quanto entrou por forma de pagamento (vendas canceladas não contam).</summary>
 public record ResumoForma(FormaPagamento Forma, int Vendas, long TotalCentavos);
@@ -90,8 +92,12 @@ public class RelatorioService
 
         if (limite is int max) ranking = ranking.Take(max).ToList();
 
+        var ids = ranking.Select(x => x.ProdutoId).Distinct().ToList();
+        var cadastro = await db.Produtos.AsNoTracking().Where(p => ids.Contains(p.Id))
+            .Select(p => new { p.Id, p.Referencia, p.Categoria }).ToDictionaryAsync(p => p.Id);
         return ranking
-            .Select((x, i) => new ProdutoMaisVendido(i + 1, x.ProdutoId, x.Nome, x.Tamanho, x.Quantidade, x.Faturamento, x.Vendas))
+            .Select((x, i) => new ProdutoMaisVendido(i + 1, x.ProdutoId, x.Nome, x.Tamanho, x.Quantidade, x.Faturamento, x.Vendas,
+                cadastro.GetValueOrDefault(x.ProdutoId)?.Referencia, cadastro.GetValueOrDefault(x.ProdutoId)?.Categoria))
             .ToList();
     }
 

@@ -5,7 +5,9 @@ namespace NexusLS.App.ViewModels;
 
 /// <summary>Uma fatia pronta para a tela: o desenho (texto de Path), a cor e a legenda.</summary>
 /// <param name="ChaveCor">Nome do pincel em Resources/Tokens.xaml (CorSerie1..CorSerie7, CorSerieOutros).</param>
-public record FatiaDesenhada(string Rotulo, string Legenda, string Caminho, string ChaveCor);
+/// <param name="ValorCurto">Valor sem centavos ("R$ 1.258"), para a legenda da rosca da web.</param>
+/// <param name="PercentualTexto">Percentual arredondado ("11%").</param>
+public record FatiaDesenhada(string Rotulo, string Legenda, string Caminho, string ChaveCor, string ValorCurto = "", string PercentualTexto = "");
 
 /// <summary>Monta o desenho de uma pizza (só texto, sem janela). Raio 100, centro em (100,100).</summary>
 public static class PizzaGrafico
@@ -24,7 +26,9 @@ public static class PizzaGrafico
             var f = fatias[i];
             var cor = f.Rotulo == Participacao.RotuloOutros ? CorOutros : Cores[i % Cores.Length];
             var legenda = $"{f.Rotulo} · {Dinheiro.Formatar(f.ValorCentavos)} · {f.Percentual.ToString("0.#", PtBr)}%";
-            resultado.Add(new FatiaDesenhada(f.Rotulo, legenda, Caminho(inicio, f.Fracao), cor));
+            var curto = "R$ " + Math.Round(f.ValorCentavos / 100m, MidpointRounding.AwayFromZero).ToString("N0", PtBr);
+            var pct = Math.Round(f.Percentual, MidpointRounding.AwayFromZero).ToString("0", PtBr) + "%";
+            resultado.Add(new FatiaDesenhada(f.Rotulo, legenda, Caminho(inicio, f.Fracao), cor, curto, pct));
             inicio += f.Fracao;
         }
         return resultado;

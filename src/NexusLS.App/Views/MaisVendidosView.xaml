@@ -1,22 +1,70 @@
 ﻿<UserControl x:Class="NexusLS.App.Views.MaisVendidosView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:conv="clr-namespace:NexusLS.App.Converters">
+             xmlns:conv="clr-namespace:NexusLS.App.Converters"
+             Foreground="{DynamicResource CorTexto}">
 
+    <!-- Mais vendidos no layout da web aprovada: título com o período ao lado, "Separar por tamanho" e Exportar à direita;
+         segmentos Hoje | 7 dias | Este mês com as datas; o ranking com a barrinha da quantidade à esquerda e as três roscas
+         (produtos, categoria e forma de pagamento) numa coluna de 400 px à direita. -->
     <UserControl.Resources>
         <conv:ChaveParaPincelConverter x:Key="Pincel" />
-        <Style x:Key="ColunaNumero" TargetType="TextBlock">
-            <Setter Property="HorizontalAlignment" Value="Right" />
+
+        <!-- Rosca: fatias (Path) com o miolo vazado, 150 px como na web -->
+        <DataTemplate x:Key="FatiaDesenho">
+            <Path Data="{Binding Caminho}" Fill="{Binding ChaveCor, Converter={StaticResource Pincel}}" Stroke="{DynamicResource CorPainel}"
+                  StrokeThickness="2" ToolTip="{Binding Legenda}" />
+        </DataTemplate>
+        <!-- Legenda: bolinha e nome à esquerda; "R$ 1.258 · 11%" à direita -->
+        <DataTemplate x:Key="FatiaLegenda">
+            <DockPanel Margin="0,0,0,7" ToolTip="{Binding Legenda}">
+                <TextBlock DockPanel.Dock="Right" FontSize="12.5" Margin="10,0,0,0" VerticalAlignment="Center">
+                    <Run Text="{Binding ValorCurto, Mode=OneWay}" FontWeight="SemiBold" Foreground="{DynamicResource CorTexto}" /><Run
+                         Text="{Binding PercentualTexto, Mode=OneWay, StringFormat=' · {0}'}" Foreground="{DynamicResource CorTextoSuave}" />
+                </TextBlock>
+                <Ellipse Width="10" Height="10" Fill="{Binding ChaveCor, Converter={StaticResource Pincel}}" Margin="0,0,6,0" VerticalAlignment="Center" />
+                <TextBlock Text="{Binding Rotulo}" FontSize="12.5" Foreground="{DynamicResource CorTextoSuave}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+            </DockPanel>
+        </DataTemplate>
+
+        <!-- Título do painel com traço embaixo (.titulo da web) -->
+        <Style x:Key="BarraTitulo" TargetType="Border">
+            <Setter Property="BorderBrush" Value="{DynamicResource CorBorda}" />
+            <Setter Property="BorderThickness" Value="0,0,0,1" />
+            <Setter Property="Padding" Value="16,12" />
+        </Style>
+        <Style x:Key="TituloPainel" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="15" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <Style x:Key="DicaPainel" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="Foreground" Value="{DynamicResource CorTextoSuave}" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+            <Setter Property="Margin" Value="10,0,0,0" />
+        </Style>
+        <Style x:Key="Cabecalho" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Foreground" Value="{DynamicResource CorTextoSuave}" />
+            <Setter Property="VerticalAlignment" Value="Center" />
         </Style>
 
-        <!-- Uma pizza: o desenho (fatias em Path) e a legenda com cor, valor e percentual -->
-        <DataTemplate x:Key="FatiaDesenho">
-            <Path Data="{Binding Caminho}" Fill="{Binding ChaveCor, Converter={StaticResource Pincel}}" Stroke="{DynamicResource CorPainel}" StrokeThickness="1" ToolTip="{Binding Legenda}" />
-        </DataTemplate>
-        <DataTemplate x:Key="FatiaLegenda">
-            <StackPanel Orientation="Horizontal" Margin="0,2">
-                <Border Width="12" Height="12" CornerRadius="2" Background="{Binding ChaveCor, Converter={StaticResource Pincel}}" Margin="0,0,8,0" VerticalAlignment="Center" />
-                <TextBlock Text="{Binding Legenda}" TextTrimming="CharacterEllipsis" FontSize="12" VerticalAlignment="Center" />
+        <!-- Uma rosca com a legenda embaixo -->
+        <DataTemplate x:Key="Rosca">
+            <StackPanel Margin="16,14">
+                <Grid Width="150" Height="150" HorizontalAlignment="Center" Margin="0,0,0,12">
+                    <Viewbox>
+                        <ItemsControl ItemsSource="{Binding}" ItemTemplate="{StaticResource FatiaDesenho}" Width="200" Height="200" Focusable="False">
+                            <ItemsControl.ItemsPanel><ItemsPanelTemplate><Canvas /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                        </ItemsControl>
+                    </Viewbox>
+                    <!-- miolo: raio interno 38 de 60, como o SVG da web -->
+                    <Ellipse Width="95" Height="95" Fill="{DynamicResource CorPainel}" />
+                </Grid>
+                <ItemsControl ItemsSource="{Binding}" ItemTemplate="{StaticResource FatiaLegenda}" Focusable="False" />
             </StackPanel>
         </DataTemplate>
     </UserControl.Resources>
@@ -25,92 +73,168 @@
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="*" MinHeight="200" />
-            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
-        <TextBlock Text="Mais vendidos" Style="{StaticResource TituloTela}" Margin="0,0,0,14" />
+        <!-- Título com o período; à direita "Separar por tamanho" e Exportar -->
+        <DockPanel Margin="0,0,0,14">
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                <CheckBox Content="Separar por tamanho" IsChecked="{Binding PorTamanho}" VerticalAlignment="Center" Margin="0,0,14,0" />
+                <Button Style="{StaticResource BotaoSecundario}" Command="{Binding ExportarCommand}" ToolTip="Salva o ranking para abrir no Excel"
+                        AutomationProperties.Name="Exportar (CSV)">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="&#xE896;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="14" VerticalAlignment="Center" Margin="0,0,8,0" />
+                        <TextBlock Text="Exportar (CSV)" VerticalAlignment="Center" />
+                    </StackPanel>
+                </Button>
+            </StackPanel>
+            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                <TextBlock Text="Mais vendidos" Style="{StaticResource TituloTela}" Margin="0" VerticalAlignment="Center" />
+                <TextBlock Text="{Binding PeriodoTexto}" FontSize="13" Foreground="{DynamicResource CorTextoSuave}" VerticalAlignment="Center" Margin="12,4,0,0" />
+            </StackPanel>
+        </DockPanel>
 
-        <!-- Período e opções -->
-        <WrapPanel Grid.Row="1" Margin="0,0,0,6">
-            <TextBlock Text="De:" VerticalAlignment="Center" Margin="0,0,8,0" />
-            <DatePicker SelectedDateFormat="Short" SelectedDate="{Binding De}" Width="150" VerticalContentAlignment="Center" />
-            <TextBlock Text="até:" VerticalAlignment="Center" Margin="16,0,8,0" />
-            <DatePicker SelectedDateFormat="Short" SelectedDate="{Binding Ate}" Width="150" VerticalContentAlignment="Center" />
-
-            <Button Content="Hoje" Style="{StaticResource BotaoSecundario}" Margin="16,0,0,0" Padding="12,6"
-                    Command="{Binding HojeCommand}" />
-            <Button Content="7 dias" Style="{StaticResource BotaoSecundario}" Margin="8,0,0,0" Padding="12,6"
-                    Command="{Binding UltimosSeteDiasCommand}" />
-            <Button Content="Este mês" Style="{StaticResource BotaoSecundario}" Margin="8,0,0,0" Padding="12,6"
-                    Command="{Binding MesAtualCommand}" />
-
-            <CheckBox Content="Separar por tamanho" Margin="20,0,0,0" VerticalAlignment="Center"
-                      IsChecked="{Binding PorTamanho}" />
-
-            <Button Content="Exportar (CSV)" Style="{StaticResource BotaoSecundario}" Margin="20,0,0,0" Padding="12,6"
-                    Command="{Binding ExportarCommand}" ToolTip="Salva o ranking para abrir no Excel" />
+        <!-- Hoje | 7 dias | Este mês, e as datas -->
+        <WrapPanel Grid.Row="1" Margin="0,0,0,14">
+            <Border Style="{StaticResource MolduraSegmento}" VerticalAlignment="Center">
+                <StackPanel Orientation="Horizontal">
+                    <RadioButton Content="Hoje" GroupName="PeriodoMv" Style="{StaticResource SegmentoPrimeiro}" IsChecked="{Binding PeriodoHoje, Mode=TwoWay}"
+                                 AutomationProperties.Name="Período: hoje" />
+                    <RadioButton Content="7 dias" GroupName="PeriodoMv" Style="{StaticResource Segmento}" IsChecked="{Binding PeriodoSeteDias, Mode=TwoWay}"
+                                 AutomationProperties.Name="Período: últimos 7 dias" />
+                    <RadioButton Content="Este mês" GroupName="PeriodoMv" Style="{StaticResource Segmento}" IsChecked="{Binding PeriodoMes, Mode=TwoWay}"
+                                 AutomationProperties.Name="Período: este mês" />
+                </StackPanel>
+            </Border>
+            <TextBlock Text="De" FontSize="12.5" Foreground="{DynamicResource CorTextoSuave}" VerticalAlignment="Center" Margin="14,0,8,0" />
+            <DatePicker SelectedDateFormat="Short" SelectedDate="{Binding De}" Width="150" VerticalContentAlignment="Center"
+                        AutomationProperties.Name="Data inicial do período" />
+            <TextBlock Text="até" FontSize="12.5" Foreground="{DynamicResource CorTextoSuave}" VerticalAlignment="Center" Margin="10,0,8,0" />
+            <DatePicker SelectedDateFormat="Short" SelectedDate="{Binding Ate}" Width="150" VerticalContentAlignment="Center"
+                        AutomationProperties.Name="Data final do período" />
         </WrapPanel>
 
-        <TextBlock Grid.Row="2" Text="{Binding Resumo}" FontWeight="SemiBold" Margin="0,8,0,10" />
+        <ScrollViewer x:Name="Rolagem" Grid.Row="2" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+            <Grid x:Name="Lado" Margin="0,0,4,0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition x:Name="ColEspaco" Width="16" />
+                    <ColumnDefinition x:Name="ColRoscas" Width="400" />
+                </Grid.ColumnDefinitions>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
 
-        <Border Grid.Row="3" Style="{StaticResource Painel}" Padding="0">
-            <DataGrid ItemsSource="{Binding Ranking}"
-                      AutoGenerateColumns="False" IsReadOnly="True"
-                      SelectionMode="Single" SelectionUnit="FullRow"
-                      CanUserAddRows="False" CanUserDeleteRows="False"
-                      HeadersVisibility="Column" GridLinesVisibility="Horizontal"
-                      HorizontalGridLinesBrush="{DynamicResource CorLinhaGrade}" BorderThickness="0"
-                      Background="{DynamicResource CorPainel}" RowHeight="38" FontSize="16">
-                <DataGrid.Columns>
-                    <DataGridTextColumn Header="#" Binding="{Binding Posicao, Mode=OneWay}" Width="60" />
-                    <DataGridTextColumn Header="Produto" Binding="{Binding Nome, Mode=OneWay}" Width="*" />
-                    <DataGridTextColumn Header="Tamanho" Binding="{Binding Tamanho, Mode=OneWay}" Width="130" />
-                    <DataGridTextColumn Header="Quantidade" Binding="{Binding Quantidade, Mode=OneWay}" Width="120"
-                                        ElementStyle="{StaticResource ColunaNumero}" />
-                    <DataGridTextColumn Header="Faturamento" Width="150" ElementStyle="{StaticResource ColunaNumero}"
-                                        Binding="{Binding FaturamentoCentavos, Mode=OneWay, Converter={StaticResource Centavos}}" />
-                    <DataGridTextColumn Header="Vendas" Binding="{Binding NumeroDeVendas, Mode=OneWay}" Width="90"
-                                        ElementStyle="{StaticResource ColunaNumero}" />
-                </DataGrid.Columns>
-            </DataGrid>
-        </Border>
+                <!-- Ranking -->
+                <Border Style="{StaticResource Painel}" Padding="0" VerticalAlignment="Top">
+                    <StackPanel>
+                        <Border Background="{DynamicResource CorCabecalho}" BorderBrush="{DynamicResource CorBorda}" BorderThickness="0,0,0,1" Padding="14,9"
+                                CornerRadius="8,8,0,0">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="40" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition x:Name="ColTamanhoCab" Width="Auto" />
+                                    <ColumnDefinition Width="170" />
+                                    <ColumnDefinition Width="120" />
+                                    <ColumnDefinition Width="70" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="#" Style="{StaticResource Cabecalho}" />
+                                <TextBlock Grid.Column="1" Text="Produto" Style="{StaticResource Cabecalho}" />
+                                <TextBlock Grid.Column="2" Text="Tamanho" Style="{StaticResource Cabecalho}" Width="80"
+                                           Visibility="{Binding PorTamanho, Converter={StaticResource BoolVis}}" />
+                                <TextBlock Grid.Column="3" Text="Quantidade" Style="{StaticResource Cabecalho}" />
+                                <TextBlock Grid.Column="4" Text="Faturamento" Style="{StaticResource Cabecalho}" HorizontalAlignment="Right" />
+                                <TextBlock Grid.Column="5" Text="Vendas" Style="{StaticResource Cabecalho}" HorizontalAlignment="Center" />
+                            </Grid>
+                        </Border>
+                        <ItemsControl ItemsSource="{Binding Linhas}" Focusable="False" AutomationProperties.Name="Mais vendidos">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border BorderBrush="{DynamicResource CorLinhaGrade}" BorderThickness="0,0,0,1" Padding="14,8" MinHeight="52">
+                                        <Grid VerticalAlignment="Center">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="40" />
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="Auto" />
+                                                <ColumnDefinition Width="170" />
+                                                <ColumnDefinition Width="120" />
+                                                <ColumnDefinition Width="70" />
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock Text="{Binding Posicao}" FontWeight="Bold" FontSize="13.5" VerticalAlignment="Center" />
+                                            <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,10,0">
+                                                <TextBlock Text="{Binding Nome}" FontWeight="SemiBold" FontSize="13.5" TextTrimming="CharacterEllipsis" ToolTip="{Binding Nome}" />
+                                                <TextBlock Text="{Binding SubTexto}" FontSize="12" Foreground="{DynamicResource CorTextoSuave}" TextTrimming="CharacterEllipsis"
+                                                           Visibility="{Binding TemSubTexto, Converter={StaticResource BoolVis}}" />
+                                            </StackPanel>
+                                            <TextBlock Grid.Column="2" Text="{Binding TamanhoTexto}" Width="80" FontSize="13.5" VerticalAlignment="Center"
+                                                       Visibility="{Binding PorTamanho, Converter={StaticResource BoolVis}}" />
+                                            <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center">
+                                                <Grid Width="110" Height="8" VerticalAlignment="Center">
+                                                    <Border Background="{DynamicResource CorHover}" CornerRadius="4" />
+                                                    <Grid>
+                                                        <Grid.ColumnDefinitions>
+                                                            <ColumnDefinition Width="{Binding ColunaCheia}" />
+                                                            <ColumnDefinition Width="{Binding ColunaVazia}" />
+                                                        </Grid.ColumnDefinitions>
+                                                        <Border Background="{DynamicResource CorSerie1}" CornerRadius="4" />
+                                                    </Grid>
+                                                </Grid>
+                                                <TextBlock Text="{Binding Quantidade}" FontWeight="Bold" FontSize="13.5" Margin="8,0,0,0" VerticalAlignment="Center" />
+                                            </StackPanel>
+                                            <TextBlock Grid.Column="4" Text="{Binding FaturamentoTexto}" FontSize="13.5" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                                            <TextBlock Grid.Column="5" Text="{Binding Vendas}" FontSize="13.5" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <TextBlock Text="Nenhuma venda no período." FontSize="13" Foreground="{DynamicResource CorTextoSuave}" HorizontalAlignment="Center" Margin="0,40"
+                                   Visibility="{Binding SemVendas, Converter={StaticResource BoolVis}}" />
+                    </StackPanel>
+                </Border>
 
-        <!-- Participação no faturamento (sem vendas canceladas) -->
-        <Grid Grid.Row="4" Margin="0,12,0,0" Visibility="{Binding TemPizzas, Converter={StaticResource BoolVis}}">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="*" />
-            </Grid.ColumnDefinitions>
-            <Border Style="{StaticResource Painel}" Margin="0,0,8,0">
-                <StackPanel>
-                    <TextBlock Text="Produtos no faturamento" FontWeight="SemiBold" />
-                    <TextBlock Text="Itens líquidos de desconto; os 6 maiores, o resto vira Outros." FontSize="11" Opacity="0.7" Margin="0,0,0,6" />
-                    <Viewbox Height="130" Margin="0,0,0,6"><ItemsControl ItemsSource="{Binding PizzaProdutos}" ItemTemplate="{StaticResource FatiaDesenho}" Width="200" Height="200"><ItemsControl.ItemsPanel><ItemsPanelTemplate><Canvas /></ItemsPanelTemplate></ItemsControl.ItemsPanel></ItemsControl></Viewbox>
-                    <ItemsControl ItemsSource="{Binding PizzaProdutos}" ItemTemplate="{StaticResource FatiaLegenda}" />
+                <!-- As três roscas -->
+                <StackPanel x:Name="Roscas" Grid.Column="2" Visibility="{Binding TemPizzas, Converter={StaticResource BoolVis}}">
+                    <Border Style="{StaticResource Painel}" Padding="0">
+                        <StackPanel>
+                            <Border Style="{StaticResource BarraTitulo}">
+                                <TextBlock Text="Produtos no faturamento" Style="{StaticResource TituloPainel}" />
+                            </Border>
+                            <ContentPresenter Content="{Binding PizzaProdutos}" ContentTemplate="{StaticResource Rosca}" />
+                        </StackPanel>
+                    </Border>
+                    <TextBlock Text="Itens líquidos de desconto; os 6 maiores, o resto vira Outros." FontSize="12" Foreground="{DynamicResource CorTextoSuave}"
+                               TextWrapping="Wrap" Margin="2,6,0,12" />
+                    <Border Style="{StaticResource Painel}" Padding="0" Margin="0,0,0,12">
+                        <StackPanel>
+                            <Border Style="{StaticResource BarraTitulo}">
+                                <DockPanel>
+                                    <TextBlock DockPanel.Dock="Right" Text="Quanto cada tipo de peça faturou." Style="{StaticResource DicaPainel}" />
+                                    <TextBlock Text="Por categoria" Style="{StaticResource TituloPainel}" />
+                                </DockPanel>
+                            </Border>
+                            <ContentPresenter Content="{Binding PizzaCategorias}" ContentTemplate="{StaticResource Rosca}" />
+                        </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource Painel}" Padding="0">
+                        <StackPanel>
+                            <Border Style="{StaticResource BarraTitulo}">
+                                <StackPanel>
+                                    <TextBlock Text="Por forma de pagamento" Style="{StaticResource TituloPainel}" />
+                                    <TextBlock Text="Como pagaram (mesma base, sem acréscimo do cartão)." Style="{StaticResource DicaPainel}"
+                                               Margin="0,2,0,0" TextWrapping="Wrap" TextTrimming="None" />
+                                </StackPanel>
+                            </Border>
+                            <ContentPresenter Content="{Binding PizzaFormas}" ContentTemplate="{StaticResource Rosca}" />
+                        </StackPanel>
+                    </Border>
                 </StackPanel>
-            </Border>
-            <Border Grid.Column="1" Style="{StaticResource Painel}" Margin="4,0">
-                <StackPanel>
-                    <TextBlock Text="Por categoria" FontWeight="SemiBold" />
-                    <TextBlock Text="Quanto cada tipo de peça faturou." FontSize="11" Opacity="0.7" Margin="0,0,0,6" />
-                    <Viewbox Height="130" Margin="0,0,0,6"><ItemsControl ItemsSource="{Binding PizzaCategorias}" ItemTemplate="{StaticResource FatiaDesenho}" Width="200" Height="200"><ItemsControl.ItemsPanel><ItemsPanelTemplate><Canvas /></ItemsPanelTemplate></ItemsControl.ItemsPanel></ItemsControl></Viewbox>
-                    <ItemsControl ItemsSource="{Binding PizzaCategorias}" ItemTemplate="{StaticResource FatiaLegenda}" />
-                </StackPanel>
-            </Border>
-            <Border Grid.Column="2" Style="{StaticResource Painel}" Margin="8,0,0,0">
-                <StackPanel>
-                    <TextBlock Text="Por forma de pagamento" FontWeight="SemiBold" />
-                    <TextBlock Text="Como pagaram (mesma base, sem acréscimo do cartão)." FontSize="11" Opacity="0.7" Margin="0,0,0,6" />
-                    <Viewbox Height="130" Margin="0,0,0,6"><ItemsControl ItemsSource="{Binding PizzaFormas}" ItemTemplate="{StaticResource FatiaDesenho}" Width="200" Height="200"><ItemsControl.ItemsPanel><ItemsPanelTemplate><Canvas /></ItemsPanelTemplate></ItemsControl.ItemsPanel></ItemsControl></Viewbox>
-                    <ItemsControl ItemsSource="{Binding PizzaFormas}" ItemTemplate="{StaticResource FatiaLegenda}" />
-                </StackPanel>
-            </Border>
-        </Grid>
+            </Grid>
+        </ScrollViewer>
 
-        <TextBlock Grid.Row="5" Text="{Binding Mensagem}" Style="{StaticResource TextoMensagem}" />
+        <TextBlock Grid.Row="3" Text="{Binding Mensagem}" Style="{StaticResource TextoMensagem}" />
     </Grid>
 </UserControl>
