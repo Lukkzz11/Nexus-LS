@@ -3,8 +3,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
     <UserControl.Resources>
-        <Style x:Key="AvisoLogin" TargetType="Border" BasedOn="{StaticResource Painel}">
-            <Setter Property="Background" Value="{DynamicResource CorAlerta}" />
+        <Style x:Key="AvisoLogin" TargetType="Border" BasedOn="{StaticResource FaixaAviso}">
             <Setter Property="Margin" Value="0,0,0,12" />
             <Setter Property="Padding" Value="14,10" />
         </Style>

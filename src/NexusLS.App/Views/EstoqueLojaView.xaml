@@ -129,9 +129,13 @@
                     <DataGrid.RowStyle>
                         <Style TargetType="DataGridRow" BasedOn="{StaticResource {x:Type DataGridRow}}">
                             <Setter Property="Background" Value="{DynamicResource CorPainel}" />
+                            <!-- Toda linha reserva a barrinha (transparente) para as colunas não pularem. -->
+                            <Setter Property="BorderBrush" Value="Transparent" />
+                            <Setter Property="BorderThickness" Value="3,0,0,0" />
                             <Style.Triggers>
+                                <!-- Estoque baixo: barrinha âmbar à esquerda da linha (cor é sinal, não fundo). -->
                                 <DataTrigger Binding="{Binding EstoqueBaixo}" Value="True">
-                                    <Setter Property="Background" Value="{DynamicResource CorAlerta}" />
+                                    <Setter Property="BorderBrush" Value="{DynamicResource CorAviso}" />
                                 </DataTrigger>
                                 <DataTrigger Binding="{Binding Ativo}" Value="False">
                                     <Setter Property="Foreground" Value="{DynamicResource CorTextoSuave}" />

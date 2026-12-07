@@ -288,7 +288,8 @@
                                                 <Style TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}">
                                                     <Style.Triggers>
                                                         <DataTrigger Binding="{Binding PrecoEditado}" Value="True">
-                                                            <Setter Property="Background" Value="{DynamicResource CorAlerta}" />
+                                                            <Setter Property="Foreground" Value="{DynamicResource CorAviso}" />
+                                                            <Setter Property="ToolTip" Value="Preço mudado à mão nesta venda" />
                                                         </DataTrigger>
                                                     </Style.Triggers>
                                                 </Style>
@@ -314,7 +315,8 @@
                                                 <Style TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}">
                                                     <Style.Triggers>
                                                         <DataTrigger Binding="{Binding PrecoEditado}" Value="True">
-                                                            <Setter Property="Background" Value="{DynamicResource CorAlerta}" />
+                                                            <Setter Property="Foreground" Value="{DynamicResource CorAviso}" />
+                                                            <Setter Property="ToolTip" Value="Preço mudado à mão nesta venda" />
                                                         </DataTrigger>
                                                     </Style.Triggers>
                                                 </Style>

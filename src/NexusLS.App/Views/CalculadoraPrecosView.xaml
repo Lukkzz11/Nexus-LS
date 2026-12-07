@@ -88,10 +88,10 @@
             <Setter Property="Foreground" Value="{DynamicResource CorTexto}" />
         </Style>
         <Style x:Key="Aviso" TargetType="Border">
-            <Setter Property="Background" Value="{DynamicResource CorAtencaoFundo}" />
+            <Setter Property="Background" Value="{DynamicResource CorCabecalho}" />
             <Setter Property="BorderBrush" Value="{DynamicResource CorAtencaoBorda}" />
-            <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="CornerRadius" Value="8" />
+            <Setter Property="BorderThickness" Value="3,0,0,0" />
+            <Setter Property="CornerRadius" Value="{StaticResource RaioMedio}" />
             <Setter Property="Padding" Value="12,8" />
             <Setter Property="Margin" Value="0,12,0,0" />
         </Style>
