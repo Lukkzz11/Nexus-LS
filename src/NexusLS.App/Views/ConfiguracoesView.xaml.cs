@@ -103,7 +103,7 @@ public partial class ConfiguracoesView : UserControl
     };
 
     // Estas páginas já trazem o próprio cabeçalho (com o Salvar que grava o que é delas).
-    private static readonly HashSet<string> ComCabecalhoProprio = new() { "seguranca", "backup", "integracoes", "comunicacao", "dados", "sistema", "atalhos", "avisos" };
+    private static readonly HashSet<string> ComCabecalhoProprio = new() { "fiscal", "seguranca", "backup", "integracoes", "comunicacao", "dados", "sistema", "atalhos", "avisos" };
 
     private readonly Dictionary<string, System.Windows.Controls.Button> _botoesMenu = new();
 
