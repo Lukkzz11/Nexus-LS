@@ -35,31 +35,73 @@
             <Setter Property="Padding" Value="18,16" />
         </Style>
 
-        <!-- Ícone redondo da lista "Precisa de atenção": cinza quando está tudo certo, âmbar quando pede atenção (Tag verdadeiro). -->
+        <!-- Ícone redondo das listas (atenção, Consultor): cinza; Tag "verde", "ambar", "vermelho" ou "azul" dá a cor (como .ini-ic da web). -->
         <Style x:Key="IconeAtencao" TargetType="Border">
-            <Setter Property="Width" Value="34" />
-            <Setter Property="Height" Value="34" />
-            <Setter Property="CornerRadius" Value="17" />
+            <Setter Property="Width" Value="36" />
+            <Setter Property="Height" Value="36" />
+            <Setter Property="CornerRadius" Value="18" />
             <Setter Property="BorderThickness" Value="1" />
             <Setter Property="BorderBrush" Value="{DynamicResource CorBorda}" />
             <Setter Property="Background" Value="{DynamicResource CorCabecalho}" />
-            <Setter Property="TextElement.Foreground" Value="{DynamicResource CorPositivo}" />
-            <Setter Property="VerticalAlignment" Value="Top" />
+            <Setter Property="TextElement.Foreground" Value="{DynamicResource CorTextoSuave}" />
+            <Setter Property="VerticalAlignment" Value="Center" />
             <Setter Property="Margin" Value="0,0,12,0" />
             <Style.Triggers>
-                <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource Self}}" Value="True">
-                    <Setter Property="BorderBrush" Value="{DynamicResource CorAviso}" />
+                <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource Self}}" Value="verde">
+                    <Setter Property="TextElement.Foreground" Value="{DynamicResource CorPositivo}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource Self}}" Value="azul">
+                    <Setter Property="TextElement.Foreground" Value="{DynamicResource CorPrimaria}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource Self}}" Value="ambar">
                     <Setter Property="TextElement.Foreground" Value="{DynamicResource CorAviso}" />
+                    <Setter Property="BorderBrush" Value="{DynamicResource CorAviso}" />
+                    <Setter Property="Background" Value="{DynamicResource CorPainel}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource Self}}" Value="vermelho">
+                    <Setter Property="TextElement.Foreground" Value="{DynamicResource CorNegativo}" />
+                    <Setter Property="BorderBrush" Value="{DynamicResource CorNegativo}" />
+                    <Setter Property="Background" Value="{DynamicResource CorPainel}" />
                 </DataTrigger>
             </Style.Triggers>
         </Style>
+        <!-- Linha das listas do Início (.ini-item): traço em cima, menos na primeira. -->
         <Style x:Key="LinhaAtencao" TargetType="Border">
-            <Setter Property="BorderBrush" Value="{DynamicResource CorLinhaGrade}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource CorBorda}" />
+            <Setter Property="BorderThickness" Value="0,1,0,0" />
+            <Setter Property="Padding" Value="16,11" />
+        </Style>
+        <Style x:Key="TituloItem" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="13.5" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Foreground" Value="{DynamicResource CorTexto}" />
+        </Style>
+        <Style x:Key="TextoItem" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="12.5" />
+            <Setter Property="Foreground" Value="{DynamicResource CorTextoSuave}" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="Margin" Value="0,2,0,0" />
+        </Style>
+        <!-- Título de painel com o traço embaixo (.titulo da web). -->
+        <Style x:Key="TituloPainel" TargetType="Border">
+            <Setter Property="BorderBrush" Value="{DynamicResource CorBorda}" />
             <Setter Property="BorderThickness" Value="0,0,0,1" />
-            <Setter Property="Padding" Value="18,12" />
+            <Setter Property="Padding" Value="16,12" />
+        </Style>
+        <!-- Tecla dentro do botão azul: "Abrir o PDV [F1]". -->
+        <Style x:Key="KbdClaro" TargetType="Border">
+            <Setter Property="Margin" Value="8,0,0,0" />
+            <Setter Property="Padding" Value="5,0" />
+            <Setter Property="CornerRadius" Value="4" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="BorderBrush" Value="#66FFFFFF" />
+            <Setter Property="Background" Value="#1FFFFFFF" />
+            <Setter Property="VerticalAlignment" Value="Center" />
         </Style>
         <Style x:Key="BotaoVer" TargetType="Button" BasedOn="{StaticResource BotaoSecundario}">
-            <Setter Property="Padding" Value="12,4" />
+            <Setter Property="Padding" Value="10,3" />
+            <Setter Property="FontSize" Value="12.5" />
+            <Setter Property="MinHeight" Value="0" />
             <Setter Property="FontWeight" Value="Normal" />
             <Setter Property="VerticalAlignment" Value="Center" />
             <Setter Property="Margin" Value="12,0,0,0" />
@@ -121,21 +163,32 @@
 
         <!-- Atalho: ladrilho com ícone, nome e dica; estica para preencher a coluna da grade. -->
         <Style x:Key="BotaoAtalho" TargetType="Button" BasedOn="{StaticResource BotaoSecundario}">
-            <Setter Property="Margin" Value="0,0,12,12" />
+            <Setter Property="Margin" Value="0,0,8,8" />
             <Setter Property="Padding" Value="12,10" />
             <Setter Property="Height" Value="Auto" />
             <Setter Property="HorizontalAlignment" Value="Stretch" />
             <Setter Property="HorizontalContentAlignment" Value="Stretch" />
             <Setter Property="FontWeight" Value="Normal" />
         </Style>
+        <!-- Círculo do ícone do atalho: azul claro; com o mouse em cima, azul cheio e ícone branco (como na web). -->
+        <Style x:Key="IconeAtalho" TargetType="Border">
+            <Setter Property="Background" Value="{DynamicResource CorSelecaoSuave}" />
+            <Setter Property="TextElement.Foreground" Value="{DynamicResource CorPrimaria}" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding IsMouseOver, RelativeSource={RelativeSource AncestorType=Button}}" Value="True">
+                    <Setter Property="Background" Value="{DynamicResource CorPrimaria}" />
+                    <Setter Property="TextElement.Foreground" Value="White" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
         <!-- Atalho largo: ícone à esquerda, nome e dica. -->
         <DataTemplate x:Key="AtalhoLargo">
             <Button Style="{StaticResource BotaoAtalho}" Command="{Binding Abrir}" AutomationProperties.Name="{Binding Nome}" ToolTip="{Binding Dica}">
                 <Grid>
                     <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
-                    <Border Background="{DynamicResource CorSelecaoSuave}" CornerRadius="{StaticResource RaioMedio}" Width="34" Height="34" Margin="0,0,12,0">
-                        <ui:SymbolIcon Symbol="{Binding Icone}" FontSize="18" Foreground="{DynamicResource CorPrimaria}"
-                                       HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    <Border Style="{StaticResource IconeAtalho}" Width="36" Height="36" CornerRadius="18" Margin="0,0,10,0">
+                        <ui:SymbolIcon Symbol="{Binding Icone}" FontSize="20" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                       Foreground="{Binding (TextElement.Foreground), RelativeSource={RelativeSource AncestorType=Border}}" />
                     </Border>
                     <StackPanel Grid.Column="1" VerticalAlignment="Center">
                         <TextBlock Text="{Binding Nome}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
@@ -143,6 +196,23 @@
                                    TextTrimming="CharacterEllipsis" Margin="0,1,0,0" />
                     </StackPanel>
                 </Grid>
+            </Button>
+        </DataTemplate>
+
+        <!-- Atalho da tela larga: círculo de 44 com o ícone, o nome e a dica embaixo, tudo centralizado. -->
+        <DataTemplate x:Key="AtalhoVertical">
+            <Button Style="{StaticResource BotaoAtalho}" Padding="6,14,6,12" HorizontalContentAlignment="Center"
+                    Command="{Binding Abrir}" AutomationProperties.Name="{Binding Nome}" ToolTip="{Binding Dica}">
+                <StackPanel HorizontalAlignment="Center">
+                    <Border Style="{StaticResource IconeAtalho}" Width="44" Height="44" CornerRadius="22" HorizontalAlignment="Center">
+                        <ui:SymbolIcon Symbol="{Binding Icone}" FontSize="20" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                       Foreground="{Binding (TextElement.Foreground), RelativeSource={RelativeSource AncestorType=Border}}" />
+                    </Border>
+                    <TextBlock Text="{Binding Nome}" FontWeight="SemiBold" FontSize="13" TextTrimming="CharacterEllipsis"
+                               HorizontalAlignment="Center" Margin="0,7,0,0" />
+                    <TextBlock Text="{Binding Dica}" FontSize="11" Foreground="{DynamicResource CorTextoSuave}" TextTrimming="CharacterEllipsis"
+                               HorizontalAlignment="Center" Margin="0,2,0,0" />
+                </StackPanel>
             </Button>
         </DataTemplate>
 
@@ -164,20 +234,22 @@
     <ScrollViewer x:Name="Rolagem" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
         <StackPanel x:Name="Conteudo" Margin="0,0,16,8">
 
-            <!-- Cabeçalho: saudação, data e a ação principal do dia -->
-            <Grid>
+            <!-- Cabeçalho: saudação com o nome, data e a ação principal do dia -->
+            <Grid Margin="0,4,0,2">
                 <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
-                <StackPanel>
-                    <TextBlock Text="{Binding Saudacao}" Style="{StaticResource TituloTela}" />
-                    <TextBlock Text="{Binding DataTexto}" Foreground="{DynamicResource CorTextoSuave}" FontSize="12.5" Margin="0,2,0,0" />
+                <StackPanel VerticalAlignment="Bottom">
+                    <TextBlock Text="{Binding Saudacao}" FontSize="24" FontWeight="Bold" Foreground="{DynamicResource CorTexto}" />
+                    <TextBlock Text="{Binding DataTexto}" Foreground="{DynamicResource CorTextoSuave}" FontSize="13" Margin="0,3,0,0" />
                 </StackPanel>
-                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                    <Button Content="Atualizar" Style="{StaticResource BotaoFantasma}" Command="{Binding AtualizarCommand}" AutomationProperties.Name="Atualizar" />
-                    <Button Style="{StaticResource BotaoPrimario}" Margin="8,0,0,0"
+                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Bottom">
+                    <Button Content="Atualizar" Style="{StaticResource BotaoFantasma}" Command="{Binding AtualizarCommand}"
+                            ToolTip="Atualizar os números" AutomationProperties.Name="Atualizar" />
+                    <Button Style="{StaticResource BotaoPrimario}" Margin="10,0,0,0"
                             AutomationProperties.Name="Abrir o PDV" Command="{Binding AbrirPdvCommand}">
                         <StackPanel Orientation="Horizontal">
                             <ui:SymbolIcon Symbol="Cart24" FontSize="16" Margin="0,0,8,0" />
-                            <TextBlock Text="Abrir o PDV (F1)" VerticalAlignment="Center" />
+                            <TextBlock Text="Abrir o PDV" VerticalAlignment="Center" />
+                            <Border Style="{StaticResource KbdClaro}"><TextBlock Text="F1" FontSize="11" /></Border>
                         </StackPanel>
                     </Button>
                 </StackPanel>
@@ -186,7 +258,7 @@
             <TextBlock Text="{Binding Mensagem}" Style="{StaticResource TextoMensagem}" Margin="0,8,0,0" />
 
             <!-- Falta configurar: cada item leva direto à tela que resolve. Some quando está tudo feito. -->
-            <Border Style="{StaticResource FaixaAviso}" Padding="14,8,14,0" Margin="0,10,0,0"
+            <Border Style="{StaticResource FaixaAviso}" Padding="14,8,14,0" Margin="0,14,0,0"
                     Visibility="{Binding TemPendencias, Converter={StaticResource BoolVis}}">
                 <DockPanel>
                     <TextBlock DockPanel.Dock="Left" Text="Falta configurar" FontWeight="SemiBold" Margin="0,0,14,8" VerticalAlignment="Center" />
@@ -205,31 +277,52 @@
                 </DockPanel>
             </Border>
 
-            <!-- Painel do dia -->
-            <Border Style="{StaticResource Painel}" Padding="0" Margin="0,16,0,16">
-                <Grid>
+            <!-- Painel de hoje: total, últimos 7 dias e o caixa. Tela larga: 3 colunas; estreita: o caixa vira faixa embaixo (InicioView.xaml.cs). -->
+            <Border Style="{StaticResource Painel}" Padding="0" Margin="0,14,0,14" ClipToBounds="True">
+                <Grid x:Name="GradeHoje">
                     <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
-                    <Grid.ColumnDefinitions><ColumnDefinition Width="5*" /><ColumnDefinition Width="6*" /></Grid.ColumnDefinitions>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition x:Name="ColTotal" Width="1.1*" />
+                        <ColumnDefinition x:Name="ColSemana" Width="1.4*" />
+                        <ColumnDefinition x:Name="ColCaixa" Width="0.8*" />
+                    </Grid.ColumnDefinitions>
 
-                    <!-- Vendas de hoje, ticket médio e peças -->
-                    <StackPanel Margin="20,18,20,16">
+                    <!-- Vendas de hoje, comparação com ontem, ticket médio e peças -->
+                    <StackPanel Margin="22,20,22,20">
                         <TextBlock Text="Vendas de hoje" Style="{StaticResource RotuloPequeno}" />
-                        <TextBlock Text="{Binding VendasHojeTexto}" FontSize="34" FontWeight="SemiBold" Margin="0,2,0,2"
-                                   Foreground="{DynamicResource CorTexto}" AutomationProperties.Name="Vendas de hoje" />
-                        <TextBlock FontSize="12.5" Foreground="{DynamicResource CorTextoSuave}" TextWrapping="Wrap">
-                            <Run Text="{Binding VendasHojeDetalhe, Mode=OneWay}" /><Run Text="   " /><Run Text="{Binding ComparacaoOntemTexto, Mode=OneWay}" />
+                        <TextBlock x:Name="ValorHoje" Margin="0,6,0,0" Foreground="{DynamicResource CorTexto}" FontWeight="Bold" FontSize="40"
+                                   AutomationProperties.Name="Vendas de hoje" ToolTip="{Binding VendasHojeDetalhe}">
+                            <Run Text="{Binding VendasHojeReais, Mode=OneWay}" /><Run Text="{Binding VendasHojeCentavos, Mode=OneWay}" FontSize="22" FontWeight="SemiBold" BaselineAlignment="TextTop" />
                         </TextBlock>
-                        <Border BorderBrush="{DynamicResource CorLinhaGrade}" BorderThickness="0,1,0,0" Margin="0,14,0,0" Padding="0,12,0,0">
+                        <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
+                            <TextBlock Text="{Binding VariacaoTexto}" FontWeight="Bold" FontSize="13" Margin="0,0,8,0"
+                                       Visibility="{Binding VariacaoTexto, Converter={StaticResource TextoVis}}">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock">
+                                        <Setter Property="Foreground" Value="{DynamicResource CorNegativo}" />
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding VariacaoSubiu}" Value="True">
+                                                <Setter Property="Foreground" Value="{DynamicResource CorPositivo}" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
+                            <TextBlock Text="{Binding ComparacaoOntemTexto}" FontSize="13" Foreground="{DynamicResource CorTextoSuave}" />
+                        </StackPanel>
+                        <Border BorderBrush="{DynamicResource CorBorda}" BorderThickness="0,1,0,0" Margin="0,18,0,0" Padding="0,14,0,0">
                             <Grid>
-                                <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="12" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
                                 <StackPanel>
                                     <TextBlock Text="Ticket médio" Style="{StaticResource RotuloPequeno}" />
-                                    <TextBlock Text="{Binding TicketMedioTexto}" FontSize="20" FontWeight="SemiBold" Foreground="{DynamicResource CorTexto}" Margin="0,2,0,0" />
-                                    <TextBlock Text="valor médio por venda, hoje" FontSize="11.5" Foreground="{DynamicResource CorTextoSuave}" />
+                                    <TextBlock FontSize="20" FontWeight="Bold" Foreground="{DynamicResource CorTexto}" Margin="0,2,0,2" AutomationProperties.Name="Ticket médio">
+                                        <Run Text="{Binding TicketMedioReais, Mode=OneWay}" /><Run Text="{Binding TicketMedioCentavos, Mode=OneWay}" FontSize="11" FontWeight="SemiBold" BaselineAlignment="TextTop" />
+                                    </TextBlock>
+                                    <TextBlock Text="valor médio por venda, hoje" FontSize="11.5" Foreground="{DynamicResource CorTextoSuave}" TextTrimming="CharacterEllipsis" />
                                 </StackPanel>
-                                <StackPanel Grid.Column="1" Margin="12,0,0,0">
-                                    <TextBlock Text="Peças vendidas hoje" Style="{StaticResource RotuloPequeno}" />
-                                    <TextBlock Text="{Binding PecasHojeTexto}" FontSize="20" FontWeight="SemiBold" Foreground="{DynamicResource CorTexto}" Margin="0,2,0,0"
+                                <StackPanel Grid.Column="2">
+                                    <TextBlock Text="Peças vendidas hoje" Style="{StaticResource RotuloPequeno}" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Text="{Binding PecasHojeTexto}" FontSize="20" FontWeight="Bold" Foreground="{DynamicResource CorTexto}" Margin="0,2,0,2"
                                                AutomationProperties.Name="Peças vendidas hoje" />
                                     <TextBlock Text="{Binding PecasHojeDetalhe}" FontSize="11.5" Foreground="{DynamicResource CorTextoSuave}" />
                                 </StackPanel>
@@ -238,7 +331,7 @@
                     </StackPanel>
 
                     <!-- Últimos 7 dias em barras -->
-                    <Border Grid.Column="1" BorderBrush="{DynamicResource CorLinhaGrade}" BorderThickness="1,0,0,0" Padding="20,16,20,14">
+                    <Border Grid.Column="1" BorderBrush="{DynamicResource CorBorda}" BorderThickness="1,0,0,0" Padding="22,20,22,16">
                         <Grid>
                             <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="*" /></Grid.RowDefinitions>
                             <Grid>
@@ -248,34 +341,34 @@
                                     <Run Text="{Binding SemanaTotalTexto, Mode=OneWay}" /><Run Text=" na semana" />
                                 </TextBlock>
                             </Grid>
-                            <Grid Grid.Row="1" Margin="0,10,0,0" Height="150">
+                            <Grid Grid.Row="1" Margin="0,12,0,0" MinHeight="150">
                                 <ItemsControl ItemsSource="{Binding UltimosDias}">
                                     <ItemsControl.ItemsPanel>
                                         <ItemsPanelTemplate><UniformGrid Rows="1" /></ItemsPanelTemplate>
                                     </ItemsControl.ItemsPanel>
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate>
-                                            <Grid ToolTip="{Binding Dica}" Background="Transparent">
+                                            <Grid ToolTip="{Binding Dica}" Background="Transparent" Margin="5,0">
                                                 <Grid.RowDefinitions>
                                                     <RowDefinition Height="{Binding Vazio}" />
                                                     <RowDefinition Height="Auto" />
                                                     <RowDefinition Height="{Binding Cheio}" />
                                                     <RowDefinition Height="Auto" />
                                                 </Grid.RowDefinitions>
-                                                <TextBlock x:Name="Valor" Grid.Row="1" Text="{Binding ValorTexto}" FontSize="11"
-                                                           Foreground="{DynamicResource CorTextoSuave}" HorizontalAlignment="Center" Margin="0,0,0,3" />
-                                                <Border x:Name="Barra" Grid.Row="2" Background="{DynamicResource CorSelecao}" CornerRadius="3,3,0,0"
-                                                        Margin="6,0" MaxWidth="44" />
+                                                <TextBlock x:Name="Valor" Grid.Row="1" Text="{Binding ValorTexto}" FontSize="10.5"
+                                                           Foreground="{DynamicResource CorTextoSuave}" HorizontalAlignment="Center" Margin="0,0,0,5" />
+                                                <Border x:Name="Barra" Grid.Row="2" Background="{DynamicResource CorSelecao}" CornerRadius="4,4,2,2"
+                                                        MaxWidth="38" MinHeight="3" />
                                                 <TextBlock x:Name="Dia" Grid.Row="3" Text="{Binding Rotulo}" FontSize="11.5" Margin="0,5,0,0"
                                                            Foreground="{DynamicResource CorTextoSuave}" HorizontalAlignment="Center" />
                                             </Grid>
                                             <DataTemplate.Triggers>
                                                 <DataTrigger Binding="{Binding EhHoje}" Value="True">
                                                     <Setter TargetName="Barra" Property="Background" Value="{DynamicResource CorPrimaria}" />
-                                                    <Setter TargetName="Dia" Property="FontWeight" Value="SemiBold" />
+                                                    <Setter TargetName="Dia" Property="FontWeight" Value="Bold" />
                                                     <Setter TargetName="Dia" Property="Foreground" Value="{DynamicResource CorTexto}" />
-                                                    <Setter TargetName="Valor" Property="FontWeight" Value="SemiBold" />
-                                                    <Setter TargetName="Valor" Property="Foreground" Value="{DynamicResource CorTexto}" />
+                                                    <Setter TargetName="Valor" Property="FontWeight" Value="Bold" />
+                                                    <Setter TargetName="Valor" Property="Foreground" Value="{DynamicResource CorPrimaria}" />
                                                 </DataTrigger>
                                             </DataTemplate.Triggers>
                                         </DataTemplate>
@@ -288,67 +381,82 @@
                         </Grid>
                     </Border>
 
-                    <!-- Caixa: faixa de baixo do painel -->
-                    <Border Grid.Row="1" Grid.ColumnSpan="2" BorderBrush="{DynamicResource CorLinhaGrade}" BorderThickness="0,1,0,0"
-                            Background="{DynamicResource CorCabecalho}" CornerRadius="0,0,8,8" Padding="20,10">
-                        <Grid>
-                            <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
-                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                <TextBlock Text="Caixa" Style="{StaticResource RotuloPequeno}" VerticalAlignment="Center" Margin="0,0,12,0" />
-                                <Ellipse Style="{StaticResource PontoSituacao}" Tag="{Binding CaixaFechado}" Width="8" Height="8" Margin="0,0,8,0" />
-                                <TextBlock Text="{Binding CaixaTexto}" FontWeight="SemiBold" Foreground="{DynamicResource CorTexto}" VerticalAlignment="Center"
-                                           AutomationProperties.Name="Situação do caixa" />
+                    <!-- Caixa: coluna da direita (tela larga) ou faixa de baixo (tela estreita) -->
+                    <Border x:Name="BlocoCaixa" Grid.Column="2" Background="{DynamicResource CorCabecalho}" BorderBrush="{DynamicResource CorBorda}"
+                            BorderThickness="1,0,0,0" Padding="22,20">
+                        <DockPanel x:Name="CaixaConteudo">
+                            <TextBlock x:Name="CaixaRotulo" DockPanel.Dock="Top" Text="Caixa" Style="{StaticResource RotuloPequeno}" Margin="0,0,0,10" />
+                            <StackPanel x:Name="CaixaBotoes" DockPanel.Dock="Bottom" Margin="0,10,0,0">
+                                <Button x:Name="BtCaixaDoDia" Content="Caixa do dia" Style="{StaticResource BotaoSecundario}" FontWeight="Normal"
+                                        Command="{Binding AbrirCaixaCommand}" HorizontalContentAlignment="Center"
+                                        Visibility="{Binding CaixaAberto, Converter={StaticResource BoolVis}}" />
+                                <Button x:Name="BtFecharCaixa" Content="Fechar caixa" Style="{StaticResource BotaoSecundario}" FontWeight="Normal" Margin="0,8,0,0"
+                                        AutomationProperties.Name="Fechar o caixa" Command="{Binding AbrirFechamentoCommand}" HorizontalContentAlignment="Center"
+                                        Visibility="{Binding CaixaAberto, Converter={StaticResource BoolVis}}" />
+                                <Button Content="Abrir caixa" Style="{StaticResource BotaoPrimario}" HorizontalContentAlignment="Center"
+                                        AutomationProperties.Name="Abrir o caixa" Command="{Binding AbrirCaixaCommand}"
+                                        Visibility="{Binding CaixaFechado, Converter={StaticResource BoolVis}}" />
                             </StackPanel>
-                            <StackPanel Grid.Column="1" Orientation="Horizontal">
-                                <Button Content="Caixa do dia" Style="{StaticResource BotaoSecundario}" FontWeight="Normal" Padding="12,4"
-                                        Command="{Binding AbrirCaixaCommand}" />
-                                <Button Content="Fechar caixa" Style="{StaticResource BotaoSecundario}" FontWeight="Normal" Padding="12,4" Margin="8,0,0,0"
-                                        AutomationProperties.Name="Fechar o caixa" Command="{Binding AbrirFechamentoCommand}" />
+                            <StackPanel x:Name="CaixaSituacao" VerticalAlignment="Top">
+                                <StackPanel Orientation="Horizontal">
+                                    <Ellipse Width="7" Height="7" Margin="0,0,7,0" VerticalAlignment="Center" Fill="{Binding Foreground, ElementName=CaixaTextoSit}" />
+                                    <TextBlock x:Name="CaixaTextoSit" Text="{Binding CaixaTexto}" FontSize="16" FontWeight="Bold" AutomationProperties.Name="Situação do caixa">
+                                        <TextBlock.Style>
+                                            <Style TargetType="TextBlock">
+                                                <Setter Property="Foreground" Value="{DynamicResource CorPositivo}" />
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding CaixaFechado}" Value="True">
+                                                        <Setter Property="Foreground" Value="{DynamicResource CorAviso}" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </TextBlock.Style>
+                                    </TextBlock>
+                                </StackPanel>
+                                <TextBlock x:Name="CaixaDetalheTexto" Text="{Binding CaixaDetalhe}" FontSize="12" Foreground="{DynamicResource CorTextoSuave}"
+                                           TextWrapping="Wrap" Margin="0,3,0,0" />
                             </StackPanel>
-                        </Grid>
+                        </DockPanel>
                     </Border>
                 </Grid>
             </Border>
 
-            <!-- Atalhos: grade que preenche a largura (colunas calculadas pela largura) -->
-            <ItemsControl x:Name="Atalhos" ItemsSource="{Binding Atalhos}" Margin="0,0,-12,4"
-                          ItemTemplate="{StaticResource AtalhoLargo}" AutomationProperties.Name="Atalhos">
+            <!-- Atalhos: 8 em uma linha (ícone redondo em cima) na tela larga; 4 por linha (ícone ao lado) na estreita -->
+            <ItemsControl x:Name="Atalhos" ItemsSource="{Binding Atalhos}" Margin="0,0,-8,6"
+                          ItemTemplate="{StaticResource AtalhoVertical}" AutomationProperties.Name="Atalhos">
                 <ItemsControl.ItemsPanel>
                     <ItemsPanelTemplate><UniformGrid Loaded="GradeAtalhos_Loaded" /></ItemsPanelTemplate>
                 </ItemsControl.ItemsPanel>
             </ItemsControl>
 
-            <!-- Duas colunas -->
+            <!-- Duas colunas: atenção e Consultor à esquerda; mais vendidos e agenda à direita -->
             <Grid>
-                <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="16" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+                <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="14" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
 
                 <StackPanel>
                     <!-- Precisa de atenção -->
-                    <Border Style="{StaticResource Cartao}" Padding="0">
+                    <Border Style="{StaticResource Cartao}" Padding="0" Margin="0,0,0,14">
                         <StackPanel>
-                            <Grid Margin="18,14,18,6">
-                                <TextBlock Text="Precisa de atenção" Style="{StaticResource TituloSecao}" VerticalAlignment="Center" />
-                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Visibility="{Binding TudoEmDia, Converter={StaticResource BoolVis}}">
-                                    <ui:SymbolIcon Symbol="CheckmarkCircle24" FontSize="16" Foreground="{DynamicResource CorPositivo}" Margin="0,0,6,0" />
-                                    <TextBlock Text="Tudo em dia" Foreground="{DynamicResource CorPositivo}" FontWeight="SemiBold" VerticalAlignment="Center" />
-                                </StackPanel>
-                            </Grid>
-                            <Border Style="{StaticResource LinhaAtencao}">
+                            <Border Style="{StaticResource TituloPainel}">
+                                <Grid>
+                                    <TextBlock Text="Precisa de atenção" Style="{StaticResource TituloSecao}" VerticalAlignment="Center" />
+                                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center"
+                                                Visibility="{Binding TudoEmDia, Converter={StaticResource BoolVis}}">
+                                        <Ellipse Width="7" Height="7" Fill="{DynamicResource CorPositivo}" Margin="0,0,6,0" VerticalAlignment="Center" />
+                                        <TextBlock Text="Tudo em dia" Foreground="{DynamicResource CorPositivo}" FontSize="12.5" VerticalAlignment="Center" />
+                                    </StackPanel>
+                                </Grid>
+                            </Border>
+                            <Border Style="{StaticResource LinhaAtencao}" BorderThickness="0">
                                 <Grid>
                                     <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
-                                    <Border Style="{StaticResource IconeAtencao}" Tag="{Binding EstoqueBaixoAlerta}">
-                                        <ui:SymbolIcon Symbol="Box24" FontSize="16" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                    <Border Style="{StaticResource IconeAtencao}" Tag="{Binding EstoqueCor}">
+                                        <ui:SymbolIcon Symbol="Box24" FontSize="17" HorizontalAlignment="Center" VerticalAlignment="Center"
                                                        Foreground="{Binding (TextElement.Foreground), RelativeSource={RelativeSource AncestorType=Border}}" />
                                     </Border>
                                     <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                                        <TextBlock Text="Estoque" FontWeight="SemiBold" />
-                                        <TextBlock Text="{Binding EstoqueBaixoTexto}" FontSize="12.5" Foreground="{DynamicResource CorTextoSuave}" TextWrapping="Wrap" Margin="0,1,0,0" />
-                                        <ItemsControl ItemsSource="{Binding EstoquesBaixos}" Margin="0,3,0,0"
-                                                      Visibility="{Binding EstoqueBaixoAlerta, Converter={StaticResource BoolVis}}">
-                                            <ItemsControl.ItemTemplate>
-                                                <DataTemplate><TextBlock Text="{Binding}" FontSize="12" Foreground="{DynamicResource CorTextoSuave}" TextTrimming="CharacterEllipsis" Margin="0,1" /></DataTemplate>
-                                            </ItemsControl.ItemTemplate>
-                                        </ItemsControl>
+                                        <TextBlock Text="Estoque" Style="{StaticResource TituloItem}" />
+                                        <TextBlock Text="{Binding EstoqueBaixoTexto}" Style="{StaticResource TextoItem}" />
                                     </StackPanel>
                                     <Button Grid.Column="2" Content="Ver" Style="{StaticResource BotaoVer}" Command="{Binding AbrirEstoqueCommand}" AutomationProperties.Name="Ver estoque" />
                                 </Grid>
@@ -356,14 +464,13 @@
                             <Border Style="{StaticResource LinhaAtencao}">
                                 <Grid>
                                     <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
-                                    <Border Style="{StaticResource IconeAtencao}" Tag="{Binding DividaAlerta}">
-                                        <ui:SymbolIcon Symbol="People24" FontSize="16" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                    <Border Style="{StaticResource IconeAtencao}" Tag="{Binding DividaCor}">
+                                        <ui:SymbolIcon Symbol="People24" FontSize="17" HorizontalAlignment="Center" VerticalAlignment="Center"
                                                        Foreground="{Binding (TextElement.Foreground), RelativeSource={RelativeSource AncestorType=Border}}" />
                                     </Border>
                                     <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                                        <TextBlock Text="Clientes devendo (a prazo)" FontWeight="SemiBold" />
-                                        <TextBlock Text="{Binding DividaTexto}" FontSize="12.5" Foreground="{DynamicResource CorTextoSuave}" TextWrapping="Wrap" Margin="0,1,0,0" />
-                                        <TextBlock Text="{Binding DividaDetalhe}" FontSize="12" Foreground="{DynamicResource CorTextoSuave}" TextWrapping="Wrap" Margin="0,1,0,0" />
+                                        <TextBlock Text="Clientes devendo (a prazo)" Style="{StaticResource TituloItem}" />
+                                        <TextBlock Text="{Binding DividaTexto}" Style="{StaticResource TextoItem}" />
                                     </StackPanel>
                                     <Button Grid.Column="2" Content="Ver" Style="{StaticResource BotaoVer}" Command="{Binding AbrirClientesCommand}" AutomationProperties.Name="Ver clientes" />
                                 </Grid>
@@ -371,18 +478,19 @@
                             <Border Style="{StaticResource LinhaAtencao}" Visibility="{Binding PodeVerFinanceiro, Converter={StaticResource BoolVis}}">
                                 <Grid>
                                     <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
-                                    <Border Style="{StaticResource IconeAtencao}" Tag="{Binding ContasAtrasadas}">
-                                        <ui:SymbolIcon Symbol="Wallet24" FontSize="16" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                    <Border Style="{StaticResource IconeAtencao}" Tag="{Binding ContasCor}">
+                                        <ui:SymbolIcon Symbol="Wallet24" FontSize="17" HorizontalAlignment="Center" VerticalAlignment="Center"
                                                        Foreground="{Binding (TextElement.Foreground), RelativeSource={RelativeSource AncestorType=Border}}" />
                                     </Border>
-                                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                                        <TextBlock Text="Contas a pagar" FontWeight="SemiBold" />
-                                        <TextBlock Text="{Binding ContasResumoTexto}" FontSize="12.5" Foreground="{DynamicResource CorTextoSuave}" TextWrapping="Wrap" Margin="0,1,0,0" />
-                                        <ItemsControl ItemsSource="{Binding ContasAPagar}" Margin="0,3,0,0">
+                                    <StackPanel Grid.Column="1" VerticalAlignment="Center" ToolTip="{Binding ContasResumoTexto}">
+                                        <TextBlock Text="Contas a pagar" Style="{StaticResource TituloItem}" />
+                                        <TextBlock Text="Nenhuma conta para os próximos dias." Style="{StaticResource TextoItem}"
+                                                   Visibility="{Binding ContasVazias, Converter={StaticResource BoolVis}}" />
+                                        <ItemsControl ItemsSource="{Binding ContasDoQuadro}" Focusable="False">
                                             <ItemsControl.ItemTemplate>
                                                 <DataTemplate>
-                                                    <TextBlock FontSize="12" Foreground="{DynamicResource CorTextoSuave}" TextTrimming="CharacterEllipsis" Margin="0,1">
-                                                        <Run Text="{Binding Descricao, Mode=OneWay}" /><Run Text="  ·  " /><Run Text="{Binding ValorTexto, Mode=OneWay}" /><Run Text="  ·  " /><Run x:Name="Quando" Text="{Binding Detalhe, Mode=OneWay}" />
+                                                    <TextBlock Style="{StaticResource TextoItem}" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap">
+                                                        <Run Text="{Binding Descricao, Mode=OneWay}" /><Run Text=" · " /><Run Text="{Binding ValorTexto, Mode=OneWay}" /><Run Text=" · " /><Run x:Name="Quando" Text="{Binding Detalhe, Mode=OneWay}" />
                                                     </TextBlock>
                                                     <DataTemplate.Triggers>
                                                         <DataTrigger Binding="{Binding Atrasada}" Value="True">
@@ -399,210 +507,192 @@
                             <Border Style="{StaticResource LinhaAtencao}" Visibility="{Binding TemBackup, Converter={StaticResource BoolVis}}">
                                 <Grid>
                                     <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
-                                    <Border Style="{StaticResource IconeAtencao}" Tag="{Binding BackupAlerta}">
-                                        <ui:SymbolIcon Symbol="CloudArrowUp24" FontSize="16" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                    <Border Style="{StaticResource IconeAtencao}" Tag="{Binding BackupCor}">
+                                        <ui:SymbolIcon Symbol="CloudArrowUp24" FontSize="17" HorizontalAlignment="Center" VerticalAlignment="Center"
                                                        Foreground="{Binding (TextElement.Foreground), RelativeSource={RelativeSource AncestorType=Border}}" />
                                     </Border>
-                                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                                        <TextBlock Text="Backup dos dados" FontWeight="SemiBold" />
-                                        <TextBlock Text="{Binding BackupTexto}" FontSize="12.5" Foreground="{DynamicResource CorTextoSuave}" TextWrapping="Wrap" Margin="0,1,0,0" />
-                                        <TextBlock Text="{Binding BackupDetalhe}" FontSize="12" Foreground="{DynamicResource CorTextoSuave}" TextWrapping="Wrap" Margin="0,1,0,0" />
+                                    <StackPanel Grid.Column="1" VerticalAlignment="Center" ToolTip="{Binding BackupDetalhe}">
+                                        <TextBlock Text="Backup dos dados" Style="{StaticResource TituloItem}" />
+                                        <TextBlock Text="{Binding BackupResumo}" Style="{StaticResource TextoItem}" />
                                     </StackPanel>
-                                    <Button Grid.Column="2" Content="Ver" Style="{StaticResource BotaoVer}" Command="{Binding AbrirConfiguracoesCommand}" AutomationProperties.Name="Configurações do backup" />
+                                    <Button Grid.Column="2" Content="Ver" Style="{StaticResource BotaoVer}" Command="{Binding AbrirConfiguracoesCommand}" AutomationProperties.Name="Configurações do backup"
+                                            Visibility="{Binding BackupAlerta, Converter={StaticResource BoolVis}}" />
                                 </Grid>
                             </Border>
                         </StackPanel>
                     </Border>
 
-            <!-- Consultor Nexus: sugestões por regras (sem internet, sem IA), calculadas em segundo plano. -->
-            <Grid x:Name="PainelConsultor" Margin="0,0,0,0"
-                  Visibility="{Binding TemConsultor, Converter={StaticResource BoolVis}}">
-                <Border Style="{StaticResource Cartao}" Margin="0,0,0,16" DataContext="{Binding Consultor}" AutomationProperties.Name="Consultor Nexus">
-                    <Grid>
-                        <Grid.RowDefinitions>
-                            <RowDefinition Height="Auto" />
-                            <RowDefinition Height="Auto" />
-                            <RowDefinition Height="Auto" />
-                        </Grid.RowDefinitions>
-                        <Grid>
-                            <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
-                            <StackPanel>
-                                <StackPanel Orientation="Horizontal">
-                                    <ui:SymbolIcon Symbol="Lightbulb24" FontSize="20" Foreground="{DynamicResource CorPrimaria}" Margin="0,0,8,0" VerticalAlignment="Center" />
-                                    <TextBlock Text="Consultor Nexus" Style="{StaticResource TituloSecao}" VerticalAlignment="Center" />
-                                </StackPanel>
-                                <TextBlock Text="Sugestões calculadas só com os números da sua loja. Funcionam sem internet e não garantem resultado."
-                                           Style="{StaticResource TextoApoio}" Margin="0,2,0,0" TextWrapping="Wrap" />
-                            </StackPanel>
-                            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Top">
-                                <TextBlock Text="{Binding AtualizadoEmTexto}" Style="{StaticResource TextoApoio}" VerticalAlignment="Center" Margin="0,0,8,0" />
-                                <Button Content="Mostrar as dispensadas" Style="{StaticResource LinkPainel}" Margin="0,0,4,0"
-                                        Command="{Binding MostrarDispensadosCommand}" AutomationProperties.Name="Mostrar as sugestões dispensadas"
-                                        Visibility="{Binding TemDispensados, Converter={StaticResource BoolVis}}" />
-                                <Button Style="{StaticResource BotaoFantasma}" Command="{Binding AtualizarCommand}" AutomationProperties.Name="Atualizar sugestões do Consultor">
-                                    <StackPanel Orientation="Horizontal">
-                                        <ui:SymbolIcon Symbol="ArrowClockwise24" FontSize="16" Margin="0,0,6,0" />
-                                        <TextBlock Text="{Binding TextoBotaoAtualizar}" VerticalAlignment="Center" />
-                                    </StackPanel>
-                                </Button>
-                            </StackPanel>
-                        </Grid>
-
-                        <ProgressBar Grid.Row="1" IsIndeterminate="True" Height="3" Margin="0,10,0,0"
-                                     Visibility="{Binding Carregando, Converter={StaticResource BoolVis}}" AutomationProperties.Name="Calculando as sugestões" />
-
-                        <ItemsControl x:Name="Cartoes" Grid.Row="2" ItemsSource="{Binding Cartoes}" Margin="0,4,-12,-12">
-                            <ItemsControl.ItemsPanel>
-                                <ItemsPanelTemplate><UniformGrid Loaded="GradeConsultor_Loaded" /></ItemsPanelTemplate>
-                            </ItemsControl.ItemsPanel>
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate>
-                                    <Border Background="{DynamicResource CorCabecalho}" CornerRadius="{StaticResource RaioMedio}" Margin="0,8,12,12"
-                                            AutomationProperties.Name="{Binding NomeAcessivel}">
-                                        <Grid>
-                                            <Grid.ColumnDefinitions><ColumnDefinition Width="5" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
-                                            <Border x:Name="Faixa" Background="{DynamicResource CorPrimaria}" CornerRadius="6,0,0,6" />
-                                            <Grid Grid.Column="1" Margin="14,12,8,12">
-                                                <Grid.RowDefinitions>
-                                                    <RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="*" /><RowDefinition Height="Auto" />
-                                                </Grid.RowDefinitions>
-                                                <Grid>
-                                                    <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
-                                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                                        <TextBlock x:Name="Gravidade" Text="{Binding GravidadeTexto}" FontSize="{StaticResource TamMicro}" FontWeight="Bold"
-                                                                   Foreground="{DynamicResource CorPrimaria}" />
-                                                        <TextBlock Text="{Binding AreaTexto}" FontSize="{StaticResource TamMicro}" Margin="6,0,0,0"
-                                                                   Foreground="{DynamicResource CorTextoSuave}" />
-                                                    </StackPanel>
-                                                    <Button Grid.Column="1" Style="{StaticResource BotaoIcone}" ToolTip="Dispensar por 7 dias"
-                                                            AutomationProperties.Name="{Binding NomeDispensar}"
-                                                            Command="{Binding DataContext.DispensarCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
-                                                            CommandParameter="{Binding}">
-                                                        <ui:SymbolIcon Symbol="Dismiss24" FontSize="14" />
-                                                    </Button>
-                                                </Grid>
-                                                <TextBlock Grid.Row="1" Text="{Binding Titulo}" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,2,0,0"
-                                                           Foreground="{DynamicResource CorTexto}" />
-                                                <TextBlock Grid.Row="2" Text="{Binding Texto}" FontSize="{StaticResource TamRotulo}" TextWrapping="Wrap" Margin="0,4,0,0"
-                                                           Foreground="{DynamicResource CorTextoSuave}" />
-                                                <Button Grid.Row="3" Content="{Binding AcaoSugerida}" Style="{StaticResource LinkPainel}" HorizontalAlignment="Left"
-                                                        Margin="0,8,0,0" Padding="0,4"
+                    <!-- Consultor Nexus: sugestões por regras (sem internet, sem IA), uma por linha, como na web. -->
+                    <Border x:Name="PainelConsultor" Style="{StaticResource Cartao}" Padding="0" Margin="0,0,0,14"
+                            Visibility="{Binding TemConsultor, Converter={StaticResource BoolVis}}">
+                        <StackPanel DataContext="{Binding Consultor}" AutomationProperties.Name="Consultor Nexus">
+                            <Border Style="{StaticResource TituloPainel}" Padding="16,8,10,8">
+                                <DockPanel>
+                                    <Button DockPanel.Dock="Right" Content="Mostrar as dispensadas" Style="{StaticResource BotaoFantasma}" Padding="10,3" MinHeight="0" FontSize="12.5"
+                                            Command="{Binding MostrarDispensadosCommand}" AutomationProperties.Name="Mostrar as sugestões dispensadas" VerticalAlignment="Center" />
+                                    <TextBlock VerticalAlignment="Center" TextTrimming="CharacterEllipsis">
+                                        <Run Text="Consultor Nexus" FontSize="{StaticResource TamSecao}" FontWeight="SemiBold" Foreground="{DynamicResource CorTexto}" />
+                                        <Run Text="  sugestões só com os números da loja · funcionam sem internet" FontSize="12" Foreground="{DynamicResource CorTextoSuave}" />
+                                    </TextBlock>
+                                </DockPanel>
+                            </Border>
+                            <ProgressBar IsIndeterminate="True" Height="3" Visibility="{Binding Carregando, Converter={StaticResource BoolVis}}"
+                                         AutomationProperties.Name="Calculando as sugestões" />
+                            <ItemsControl x:Name="Cartoes" ItemsSource="{Binding Cartoes}" Focusable="False">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border x:Name="Linha" Style="{StaticResource LinhaAtencao}" AutomationProperties.Name="{Binding NomeAcessivel}">
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /><ColumnDefinition Width="Auto" />
+                                                </Grid.ColumnDefinitions>
+                                                <Border x:Name="Icone" Style="{StaticResource IconeAtencao}" Tag="azul">
+                                                    <ui:SymbolIcon x:Name="Simbolo" Symbol="ArrowTrending24" FontSize="17" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                                   Foreground="{Binding (TextElement.Foreground), RelativeSource={RelativeSource AncestorType=Border}}" />
+                                                </Border>
+                                                <TextBlock Grid.Column="1" VerticalAlignment="Center" TextWrapping="Wrap" FontSize="13" Foreground="{DynamicResource CorTexto}"
+                                                           ToolTip="{Binding GravidadeTexto}">
+                                                    <Run Text="{Binding Titulo, Mode=OneWay}" FontWeight="SemiBold" /><Run Text=" " /><Run Text="{Binding Texto, Mode=OneWay}" />
+                                                </TextBlock>
+                                                <Button Grid.Column="2" Content="{Binding AcaoSugerida}" Style="{StaticResource BotaoVer}"
                                                         Command="{Binding DataContext.AbrirCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
                                                         CommandParameter="{Binding}" Visibility="{Binding TemAcao, Converter={StaticResource BoolVis}}"
                                                         AutomationProperties.Name="{Binding AcaoSugerida}" />
+                                                <Button Grid.Column="3" Style="{StaticResource BotaoIcone}" ToolTip="Dispensar por 7 dias" Margin="4,0,0,0"
+                                                        AutomationProperties.Name="{Binding NomeDispensar}" VerticalAlignment="Center"
+                                                        Command="{Binding DataContext.DispensarCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                                        CommandParameter="{Binding}">
+                                                    <ui:SymbolIcon Symbol="Dismiss24" FontSize="14" />
+                                                </Button>
                                             </Grid>
-                                        </Grid>
-                                    </Border>
-                                    <DataTemplate.Triggers>
-                                        <DataTrigger Binding="{Binding EhUrgente}" Value="True">
-                                            <Setter TargetName="Faixa" Property="Background" Value="{DynamicResource CorNegativo}" />
-                                            <Setter TargetName="Gravidade" Property="Foreground" Value="{DynamicResource CorNegativo}" />
-                                        </DataTrigger>
-                                        <DataTrigger Binding="{Binding PedeAtencao}" Value="True">
-                                            <Setter TargetName="Faixa" Property="Background" Value="{DynamicResource CorAtencaoBorda}" />
-                                            <Setter TargetName="Gravidade" Property="Foreground" Value="{DynamicResource CorAtencaoTexto}" />
-                                        </DataTrigger>
-                                    </DataTemplate.Triggers>
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
-
-                        <!-- Estado vazio -->
-                        <StackPanel Grid.Row="2" HorizontalAlignment="Center" Margin="0,16,0,8"
-                                    Visibility="{Binding Vazio, Converter={StaticResource BoolVis}}">
-                            <ui:SymbolIcon Symbol="CheckmarkCircle24" FontSize="28" Foreground="{DynamicResource CorPositivo}" HorizontalAlignment="Center" />
-                            <TextBlock Text="{Binding TextoVazio}" Style="{StaticResource TextoApoio}" TextAlignment="Center" TextWrapping="Wrap"
-                                       MaxWidth="560" Margin="0,8,0,0" AutomationProperties.Name="Nenhuma sugestão no momento" />
+                                        </Border>
+                                        <DataTemplate.Triggers>
+                                            <DataTrigger Binding="{Binding RelativeSource={RelativeSource PreviousData}}" Value="{x:Null}">
+                                                <Setter TargetName="Linha" Property="BorderThickness" Value="0" />
+                                            </DataTrigger>
+                                            <DataTrigger Binding="{Binding AreaTexto}" Value="Estoque">
+                                                <Setter TargetName="Simbolo" Property="Symbol" Value="Box24" />
+                                            </DataTrigger>
+                                            <DataTrigger Binding="{Binding AreaTexto}" Value="Financeiro">
+                                                <Setter TargetName="Simbolo" Property="Symbol" Value="Wallet24" />
+                                            </DataTrigger>
+                                            <DataTrigger Binding="{Binding PedeAtencao}" Value="True">
+                                                <Setter TargetName="Icone" Property="Tag" Value="ambar" />
+                                            </DataTrigger>
+                                            <DataTrigger Binding="{Binding EhUrgente}" Value="True">
+                                                <Setter TargetName="Icone" Property="Tag" Value="vermelho" />
+                                            </DataTrigger>
+                                        </DataTemplate.Triggers>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <TextBlock Text="Nenhuma sugestão agora." Foreground="{DynamicResource CorTextoSuave}" FontSize="13" Margin="16,14,16,18"
+                                       Visibility="{Binding Vazio, Converter={StaticResource BoolVis}}" AutomationProperties.Name="Nenhuma sugestão no momento"
+                                       ToolTip="{Binding TextoVazio}" />
+                            <TextBlock Text="{Binding Mensagem}" Style="{StaticResource TextoMensagem}" Margin="16,0,16,10" />
                         </StackPanel>
-                        <TextBlock Grid.Row="2" Text="{Binding Mensagem}" Style="{StaticResource TextoMensagem}" Margin="0,10,0,0" />
-                    </Grid>
-                </Border>
-            </Grid>
-
+                    </Border>
                 </StackPanel>
 
                 <StackPanel x:Name="ColunaDireita" Grid.Column="2">
                     <!-- Mais vendidos da semana -->
-                    <Border Style="{StaticResource Cartao}">
+                    <Border Style="{StaticResource Cartao}" Padding="0" Margin="0,0,0,14">
                         <StackPanel>
-                            <Grid Margin="0,0,0,12">
-                                <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
-                                <TextBlock VerticalAlignment="Center" TextTrimming="CharacterEllipsis">
-                                    <Run Text="Mais vendidos da semana" FontSize="{StaticResource TamSecao}" FontWeight="SemiBold" Foreground="{DynamicResource CorTexto}" />
-                                    <Run Text="  por peças, nos últimos 7 dias" FontSize="12" Foreground="{DynamicResource CorTextoSuave}" />
-                                </TextBlock>
-                                <Button Grid.Column="1" Content="Ver o ranking completo" Style="{StaticResource BotaoVer}"
-                                        Command="{Binding AbrirMaisVendidosCommand}"
-                                        Visibility="{Binding PodeVerMaisVendidos, Converter={StaticResource BoolVis}}" />
-                            </Grid>
-                                <ItemsControl ItemsSource="{Binding MaisVendidosSemana}">
-                                    <ItemsControl.ItemTemplate>
-                                        <DataTemplate>
-                                            <Grid Margin="0,0,0,12">
-                                                <Grid.ColumnDefinitions>
-                                                    <ColumnDefinition Width="Auto" />
-                                                    <ColumnDefinition Width="*" />
-                                                    <ColumnDefinition Width="Auto" />
-                                                </Grid.ColumnDefinitions>
-                                                <Border Width="26" Height="26" CornerRadius="13" Background="{DynamicResource CorSelecaoSuave}"
-                                                        VerticalAlignment="Center" Margin="0,0,12,0">
-                                                    <TextBlock Text="{Binding Posicao}" FontSize="{StaticResource TamPequeno}" FontWeight="SemiBold"
-                                                               Foreground="{DynamicResource CorPrimaria}" HorizontalAlignment="Center" VerticalAlignment="Center" />
-                                                </Border>
-                                                <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                                                    <TextBlock Text="{Binding Nome}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" ToolTip="{Binding Nome}" />
-                                                    <Grid Height="6" Margin="0,6,0,0">
-                                                        <Grid.ColumnDefinitions>
-                                                            <ColumnDefinition Width="{Binding Cheio}" />
-                                                            <ColumnDefinition Width="{Binding Vazio}" />
-                                                        </Grid.ColumnDefinitions>
-                                                        <Border Grid.ColumnSpan="2" Background="{DynamicResource CorLinhaGrade}" CornerRadius="3" />
-                                                        <Border Background="{DynamicResource CorSerie1}" CornerRadius="3" />
-                                                    </Grid>
-                                                </StackPanel>
-                                                <StackPanel Grid.Column="2" Margin="12,0,0,0" VerticalAlignment="Center">
-                                                    <TextBlock Text="{Binding PecasTexto}" FontWeight="SemiBold" HorizontalAlignment="Right" />
-                                                    <TextBlock Text="{Binding ValorTexto}" Style="{StaticResource TextoApoio}" HorizontalAlignment="Right" />
-                                                </StackPanel>
-                                            </Grid>
-                                        </DataTemplate>
-                                    </ItemsControl.ItemTemplate>
-                                </ItemsControl>
-                            <StackPanel HorizontalAlignment="Center" Margin="0,8,0,8"
-                                        Visibility="{Binding MaisVendidosVazio, Converter={StaticResource BoolVis}}">
-                                <ui:SymbolIcon Symbol="Tag24" FontSize="26" Foreground="{DynamicResource CorBordaForte}" HorizontalAlignment="Center" />
-                                <TextBlock Text="Nenhuma peça vendida nos últimos 7 dias." Style="{StaticResource TextoApoio}"
-                                           TextAlignment="Center" Margin="0,8,0,0" />
-                            </StackPanel>
+                            <Border Style="{StaticResource TituloPainel}" Padding="16,8,10,8">
+                                <DockPanel>
+                                    <Button DockPanel.Dock="Right" Content="Ver o ranking completo" Style="{StaticResource BotaoVer}"
+                                            Command="{Binding AbrirMaisVendidosCommand}"
+                                            Visibility="{Binding PodeVerMaisVendidos, Converter={StaticResource BoolVis}}" />
+                                    <TextBlock VerticalAlignment="Center" TextTrimming="CharacterEllipsis">
+                                        <Run Text="Mais vendidos da semana" FontSize="{StaticResource TamSecao}" FontWeight="SemiBold" Foreground="{DynamicResource CorTexto}" />
+                                        <Run Text="  por peças, nos últimos 7 dias" FontSize="12" Foreground="{DynamicResource CorTextoSuave}" />
+                                    </TextBlock>
+                                </DockPanel>
+                            </Border>
+                            <ItemsControl ItemsSource="{Binding MaisVendidosSemana}" Margin="0,4" Focusable="False">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Grid Margin="16,9">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="Auto" />
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <Border x:Name="Pos" Width="24" Height="24" CornerRadius="12" Background="{DynamicResource CorCabecalho}"
+                                                    BorderBrush="{DynamicResource CorBorda}" BorderThickness="1" VerticalAlignment="Center" Margin="0,0,12,0">
+                                                <TextBlock x:Name="PosTexto" Text="{Binding Posicao}" FontSize="12" FontWeight="Bold"
+                                                           Foreground="{DynamicResource CorTextoSuave}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                            </Border>
+                                            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                                <TextBlock Text="{Binding Nome}" FontSize="13" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" ToolTip="{Binding Nome}" />
+                                                <Grid Height="4" Margin="0,6,0,0">
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="{Binding Cheio}" />
+                                                        <ColumnDefinition Width="{Binding Vazio}" />
+                                                    </Grid.ColumnDefinitions>
+                                                    <Border Grid.ColumnSpan="2" Background="{DynamicResource CorBorda}" CornerRadius="2" />
+                                                    <Border Background="{DynamicResource CorPrimaria}" CornerRadius="2" />
+                                                </Grid>
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="2" Margin="12,0,0,0" VerticalAlignment="Center">
+                                                <TextBlock Text="{Binding PecasTexto}" FontSize="13" FontWeight="SemiBold" HorizontalAlignment="Right" />
+                                                <TextBlock Text="{Binding ValorTexto}" FontSize="11.5" Foreground="{DynamicResource CorTextoSuave}" HorizontalAlignment="Right" />
+                                            </StackPanel>
+                                        </Grid>
+                                        <DataTemplate.Triggers>
+                                            <DataTrigger Binding="{Binding Posicao}" Value="1">
+                                                <Setter TargetName="Pos" Property="Background" Value="{DynamicResource CorPrimaria}" />
+                                                <Setter TargetName="Pos" Property="BorderBrush" Value="{DynamicResource CorPrimaria}" />
+                                                <Setter TargetName="PosTexto" Property="Foreground" Value="White" />
+                                            </DataTrigger>
+                                        </DataTemplate.Triggers>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <TextBlock Text="Nenhuma peça vendida nos últimos 7 dias." Foreground="{DynamicResource CorTextoSuave}" FontSize="13" Margin="16,10,16,18"
+                                       Visibility="{Binding MaisVendidosVazio, Converter={StaticResource BoolVis}}" />
                         </StackPanel>
                     </Border>
 
                     <!-- Agenda de hoje -->
-                    <Border Style="{StaticResource Cartao}" Visibility="{Binding TemAgenda, Converter={StaticResource BoolVis}}">
+                    <Border Style="{StaticResource Cartao}" Padding="0" Margin="0,0,0,14" Visibility="{Binding TemAgenda, Converter={StaticResource BoolVis}}">
                         <StackPanel>
-                            <Grid>
-                                <TextBlock Text="Agenda de hoje" Style="{StaticResource TituloSecao}" VerticalAlignment="Center" />
-                                <Button Content="Abrir agenda" Style="{StaticResource BotaoVer}" HorizontalAlignment="Right" Command="{Binding AbrirAgendaCommand}" />
-                            </Grid>
-                                <ItemsControl ItemsSource="{Binding AgendaLinhas}">
-                                    <ItemsControl.ItemTemplate>
-                                        <DataTemplate>
-                                            <Border BorderBrush="{DynamicResource CorLinhaGrade}" BorderThickness="0,0,0,1" Padding="0,8">
-                                                <Grid>
-                                                    <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" MinWidth="64" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
-                                                    <TextBlock x:Name="Hora" Text="{Binding Hora}" FontWeight="SemiBold" Foreground="{DynamicResource CorPrimaria}" Margin="0,0,12,0" />
-                                                    <TextBlock Grid.Column="1" Text="{Binding Titulo}" TextWrapping="Wrap" />
-                                                </Grid>
-                                            </Border>
-                                            <DataTemplate.Triggers>
-                                                <DataTrigger Binding="{Binding JaPassou}" Value="True">
-                                                    <Setter TargetName="Hora" Property="Foreground" Value="{DynamicResource CorAtencaoTexto}" />
-                                                </DataTrigger>
-                                            </DataTemplate.Triggers>
-                                        </DataTemplate>
-                                    </ItemsControl.ItemTemplate>
-                                </ItemsControl>
-                            <TextBlock Text="Nenhum compromisso para hoje." Style="{StaticResource TextoApoio}" Margin="0,10,0,0"
+                            <Border Style="{StaticResource TituloPainel}" Padding="16,8,10,8">
+                                <DockPanel>
+                                    <Button DockPanel.Dock="Right" Content="Abrir agenda" Style="{StaticResource BotaoVer}" Command="{Binding AbrirAgendaCommand}" />
+                                    <TextBlock Text="Agenda de hoje" Style="{StaticResource TituloSecao}" VerticalAlignment="Center" />
+                                </DockPanel>
+                            </Border>
+                            <ItemsControl ItemsSource="{Binding AgendaLinhas}" Focusable="False">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border x:Name="Linha" Style="{StaticResource LinhaAtencao}">
+                                            <Grid>
+                                                <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+                                                <Border MinWidth="62" Height="26" Padding="8,0" CornerRadius="4" BorderThickness="1" BorderBrush="{DynamicResource CorBorda}"
+                                                        Margin="0,0,12,0" VerticalAlignment="Center">
+                                                    <TextBlock x:Name="Hora" Text="{Binding Hora}" FontSize="12.5" FontWeight="Bold" Foreground="{DynamicResource CorPrimaria}"
+                                                               HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                                </Border>
+                                                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                                    <TextBlock Text="{Binding Titulo}" Style="{StaticResource TituloItem}" TextWrapping="Wrap" />
+                                                    <TextBlock Text="{Binding Detalhe}" Style="{StaticResource TextoItem}"
+                                                               Visibility="{Binding Detalhe, Converter={StaticResource TextoVis}}" />
+                                                </StackPanel>
+                                            </Grid>
+                                        </Border>
+                                        <DataTemplate.Triggers>
+                                            <DataTrigger Binding="{Binding RelativeSource={RelativeSource PreviousData}}" Value="{x:Null}">
+                                                <Setter TargetName="Linha" Property="BorderThickness" Value="0" />
+                                            </DataTrigger>
+                                            <DataTrigger Binding="{Binding JaPassou}" Value="True">
+                                                <Setter TargetName="Hora" Property="Foreground" Value="{DynamicResource CorAtencaoTexto}" />
+                                            </DataTrigger>
+                                        </DataTemplate.Triggers>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <TextBlock Text="Nenhum compromisso para hoje." Foreground="{DynamicResource CorTextoSuave}" FontSize="13" Margin="16,14,16,18"
                                        Visibility="{Binding AgendaVazia, Converter={StaticResource BoolVis}}" />
                         </StackPanel>
                     </Border>

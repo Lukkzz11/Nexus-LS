@@ -41,7 +41,7 @@ public sealed class InicioAgendaAtalhosTests : IDisposable
     public async Task Saudacao_muda_com_a_hora(int hora, string esperado)
     {
         var vm = await CriarAsync(new DateTime(2026, 10, 19, hora, 0, 0));
-        Assert.Equal(esperado, vm.Saudacao);
+        Assert.StartsWith(esperado, vm.Saudacao); // depois vem ", Nome" quando há alguém na sessão
     }
 
     [Fact]
@@ -51,7 +51,7 @@ public sealed class InicioAgendaAtalhosTests : IDisposable
         Assert.True(vm.TemAgenda);
         Assert.False(vm.AgendaVazia);
         Assert.Equal(2, vm.AgendaHoje.Count);
-        Assert.StartsWith("Dia inteiro", vm.AgendaHoje[0]);
+        Assert.StartsWith("Dia todo", vm.AgendaHoje[0]);
         Assert.Contains("16:00", vm.AgendaHoje[1]);
         Assert.DoesNotContain(vm.AgendaHoje, t => t.Contains("Já feito") || t.Contains("Amanhã"));
     }

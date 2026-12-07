@@ -34,14 +34,15 @@ public sealed class InicioViewModelTests : IDisposable
     {
         var vm = await CriarAsync();
 
-        Assert.Equal("Segunda-feira, 19 de outubro de 2026", vm.DataTexto);
+        Assert.Equal("Segunda-feira, 19 de outubro", vm.DataTexto);
         Assert.Equal("R$ 0,00", vm.VendasHojeTexto.Replace(' ', ' '));
         Assert.Equal("Nenhuma venda hoje ainda", vm.VendasHojeDetalhe);
-        Assert.Equal("Fechado", vm.CaixaTexto);
+        Assert.Equal("Caixa fechado", vm.CaixaTexto);
+        Assert.Equal("abra para começar a vender", vm.CaixaDetalhe);
         Assert.False(vm.CaixaAberto);
-        Assert.Equal("Tudo acima do mínimo", vm.EstoqueBaixoTexto);
+        Assert.Equal("Tudo em dia", vm.EstoqueBaixoTexto);
         Assert.False(vm.EstoqueBaixoAlerta);
-        Assert.Equal("Nenhuma dívida em aberto", vm.DividaTexto);
+        Assert.Equal("Ninguém com atraso", vm.DividaTexto);
         Assert.False(vm.TemBackup);
     }
 
@@ -69,7 +70,8 @@ public sealed class InicioViewModelTests : IDisposable
         var vm = await CriarAsync();
 
         Assert.True(vm.CaixaAberto);
-        Assert.Equal("Aberto desde 14:30", vm.CaixaTexto);
+        Assert.Equal("Caixa aberto", vm.CaixaTexto);
+        Assert.Equal("desde 14:30 · troco R$ 50,00", vm.CaixaDetalhe.Replace(' ', ' '));
     }
 
     [Fact]
@@ -81,7 +83,8 @@ public sealed class InicioViewModelTests : IDisposable
         var vm = await CriarAsync();
 
         Assert.True(vm.EstoqueBaixoAlerta);
-        Assert.Equal("1 produto abaixo do mínimo", vm.EstoqueBaixoTexto);
+        // Os dois estão sem código de barras (precisam de atenção); só a Camisa está acabando.
+        Assert.Equal("2 produtos precisam de atenção · 1 acabando ou esgotados", vm.EstoqueBaixoTexto);
         Assert.Equal(new[] { "Camisa  ·  1 em estoque (mínimo 5)" }, vm.EstoquesBaixos);
     }
 
@@ -96,7 +99,7 @@ public sealed class InicioViewModelTests : IDisposable
         var vm = await CriarAsync();
 
         Assert.True(vm.DividaAlerta);
-        Assert.Contains("40,00", vm.DividaTexto);
+        Assert.Equal("R$ 40,00 vencidos · 1 cliente", vm.DividaTexto.Replace(' ', ' '));
         Assert.Equal("1 cliente · R$ 40,00 vencido (1 cliente)", vm.DividaDetalhe.Replace(' ', ' '));
     }
 

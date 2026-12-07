@@ -34,9 +34,12 @@ public partial class InicioViewModel : ViewModelBase
         _backup = backup;
         _abrir = abrir;
         _agora = agora ?? (() => DateTime.Now);
-        var data = _agora().ToString("dddd, d 'de' MMMM 'de' yyyy", PtBr);
-        DataTexto = char.ToUpper(data[0], PtBr) + data[1..]; // só a primeira letra maiúscula: "Segunda-feira, 19 de outubro de 2026"
-        Saudacao = _agora().Hour switch { < 12 => "Bom dia", < 18 => "Boa tarde", _ => "Boa noite" };
+        var data = _agora().ToString("dddd, d 'de' MMMM", PtBr);
+        DataTexto = char.ToUpper(data[0], PtBr) + data[1..]; // só a primeira letra maiúscula: "Segunda-feira, 19 de outubro"
+        // "Bom dia, Lucas": a saudação leva o primeiro nome de quem entrou, como na web.
+        var primeiroNome = (Sessao.Atual?.Nome ?? "").Split(' ', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault();
+        Saudacao = _agora().Hour switch { < 12 => "Bom dia", < 18 => "Boa tarde", _ => "Boa noite" }
+                   + (string.IsNullOrEmpty(primeiroNome) ? "" : ", " + primeiroNome);
         Atalhos = MontarAtalhos();
         Carregamento = AtualizarAsync();
     }
@@ -72,7 +75,16 @@ public partial class InicioViewModel : ViewModelBase
     public bool AgendaVazia => AgendaHoje.Count == 0;
 
     /// <summary>Nada precisa de atenção agora (estoque, dívida vencida, backup).</summary>
-    public bool TudoEmDia => !EstoqueBaixoAlerta && !DividaAlerta && !BackupAlerta;
+    public bool TudoEmDia => !EstoqueBaixoAlerta && !DividaAlerta && !BackupAlerta && !(PodeVerFinanceiro && ContasAPagar.Count > 0);
+
+    /// <summary>As duas primeiras contas a pagar, para o quadro "Precisa de atenção" (como na web).</summary>
+    public ObservableCollection<LinhaContaInicio> ContasDoQuadro { get; } = new();
+
+    /// <summary>Cor do ícone de cada linha do "Precisa de atenção": "verde", "ambar" ou "vermelho".</summary>
+    public string EstoqueCor => EstoqueBaixoAlerta ? "ambar" : "verde";
+    public string DividaCor => DividaAlerta ? "vermelho" : "verde";
+    public string ContasCor => ContasAPagar.Count > 0 ? "ambar" : "verde";
+    public string BackupCor => BackupAlerta ? "ambar" : "verde";
 
     /// <summary>O quadro de contas a pagar só aparece para quem pode abrir o Financeiro.</summary>
     public bool PodeVerFinanceiro { get; } = Sessao.Pode(Permissao.Financeiro);
@@ -92,6 +104,14 @@ public partial class InicioViewModel : ViewModelBase
     [ObservableProperty] private string _dataTexto = "";
 
     [ObservableProperty] private string _vendasHojeTexto = "R$ 0,00";
+    /// <summary>O valor de hoje em duas partes, para os centavos saírem pequenos: "R$ 1.234" e ",56".</summary>
+    [ObservableProperty] private string _vendasHojeReais = "R$ 0";
+    [ObservableProperty] private string _vendasHojeCentavos = ",00";
+    [ObservableProperty] private string _ticketMedioReais = "R$ 0";
+    [ObservableProperty] private string _ticketMedioCentavos = ",00";
+    /// <summary>"▲ 12%" ou "▼ 30%" contra ontem; vazio quando ontem não teve venda.</summary>
+    [ObservableProperty] private string _variacaoTexto = "";
+    [ObservableProperty] private bool _variacaoSubiu;
     [ObservableProperty] private string _vendasHojeDetalhe = "";
     [ObservableProperty] private string _comparacaoOntemTexto = "";
     [ObservableProperty] private string _ticketMedioTexto = "R$ 0,00";
@@ -105,6 +125,7 @@ public partial class InicioViewModel : ViewModelBase
     [ObservableProperty] private bool _contasAtrasadas;
 
     [ObservableProperty] private string _caixaTexto = "";
+    [ObservableProperty] private string _caixaDetalhe = "";
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(CaixaFechado))]
     private bool _caixaAberto;
@@ -125,6 +146,8 @@ public partial class InicioViewModel : ViewModelBase
 
     [ObservableProperty] private string _backupTexto = "";
     [ObservableProperty] private string _backupDetalhe = "";
+    /// <summary>A linha única do backup no quadro: "Último hoje às 08:00 · cópia no Google Drive".</summary>
+    [ObservableProperty] private string _backupResumo = "";
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(TudoEmDia))]
     private bool _backupAlerta;
@@ -141,37 +164,49 @@ public partial class InicioViewModel : ViewModelBase
             1 => "1 venda",
             _ => $"{r.VendasHoje} vendas"
         } + (r.CanceladasHoje switch { 0 => "", 1 => " · 1 cancelada", _ => $" · {r.CanceladasHoje} canceladas" });
-        ComparacaoOntemTexto = $"Ontem: {Dinheiro.Formatar(r.TotalOntemCentavos)}";
+        (VendasHojeReais, VendasHojeCentavos) = Partes(r.TotalHojeCentavos);
+        if (r.TotalOntemCentavos > 0)
+        {
+            var varia = (int)Math.Round((r.TotalHojeCentavos - r.TotalOntemCentavos) * 100m / r.TotalOntemCentavos, MidpointRounding.AwayFromZero);
+            VariacaoSubiu = varia >= 0;
+            VariacaoTexto = $"{(varia >= 0 ? "▲" : "▼")} {Math.Abs(varia)}%";
+            ComparacaoOntemTexto = $"contra ontem ({Dinheiro.Formatar(r.TotalOntemCentavos)})";
+        }
+        else
+        {
+            VariacaoTexto = "";
+            ComparacaoOntemTexto = "sem vendas ontem para comparar";
+        }
         TicketMedioTexto = Dinheiro.Formatar(r.TicketMedioHojeCentavos);
+        (TicketMedioReais, TicketMedioCentavos) = Partes(r.TicketMedioHojeCentavos);
         PecasHojeTexto = r.PecasHoje.ToString("N0", PtBr);
-        PecasHojeDetalhe = r.VendasHoje == 0
-            ? "nenhuma peça saiu hoje"
-            : $"{(r.PecasHoje / (double)r.VendasHoje).ToString("0.#", PtBr)} por venda, em média";
+        PecasHojeDetalhe = Vendas(r.VendasHoje);
 
         AtualizarSemana(r);
         AtualizarContas(r);
 
         CaixaAberto = r.CaixaAberto;
-        CaixaTexto = r.CaixaAberto && r.CaixaAbertoDesde is { } desde
-            ? $"Aberto desde {(desde.Date == r.Dia ? desde.ToString("HH:mm", PtBr) : desde.ToString("dd/MM HH:mm", PtBr))}"
-            : "Fechado";
+        CaixaTexto = r.CaixaAberto ? "Caixa aberto" : "Caixa fechado";
+        CaixaDetalhe = r.CaixaAberto && r.CaixaAbertoDesde is { } desde
+            ? $"desde {(desde.Date == r.Dia ? desde.ToString("HH:mm", PtBr) : desde.ToString("dd/MM HH:mm", PtBr))} · troco {Dinheiro.Formatar(r.TrocoCaixaCentavos)}"
+            : "abra para começar a vender";
 
-        EstoqueBaixoAlerta = r.ProdutosAbaixoDoMinimo > 0;
-        EstoqueBaixoTexto = r.ProdutosAbaixoDoMinimo switch
-        {
-            0 => "Tudo acima do mínimo",
-            1 => "1 produto abaixo do mínimo",
-            _ => $"{r.ProdutosAbaixoDoMinimo} produtos abaixo do mínimo"
-        };
+        // Estoque: os produtos com algum problema na lista do Estoque (esgotado, acabando, sem custo, sem código).
+        EstoqueBaixoAlerta = r.ProdutosComAtencao > 0;
+        EstoqueBaixoTexto = r.ProdutosComAtencao == 0
+            ? "Tudo em dia"
+            : $"{(r.ProdutosComAtencao == 1 ? "1 produto precisa" : $"{r.ProdutosComAtencao} produtos precisam")} de atenção · {r.ProdutosAcabandoOuEsgotados} acabando ou esgotados";
+        OnPropertyChanged(nameof(EstoqueCor));
         EstoquesBaixos.Clear();
         foreach (var p in r.PioresEstoques) EstoquesBaixos.Add($"{p.Nome}  ·  {p.Estoque} em estoque (mínimo {p.Minimo})");
         if (r.ProdutosAbaixoDoMinimo > r.PioresEstoques.Count)
             EstoquesBaixos.Add($"e mais {r.ProdutosAbaixoDoMinimo - r.PioresEstoques.Count}...");
 
         DividaAlerta = r.DividaVencidaCentavos > 0;
-        DividaTexto = r.ClientesComDivida == 0
-            ? "Nenhuma dívida em aberto"
-            : $"{Dinheiro.Formatar(r.DividaTotalCentavos)} a receber";
+        DividaTexto = r.DividaVencidaCentavos > 0
+            ? $"{Dinheiro.Formatar(r.DividaVencidaCentavos)} vencidos · {Clientes(r.ClientesComDividaVencida)}"
+            : "Ninguém com atraso";
+        OnPropertyChanged(nameof(DividaCor));
         DividaDetalhe = r.ClientesComDivida == 0
             ? ""
             : Clientes(r.ClientesComDivida) + (r.DividaVencidaCentavos > 0
@@ -179,6 +214,8 @@ public partial class InicioViewModel : ViewModelBase
                 : " · nada vencido");
 
         AtualizarBackup();
+        OnPropertyChanged(nameof(BackupCor));
+        OnPropertyChanged(nameof(TudoEmDia));
         await AtualizarPendenciasAsync();
         await AtualizarAgendaAsync();
     });
@@ -191,9 +228,9 @@ public partial class InicioViewModel : ViewModelBase
         AgendaLinhas.Clear();
         foreach (var c in hoje)
         {
-            var hora = c.DiaInteiro ? "Dia inteiro" : c.Inicio.ToString("HH:mm", PtBr);
+            var hora = c.DiaInteiro ? "Dia todo" : c.Inicio.ToString("HH:mm", PtBr);
             AgendaHoje.Add($"{hora}  ·  {c.Titulo}");
-            AgendaLinhas.Add(new LinhaAgendaInicio(hora, c.Titulo, !c.DiaInteiro && c.Inicio < _agora()));
+            AgendaLinhas.Add(new LinhaAgendaInicio(hora, c.Titulo, !c.DiaInteiro && c.Inicio < _agora()) { Detalhe = c.Descricao ?? "" });
         }
         OnPropertyChanged(nameof(AgendaVazia));
     }
@@ -242,9 +279,12 @@ public partial class InicioViewModel : ViewModelBase
             foreach (var c in r.ContasAPagar)
                 ContasAPagar.Add(new LinhaContaInicio(
                     c.Descricao,
-                    QuandoVence(c.Vencimento, r.Dia) + (string.IsNullOrWhiteSpace(c.Contraparte) ? "" : $" · {c.Contraparte}"),
+                    c.Atrasada ? "vencida" : "vence " + c.Vencimento.ToString("dd/MM", PtBr),
                     Dinheiro.Formatar(c.ValorCentavos),
                     c.Atrasada));
+        ContasDoQuadro.Clear();
+        foreach (var c in ContasAPagar.Take(2)) ContasDoQuadro.Add(c);
+        OnPropertyChanged(nameof(ContasCor));
         ContasAtrasadas = PodeVerFinanceiro && r.ContasAtrasadasCentavos > 0;
         ContasResumoTexto = r.ContasAPagarQuantidade switch
         {
@@ -285,6 +325,14 @@ public partial class InicioViewModel : ViewModelBase
 
     private static string Vendas(int n) => n == 1 ? "1 venda" : $"{n} vendas";
 
+    /// <summary>"R$ 1.234,56" em ("R$ 1.234", ",56"): a tela desenha os centavos menores, como na web.</summary>
+    public static (string Reais, string Centavos) Partes(long centavos)
+    {
+        var t = Dinheiro.Formatar(centavos);
+        var i = t.LastIndexOf(',');
+        return i < 0 ? (t, "") : (t[..i], t[i..]);
+    }
+
     private IReadOnlyList<AtalhoInicio> MontarAtalhos()
     {
         var todos = new (string Nome, string Dica, string Icone, ItemMenu Item, Permissao? Exige)[]
@@ -309,6 +357,7 @@ public partial class InicioViewModel : ViewModelBase
         if (_backup is null)
         {
             BackupTexto = "";
+            BackupResumo = "";
             return;
         }
         var c = _backup.Configuracao;
@@ -322,6 +371,14 @@ public partial class InicioViewModel : ViewModelBase
             _ => "Backup em dia"
         };
         BackupDetalhe = c.UltimoBackup is { } u ? $"Último: {u.ToString("dd/MM/yyyy HH:mm", PtBr)}" : "Faça um em Configurações";
+        var quando = c.UltimoBackup is { } ult ? QuandoFoi(ult) : "";
+        BackupResumo = situacao switch
+        {
+            SituacaoBackup.Nunca => "Nenhum backup feito ainda · faça um em Configurações",
+            SituacaoBackup.Atrasado => $"Backup atrasado · último {quando}",
+            _ => $"Último {quando}" + (c.EnviarAoDrive ? " · cópia no Google Drive" : "")
+                 + (situacao == SituacaoBackup.SoManual ? " · automático desligado" : "")
+        };
 
         // O backup principal pode estar em dia e a cópia de fora não: isso também é alerta.
         var falha = c.FalhaSegundaCopia.Length > 0 ? ("A segunda cópia do backup falhou", c.FalhaSegundaCopia)
@@ -332,7 +389,16 @@ public partial class InicioViewModel : ViewModelBase
             BackupAlerta = true;
             BackupTexto = falha.Item1;
             BackupDetalhe = falha.Item2;
+            BackupResumo = falha.Item1;
         }
+    }
+
+    /// <summary>"hoje às 08:00", "ontem às 19:10" ou "05/12 às 08:00".</summary>
+    private string QuandoFoi(DateTime d)
+    {
+        var dias = (_agora().Date - d.Date).Days;
+        var dia = dias switch { 0 => "hoje", 1 => "ontem", _ => d.ToString("dd/MM", PtBr) };
+        return $"{dia} às {d.ToString("HH:mm", PtBr)}";
     }
 
     // Atalhos: cada um só pede ao menu principal para abrir a tela.
@@ -368,7 +434,11 @@ public sealed record LinhaRankingInicio(int Posicao, string Nome, string PecasTe
 public sealed record LinhaContaInicio(string Descricao, string Detalhe, string ValorTexto, bool Atrasada);
 
 /// <summary>Um compromisso de hoje na tela Início. <see cref="JaPassou"/> = o horário já passou e ainda não foi concluído.</summary>
-public sealed record LinhaAgendaInicio(string Hora, string Titulo, bool JaPassou);
+public sealed record LinhaAgendaInicio(string Hora, string Titulo, bool JaPassou)
+{
+    /// <summary>A descrição do compromisso, embaixo do título (vazia quando não tem).</summary>
+    public string Detalhe { get; init; } = "";
+}
 
 /// <summary>Um botão grande de atalho na tela Início.</summary>
 public sealed record AtalhoInicio(string Nome, string Dica, System.Windows.Input.ICommand Abrir, string Icone = "Apps24");

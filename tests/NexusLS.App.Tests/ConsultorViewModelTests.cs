@@ -264,7 +264,7 @@ public sealed class ConsultorViewModelTests : IDisposable
 
         Assert.DoesNotContain("StaticResource Cor", bloco);
         Assert.Contains("DynamicResource CorTexto", bloco);
-        Assert.Contains("AutomationProperties.Name=\"Atualizar sugestões do Consultor\"", bloco);
+        Assert.Contains("AutomationProperties.Name=\"Mostrar as sugestões dispensadas\"", bloco); // como na web, sem botão próprio de atualizar
         Assert.Contains("AutomationProperties.Name=\"{Binding NomeDispensar}\"", bloco);
         Assert.Contains("AutomationProperties.Name=\"{Binding NomeAcessivel}\"", bloco);
     }

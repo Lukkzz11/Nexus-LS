@@ -47,6 +47,15 @@ public record ResumoInicio(
     public int ContasAPagarQuantidade { get; init; }
     public long ContasAPagarTotalCentavos { get; init; }
     public long ContasAtrasadasCentavos { get; init; }
+
+    /// <summary>Troco que estava na gaveta quando o caixa aberto foi aberto (0 com o caixa fechado).</summary>
+    public long TrocoCaixaCentavos { get; init; }
+
+    /// <summary>Produtos ativos com algum problema na lista do Estoque: esgotado, acabando, sem custo ou sem código.</summary>
+    public int ProdutosComAtencao { get; init; }
+
+    /// <summary>Produtos ativos que controlam estoque e estão esgotados ou abaixo do mínimo.</summary>
+    public int ProdutosAcabandoOuEsgotados { get; init; }
 }
 
 /// <summary>
@@ -155,6 +164,15 @@ public class InicioService
             .Take(QuantosEstoquesBaixosMostrar)
             .ToList();
 
+        // "Precisa de atenção" do estoque: a mesma situação da lista do Estoque (esgotado, acabando, sem custo, sem código).
+        var situacoes = await db.Produtos.AsNoTracking().Where(p => p.Ativo)
+            .Select(p => new { p.VenderSemBaixa, p.EstoqueAtual, p.EstoqueMinimo, p.PrecoCustoCentavos, p.CodigoBarras })
+            .ToListAsync();
+        bool Acabando(bool semBaixa, int atual, int minimo) => !semBaixa && (atual <= 0 || atual < minimo);
+        var acabandoOuEsgotados = situacoes.Count(p => Acabando(p.VenderSemBaixa, p.EstoqueAtual, p.EstoqueMinimo));
+        var comAtencao = situacoes.Count(p => Acabando(p.VenderSemBaixa, p.EstoqueAtual, p.EstoqueMinimo)
+            || p.PrecoCustoCentavos <= 0 || string.IsNullOrWhiteSpace(p.CodigoBarras));
+
         // Dívidas: recalculadas das vendas a prazo e dos pagamentos, como na ficha do cliente.
         var aPrazo = await db.Vendas.AsNoTracking()
             .Where(v => v.FormaPagamento == FormaPagamento.APrazo && !v.Cancelada && v.ClienteId != null)
@@ -189,7 +207,10 @@ public class InicioService
             ContasAPagar = contasOrdenadas.Take(QuantasContasMostrar).ToList(),
             ContasAPagarQuantidade = contasOrdenadas.Count,
             ContasAPagarTotalCentavos = contasOrdenadas.Sum(c => c.ValorCentavos),
-            ContasAtrasadasCentavos = contasOrdenadas.Where(c => c.Atrasada).Sum(c => c.ValorCentavos)
+            ContasAtrasadasCentavos = contasOrdenadas.Where(c => c.Atrasada).Sum(c => c.ValorCentavos),
+            TrocoCaixaCentavos = turno?.TrocoInicialCentavos ?? 0,
+            ProdutosComAtencao = comAtencao,
+            ProdutosAcabandoOuEsgotados = acabandoOuEsgotados
         };
     }
 }
