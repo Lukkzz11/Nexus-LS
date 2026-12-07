@@ -227,6 +227,44 @@ public sealed class TrocaTelaTests : IDisposable
         Assert.Equal(2000, Assert.Single(vm.Vales).SaldoCentavos);
     }
 
+    /// <summary>Como na web: clicar na venda já abre a troca, e o seletor de tamanho troca pelo mesmo modelo sem vale.</summary>
+    [Fact]
+    public async Task Clicar_na_venda_abre_a_troca_e_trocar_o_tamanho_sai_sem_vale()
+    {
+        var camisa = await _produtos.CadastrarAsync(new DadosProduto("Camisa", "CAM", 5000, 2000, 0));
+        await _produtos.AdicionarGradeAsync(camisa.Id, new[] { "P", "M" });
+        var estoque = new EstoqueService(_banco.Fabrica);
+        await estoque.AjustarAsync(camisa.Id, TipoMovimentacao.Entrada, 5, "Inicial", "P");
+        await estoque.AjustarAsync(camisa.Id, TipoMovimentacao.Entrada, 5, "Inicial", "M");
+        var venda = await _vendas.FinalizarAsync(new PedidoVenda(new[] { new ItemCarrinho(camisa.Id, 1, "P") }, 0, FormaPagamento.Pix));
+
+        var vm = new TrocasViewModel(_trocas, _cupons);
+        await vm.Carregamento;
+        Assert.Equal("—", vm.Vendas[0].ClienteTexto);
+        vm.VendaSelecionada = vm.Vendas[0];
+        for (var i = 0; i < 300 && vm.Linhas.Count == 0; i++) await Task.Delay(10);
+
+        Assert.Equal(venda.Id, vm.Venda!.VendaId);
+        Assert.StartsWith(venda.DataHora.ToString("dd/MM/yyyy") + " · Consumidor final · ", vm.VendaResumo);
+        var linha = Assert.Single(vm.Linhas);
+        Assert.True(linha.TemTamanhos);
+        Assert.Equal("Camisa", linha.NomePeca);
+        Assert.Equal("—", linha.ValorTexto);
+
+        linha.QuantidadeTexto = "1";
+        Assert.Equal("Vale: R$ 50,00", vm.TotalTrocaTexto.Replace(' ', ' '));
+        linha.TamanhoNovo = "M";
+        Assert.True(linha.TrocaDeTamanho);
+        Assert.Equal("Troca de tamanho: sem vale", vm.TotalTrocaTexto);
+        Assert.Equal("Registrar troca de tamanho", vm.BotaoRegistrarTexto);
+
+        vm.Motivo = "Ficou pequena";
+        await vm.GerarValeCommand.ExecuteAsync(null);
+        Assert.False(vm.MensagemEhErro, vm.Mensagem);
+        Assert.Null(vm.UltimoValeCodigo);
+        Assert.Equal("M", (await _trocas.VendaParaTrocaAsync(venda.Id)).Itens.Single().Tamanho);
+    }
+
     /// <summary>Desenha a tela Trocas (só com NEXUSLS_PRINTS): pega erro de XAML que só aparece ao abrir a tela.</summary>
     [Fact]
     public async Task Gera_a_tela_de_trocas()

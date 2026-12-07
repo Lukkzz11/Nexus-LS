@@ -15,6 +15,9 @@ public record LinhaDefeito(PecaDefeito Peca)
         ? $"{Peca.Quantidade} × {Peca.NomeProduto}"
         : $"{Peca.Quantidade} × {Peca.NomeProduto} ({Peca.Tamanho})";
     public string Defeito => Peca.Defeito;
+    /// <summary>Como na web: nome em negrito e " · tamanho" ao lado (com "2 × " quando é mais de uma peça).</summary>
+    public string NomePeca => Peca.Quantidade > 1 ? $"{Peca.Quantidade} × {Peca.NomeProduto}" : Peca.NomeProduto;
+    public string TamanhoPeca => Peca.Tamanho == Tamanhos.SemTamanho ? "" : " · " + Peca.Tamanho;
     public string Rodape => $"{Codigo} · venda #{Peca.VendaId} · {Peca.CriadoEm:dd/MM/yy} · {TrocaService.Nome(Peca.Situacao)}";
 }
 
@@ -31,8 +34,15 @@ public partial class LinhaTrocaViewModel : ObservableObject
 
     public IReadOnlyList<string> TamanhosDoModelo { get; }
     public bool TemTamanhos => Item.Tamanho != Tamanhos.SemTamanho && TamanhosDoModelo.Count > 1;
-    /// <summary>Troca pelo mesmo modelo: o tamanho que o cliente leva.</summary>
-    [ObservableProperty] private string _tamanhoNovo;
+    /// <summary>Troca pelo mesmo modelo: o tamanho que o cliente leva (o seletor ao lado da peça, como na web).</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(TrocaDeTamanho))]
+    private string _tamanhoNovo;
+
+    /// <summary>O cliente leva outro tamanho do mesmo modelo: não gera vale.</summary>
+    public bool TrocaDeTamanho => TemTamanhos && TamanhoNovo != Item.Tamanho;
+    /// <summary>Nome da peça; quando tem o seletor de tamanho, o tamanho fica nele.</summary>
+    public string NomePeca => TemTamanhos ? Item.NomeProduto : Produto;
 
     public ItemParaTroca Item { get; }
     public string Produto => Item.Tamanho == Tamanhos.SemTamanho ? Item.NomeProduto : $"{Item.NomeProduto} ({Item.Tamanho})";
@@ -50,7 +60,7 @@ public partial class LinhaTrocaViewModel : ObservableObject
     public bool QuantidadeInvalida => QuantidadeTexto.Trim().Length > 0 && (!int.TryParse(QuantidadeTexto.Trim(), out var q) || q < 0 || q > Item.Disponiveis);
 
     public long ValorCentavos => QuantidadeInvalida ? 0 : Item.ValorPara(Quantidade);
-    public string ValorTexto => ValorCentavos > 0 ? Dinheiro.Formatar(ValorCentavos) : "";
+    public string ValorTexto => ValorCentavos > 0 ? Dinheiro.Formatar(ValorCentavos) : "—";
 }
 
 /// <summary>Uma venda na lista da tela Trocas, com os textos prontos.</summary>
@@ -60,10 +70,10 @@ public class LinhaVendaViewModel
 
     public ResumoVendaLista Venda { get; }
     public int VendaId => Venda.VendaId;
-    public string DataTexto => Venda.DataHora.ToString("dd/MM/yy HH:mm");
+    public string DataTexto => Venda.DataHora.ToString("dd/MM/yyyy");
     public string TotalTexto => Dinheiro.Formatar(Venda.TotalCentavos);
     public string FormaTexto => SelecaoPagamento.Nome(Venda.Forma);
-    public string ClienteTexto => Venda.Cliente ?? "";
+    public string ClienteTexto => string.IsNullOrWhiteSpace(Venda.Cliente) ? "—" : Venda.Cliente;
     public string SituacaoTexto => Venda.Cancelada ? "Cancelada" : Venda.TemTroca ? "Teve troca" : "Concluída";
 }
 
@@ -143,6 +153,14 @@ public partial class TrocasViewModel : ViewModelBase
     private const int TamanhoPagina = 50;
     private FiltroVendasTroca _filtroAplicado = new();
     private int _buscaAtual;
+    private int _vendaAtual;
+
+    /// <summary>Como na web: clicar na venda já abre a troca dela ao lado (venda cancelada não abre).</summary>
+    partial void OnVendaSelecionadaChanged(LinhaVendaViewModel? value)
+    {
+        if (value is null || value.Venda.Cancelada || Venda?.VendaId == value.VendaId) return;
+        _ = ExecutarAsync(() => IniciarTrocaAsync(value.VendaId));
+    }
 
     public ObservableCollection<LinhaVendaViewModel> Vendas { get; } = new();
 
@@ -211,21 +229,21 @@ public partial class TrocasViewModel : ViewModelBase
             if (reiniciar) Vendas.Clear();
             foreach (var v in pagina.Vendas) Vendas.Add(new LinhaVendaViewModel(v));
             TemMaisVendas = pagina.TemMais;
-            ResumoVendas = Vendas.Count == 0 ? "Nenhuma venda encontrada com esses filtros."
-                : $"{Vendas.Count} venda(s) mostrada(s)" + (pagina.TemMais ? " · há mais antigas" : "");
+            ResumoVendas = Vendas.Count == 0 ? "Nenhuma venda encontrada com esses filtros." : "";
         }
         finally { if (minha == _buscaAtual) CarregandoVendas = false; }
     }
 
-    /// <summary>Abre a venda escolhida na lista (duplo clique ou botão "Abrir"); dali o operador inicia a troca.</summary>
+    /// <summary>"Abrir venda" (no título da troca, ou duplo clique na lista): mostra a venda inteira; dali o operador faz a troca.</summary>
     [RelayCommand]
     private Task AbrirVendaAsync() => ExecutarAsync(async () =>
     {
-        if (VendaSelecionada is not { } linha) { MostrarErro("Escolha uma venda na lista."); return; }
-        var detalhe = await _trocas.DetalharVendaAsync(linha.VendaId);
+        var id = Venda?.VendaId ?? VendaSelecionada?.VendaId;
+        if (id is not int vendaId) { MostrarErro("Escolha uma venda na lista."); return; }
+        var detalhe = await _trocas.DetalharVendaAsync(vendaId);
         var trocar = MostrarDetalhe?.Invoke(detalhe) ?? detalhe.PodeTrocar;
-        if (!trocar) return;
-        await IniciarTrocaAsync(linha.VendaId);
+        if (!trocar || Venda?.VendaId == vendaId) return;
+        await IniciarTrocaAsync(vendaId);
     });
 
     /// <summary>Carrega a venda na área "Nova troca" (o fluxo de troca de sempre).</summary>
@@ -314,6 +332,7 @@ public partial class TrocasViewModel : ViewModelBase
         MostrarSucesso($"{d.Codigo}: {TrocaService.Nome(peca.Situacao)}.");
     });
     [ObservableProperty] private string _totalTrocaTexto = "";
+    [ObservableProperty] private string _botaoRegistrarTexto = "Registrar troca e gerar vale";
     [ObservableProperty] private string _ultimoValeTexto = "";
     [ObservableProperty] private string? _ultimoValeCodigo;
 
@@ -359,14 +378,16 @@ public partial class TrocasViewModel : ViewModelBase
 
     private async Task CarregarVendaAsync(int id)
     {
+        var minha = ++_vendaAtual;
         foreach (var l in Linhas) l.PropertyChanged -= LinhaMudou;
         Linhas.Clear();
         Venda = null;
         VendaResumo = "";
         var venda = await _trocas.VendaParaTrocaAsync(id);
+        if (minha != _vendaAtual) return; // outra venda foi aberta enquanto esta carregava
         Venda = venda;
-        VendaResumo = $"Venda #{venda.VendaId} · {venda.DataHora:dd/MM/yyyy HH:mm} · {Dinheiro.Formatar(venda.TotalCentavos)} · " +
-                      $"{SelecaoPagamento.Nome(venda.Forma)}" + (venda.Cliente is null ? "" : $" · {venda.Cliente}");
+        VendaResumo = $"{venda.DataHora:dd/MM/yyyy} · {(string.IsNullOrWhiteSpace(venda.Cliente) ? "Consumidor final" : venda.Cliente)} · " +
+                      SelecaoPagamento.Nome(venda.Forma);
         foreach (var item in venda.Itens)
         {
             var linha = new LinhaTrocaViewModel(item);
@@ -378,14 +399,20 @@ public partial class TrocasViewModel : ViewModelBase
 
     private void LinhaMudou(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
     {
-        if (e.PropertyName == nameof(LinhaTrocaViewModel.QuantidadeTexto)) AtualizarTotal();
+        if (e.PropertyName is nameof(LinhaTrocaViewModel.QuantidadeTexto) or nameof(LinhaTrocaViewModel.TamanhoNovo)) AtualizarTotal();
     }
 
     private void AtualizarTotal()
     {
-        var pecas = Linhas.Sum(l => l.QuantidadeInvalida ? 0 : l.Quantidade);
-        var total = Linhas.Sum(l => l.ValorCentavos);
-        TotalTrocaTexto = pecas == 0 ? "Marque as peças que voltaram" : $"{pecas} peça(s) · vale-troca de {Dinheiro.Formatar(total)}";
+        var marcadas = Linhas.Where(l => !l.QuantidadeInvalida && l.Quantidade > 0).ToList();
+        if (marcadas.Count > 0 && marcadas.All(l => l.TrocaDeTamanho))
+        {
+            TotalTrocaTexto = "Troca de tamanho: sem vale";
+            BotaoRegistrarTexto = "Registrar troca de tamanho";
+            return;
+        }
+        TotalTrocaTexto = "Vale: " + Dinheiro.Formatar(Linhas.Where(l => !l.TrocaDeTamanho).Sum(l => l.ValorCentavos));
+        BotaoRegistrarTexto = "Registrar troca e gerar vale";
     }
 
     /// <summary>Desiste da troca aberta e volta para a lista de vendas.</summary>
@@ -409,14 +436,22 @@ public partial class TrocasViewModel : ViewModelBase
             MostrarErro($"\"{invalida.Produto}\": dá para devolver de 0 a {invalida.Item.Disponiveis}.");
             return;
         }
-        var itens = Linhas.Where(l => l.Quantidade > 0).Select(l => new ItemADevolver(l.Item.ItemVendaId, l.Quantidade)).ToList();
+        var marcadas = Linhas.Where(l => l.Quantidade > 0).ToList();
+        var mesmoModelo = marcadas.Count > 0 && marcadas.All(l => l.TrocaDeTamanho);
+        if (!mesmoModelo && marcadas.Any(l => l.TrocaDeTamanho))
+        {
+            MostrarErro("Troca de tamanho e vale na mesma troca não dá: registre a troca de tamanho e depois a do vale.");
+            return;
+        }
+        if (mesmoModelo && ComDefeito) { MostrarErro("Peça com defeito não volta para o estoque: troque por vale ou desmarque o defeito."); return; }
+        var itens = marcadas.Select(l => new ItemADevolver(l.Item.ItemVendaId, l.Quantidade, TamanhoNovo: mesmoModelo ? l.TamanhoNovo : null)).ToList();
         if (ComDefeito)
         {
             var defeito = Motivo.Trim();
             if (defeito.Length < 3) { MostrarErro("Escreva no motivo qual é o defeito."); return; }
             itens = itens.Select(i => i with { Defeito = defeito }).ToList();
         }
-        var r = await _trocas.DevolverAsync(Venda.VendaId, itens, ComDefeito ? "Defeito: " + Motivo.Trim() : Motivo);
+        var r = await _trocas.DevolverAsync(Venda.VendaId, itens, ComDefeito ? "Defeito: " + Motivo.Trim() : Motivo, mesmoModelo);
 
         ComDefeito = false;
         Motivo = "";
@@ -432,7 +467,8 @@ public partial class TrocasViewModel : ViewModelBase
             : $"Vale-troca {r.Vale.Codigo} de {Dinheiro.Formatar(r.Vale.ValorCentavos)}";
         await AtualizarListasAsync();
         var comDefeito = r.Defeitos is { Count: > 0 };
-        MostrarSucesso(comDefeito ? "Troca registrada: a peça com defeito foi para a lista de defeitos."
+        MostrarSucesso(mesmoModelo ? "Troca registrada: o cliente levou o mesmo modelo em outro tamanho, sem vale."
+            : comDefeito ? "Troca registrada: a peça com defeito foi para a lista de defeitos."
             : r.Vale is null ? "Troca registrada." : "Troca registrada: as peças voltaram ao estoque e o vale foi gerado.");
 
         if (r.Vale is not null) await ImprimirAsync(r.Vale.Codigo);
