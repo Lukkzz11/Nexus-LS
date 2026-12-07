@@ -19,6 +19,8 @@ public static class ResumoVendas
     public sealed record HoraTotal(int Hora, long ValorCentavos, int Vendas);
     public sealed record ProdutoTotal(int ProdutoId, string Nome, int Pecas, long ValorCentavos);
     public sealed record VendedorTotal(string Vendedor, long ValorCentavos, int Vendas);
+    /// <summary>Uma casa do mapa de calor (dia da semana × hora cheia) com o que vendeu nela.</summary>
+    public sealed record CalorTotal(DayOfWeek Dia, int Hora, long ValorCentavos, int Vendas);
 
     public sealed record Completo(
         DesempenhoVendas.Intervalo Periodo, DesempenhoVendas.Intervalo Anterior,
@@ -28,7 +30,8 @@ public static class ResumoVendas
         IReadOnlyList<DiaTotal> PorDiaSemana, IReadOnlyList<DiaTotal> MelhoresDias,
         IReadOnlyList<HoraTotal> MelhoresHorarios,
         IReadOnlyList<ProdutoTotal> MaisVendidosPorQuantidade, IReadOnlyList<ProdutoTotal> MaisVendidosPorValor,
-        IReadOnlyList<VendedorTotal>? PorVendedor);
+        IReadOnlyList<VendedorTotal>? PorVendedor,
+        IReadOnlyList<CalorTotal>? Calor = null);
 
     public sealed record VariacaoBusca(string Tamanho, int Unidades, long ValorCentavos);
     public sealed record VendaBusca(DateTime DataHora, int VendaId, string Produto, string Tamanho, int Quantidade, long ValorCentavos);
@@ -111,7 +114,10 @@ public static class ResumoVendas
             horarios,
             produtos.OrderByDescending(p => p.Pecas).ThenByDescending(p => p.ValorCentavos).ThenBy(p => p.Nome).Take(10).ToList(),
             produtos.OrderByDescending(p => p.ValorCentavos).ThenByDescending(p => p.Pecas).ThenBy(p => p.Nome).Take(10).ToList(),
-            PorVendedor(atuais));
+            PorVendedor(atuais),
+            atuais.GroupBy(v => (v.DataHora.DayOfWeek, v.DataHora.Hour))
+                .Select(g => new CalorTotal(g.Key.DayOfWeek, g.Key.Hour, g.Sum(v => v.TotalCentavos), g.Count()))
+                .OrderBy(c => c.Dia).ThenBy(c => c.Hora).ToList());
     }
 
     /// <summary>Por quem vendeu; nulo quando ninguém pode ser identificado (operador genérico ou vazio).</summary>

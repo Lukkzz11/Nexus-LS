@@ -53,6 +53,19 @@ public sealed class DesempenhoVendasViewModelTests : IDisposable
         Assert.Equal("Boné", vm.MaisVendidosLista[0].Nome);
         Assert.True(vm.TemVendas);
         Assert.Equal(30, vm.VendasNoTempo.Count);
+
+        // Layout da web: período curto, segmento "30 dias", 5 números e a linha do período anterior do mesmo tamanho.
+        Assert.Equal("02/10/2026 a 31/10/2026", vm.PeriodoCurto);
+        Assert.True(vm.PeriodoTrinta);
+        Assert.Equal(new[] { "Faturamento", "Lucro bruto", "Vendas", "Peças", "Ticket médio" }, vm.Kpis.Select(k => k.Titulo));
+        Assert.Equal("azul", vm.Kpis[0].Cor);
+        Assert.Equal("contra o período anterior", vm.Kpis[0].Nota);
+        Assert.EndsWith("% do vendido", vm.Kpis[1].Nota);
+        Assert.Equal(30, vm.SerieValores.Count);
+        Assert.Equal(30, vm.SerieAnteriores.Count);
+        Assert.Equal("por dia", vm.PorTexto);
+        Assert.Equal(1.0, vm.BarrasMais[0].Fracao);
+        Assert.EndsWith(" pç", vm.BarrasMais[0].Valor);
     }
 
     [Fact]

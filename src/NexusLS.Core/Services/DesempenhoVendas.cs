@@ -229,7 +229,8 @@ public sealed record RelatorioDesempenho(
     IReadOnlyList<DesempenhoVendas.GrupoForma> PorForma,
     IReadOnlyList<DesempenhoVendas.GrupoOperador>? PorOperador,
     IReadOnlyList<string> Categorias,
-    IReadOnlyList<string> Operadores);
+    IReadOnlyList<string> Operadores,
+    IReadOnlyList<DesempenhoVendas.PontoSerie>? SerieAnterior = null);
 
 /// <summary>Filtros opcionais da tela de desempenho. Campo nulo/vazio = sem filtro daquele tipo.</summary>
 public sealed record FiltroDesempenho(string? Categoria = null, string? Produto = null, FormaPagamento? Forma = null, string? Operador = null)
@@ -283,7 +284,9 @@ public class DesempenhoService
             DesempenhoVendas.SerieNoTempo(doPeriodo, periodo, gran),
             DesempenhoVendas.MaisVendidos(doPeriodo), DesempenhoVendas.MenosVendidos(doPeriodo),
             filtro.SoCategoria ? DesempenhoVendas.SemVendas(candidatos.Select(p => (p.Id, p.Nome, p.Categoria, p.Estoque, p.Ativo)), doPeriodo) : new List<DesempenhoVendas.ProdutoSemVenda>(),
-            DesempenhoVendas.PorCategoria(doPeriodo), DesempenhoVendas.PorForma(doPeriodo), DesempenhoVendas.PorOperador(doPeriodo), categorias, operadores);
+            DesempenhoVendas.PorCategoria(doPeriodo), DesempenhoVendas.PorForma(doPeriodo), DesempenhoVendas.PorOperador(doPeriodo), categorias, operadores,
+            // A linha cinza do gráfico (período anterior), no mesmo passo (dia/semana/mês).
+            DesempenhoVendas.SerieNoTempo(doAnterior, anterior, gran));
     }
 
     /// <summary>As linhas vendidas do período (já filtradas), para exportar.</summary>

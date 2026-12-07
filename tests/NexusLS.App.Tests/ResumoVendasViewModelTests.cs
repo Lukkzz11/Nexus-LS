@@ -57,6 +57,13 @@ public sealed class ResumoVendasViewModelTests : IDisposable
         Assert.Contains("1 venda(s) cancelada(s)", vm.ResumoCancelamentos);
         Assert.NotEmpty(vm.ResumoFormas);
         Assert.NotEmpty(vm.ResumoVendedores);
+        // Layout da web: os 7 dias (seg a dom), o mapa de calor 7 × horas (9h às 18h no mínimo) e a rosca das formas.
+        Assert.Equal(new[] { "seg", "ter", "qua", "qui", "sex", "sáb", "dom" }, vm.DiasDaSemana.Select(d => d.Rotulo));
+        Assert.Equal(7, vm.Calor.Count);
+        Assert.True(vm.HorasCalor.Count >= 10);
+        Assert.All(vm.Calor, l => Assert.Equal(vm.HorasCalor.Count, l.Celulas.Count));
+        Assert.Contains(vm.Calor.SelectMany(l => l.Celulas), c => c.Intensidade == 1.0);
+        Assert.NotEmpty(vm.RoscaFormasResumo);
 
         vm.PesquisaReferencia = "cm-100";
         await Esperar(() => vm.TemBusca && vm.BuscaVendas.Count == 3);
@@ -102,13 +109,19 @@ public sealed class ResumoVendasViewModelTests : IDisposable
         Capturador.Rodar(() => vm!.PesquisaReferencia = "camiseta");
         await Esperar(() => vm!.BuscaVendas.Count == 3);
         // a janela de captura é limitada à altura da tela: esconde o começo da página para ver o resumo e a pesquisa
-        foreach (var (nome, esconder) in new[] { ("topo", 0), ("fim", 5), ("busca", 6) })
+        // "fim": sem os filtros e sem a parte de cima dos gráficos (mostra o resumo completo); "busca": só a pesquisa.
+        foreach (var (nome, esconderTopo, esconderGraficos) in new[] { ("topo", 0, 0), ("fim", 1, 4), ("busca", 3, 0) })
             Capturador.Desenhar(() => new NexusLS.App.Views.DesempenhoVendasView { DataContext = vm }, Path.Combine(saida, $"desempenho-resumo-{nome}.png"), 1400, 1000,
                 t =>
                 {
-                    var rolagem = (System.Windows.Controls.ScrollViewer)((System.Windows.Controls.Grid)((System.Windows.Controls.UserControl)t).Content).Children[2];
+                    var rolagem = (System.Windows.Controls.ScrollViewer)((System.Windows.Controls.Grid)((System.Windows.Controls.UserControl)t).Content).Children[1];
                     var pilha = (System.Windows.Controls.StackPanel)rolagem.Content;
-                    for (var i = 0; i < esconder; i++) pilha.Children[i].Visibility = System.Windows.Visibility.Collapsed;
+                    for (var i = 0; i < esconderTopo; i++) pilha.Children[i].Visibility = System.Windows.Visibility.Collapsed;
+                    var graficos = (System.Windows.Controls.StackPanel)pilha.Children[2];
+                    for (var i = 0; i < esconderGraficos; i++) graficos.Children[i].Visibility = System.Windows.Visibility.Collapsed;
                 });
+        Capturador.Rodar(() => NexusLS.App.Aparencia.GerenciadorDeTema.Aplicar(true));
+        try { Capturador.Desenhar(() => new NexusLS.App.Views.DesempenhoVendasView { DataContext = vm }, Path.Combine(saida, "desempenho-escuro.png"), 1400, 1000); }
+        finally { Capturador.Rodar(() => NexusLS.App.Aparencia.GerenciadorDeTema.Aplicar(false)); }
     }
 }

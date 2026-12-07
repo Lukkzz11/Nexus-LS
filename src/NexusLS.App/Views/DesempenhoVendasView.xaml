@@ -1,284 +1,506 @@
 ﻿<UserControl x:Class="NexusLS.App.Views.DesempenhoVendasView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:v="clr-namespace:NexusLS.App.Views">
+             xmlns:v="clr-namespace:NexusLS.App.Views"
+             xmlns:conv="clr-namespace:NexusLS.App.Converters"
+             Foreground="{DynamicResource CorTexto}">
 
+    <!-- Desempenho de vendas no layout da web aprovada: título com o período e "Exportar CSV"; painel de filtros
+         (segmentos de período, datas, "Gráfico por" e os quatro filtros); faixa de 5 números; faturamento no tempo
+         (linha azul com área e o período anterior tracejado); categoria em rosca; forma e quem vendeu em barras;
+         mais e menos vendidos; "Resumo completo de vendas" (dias da semana, mapa de calor dos horários, top 5 por
+         quantidade e por valor, rosca das formas) e a pesquisa por referência. -->
     <UserControl.Resources>
-        <!-- Barra horizontal: rótulo, barra proporcional e o valor por extenso -->
-        <DataTemplate x:Key="BarraHorizontal">
-            <Grid Margin="0,3">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="150" />
-                    <ColumnDefinition Width="*" />
-                </Grid.ColumnDefinitions>
-                <TextBlock Text="{Binding Rotulo}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" ToolTip="{Binding Rotulo}" />
-                <StackPanel Grid.Column="1">
-                    <ProgressBar Minimum="0" Maximum="1" Value="{Binding Fracao, Mode=OneWay}" Height="12" />
-                    <TextBlock Text="{Binding Texto}" FontSize="12" Opacity="0.75" />
-                </StackPanel>
-            </Grid>
+        <conv:ChaveParaPincelConverter x:Key="Pincel" />
+
+        <Style x:Key="BarraTitulo" TargetType="Border">
+            <Setter Property="BorderBrush" Value="{DynamicResource CorBorda}" />
+            <Setter Property="BorderThickness" Value="0,0,0,1" />
+            <Setter Property="Padding" Value="16,12" />
+        </Style>
+        <Style x:Key="TituloPainel" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="15" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <Style x:Key="Dica" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="Foreground" Value="{DynamicResource CorTextoSuave}" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <Style x:Key="Nota" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="12.5" />
+            <Setter Property="Foreground" Value="{DynamicResource CorTextoSuave}" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+        </Style>
+
+        <!-- Barra horizontal (barrasH): nome, valor em negrito com a nota, e o trilho; a cor vem do Tag do ItemsControl -->
+        <DataTemplate x:Key="BarraWeb">
+            <StackPanel Margin="0,0,0,11">
+                <DockPanel>
+                    <TextBlock DockPanel.Dock="Right" FontSize="13" Margin="10,0,0,0">
+                        <Run Text="{Binding Valor, Mode=OneWay}" FontWeight="Bold" /><Run Text=" " /><Run Text="{Binding Nota, Mode=OneWay}"
+                             FontSize="12" Foreground="{DynamicResource CorTextoSuave}" />
+                    </TextBlock>
+                    <TextBlock Text="{Binding Nome}" FontSize="13" TextTrimming="CharacterEllipsis" ToolTip="{Binding Nome}" />
+                </DockPanel>
+                <Grid Height="8" Margin="0,5,0,0">
+                    <Border Background="{DynamicResource CorHover}" CornerRadius="4" />
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="{Binding Cheia}" />
+                            <ColumnDefinition Width="{Binding Vazia}" />
+                        </Grid.ColumnDefinitions>
+                        <Border CornerRadius="4" Background="{Binding Tag, RelativeSource={RelativeSource AncestorType=ItemsControl}}" />
+                    </Grid>
+                </Grid>
+            </StackPanel>
         </DataTemplate>
 
-        <!-- Coluna vertical do gráfico de vendas no tempo -->
-        <DataTemplate x:Key="ColunaVertical">
-            <StackPanel Margin="2,0" ToolTip="{Binding Texto}">
-                <Border Height="150" BorderBrush="{DynamicResource CorBordaCampo}" BorderThickness="0,0,0,1">
-                    <Border Background="{DynamicResource CorPrimaria}" CornerRadius="3,3,0,0" VerticalAlignment="Stretch" RenderTransformOrigin="0.5,1">
+        <!-- Coluna em pé (grBarras): a cor vem do Tag do ItemsControl -->
+        <DataTemplate x:Key="ColunaWeb">
+            <Grid ToolTip="{Binding Dica}">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="*" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+                <Border BorderBrush="{DynamicResource CorBorda}" BorderThickness="0,0,0,1">
+                    <Border Width="46" CornerRadius="3,3,0,0" VerticalAlignment="Stretch" RenderTransformOrigin="0.5,1" Margin="0,12,0,0"
+                            Background="{Binding Tag, RelativeSource={RelativeSource AncestorType=ItemsControl}}">
                         <Border.RenderTransform>
                             <ScaleTransform ScaleY="{Binding Fracao, Mode=OneWay}" />
                         </Border.RenderTransform>
                     </Border>
                 </Border>
-                <TextBlock Text="{Binding Rotulo}" FontSize="10" HorizontalAlignment="Center" Margin="0,4,0,0" TextTrimming="CharacterEllipsis" />
-            </StackPanel>
-        </DataTemplate>
-
-        <DataTemplate x:Key="CartaoIndicador">
-                            <Border Style="{StaticResource Painel}">
-                                <StackPanel>
-                                    <TextBlock Text="{Binding Titulo}" Opacity="0.75" />
-                                    <TextBlock Text="{Binding Valor}" Foreground="{DynamicResource CorTexto}" FontSize="22" FontWeight="SemiBold" Margin="0,4,0,4" />
-                                    <TextBlock Text="{Binding Variacao}" FontSize="12">
-                                        <TextBlock.Style>
-                                            <Style TargetType="TextBlock">
-                                                <Setter Property="Foreground" Value="{DynamicResource CorTextoSuave}" />
-                                                <Style.Triggers>
-                                                    <DataTrigger Binding="{Binding Subiu}" Value="True"><Setter Property="Foreground" Value="{DynamicResource CorPositivo}" /></DataTrigger>
-                                                    <DataTrigger Binding="{Binding Caiu}" Value="True"><Setter Property="Foreground" Value="{DynamicResource CorNegativo}" /></DataTrigger>
-                                                </Style.Triggers>
-                                            </Style>
-                                        </TextBlock.Style>
-                                    </TextBlock>
-                                </StackPanel>
-                            </Border>
-                                </DataTemplate>
-
-        <DataTemplate x:Key="LinhaDeRanking">
-            <Grid Margin="0,3">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="Auto" />
-                </Grid.ColumnDefinitions>
-                <TextBlock Text="{Binding Nome}" TextTrimming="CharacterEllipsis" />
-                <TextBlock Grid.Column="1" Text="{Binding Detalhe}" Margin="12,0,0,0" Opacity="0.75" />
+                <TextBlock Grid.Row="1" Text="{Binding Rotulo}" FontSize="11" Foreground="{DynamicResource CorTextoSuave}" HorizontalAlignment="Center" Margin="0,5,0,0" />
             </Grid>
         </DataTemplate>
 
-        <Style x:Key="Subtitulo" TargetType="TextBlock">
-            <Setter Property="FontWeight" Value="SemiBold" />
-            <Setter Property="Margin" Value="0,0,0,8" />
-        </Style>
+        <!-- Rosca de 150 com a legenda ao lado (rosca-box da web) -->
+        <DataTemplate x:Key="FatiaDesenho">
+            <Path Data="{Binding Caminho}" Fill="{Binding ChaveCor, Converter={StaticResource Pincel}}" Stroke="{DynamicResource CorPainel}"
+                  StrokeThickness="2" ToolTip="{Binding Legenda}" />
+        </DataTemplate>
+        <DataTemplate x:Key="FatiaLegenda">
+            <DockPanel Margin="0,0,0,7" ToolTip="{Binding Legenda}">
+                <TextBlock DockPanel.Dock="Right" FontSize="12.5" Margin="10,0,0,0">
+                    <Run Text="{Binding ValorCurto, Mode=OneWay}" FontWeight="SemiBold" /><Run Text="{Binding PercentualTexto, Mode=OneWay, StringFormat=' · {0}'}"
+                         Foreground="{DynamicResource CorTextoSuave}" />
+                </TextBlock>
+                <Ellipse Width="10" Height="10" Fill="{Binding ChaveCor, Converter={StaticResource Pincel}}" Margin="0,0,6,0" VerticalAlignment="Center" />
+                <TextBlock Text="{Binding Rotulo}" FontSize="12.5" Foreground="{DynamicResource CorTextoSuave}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+            </DockPanel>
+        </DataTemplate>
+        <DataTemplate x:Key="RoscaLado">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <Grid Width="150" Height="150" VerticalAlignment="Center">
+                    <Viewbox>
+                        <ItemsControl ItemsSource="{Binding}" ItemTemplate="{StaticResource FatiaDesenho}" Width="200" Height="200" Focusable="False">
+                            <ItemsControl.ItemsPanel><ItemsPanelTemplate><Canvas /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                        </ItemsControl>
+                    </Viewbox>
+                    <Ellipse Width="95" Height="95" Fill="{DynamicResource CorPainel}" />
+                </Grid>
+                <ItemsControl Grid.Column="1" ItemsSource="{Binding}" ItemTemplate="{StaticResource FatiaLegenda}" Focusable="False"
+                              Margin="18,0,0,0" VerticalAlignment="Center" />
+            </Grid>
+        </DataTemplate>
+
+        <!-- Os filtros mostram "Todas as categorias", "Todos os pagamentos" e "Todos os vendedores" no lugar de "Todas" -->
+        <DataTemplate x:Key="OpcaoCategoria">
+            <TextBlock x:Name="t" Text="{Binding}" />
+            <DataTemplate.Triggers>
+                <DataTrigger Binding="{Binding}" Value="Todas"><Setter TargetName="t" Property="Text" Value="Todas as categorias" /></DataTrigger>
+            </DataTemplate.Triggers>
+        </DataTemplate>
+        <DataTemplate x:Key="OpcaoForma">
+            <TextBlock x:Name="t" Text="{Binding}" />
+            <DataTemplate.Triggers>
+                <DataTrigger Binding="{Binding}" Value="Todas"><Setter TargetName="t" Property="Text" Value="Todos os pagamentos" /></DataTrigger>
+            </DataTemplate.Triggers>
+        </DataTemplate>
+        <DataTemplate x:Key="OpcaoVendedor">
+            <TextBlock x:Name="t" Text="{Binding}" />
+            <DataTemplate.Triggers>
+                <DataTrigger Binding="{Binding}" Value="Todas"><Setter TargetName="t" Property="Text" Value="Todos os vendedores" /></DataTrigger>
+            </DataTemplate.Triggers>
+        </DataTemplate>
+
+        <!-- Um número da faixa do topo -->
+        <DataTemplate x:Key="Kpi">
+            <Border BorderBrush="{DynamicResource CorBorda}" BorderThickness="1,0,0,0" Padding="16,12">
+                <StackPanel>
+                    <TextBlock Text="{Binding Titulo}" FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource CorTextoSuave}" />
+                    <TextBlock x:Name="valor" Text="{Binding Valor}" FontSize="18" FontWeight="Bold" Margin="0,3,0,0" TextTrimming="CharacterEllipsis" />
+                    <TextBlock FontSize="11.5" Margin="0,1,0,0" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource CorTextoSuave}">
+                        <Run x:Name="seta" Text="{Binding Seta, Mode=OneWay}" Foreground="{DynamicResource CorPerigo}" /><Run Text="{Binding Nota, Mode=OneWay}" />
+                    </TextBlock>
+                </StackPanel>
+            </Border>
+            <DataTemplate.Triggers>
+                <DataTrigger Binding="{Binding Cor}" Value="azul"><Setter TargetName="valor" Property="Foreground" Value="{DynamicResource CorPrimaria}" /></DataTrigger>
+                <DataTrigger Binding="{Binding Cor}" Value="verde"><Setter TargetName="valor" Property="Foreground" Value="{DynamicResource CorPositivo}" /></DataTrigger>
+                <DataTrigger Binding="{Binding Subiu}" Value="True"><Setter TargetName="seta" Property="Foreground" Value="{DynamicResource CorPositivo}" /></DataTrigger>
+            </DataTemplate.Triggers>
+        </DataTemplate>
     </UserControl.Resources>
 
     <Grid>
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
-        <TextBlock Text="Desempenho de vendas" Style="{StaticResource TituloTela}" Margin="0,0,0,14" />
+        <!-- Título com o período e Exportar CSV -->
+        <DockPanel Margin="0,0,0,14">
+            <Button DockPanel.Dock="Right" Style="{StaticResource BotaoSecundario}" Command="{Binding ExportarCommand}" VerticalAlignment="Center"
+                    AutomationProperties.Name="Exportar CSV">
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock Text="&#xE896;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="14" VerticalAlignment="Center" Margin="0,0,8,0" />
+                    <TextBlock Text="Exportar CSV" VerticalAlignment="Center" />
+                </StackPanel>
+            </Button>
+            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                <TextBlock Text="Desempenho de vendas" Style="{StaticResource TituloTela}" Margin="0" VerticalAlignment="Center" />
+                <TextBlock Text="{Binding PeriodoCurto}" FontSize="13" Foreground="{DynamicResource CorTextoSuave}" VerticalAlignment="Center" Margin="12,4,0,0"
+                           ToolTip="{Binding TextoPeriodo}" />
+            </StackPanel>
+        </DockPanel>
 
-        <StackPanel Grid.Row="1" Margin="0,0,0,10">
-            <WrapPanel>
-                <Button Content="Hoje" Style="{StaticResource BotaoSecundario}" Padding="12,6" Command="{Binding HojeCommand}" />
-                <Button Content="7 dias" Style="{StaticResource BotaoSecundario}" Padding="12,6" Margin="8,0,0,0" Command="{Binding UltimosSeteDiasCommand}" />
-                <Button Content="30 dias" Style="{StaticResource BotaoSecundario}" Padding="12,6" Margin="8,0,0,0" Command="{Binding UltimosTrintaDiasCommand}" />
-                <Button Content="Este mês" Style="{StaticResource BotaoSecundario}" Padding="12,6" Margin="8,0,0,0" Command="{Binding MesAtualCommand}" />
-                <TextBlock Text="De:" VerticalAlignment="Center" Margin="20,0,8,0" />
-                <DatePicker SelectedDateFormat="Short" SelectedDate="{Binding De}" Width="150" />
-                <TextBlock Text="até:" VerticalAlignment="Center" Margin="12,0,8,0" />
-                <DatePicker SelectedDateFormat="Short" SelectedDate="{Binding Ate}" Width="150" />
-                <TextBlock Text="Gráfico por:" VerticalAlignment="Center" Margin="20,0,8,0" />
-                <RadioButton Content="Dia" GroupName="gran" IsChecked="{Binding PorDia}" Margin="0,0,10,0" />
-                <RadioButton Content="Semana" GroupName="gran" IsChecked="{Binding PorSemana}" Margin="0,0,10,0" />
-                <RadioButton Content="Mês" GroupName="gran" IsChecked="{Binding PorMes}" />
-            </WrapPanel>
-            <WrapPanel Margin="0,10,0,0">
-                <TextBlock Text="Categoria:" VerticalAlignment="Center" Margin="0,0,8,0" />
-                <ComboBox ItemsSource="{Binding OpcoesCategoria}" SelectedItem="{Binding FiltroCategoria}" Width="150" AutomationProperties.Name="Filtrar por categoria" />
-                <TextBlock Text="Produto:" VerticalAlignment="Center" Margin="14,0,8,0" />
-                <TextBox Text="{Binding FiltroProduto, UpdateSourceTrigger=PropertyChanged}" Width="150" AutomationProperties.Name="Filtrar por produto" />
-                <TextBlock Text="Pagamento:" VerticalAlignment="Center" Margin="14,0,8,0" />
-                <ComboBox ItemsSource="{Binding OpcoesForma}" SelectedItem="{Binding FiltroForma}" Width="140" AutomationProperties.Name="Filtrar por pagamento" />
-                <TextBlock Text="Vendedor:" VerticalAlignment="Center" Margin="14,0,8,0" />
-                <ComboBox ItemsSource="{Binding OpcoesOperador}" SelectedItem="{Binding FiltroOperador}" Width="140" AutomationProperties.Name="Filtrar por vendedor" />
-                <Button Content="Limpar filtros" Style="{StaticResource BotaoSecundario}" Padding="12,6" Margin="14,0,0,0" Command="{Binding LimparFiltrosCommand}" />
-                <Button Content="Exportar CSV" Style="{StaticResource BotaoSecundario}" Padding="12,6" Margin="8,0,0,0" Command="{Binding ExportarCommand}" />
-            </WrapPanel>
-            <TextBlock Text="{Binding TextoPeriodo}" Opacity="0.75" Margin="0,8,0,0" />
-        </StackPanel>
+        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Margin="0,0,6,0">
 
-        <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto">
-            <StackPanel Margin="0,0,8,0">
-                <!-- Indicadores -->
-                <!-- os indicadores se repartem na largura toda (5 lado a lado em tela larga) -->
-                <ItemsControl ItemsSource="{Binding Indicadores}" ItemTemplate="{StaticResource CartaoIndicador}" Margin="0,0,0,12">
-                    <ItemsControl.ItemsPanel>
-                        <ItemsPanelTemplate><v:GradeDeCartoes LarguraMinima="220" MaximoColunas="5" Espaco="12" IgualarAltura="True" /></ItemsPanelTemplate>
-                    </ItemsControl.ItemsPanel>
-                </ItemsControl>
-                <TextBlock Text="{Binding AvisoLucro}" Foreground="DarkOrange" TextWrapping="Wrap" Margin="0,0,0,12" />
-
-                <v:EstadoVazio Ilustracao="vendas" Titulo="Nenhuma venda neste período"
-                               Texto="Escolha outro período ou limpe os filtros acima.">
-                    <v:EstadoVazio.Style>
-                        <Style TargetType="v:EstadoVazio">
-                            <Setter Property="Visibility" Value="Visible" />
-                            <Style.Triggers>
-                                <DataTrigger Binding="{Binding TemVendas}" Value="True"><Setter Property="Visibility" Value="Collapsed" /></DataTrigger>
-                            </Style.Triggers>
-                        </Style>
-                    </v:EstadoVazio.Style>
-                </v:EstadoVazio>
-
-                <!-- Vendas no tempo -->
-                <Border Style="{StaticResource Painel}" Margin="0,0,0,12">
+                <!-- Filtros -->
+                <Border Style="{StaticResource Painel}" Padding="16,14" Margin="0,0,0,14">
                     <StackPanel>
-                        <TextBlock Text="Faturamento no tempo" Style="{StaticResource Subtitulo}" />
-                        <ItemsControl ItemsSource="{Binding VendasNoTempo}" ItemTemplate="{StaticResource ColunaVertical}">
-                            <ItemsControl.ItemsPanel>
-                                <ItemsPanelTemplate><UniformGrid Rows="1" /></ItemsPanelTemplate>
-                            </ItemsControl.ItemsPanel>
-                        </ItemsControl>
+                        <DockPanel>
+                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                                <TextBlock Text="Gráfico por" FontSize="12.5" Foreground="{DynamicResource CorTextoSuave}" VerticalAlignment="Center" Margin="12,0,8,0" />
+                                <Border Style="{StaticResource MolduraSegmento}">
+                                    <StackPanel Orientation="Horizontal">
+                                        <RadioButton Content="Dia" GroupName="GranDs" Style="{StaticResource SegmentoPrimeiro}" IsChecked="{Binding PorDia, Mode=TwoWay}" />
+                                        <RadioButton Content="Semana" GroupName="GranDs" Style="{StaticResource Segmento}" IsChecked="{Binding PorSemana, Mode=TwoWay}" />
+                                        <RadioButton Content="Mês" GroupName="GranDs" Style="{StaticResource Segmento}" IsChecked="{Binding PorMes, Mode=TwoWay}" />
+                                    </StackPanel>
+                                </Border>
+                            </StackPanel>
+                            <WrapPanel>
+                                <Border Style="{StaticResource MolduraSegmento}" VerticalAlignment="Center">
+                                    <StackPanel Orientation="Horizontal">
+                                        <RadioButton Content="Hoje" GroupName="PeriodoDs" Style="{StaticResource SegmentoPrimeiro}" IsChecked="{Binding PeriodoHoje, Mode=TwoWay}"
+                                                     AutomationProperties.Name="Período: hoje" />
+                                        <RadioButton Content="7 dias" GroupName="PeriodoDs" Style="{StaticResource Segmento}" IsChecked="{Binding PeriodoSete, Mode=TwoWay}"
+                                                     AutomationProperties.Name="Período: 7 dias" />
+                                        <RadioButton Content="30 dias" GroupName="PeriodoDs" Style="{StaticResource Segmento}" IsChecked="{Binding PeriodoTrinta, Mode=TwoWay}"
+                                                     AutomationProperties.Name="Período: 30 dias" />
+                                        <RadioButton Content="Este mês" GroupName="PeriodoDs" Style="{StaticResource Segmento}" IsChecked="{Binding PeriodoMes, Mode=TwoWay}"
+                                                     AutomationProperties.Name="Período: este mês" />
+                                    </StackPanel>
+                                </Border>
+                                <TextBlock Text="De" FontSize="12.5" Foreground="{DynamicResource CorTextoSuave}" VerticalAlignment="Center" Margin="12,0,8,0" />
+                                <DatePicker SelectedDateFormat="Short" SelectedDate="{Binding De}" Width="150" VerticalContentAlignment="Center"
+                                            AutomationProperties.Name="Data inicial do período" />
+                                <TextBlock Text="até" FontSize="12.5" Foreground="{DynamicResource CorTextoSuave}" VerticalAlignment="Center" Margin="10,0,8,0" />
+                                <DatePicker SelectedDateFormat="Short" SelectedDate="{Binding Ate}" Width="150" VerticalContentAlignment="Center"
+                                            AutomationProperties.Name="Data final do período" />
+                            </WrapPanel>
+                        </DockPanel>
+                        <WrapPanel Margin="0,12,0,0">
+                            <ComboBox ItemsSource="{Binding OpcoesCategoria}" SelectedItem="{Binding FiltroCategoria}" ItemTemplate="{StaticResource OpcaoCategoria}"
+                                      Width="190" Margin="0,0,8,0" AutomationProperties.Name="Filtrar por categoria" />
+                            <Grid Width="220" Margin="0,0,8,0">
+                                <TextBox Text="{Binding FiltroProduto, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Filtrar por produto"
+                                         VerticalContentAlignment="Center" />
+                                <TextBlock Text="Todos os produtos" IsHitTestVisible="False" Margin="11,0,0,0" FontSize="13" VerticalAlignment="Center"
+                                           Foreground="{DynamicResource CorTextoSuave}"
+                                           Visibility="{Binding FiltroProduto, Converter={StaticResource TextoVis}, ConverterParameter=vazio}" />
+                            </Grid>
+                            <ComboBox ItemsSource="{Binding OpcoesForma}" SelectedItem="{Binding FiltroForma}" ItemTemplate="{StaticResource OpcaoForma}"
+                                      Width="190" Margin="0,0,8,0" AutomationProperties.Name="Filtrar por pagamento" />
+                            <ComboBox ItemsSource="{Binding OpcoesOperador}" SelectedItem="{Binding FiltroOperador}" ItemTemplate="{StaticResource OpcaoVendedor}"
+                                      Width="190" Margin="0,0,8,0" AutomationProperties.Name="Filtrar por vendedor" />
+                            <Button Content="Limpar filtros" Style="{StaticResource BotaoSecundario}" Command="{Binding LimparFiltrosCommand}" FontSize="12.5" Padding="12,4" />
+                        </WrapPanel>
                     </StackPanel>
                 </Border>
 
-                <UniformGrid Columns="2">
-                    <Border Style="{StaticResource Painel}" Margin="0,0,6,12">
-                        <StackPanel>
-                            <TextBlock Text="Por categoria" Style="{StaticResource Subtitulo}" />
-                            <ItemsControl ItemsSource="{Binding PorCategoriaBarras}" ItemTemplate="{StaticResource BarraHorizontal}" />
-                        </StackPanel>
-                    </Border>
-                    <Border Style="{StaticResource Painel}" Margin="6,0,0,12">
-                        <StackPanel>
-                            <TextBlock Text="Por forma de pagamento" Style="{StaticResource Subtitulo}" />
-                            <ItemsControl ItemsSource="{Binding PorFormaBarras}" ItemTemplate="{StaticResource BarraHorizontal}" />
-                        </StackPanel>
-                    </Border>
-                    <Border Style="{StaticResource Painel}" Margin="0,0,6,12">
-                        <StackPanel>
-                            <TextBlock Text="Por quem vendeu" Style="{StaticResource Subtitulo}" />
-                            <ItemsControl ItemsSource="{Binding PorOperadorBarras}" ItemTemplate="{StaticResource BarraHorizontal}" />
-                            <TextBlock Text="{Binding AvisoOperador}" TextWrapping="Wrap" Opacity="0.75" />
-                        </StackPanel>
-                    </Border>
-                    <Border Style="{StaticResource Painel}" Margin="6,0,0,12">
-                        <StackPanel>
-                            <TextBlock Text="Mais vendidos" Style="{StaticResource Subtitulo}" />
-                            <ItemsControl ItemsSource="{Binding MaisVendidosLista}" ItemTemplate="{StaticResource LinhaDeRanking}" />
-                        </StackPanel>
-                    </Border>
-                    <Border Style="{StaticResource Painel}" Margin="0,0,6,12">
-                        <StackPanel>
-                            <TextBlock Text="Menos vendidos (entre os que venderam)" Style="{StaticResource Subtitulo}" />
-                            <ItemsControl ItemsSource="{Binding MenosVendidosLista}" ItemTemplate="{StaticResource LinhaDeRanking}" />
-                        </StackPanel>
-                    </Border>
-                    <Border Style="{StaticResource Painel}" Margin="6,0,0,12">
-                        <StackPanel>
-                            <TextBlock Text="Sem nenhuma venda no período" Style="{StaticResource Subtitulo}" />
-                            <ItemsControl ItemsSource="{Binding SemVendasLista}" ItemTemplate="{StaticResource LinhaDeRanking}" />
-                        </StackPanel>
-                    </Border>
-                </UniformGrid>
+                <!-- Sem venda no período -->
+                <Border Style="{StaticResource Painel}" Padding="20,40" Margin="0,0,0,14"
+                        Visibility="{Binding TemVendas, Converter={StaticResource BoolInverso}}">
+                    <StackPanel HorizontalAlignment="Center">
+                        <TextBlock Text="&#xE9D2;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="30" HorizontalAlignment="Center"
+                                   Foreground="{DynamicResource CorTextoSuave}" Opacity="0.7" />
+                        <TextBlock Text="Nenhuma venda neste período." FontSize="14" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,10,0,0" />
+                    </StackPanel>
+                </Border>
 
-                <!-- Resumo completo de vendas -->
-                <Border Style="{StaticResource Painel}" Margin="0,0,0,12">
-                    <StackPanel>
-                        <Grid Margin="0,0,0,8">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="Auto" />
-                            </Grid.ColumnDefinitions>
-                            <TextBlock Text="Resumo completo de vendas" Style="{StaticResource Subtitulo}" Margin="0" FontSize="16" VerticalAlignment="Center" />
-                            <Button Grid.Column="1" Content="Exportar resumo (CSV)" Style="{StaticResource BotaoSecundario}" Padding="12,6"
-                                    Command="{Binding ExportarResumoCommand}" AutomationProperties.Name="Exportar resumo de vendas em CSV" />
-                        </Grid>
-                        <TextBlock Text="Considera o período escolhido, sem os filtros acima. Vendas canceladas ficam fora dos totais." Opacity="0.75" TextWrapping="Wrap" Margin="0,0,0,10" />
-
-                        <ItemsControl ItemsSource="{Binding ResumoIndicadores}" ItemTemplate="{StaticResource CartaoIndicador}" Margin="0,0,0,8">
-                            <ItemsControl.ItemsPanel>
-                                <ItemsPanelTemplate><v:GradeDeCartoes LarguraMinima="220" MaximoColunas="3" Espaco="12" IgualarAltura="True" /></ItemsPanelTemplate>
-                            </ItemsControl.ItemsPanel>
+                <StackPanel Visibility="{Binding TemVendas, Converter={StaticResource BoolVis}}">
+                    <!-- Faixa de 5 números -->
+                    <Border Background="{DynamicResource CorPainel}" BorderBrush="{DynamicResource CorBorda}" BorderThickness="1" CornerRadius="8"
+                            ClipToBounds="True" Margin="0,0,0,14" ToolTip="{Binding AvisoLucro}">
+                        <ItemsControl ItemsSource="{Binding Kpis}" ItemTemplate="{StaticResource Kpi}" Margin="-1,0,0,0" Focusable="False">
+                            <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Rows="1" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                         </ItemsControl>
-                        <TextBlock Text="{Binding ResumoCancelamentos}" Opacity="0.75" TextWrapping="Wrap" Margin="0,0,0,12" />
+                    </Border>
 
-                        <UniformGrid Columns="2">
-                            <StackPanel Margin="0,0,12,12">
-                                <TextBlock Text="Total por forma de pagamento" Style="{StaticResource Subtitulo}" />
-                                <ItemsControl ItemsSource="{Binding ResumoFormas}" ItemTemplate="{StaticResource LinhaDeRanking}" />
+                    <!-- Faturamento no tempo -->
+                    <Border Style="{StaticResource Painel}" Padding="0" Margin="0,0,0,14">
+                        <StackPanel>
+                            <Border Style="{StaticResource BarraTitulo}">
+                                <DockPanel>
+                                    <TextBlock DockPanel.Dock="Right" Text="{Binding PorTexto}" Style="{StaticResource Dica}" />
+                                    <TextBlock Text="Faturamento no tempo" Style="{StaticResource TituloPainel}" />
+                                </DockPanel>
+                            </Border>
+                            <StackPanel Margin="16,14">
+                                <v:GraficoLinha Height="230" Valores="{Binding SerieValores}" Anteriores="{Binding SerieAnteriores}" Rotulos="{Binding SerieRotulos}"
+                                                Cor="{DynamicResource CorSerie1}" CorAnterior="{DynamicResource CorSerieOutros}"
+                                                CorEixo="{DynamicResource CorBorda}" CorTexto="{DynamicResource CorTextoSuave}" />
+                                <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                                    <Ellipse Width="10" Height="10" Fill="{DynamicResource CorSerie1}" Margin="0,0,6,0" VerticalAlignment="Center" />
+                                    <TextBlock Text="Período escolhido" FontSize="12.5" Foreground="{DynamicResource CorTextoSuave}" Margin="0,0,14,0" />
+                                    <Ellipse Width="10" Height="10" Fill="{DynamicResource CorSerieOutros}" Margin="0,0,6,0" VerticalAlignment="Center" />
+                                    <TextBlock Text="Período anterior" FontSize="12.5" Foreground="{DynamicResource CorTextoSuave}" />
+                                </StackPanel>
                             </StackPanel>
-                            <StackPanel Margin="12,0,0,12">
-                                <TextBlock Text="Melhores dias da semana" Style="{StaticResource Subtitulo}" />
-                                <ItemsControl ItemsSource="{Binding ResumoDias}" ItemTemplate="{StaticResource LinhaDeRanking}" />
-                                <TextBlock Text="Melhores horários" Style="{StaticResource Subtitulo}" Margin="0,12,0,8" />
-                                <ItemsControl ItemsSource="{Binding ResumoHorarios}" ItemTemplate="{StaticResource LinhaDeRanking}" />
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Categoria, forma de pagamento e quem vendeu -->
+                    <UniformGrid Rows="1" Columns="3" Margin="-6,0,-6,14">
+                        <Border Style="{StaticResource Painel}" Padding="0" Margin="6,0" VerticalAlignment="Stretch">
+                            <StackPanel>
+                                <Border Style="{StaticResource BarraTitulo}"><TextBlock Text="Por categoria" Style="{StaticResource TituloPainel}" /></Border>
+                                <ContentPresenter Content="{Binding RoscaCategorias}" ContentTemplate="{StaticResource RoscaLado}" Margin="16,14" />
                             </StackPanel>
-                            <StackPanel Margin="0,0,12,12">
-                                <TextBlock Text="Mais vendidos por quantidade" Style="{StaticResource Subtitulo}" />
-                                <ItemsControl ItemsSource="{Binding ResumoPorQuantidade}" ItemTemplate="{StaticResource LinhaDeRanking}" />
+                        </Border>
+                        <Border Style="{StaticResource Painel}" Padding="0" Margin="6,0">
+                            <StackPanel>
+                                <Border Style="{StaticResource BarraTitulo}"><TextBlock Text="Por forma de pagamento" Style="{StaticResource TituloPainel}" /></Border>
+                                <ItemsControl ItemsSource="{Binding BarrasForma}" ItemTemplate="{StaticResource BarraWeb}" Tag="{DynamicResource CorSerie1}"
+                                              Margin="16,14,16,4" Focusable="False" />
                             </StackPanel>
-                            <StackPanel Margin="12,0,0,12">
-                                <TextBlock Text="Mais vendidos por valor" Style="{StaticResource Subtitulo}" />
-                                <ItemsControl ItemsSource="{Binding ResumoPorValor}" ItemTemplate="{StaticResource LinhaDeRanking}" />
+                        </Border>
+                        <Border Style="{StaticResource Painel}" Padding="0" Margin="6,0">
+                            <StackPanel>
+                                <Border Style="{StaticResource BarraTitulo}"><TextBlock Text="Por quem vendeu" Style="{StaticResource TituloPainel}" /></Border>
+                                <ItemsControl ItemsSource="{Binding BarrasVendedor}" ItemTemplate="{StaticResource BarraWeb}" Tag="{DynamicResource CorSerie1}"
+                                              Margin="16,14,16,4" Focusable="False" />
+                                <TextBlock Text="{Binding AvisoOperador}" Style="{StaticResource Nota}" Margin="16,0,16,14"
+                                           Visibility="{Binding AvisoOperador, Converter={StaticResource TextoVis}}" />
                             </StackPanel>
-                            <StackPanel Margin="0,0,12,0">
-                                <TextBlock Text="Por vendedor" Style="{StaticResource Subtitulo}" />
-                                <ItemsControl ItemsSource="{Binding ResumoVendedores}" ItemTemplate="{StaticResource LinhaDeRanking}" />
-                                <TextBlock Text="{Binding AvisoVendedores}" TextWrapping="Wrap" Opacity="0.75" />
+                        </Border>
+                    </UniformGrid>
+
+                    <!-- Mais e menos vendidos (e os que não venderam nada) -->
+                    <UniformGrid Rows="1" Columns="3" Margin="-6,0,-6,0">
+                        <Border Style="{StaticResource Painel}" Padding="0" Margin="6,0">
+                            <StackPanel>
+                                <Border Style="{StaticResource BarraTitulo}"><TextBlock Text="Mais vendidos" Style="{StaticResource TituloPainel}" /></Border>
+                                <ItemsControl ItemsSource="{Binding BarrasMais}" ItemTemplate="{StaticResource BarraWeb}" Tag="{DynamicResource CorSerie1}"
+                                              Margin="16,14,16,4" Focusable="False" />
                             </StackPanel>
+                        </Border>
+                        <Border Style="{StaticResource Painel}" Padding="0" Margin="6,0">
+                            <StackPanel>
+                                <Border Style="{StaticResource BarraTitulo}"><TextBlock Text="Menos vendidos (entre os que venderam)" Style="{StaticResource TituloPainel}" TextTrimming="CharacterEllipsis" /></Border>
+                                <ItemsControl ItemsSource="{Binding BarrasMenos}" ItemTemplate="{StaticResource BarraWeb}" Tag="{DynamicResource CorSerie3}"
+                                              Margin="16,14,16,4" Focusable="False" />
+                            </StackPanel>
+                        </Border>
+                        <Border Style="{StaticResource Painel}" Padding="0" Margin="6,0">
+                            <StackPanel>
+                                <Border Style="{StaticResource BarraTitulo}"><TextBlock Text="Sem nenhuma venda no período" Style="{StaticResource TituloPainel}" /></Border>
+                                <ItemsControl ItemsSource="{Binding SemVendasLista}" Margin="16,12,16,10" Focusable="False">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <DockPanel Margin="0,0,0,8">
+                                                <TextBlock DockPanel.Dock="Right" Text="{Binding Detalhe}" FontSize="12" Foreground="{DynamicResource CorTextoSuave}" Margin="10,0,0,0" />
+                                                <TextBlock Text="{Binding Nome}" FontSize="13" TextTrimming="CharacterEllipsis" />
+                                            </DockPanel>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <TextBlock Text="Todo produto ativo vendeu alguma peça." Margin="16,0,16,14">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock" BasedOn="{StaticResource Nota}">
+                                            <Setter Property="Visibility" Value="Collapsed" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding SemVendasLista.Count}" Value="0"><Setter Property="Visibility" Value="Visible" /></DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                            </StackPanel>
+                        </Border>
+                    </UniformGrid>
+
+                    <!-- Resumo completo de vendas -->
+                    <StackPanel Visibility="{Binding TemResumo, Converter={StaticResource BoolVis}}">
+                        <TextBlock Text="Resumo completo de vendas" FontSize="16" FontWeight="SemiBold" Margin="0,22,0,4" />
+                        <WrapPanel Margin="0,0,0,12">
+                            <TextBlock Text="Considera o período escolhido, sem os filtros acima. Vendas canceladas ficam fora dos totais." Style="{StaticResource Nota}"
+                                       VerticalAlignment="Center" Margin="0,0,10,0" ToolTip="{Binding ResumoCancelamentos}" />
+                            <Button Content="Exportar resumo (CSV)" Style="{StaticResource BotaoSecundario}" Command="{Binding ExportarResumoCommand}"
+                                    FontSize="12.5" Padding="12,4" AutomationProperties.Name="Exportar resumo de vendas em CSV" />
+                        </WrapPanel>
+
+                        <UniformGrid Rows="1" Columns="2" Margin="-6,0,-6,14">
+                            <Border Style="{StaticResource Painel}" Padding="0" Margin="6,0">
+                                <StackPanel>
+                                    <Border Style="{StaticResource BarraTitulo}"><TextBlock Text="Melhores dias da semana" Style="{StaticResource TituloPainel}" /></Border>
+                                    <ItemsControl ItemsSource="{Binding DiasDaSemana}" ItemTemplate="{StaticResource ColunaWeb}" Tag="{DynamicResource CorSerie6}"
+                                                  Height="180" Margin="16,14" Focusable="False">
+                                        <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Rows="1" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                                    </ItemsControl>
+                                </StackPanel>
+                            </Border>
+                            <Border Style="{StaticResource Painel}" Padding="0" Margin="6,0">
+                                <StackPanel>
+                                    <Border Style="{StaticResource BarraTitulo}"><TextBlock Text="Melhores horários" Style="{StaticResource TituloPainel}" /></Border>
+                                    <StackPanel Margin="16,14">
+                                        <!-- cabeçalho das horas -->
+                                        <DockPanel Margin="0,0,0,3">
+                                            <Border Width="34" DockPanel.Dock="Left" />
+                                            <ItemsControl ItemsSource="{Binding HorasCalor}" Focusable="False">
+                                                <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Rows="1" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate>
+                                                        <TextBlock Text="{Binding}" FontSize="11" Foreground="{DynamicResource CorTextoSuave}" HorizontalAlignment="Center" />
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                        </DockPanel>
+                                        <ItemsControl ItemsSource="{Binding Calor}" Focusable="False">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate>
+                                                    <DockPanel Margin="0,0,0,3">
+                                                        <TextBlock Text="{Binding Dia}" Width="34" FontSize="11" Foreground="{DynamicResource CorTextoSuave}" VerticalAlignment="Center" />
+                                                        <ItemsControl ItemsSource="{Binding Celulas}" Focusable="False">
+                                                            <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Rows="1" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                                                            <ItemsControl.ItemTemplate>
+                                                                <DataTemplate>
+                                                                    <Grid Height="22" Margin="1.5,0" ToolTip="{Binding Dica}">
+                                                                        <Border Background="{DynamicResource CorHover}" CornerRadius="8" />
+                                                                        <Border Background="{DynamicResource CorSerie1}" CornerRadius="8" Opacity="{Binding Opacidade}" />
+                                                                    </Grid>
+                                                                </DataTemplate>
+                                                            </ItemsControl.ItemTemplate>
+                                                        </ItemsControl>
+                                                    </DockPanel>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                        <TextBlock Text="Quanto mais forte o azul, mais vendeu naquele dia e hora." Style="{StaticResource Nota}" Margin="0,8,0,0" />
+                                    </StackPanel>
+                                </StackPanel>
+                            </Border>
+                        </UniformGrid>
+
+                        <UniformGrid Rows="1" Columns="3" Margin="-6,0,-6,0">
+                            <Border Style="{StaticResource Painel}" Padding="0" Margin="6,0">
+                                <StackPanel>
+                                    <Border Style="{StaticResource BarraTitulo}"><TextBlock Text="Mais vendidos por quantidade" Style="{StaticResource TituloPainel}" /></Border>
+                                    <ItemsControl ItemsSource="{Binding BarrasPorQuantidade}" ItemTemplate="{StaticResource BarraWeb}" Tag="{DynamicResource CorSerie1}"
+                                                  Margin="16,14,16,4" Focusable="False" />
+                                </StackPanel>
+                            </Border>
+                            <Border Style="{StaticResource Painel}" Padding="0" Margin="6,0">
+                                <StackPanel>
+                                    <Border Style="{StaticResource BarraTitulo}"><TextBlock Text="Mais vendidos por valor" Style="{StaticResource TituloPainel}" /></Border>
+                                    <ItemsControl ItemsSource="{Binding BarrasPorValor}" ItemTemplate="{StaticResource BarraWeb}" Tag="{DynamicResource CorSerie1}"
+                                                  Margin="16,14,16,4" Focusable="False" />
+                                </StackPanel>
+                            </Border>
+                            <Border Style="{StaticResource Painel}" Padding="0" Margin="6,0">
+                                <StackPanel>
+                                    <Border Style="{StaticResource BarraTitulo}"><TextBlock Text="Total por forma de pagamento" Style="{StaticResource TituloPainel}" /></Border>
+                                    <ContentPresenter Content="{Binding RoscaFormasResumo}" ContentTemplate="{StaticResource RoscaLado}" Margin="16,14" />
+                                </StackPanel>
+                            </Border>
                         </UniformGrid>
                     </StackPanel>
-                </Border>
+                </StackPanel>
 
-                <!-- Pesquisa por referência/produto -->
-                <Border Style="{StaticResource Painel}" Margin="0,0,0,12">
+                <!-- Pesquisar referência/produto -->
+                <Border Style="{StaticResource Painel}" Padding="0" Margin="0,14,0,0">
                     <StackPanel>
-                        <TextBlock Text="Pesquisar referência/produto" Style="{StaticResource Subtitulo}" FontSize="16" />
-                        <TextBox Text="{Binding PesquisaReferencia, UpdateSourceTrigger=PropertyChanged}" MaxWidth="460" HorizontalAlignment="Left" Width="460"
-                                 AutomationProperties.Name="Pesquisar referência ou produto" ToolTip="Referência, código interno, código de barras ou nome" />
-                        <TextBlock Text="Digite a referência, o código ou parte do nome. Mostra o que foi vendido no período escolhido." Opacity="0.75" Margin="0,6,0,0" TextWrapping="Wrap" />
-                        <TextBlock Text="{Binding BuscaAviso}" Foreground="DarkOrange" Margin="0,8,0,0" TextWrapping="Wrap" />
-                        <StackPanel Margin="0,10,0,0">
-                            <StackPanel.Style>
-                                <Style TargetType="StackPanel">
-                                    <Setter Property="Visibility" Value="Collapsed" />
-                                    <Style.Triggers>
-                                        <DataTrigger Binding="{Binding TemBusca}" Value="True"><Setter Property="Visibility" Value="Visible" /></DataTrigger>
-                                    </Style.Triggers>
-                                </Style>
-                            </StackPanel.Style>
-                            <TextBlock Text="{Binding BuscaTotais}" FontSize="18" FontWeight="SemiBold" Margin="0,0,0,10" TextWrapping="Wrap" />
-                            <TextBlock Text="Por variação (tamanho)" Style="{StaticResource Subtitulo}" />
-                            <ItemsControl ItemsSource="{Binding BuscaVariacoes}" ItemTemplate="{StaticResource LinhaDeRanking}" Margin="0,0,0,10" />
-                            <TextBlock Text="Vendas em que apareceu" Style="{StaticResource Subtitulo}" />
-                            <ItemsControl ItemsSource="{Binding BuscaVendas}">
-                                <ItemsControl.ItemTemplate>
-                                    <DataTemplate>
-                                        <Grid Margin="0,3">
-                                            <Grid.ColumnDefinitions>
-                                                <ColumnDefinition Width="160" />
-                                                <ColumnDefinition Width="*" />
-                                                <ColumnDefinition Width="90" />
-                                                <ColumnDefinition Width="120" />
-                                            </Grid.ColumnDefinitions>
-                                            <TextBlock Text="{Binding Data}" />
-                                            <TextBlock Grid.Column="1" Text="{Binding Numero}" />
-                                            <TextBlock Grid.Column="2" Text="{Binding Quantidade}" Opacity="0.75" />
-                                            <TextBlock Grid.Column="3" Text="{Binding Valor}" TextAlignment="Right" />
-                                        </Grid>
-                                    </DataTemplate>
-                                </ItemsControl.ItemTemplate>
-                            </ItemsControl>
+                        <Border Style="{StaticResource BarraTitulo}"><TextBlock Text="Pesquisar referência/produto" Style="{StaticResource TituloPainel}" /></Border>
+                        <StackPanel Margin="16,14">
+                            <TextBlock Text="Digite a referência, o código ou parte do nome. Mostra o que foi vendido no período escolhido." Style="{StaticResource Nota}" Margin="0,0,0,10" />
+                            <Grid>
+                                <TextBox Text="{Binding PesquisaReferencia, UpdateSourceTrigger=PropertyChanged, Delay=350}" Height="38" Padding="34,0,10,0"
+                                         VerticalContentAlignment="Center" AutomationProperties.Name="Pesquisar referência ou produto" />
+                                <TextBlock Text="&#xE721;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="14" IsHitTestVisible="False"
+                                           HorizontalAlignment="Left" VerticalAlignment="Center" Margin="12,0,0,0" Foreground="{DynamicResource CorTextoSuave}" />
+                                <TextBlock Text="Ex.: CAM-001, bermuda" IsHitTestVisible="False" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="36,0,0,0"
+                                           Foreground="{DynamicResource CorTextoSuave}"
+                                           Visibility="{Binding PesquisaReferencia, Converter={StaticResource TextoVis}, ConverterParameter=vazio}" />
+                            </Grid>
+                            <TextBlock Text="{Binding BuscaAviso}" Style="{StaticResource Nota}" Margin="0,10,0,0"
+                                       Visibility="{Binding BuscaAviso, Converter={StaticResource TextoVis}}" />
+
+                            <Grid Margin="0,14,0,0" Visibility="{Binding TemBusca, Converter={StaticResource BoolVis}}">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="16" />
+                                    <ColumnDefinition Width="400" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel>
+                                    <TextBlock>
+                                        <Run Text="{Binding BuscaNome, Mode=OneWay}" FontWeight="Bold" FontSize="14" /><Run Text="  " /><Run
+                                             Text="{Binding BuscaDetalhe, Mode=OneWay}" FontSize="12.5" Foreground="{DynamicResource CorTextoSuave}" />
+                                    </TextBlock>
+                                    <TextBlock Text="Vendas em que apareceu" FontSize="12.5" FontWeight="SemiBold" Foreground="{DynamicResource CorTextoSuave}" Margin="0,12,0,6" />
+                                    <Border BorderBrush="{DynamicResource CorBorda}" BorderThickness="1" CornerRadius="6">
+                                        <StackPanel>
+                                            <Border Background="{DynamicResource CorCabecalho}" BorderBrush="{DynamicResource CorBorda}" BorderThickness="0,0,0,1" Padding="12,6" CornerRadius="6,6,0,0">
+                                                <Grid TextElement.FontSize="12" TextElement.FontWeight="SemiBold" TextElement.Foreground="{DynamicResource CorTextoSuave}">
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="70" /><ColumnDefinition Width="*" /><ColumnDefinition Width="70" /><ColumnDefinition Width="60" /><ColumnDefinition Width="110" />
+                                                    </Grid.ColumnDefinitions>
+                                                    <TextBlock Text="Venda" /><TextBlock Grid.Column="1" Text="Data" /><TextBlock Grid.Column="2" Text="Tam." />
+                                                    <TextBlock Grid.Column="3" Text="Qtd." HorizontalAlignment="Center" /><TextBlock Grid.Column="4" Text="Valor" HorizontalAlignment="Right" />
+                                                </Grid>
+                                            </Border>
+                                            <ItemsControl ItemsSource="{Binding BuscaVendasRef}" Focusable="False">
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate>
+                                                        <Border BorderBrush="{DynamicResource CorLinhaGrade}" BorderThickness="0,0,0,1" Padding="12,6">
+                                                            <Grid TextElement.FontSize="13">
+                                                                <Grid.ColumnDefinitions>
+                                                                    <ColumnDefinition Width="70" /><ColumnDefinition Width="*" /><ColumnDefinition Width="70" /><ColumnDefinition Width="60" /><ColumnDefinition Width="110" />
+                                                                </Grid.ColumnDefinitions>
+                                                                <TextBlock Text="{Binding Venda}" /><TextBlock Grid.Column="1" Text="{Binding Data}" /><TextBlock Grid.Column="2" Text="{Binding Tamanho}" />
+                                                                <TextBlock Grid.Column="3" Text="{Binding Quantidade}" HorizontalAlignment="Center" />
+                                                                <TextBlock Grid.Column="4" Text="{Binding Valor}" HorizontalAlignment="Right" />
+                                                            </Grid>
+                                                        </Border>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                        </StackPanel>
+                                    </Border>
+                                </StackPanel>
+                                <StackPanel Grid.Column="2">
+                                    <TextBlock Text="Por variação (tamanho)" FontSize="12.5" FontWeight="SemiBold" Foreground="{DynamicResource CorTextoSuave}" Margin="0,0,0,6" />
+                                    <ItemsControl ItemsSource="{Binding BuscaTamanhos}" ItemTemplate="{StaticResource ColunaWeb}" Tag="{DynamicResource CorSerie1}"
+                                                  Height="170" Focusable="False">
+                                        <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Rows="1" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                                    </ItemsControl>
+                                </StackPanel>
+                            </Grid>
                         </StackPanel>
                     </StackPanel>
                 </Border>
             </StackPanel>
         </ScrollViewer>
 
-        <TextBlock Grid.Row="3" Text="{Binding Mensagem}" Style="{StaticResource TextoMensagem}" />
+        <TextBlock Grid.Row="2" Text="{Binding Mensagem}" Style="{StaticResource TextoMensagem}" />
     </Grid>
 </UserControl>
