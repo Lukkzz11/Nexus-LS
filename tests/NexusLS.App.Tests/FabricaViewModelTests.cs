@@ -48,7 +48,7 @@ public sealed class FabricaViewModelTests : IDisposable
         Assert.False(vm.MensagemEhErro, vm.Mensagem);
         Assert.Contains("OP-2026-0001", vm.Mensagem);
         var linha = Assert.Single(vm.Ordens);
-        Assert.Equal("1. Planejamento", linha.Etapa);
+        Assert.Equal("Planejamento", linha.Etapa);
         Assert.Equal(30, linha.Total);
         Assert.Equal("R$ 750,00", linha.CustoTotal);
         Assert.Equal("", vm.OpModelo);   // o formulário limpa
@@ -56,14 +56,14 @@ public sealed class FabricaViewModelTests : IDisposable
         vm.OrdemSelecionada = vm.Ordens[0];
         Assert.Equal("Camiseta Surf", vm.TrNome);  // a transferência já vem preenchida com a ordem
         await vm.AvancarEtapaCommand.ExecuteAsync(null);
-        Assert.Equal("2. Corte", vm.Ordens[0].Etapa);
+        Assert.Equal("Corte", vm.Ordens[0].Etapa);
 
         vm.OrdemSelecionada = vm.Ordens[0];
         vm.TrPrecoVarejo = "89,90";
         await vm.TransferirParaLojaCommand.ExecuteAsync(null);
         Assert.False(vm.MensagemEhErro, vm.Mensagem);
         Assert.Contains("30 peça(s)", vm.Mensagem);
-        Assert.Equal("6. Concluída (na loja)", vm.Ordens[0].Etapa);
+        Assert.Equal("Concluída (na loja)", vm.Ordens[0].Etapa);
 
         await using var db = _banco.CriarContexto();
         var produto = await db.Produtos.SingleAsync();

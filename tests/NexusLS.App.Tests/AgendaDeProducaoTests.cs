@@ -62,7 +62,7 @@ public sealed class AgendaDeProducaoTests : IDisposable
         Assert.Contains("Atrasadas: 0", vm.ResumoAgenda);
 
         await vm.AvancarEtapaDaAgendaCommand.ExecuteAsync(null);
-        Assert.Equal("2. Corte", vm.AgendaSelecionada!.Etapa);
+        Assert.Equal("Corte", vm.AgendaSelecionada!.Etapa);
 
         var pasta = Environment.GetEnvironmentVariable("NEXUSLS_PRINTS");
         if (pasta is not null) Capturador.SalvarAgendaDeProducao(vm, Path.Combine(pasta, "agenda-producao.png"));

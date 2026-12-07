@@ -145,6 +145,62 @@ public sealed class CapturaEstoqueCaixaNovo : IDisposable
     }
 
     [Fact]
+    public async Task Gera_o_estoque_fabrica()
+    {
+        var saida = Saida();
+        if (saida is null) return;
+        var hoje = new DateTime(2026, 12, 7, 9, 0, 0);
+        var servico = new ProducaoService(_banco.Fabrica, new ProdutoService(_banco.Fabrica), () => hoje);
+        async Task<OrdemProducao> Ordem(string modelo, string refe, string cat, Dictionary<string, int> grade, int dias, long custo, int avancos, string? resp)
+        {
+            var o = await servico.CriarOrdemAsync(new DadosOrdemProducao(modelo, grade, refe, cat, dias == 0 ? null : hoje.Date.AddDays(dias), "Moletom flanelado", resp, custo));
+            for (var i = 0; i < avancos; i++) await servico.AvancarEtapaAsync(o.Id);
+            if (resp is not null) await servico.ReprogramarAsync(o.Id, dias == 0 ? null : hoje.Date.AddDays(dias), resp);
+            return o;
+        }
+        await Ordem("Moletom Brisa", "MOL-001", "Moletons", new() { ["M"] = 10, ["G"] = 10 }, -1, 6400, 4, "Ana");
+        await Ordem("Bermuda Surf", "BER-001", "Bermudas", new() { ["38"] = 10, ["40"] = 20, ["42"] = 15 }, 5, 3900, 4, null);
+        await Ordem("Camiseta Logo Life Surf", "CAM-010", "Camisetas", new() { ["P"] = 20, ["M"] = 30, ["G"] = 30, ["GG"] = 10 }, 12, 2100, 1, "Costura 2");
+        await Ordem("Shorts Infantil Onda", "SHO-INF", "Infantil", new() { ["2"] = 10, ["4"] = 15, ["6"] = 15, ["8"] = 10 }, 0, 1800, 0, null);
+        var cancelada = await Ordem("Boné Aba Reta", "BON-001", "Bonés", new() { ["U"] = 30 }, 3, 1200, 0, null);
+        await servico.CancelarOrdemAsync(cancelada.Id);
+        await servico.CadastrarMateriaAsync(new DadosMateriaPrima("Malha PV azul", "Tecido / Malha", "m", 50, 1890, "Têxtil Sul", "Prateleira A"), 32.5m);
+        await servico.CadastrarMateriaAsync(new DadosMateriaPrima("Moletom flanelado", "Tecido / Malha", "m", 40, 2450, "Têxtil Sul"), 85);
+        await servico.CadastrarMateriaAsync(new DadosMateriaPrima("Zíper 15 cm", "Zíper", "un", 100, 90), 240);
+        await servico.CadastrarMateriaAsync(new DadosMateriaPrima("Elástico 3 cm", "Elástico / Cós", "m", 30, 120), 12);
+        var materias = await servico.ListarMateriasAsync();
+        await servico.RegistrarPerdaAsync(new DadosPerda(MotivoPerda.DefeitoNoTecido, 2.5m, MateriaPrimaId: materias[1].Id));
+        await servico.RegistrarPerdaAsync(new DadosPerda(MotivoPerda.FalhaNoCorte, 1.2m, MateriaPrimaId: materias[2].Id));
+        await servico.RegistrarPerdaAsync(new DadosPerda(MotivoPerda.ErroNaCostura, 4, "Linha preta"));
+
+        var vm = new FabricaViewModel(servico);
+        await AteAsync(() => vm.Ordens.Count == 5 && vm.Perdas.Count == 3);
+        NexusLS.App.Views.FabricaView Tela() => new() { DataContext = vm };
+        Capturador.Rodar(() => vm.OrdemSelecionada = vm.OrdensLista.First(o => o.Modelo.StartsWith("Camiseta")));
+        Capturador.Desenhar(Tela, Path.Combine(saida, "fabrica-ordens.png"), 1500, 860);
+        Capturador.Rodar(() => vm.OrdemSelecionada = vm.OrdensLista.First(o => o.Modelo.StartsWith("Moletom")));
+        Capturador.Desenhar(Tela, Path.Combine(saida, "fabrica-transferir.png"), 1500, 860);
+        Capturador.Rodar(() => { vm.OrdemSelecionada = null; vm.Filtro = "todas"; });
+        Capturador.Desenhar(Tela, Path.Combine(saida, "fabrica-todas.png"), 1500, 860);
+        Capturador.Rodar(() => { vm.Aba = 1; vm.AgendaSelecionada = vm.Agenda[0]; });
+        Capturador.Desenhar(Tela, Path.Combine(saida, "fabrica-agenda.png"), 1500, 860);
+        Capturador.Rodar(() => { vm.Aba = 2; vm.MateriaSelecionada = vm.Materias.First(m => m.Abaixo); });
+        Capturador.Desenhar(Tela, Path.Combine(saida, "fabrica-materias.png"), 1500, 860);
+        Capturador.Rodar(() => vm.NovaMateriaCommand.Execute(null));
+        Capturador.Desenhar(Tela, Path.Combine(saida, "fabrica-materias-nova.png"), 1500, 860);
+        Capturador.Rodar(() => vm.Aba = 3);
+        Capturador.Desenhar(Tela, Path.Combine(saida, "fabrica-perdas.png"), 1500, 860);
+        Capturador.Rodar(() => vm.AbrirPerdaCommand.Execute(null));
+        Capturador.Desenhar(Tela, Path.Combine(saida, "fabrica-perda-janela.png"), 1500, 860);
+        Capturador.Rodar(() => { vm.PerdaAberta = false; vm.Aba = 0; vm.Filtro = "abertas"; vm.AbrirNovaOrdemCommand.Execute(null); });
+        Capturador.Desenhar(Tela, Path.Combine(saida, "fabrica-nova-ordem.png"), 1500, 860);
+        Capturador.Rodar(() => { vm.NovaOrdemAberta = false; vm.OrdemSelecionada = vm.OrdensLista.First(o => o.Modelo.StartsWith("Camiseta")); });
+        Capturador.Rodar(() => NexusLS.App.Aparencia.GerenciadorDeTema.Aplicar(true));
+        try { Capturador.Desenhar(Tela, Path.Combine(saida, "fabrica-escuro.png"), 1500, 860); }
+        finally { Capturador.Rodar(() => NexusLS.App.Aparencia.GerenciadorDeTema.Aplicar(false)); }
+    }
+
+    [Fact]
     public async Task Gera_o_mais_vendidos_com_um_so_produto()
     {
         var saida = Saida();

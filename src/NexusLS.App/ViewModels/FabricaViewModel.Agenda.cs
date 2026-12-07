@@ -15,22 +15,27 @@ public sealed record LinhaAgenda(OrdemProducao Ordem, SituacaoPrazo Prazo, int D
     public string Responsavel => Ordem.Responsavel ?? "";
     public string Previsao => Ordem.PrevisaoTermino?.ToString("dd/MM/yyyy") ?? "";
 
-    public string Situacao => Prazo switch
-    {
-        SituacaoPrazo.Atrasada => Dias == -1 ? "Atrasada 1 dia" : $"Atrasada {-Dias} dias",
-        SituacaoPrazo.Hoje => "Vence hoje",
-        SituacaoPrazo.SemData => "Sem data",
-        _ => Dias == 1 ? "Falta 1 dia" : $"Faltam {Dias} dias"
-    };
+    public string Situacao => FabricaViewModel.TextoPrazo(Prazo, Dias);
+    public string Nivel => FabricaViewModel.NivelPrazo(Prazo, Dias);
+    public string PrevisaoTexto => Ordem.PrevisaoTermino?.ToString("dd/MM/yyyy") ?? "—";
+    public string ResponsavelTexto => string.IsNullOrWhiteSpace(Ordem.Responsavel) ? "—" : Ordem.Responsavel!;
+    public string Titulo => $"{Codigo} · {Modelo}";
+    public string Nota => $"{Etapa} · {Total} peças";
+    public bool PodeAvancar => Ordem.Status < StatusOrdemProducao.Acabamento;
 }
 
 /// <summary>Agenda de produção: as ordens abertas pela data de término, com o que está atrasado primeiro.</summary>
 public partial class FabricaViewModel
 {
     public ObservableCollection<LinhaAgenda> Agenda { get; } = new();
+    public ObservableCollection<GrupoAgenda> GruposAgenda { get; } = new();
 
     [ObservableProperty] private string _resumoAgenda = "";
-    [ObservableProperty] private LinhaAgenda? _agendaSelecionada;
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(TemAgendaSelecionada))] private LinhaAgenda? _agendaSelecionada;
+    public bool TemAgendaSelecionada => AgendaSelecionada is not null;
+
+    [RelayCommand] private void EscolherNaAgenda(LinhaAgenda? linha) => AgendaSelecionada = AgendaSelecionada == linha ? null : linha;
+    [RelayCommand] private void FecharAgenda() => AgendaSelecionada = null;
     [ObservableProperty] private DateTime? _agPrevisao;
     [ObservableProperty] private string _agResponsavel = "";
 
@@ -56,6 +61,17 @@ public partial class FabricaViewModel
         foreach (var l in linhas) Agenda.Add(l);
         AgendaSelecionada = Agenda.FirstOrDefault(l => l.Ordem.Id == selecionada);
 
+        GruposAgenda.Clear();
+        void Adicionar(string titulo, bool vermelho, params SituacaoPrazo[] prazos)
+        {
+            var doGrupo = linhas.Where(l => prazos.Contains(l.Prazo)).ToList();
+            if (doGrupo.Count > 0) GruposAgenda.Add(new GrupoAgenda(titulo, vermelho, doGrupo));
+        }
+        Adicionar("Atrasadas", true, SituacaoPrazo.Atrasada);
+        Adicionar("Hoje e próximos 7 dias", false, SituacaoPrazo.Hoje, SituacaoPrazo.ProximosSeteDias);
+        Adicionar("Mais adiante", false, SituacaoPrazo.MaisAdiante);
+        Adicionar("Sem data", false, SituacaoPrazo.SemData);
+
         string Grupo(string nome, params SituacaoPrazo[] prazos)
         {
             var grupo = linhas.Where(l => prazos.Contains(l.Prazo)).ToList();
@@ -79,7 +95,7 @@ public partial class FabricaViewModel
     {
         var ordem = await _servico.ReprogramarAsync(DaAgenda().Id, AgPrevisao, AgResponsavel);
         await CarregarAsync();
-        MostrarSucesso($"Prazo de {ordem.Codigo} salvo.");
+        MostrarSucesso("Prazo salvo");
     });
 
     [RelayCommand]
