@@ -21,6 +21,7 @@
             <conv:SituacaoProdutoConverter x:Key="SituacaoProduto" />
             <conv:GradeCompactaConverter x:Key="GradeCompacta" />
             <conv:RefECodigoConverter x:Key="RefECodigo" />
+            <conv:NomeItemVendaConverter x:Key="NomeItemVenda" />
             <conv:MaiorQueZeroConverter x:Key="MaiorQueZero" />
             <conv:QualquerVerdadeiroConverter x:Key="QualquerVerdadeiro" />
             <conv:BoolInversoVisibilidadeConverter x:Key="BoolInverso" />

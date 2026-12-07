@@ -103,9 +103,9 @@ public partial class FechamentoViewModel : ViewModelBase
     [ObservableProperty] private string _esperadoPixValor = "";
     [ObservableProperty] private string _composicaoDinheiro = "";
 
-    [ObservableProperty] [NotifyPropertyChangedFor(nameof(TextoDiferenca))] private string _conferidoDinheiroTexto = "";
-    [ObservableProperty] [NotifyPropertyChangedFor(nameof(TextoDiferenca))] private string _conferidoCartaoTexto = "";
-    [ObservableProperty] [NotifyPropertyChangedFor(nameof(TextoDiferenca))] private string _conferidoPixTexto = "";
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(TextoDiferenca))] [NotifyPropertyChangedFor(nameof(DiferencaDinheiro))] private string _conferidoDinheiroTexto = "";
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(TextoDiferenca))] [NotifyPropertyChangedFor(nameof(DiferencaCartao))] private string _conferidoCartaoTexto = "";
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(TextoDiferenca))] [NotifyPropertyChangedFor(nameof(DiferencaPix))] private string _conferidoPixTexto = "";
     [ObservableProperty] private string _observacao = "";
 
     private ResumoTurno? _resumo;
@@ -160,6 +160,20 @@ public partial class FechamentoViewModel : ViewModelBase
         }
     }
 
+    // Diferença de cada linha da tabela de conferência (coluna "Diferença"). Campo vazio confere com o esperado.
+    public string DiferencaDinheiro => DiferencaDaLinha(ConferidoDinheiroTexto, _resumo?.EsperadoDinheiroCentavos);
+    public string DiferencaCartao => DiferencaDaLinha(ConferidoCartaoTexto, _resumo?.EsperadoCartaoCentavos);
+    public string DiferencaPix => DiferencaDaLinha(ConferidoPixTexto, _resumo?.EsperadoPixCentavos);
+
+    public static string DiferencaDaLinha(string texto, long? esperado)
+    {
+        if (esperado is null) return "";
+        if (string.IsNullOrWhiteSpace(texto)) return "confere";
+        if (!Dinheiro.TentarConverter(texto, out var conferido)) return "";
+        var dif = conferido - esperado.Value;
+        return dif == 0 ? "confere" : $"{(dif > 0 ? "sobra" : "falta")} {Dinheiro.Formatar(Math.Abs(dif))}";
+    }
+
     private static void Parte(List<string> partes, string nome, string texto, long esperado)
     {
         if (!Dinheiro.TentarConverter(texto, out var conferido)) return;
@@ -203,7 +217,7 @@ public partial class FechamentoViewModel : ViewModelBase
             Cabecalho = "Nenhum caixa aberto.";
             ResumoVendas = ""; EsperadoDinheiro = EsperadoCartao = EsperadoPix = "";
             QuantidadeVendasValor = EsperadoDinheiroValor = EsperadoCartaoValor = EsperadoPixValor = ComposicaoDinheiro = "";
-            OnPropertyChanged(nameof(TextoDiferenca));
+            OnPropertyChanged(nameof(TextoDiferenca)); OnPropertyChanged(nameof(DiferencaDinheiro)); OnPropertyChanged(nameof(DiferencaCartao)); OnPropertyChanged(nameof(DiferencaPix));
             return;
         }
 
@@ -233,7 +247,7 @@ public partial class FechamentoViewModel : ViewModelBase
         foreach (var m in r.Movimentos)
             Lancamentos.Add($"{m.DataHora:HH:mm} · {Nome(m.Tipo)} · {Dinheiro.Formatar(m.ValorCentavos)}"
                             + (string.IsNullOrWhiteSpace(m.Descricao) ? "" : $" · {m.Descricao}"));
-        OnPropertyChanged(nameof(TextoDiferenca));
+        OnPropertyChanged(nameof(TextoDiferenca)); OnPropertyChanged(nameof(DiferencaDinheiro)); OnPropertyChanged(nameof(DiferencaCartao)); OnPropertyChanged(nameof(DiferencaPix));
     }
 
     private static string Nome(TipoMovimentoCaixa tipo) => tipo switch

@@ -169,4 +169,17 @@ public sealed class FechamentoTests : IDisposable
 
         Capturador.Desenhar(() => new FechamentoView { DataContext = vm }, Path.Combine(saida, "16-fechamento.png"), 1400, 900);
     }
+
+    [Theory]
+    [InlineData("", 10000, "confere")]
+    [InlineData("100,00", 10000, "confere")]
+    [InlineData("95", 10000, "falta R$ 5,00")]
+    [InlineData("102,50", 10000, "sobra R$ 2,50")]
+    [InlineData("abc", 10000, "")]
+    public void Diferenca_de_cada_linha_da_conferencia(string digitado, long esperado, string texto) =>
+        Assert.Equal(texto, FechamentoViewModel.DiferencaDaLinha(digitado, esperado));
+
+    [Fact]
+    public void Sem_turno_carregado_a_linha_nao_mostra_diferenca() =>
+        Assert.Equal("", FechamentoViewModel.DiferencaDaLinha("10", null));
 }

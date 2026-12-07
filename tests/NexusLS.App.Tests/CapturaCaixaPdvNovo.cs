@@ -119,6 +119,16 @@ public sealed class CapturaCaixaPdvNovo : IDisposable
         Capturador.Desenhar(() => new VendasView { DataContext = vm }, Path.Combine(saida, $"caixa-vendas-{s}.png"), 1400, 820);
         Capturador.Desenhar(() => new VendasView { DataContext = vm }, Path.Combine(saida, $"caixa-conferencia-{s}.png"), 1400, 820,
             tela => ((System.Windows.Controls.TabControl)((VendasView)tela).FindName("Abas")).SelectedIndex = 1);
+
+        // As duas abas também no tema escuro, para conferir o contraste do visual novo.
+        Capturador.Rodar(() => NexusLS.App.Aparencia.GerenciadorDeTema.Aplicar(true));
+        try
+        {
+            Capturador.Desenhar(() => new VendasView { DataContext = vm }, Path.Combine(saida, $"caixa-vendas-escuro-{s}.png"), 1400, 820);
+            Capturador.Desenhar(() => new VendasView { DataContext = vm }, Path.Combine(saida, $"caixa-conferencia-escuro-{s}.png"), 1400, 820,
+                tela => ((System.Windows.Controls.TabControl)((VendasView)tela).FindName("Abas")).SelectedIndex = 1);
+        }
+        finally { Capturador.Rodar(() => NexusLS.App.Aparencia.GerenciadorDeTema.Aplicar(false)); }
     }
 
     [Fact]
