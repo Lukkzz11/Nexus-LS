@@ -2,7 +2,8 @@
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="clr-namespace:NexusLS.App.ViewModels"
-             xmlns:local="clr-namespace:NexusLS.App.Views">
+             xmlns:local="clr-namespace:NexusLS.App.Views"
+             xmlns:aparencia="clr-namespace:NexusLS.App.Aparencia">
 
     <UserControl.Resources>
         <!-- "Azulejo" usado nos modais (tamanho, pagamento, parcelas...): o selecionado fica azul. -->
@@ -227,11 +228,8 @@
 
                 <!-- Resultados ao vivo: ↑ ↓ destacam; Enter usa o destacado (se você desceu) -->
                 <Border Grid.Row="3" Grid.RowSpan="2" Panel.ZIndex="1" VerticalAlignment="Top"
-                        Style="{StaticResource Painel}" Padding="0" Margin="0,6,0,0"
+                        Style="{StaticResource Painel}" Padding="0" Margin="0,6,0,0" aparencia:Efeitos.Tipo="Suspenso"
                         Visibility="{Binding TemResultados, Converter={StaticResource BoolVis}}">
-                    <Border.Effect>
-                        <DropShadowEffect BlurRadius="18" ShadowDepth="4" Direction="270" Opacity="0.14" />
-                    </Border.Effect>
                     <ListBox ItemsSource="{Binding Resultados}" SelectedItem="{Binding ResultadoSelecionado}"
                              BorderThickness="0" FontSize="15" Focusable="False" SelectionChanged="Resultados_SelectionChanged">
                         <ListBox.ItemContainerStyle>

@@ -46,7 +46,7 @@ public sealed class AberturaPdv : Grid
     public AberturaPdv(bool vitrine = false)
     {
         _vitrine = vitrine;
-        _reduzido = !SystemParameters.ClientAreaAnimation;
+        _reduzido = !NexusLS.App.Aparencia.GerenciadorDeDesempenho.AnimacoesAtivas;
         Background = vitrine ? Brushes.Transparent : Cor("#F3F6FB");
         Children.Add(new Viewbox { Stretch = Stretch.Uniform, Margin = new Thickness(vitrine ? 0 : 24), Child = _palco });
         MontarCena();

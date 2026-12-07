@@ -1,0 +1,11 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <!-- Visual completo: durações e curvas das animações (um lugar só). As sombras ficam em Aparencia/Efeitos.cs.
+         No modo leve o Leve.xaml (mesmas chaves) entra por cima com as durações zeradas.
+         Use sempre DynamicResource para o modo leve valer na hora. -->
+    <Duration x:Key="DuracaoRapida">0:0:0.15</Duration>
+    <Duration x:Key="DuracaoMedia">0:0:0.3</Duration>
+    <Duration x:Key="DuracaoLonga">0:0:1.1</Duration>
+    <CubicEase x:Key="CurvaEntrada" EasingMode="EaseOut" />
+
+</ResourceDictionary>

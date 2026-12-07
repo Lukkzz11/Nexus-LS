@@ -79,6 +79,8 @@ public partial class ConfiguracoesWindow : Window
         var config = new ConfiguracoesViewModel(servicos.Configuracao, servicos.Cupons, servicos.Backup, dialogos, limpar, servicos.Atualizacao);
         config.UsarPreferencias(servicos.Preferencias, aoMudarZoom, licencaTexto);
         config.AoMudarTema = GerenciadorDeTema.Definir;
+        config.AoMudarDesempenho = GerenciadorDeDesempenho.Aplicar;
+        config.DescricaoComputador = NexusLS.Core.Services.RegrasDeDesempenho.Descrever(GerenciadorDeDesempenho.Computador);
         config.AbrirPasta = pasta => System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("explorer.exe", "\"" + pasta + "\"") { UseShellExecute = true });
         config.UsarSeguranca(servicos.Seguranca);
         config.SenhaBackups = servicos.SenhaDosBackups;

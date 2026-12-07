@@ -70,7 +70,7 @@ public sealed class CheckAnimado : Viewbox
 
     public void Tocar()
     {
-        if (!SystemParameters.ClientAreaAnimation) { Quadro(Duracao); return; }
+        if (!NexusLS.App.Aparencia.GerenciadorDeDesempenho.AnimacoesAtivas) { Quadro(Duracao); return; }
         Quadro(0);
         _relogio.Restart();
         if (_rodando) return;

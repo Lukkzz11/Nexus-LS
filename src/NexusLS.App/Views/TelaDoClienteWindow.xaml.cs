@@ -203,7 +203,7 @@ public partial class TelaDoClienteWindow : Window
     private double Agora() => TempoDeTeste ?? _relogio.Elapsed.TotalSeconds;
 
     /// <summary>Quando uma animação começa; com as animações do Windows desligadas, "já terminou".</summary>
-    private double Inicio() => SystemParameters.ClientAreaAnimation || TempoDeTeste is not null ? Agora() : Agora() - 60;
+    private double Inicio() => NexusLS.App.Aparencia.GerenciadorDeDesempenho.AnimacoesAtivas || TempoDeTeste is not null ? Agora() : Agora() - 60;
 
     /// <summary>Desenha o instante atual (o relógio de verdade ou o <see cref="TempoDeTeste"/>).</summary>
     public void Redesenhar() => Quadro(Agora());

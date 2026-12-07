@@ -1069,6 +1069,13 @@
                                   Padding="8,7" Width="220" HorizontalAlignment="Left" AutomationProperties.Name="Tamanho das telas" />
                         <TextBlock Foreground="{DynamicResource CorTextoSuave}" FontSize="13" TextWrapping="Wrap" Margin="0,6,0,0"
                                    Text="Aumenta ou diminui o conteúdo das telas (o menu lateral não muda). Vale na hora e fica guardado neste computador." />
+                        <TextBlock Text="Desempenho" Style="{StaticResource Rotulo}" Margin="0,16,0,0" />
+                        <ComboBox ItemsSource="{Binding Desempenhos}" DisplayMemberPath="Texto" SelectedItem="{Binding DesempenhoSelecionado}"
+                                  Padding="8,7" Width="260" HorizontalAlignment="Left" AutomationProperties.Name="Desempenho" />
+                        <TextBlock Foreground="{DynamicResource CorTextoSuave}" FontSize="13" TextWrapping="Wrap" Margin="0,6,0,0"
+                                   Text="O modo leve tira animações, sombras e brilhos para rodar bem em computador simples. No Automático o Nexus olha o computador e escolhe. Vale na hora e fica guardado neste computador." />
+                        <TextBlock Text="{Binding DescricaoComputador}" FontSize="13" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,6,0,0"
+                                   AutomationProperties.Name="Computador" />
                     </StackPanel>
                 </Border>
                     </StackPanel>

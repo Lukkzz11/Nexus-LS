@@ -11,6 +11,7 @@
                 <ui:ThemesDictionary Theme="Light" />
                 <ui:ControlsDictionary />
                 <ResourceDictionary Source="Resources/Estilos.xaml" />
+                <ResourceDictionary Source="Resources/Animacoes.xaml" />
             </ResourceDictionary.MergedDictionaries>
 
             <conv:CentavosConverter x:Key="Centavos" />

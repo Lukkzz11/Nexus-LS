@@ -139,7 +139,7 @@ public sealed class EstadoVazio : StackPanel
     /// <summary>Entrada discreta (250 ms), uma vez, sem loop. Respeita "animações do Windows desligadas".</summary>
     private void Entrar()
     {
-        if (!SystemParameters.ClientAreaAnimation) return;
+        if (!GerenciadorDeDesempenho.AnimacoesAtivas) return;
         var duracao = TimeSpan.FromMilliseconds(250);
         var suave = new CubicEase { EasingMode = EasingMode.EaseOut };
         _palco.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, duracao) { EasingFunction = suave });

@@ -95,6 +95,9 @@ public partial class App : Application
         // Tema Claro / Escuro / Automático (segue o Windows): aplica o que está guardado nas preferências deste computador.
         Aparencia.GerenciadorDeTema.Iniciar(NexusLS.Core.Services.RegrasDeTema.Ler(Servicos.Preferencias.Carregar().Tema));
 
+        // Modo leve: Automático olha o computador (vídeo, memória, núcleos); a pessoa pode fixar Leve ou Completo nas Configurações.
+        Aparencia.GerenciadorDeDesempenho.Aplicar(NexusLS.Core.Services.RegrasDeDesempenho.Ler(Servicos.Preferencias.Carregar().Desempenho));
+
         // Ao entrar em qualquer campo de texto pelo teclado (Tab), seleciona tudo:
         // quem digita por cima não precisa apagar o "0" que já estava lá.
         EventManager.RegisterClassHandler(typeof(System.Windows.Controls.TextBox),

@@ -11,6 +11,8 @@ public record OpcaoZoom(string Texto, int Percentual);
 
 public record OpcaoTema(string Texto, ModoTema Modo);
 
+public record OpcaoDesempenho(string Texto, ModoDesempenho Modo);
+
 public record AtalhoDeTeclado(string Tecla, string Funcao);
 
 /// <summary>Abas Aparência, Vendas (preferências deste computador) e Sistema (onde ficam os dados, licença, atalhos).</summary>
@@ -44,6 +46,21 @@ public partial class ConfiguracoesViewModel
         new("Escuro", ModoTema.Escuro)
     };
 
+    public IReadOnlyList<OpcaoDesempenho> Desempenhos { get; } = new OpcaoDesempenho[]
+    {
+        new("Automático (recomendado)", ModoDesempenho.Automatico),
+        new("Sempre leve", ModoDesempenho.Leve),
+        new("Completo", ModoDesempenho.Completo)
+    };
+
+    /// <summary>A tela de verdade liga isto ao GerenciadorDeDesempenho; nos testes fica vazio.</summary>
+    public Action<ModoDesempenho> AoMudarDesempenho { get; set; } = _ => { };
+
+    /// <summary>"Computador: 4 núcleos, 8 GB, vídeo com aceleração → completo". A tela de verdade preenche; nos testes fica vazio.</summary>
+    [ObservableProperty] private string _descricaoComputador = "";
+
+    [ObservableProperty] private OpcaoDesempenho? _desempenhoSelecionado;
+
     /// <summary>A tela de verdade liga isto ao GerenciadorDeTema; nos testes fica vazio.</summary>
     public Action<ModoTema> AoMudarTema { get; set; } = _ => { };
 
@@ -70,6 +87,7 @@ public partial class ConfiguracoesViewModel
         _carregandoPreferencias = true;
         ZoomSelecionado = Zooms.FirstOrDefault(z => z.Percentual == p.ZoomPercentual) ?? Zooms.First(z => z.Percentual == 100);
         TemaSelecionado = Temas.First(t => t.Modo == RegrasDeTema.Ler(p.Tema));
+        DesempenhoSelecionado = Desempenhos.First(d => d.Modo == RegrasDeDesempenho.Ler(p.Desempenho));
         DescontoPorPeca = Dinheiro.FormatarParaEdicao(p.DescontoPorPecaCentavos);
         _carregandoPreferencias = false;
         OnPropertyChanged(nameof(TemPreferencias));
@@ -102,6 +120,23 @@ public partial class ConfiguracoesViewModel
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             MensagemPreferencias = "Não foi possível guardar o tema: " + ex.Message;
+            MensagemPreferenciasEhErro = true;
+        }
+    }
+
+    partial void OnDesempenhoSelecionadoChanged(OpcaoDesempenho? value)
+    {
+        if (_carregandoPreferencias || value is null || _preferencias is null) return;
+        try
+        {
+            var p = _preferencias.Carregar();
+            p.Desempenho = value.Modo.ToString();
+            _preferencias.Salvar(p);
+            AoMudarDesempenho(value.Modo);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            MensagemPreferencias = "Não foi possível guardar o desempenho: " + ex.Message;
             MensagemPreferenciasEhErro = true;
         }
     }
