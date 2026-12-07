@@ -1,4 +1,4 @@
-using System.IO;
+﻿using System.IO;
 using System.Windows;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
@@ -68,7 +68,10 @@ public sealed class OrcamentosTelaTests : IDisposable
 
         await vm.VirarPedidoCommand.ExecuteAsync(null);
         Assert.False(vm.EstaAberto);
-        Assert.Contains("Aprovado", vm.DetalheTitulo);
+        Assert.Equal("Virou pedido", vm.DetalheSituacao);
+        Assert.Equal("verde", vm.DetalheCor);
+        Assert.Empty(vm.Lista);                       // "Só em aberto" vem marcado, como na web
+        Assert.True(vm.TemSelecao);                   // e o detalhe continua aberto
         Assert.Single(await new PedidoService(_banco.Fabrica).ListarAsync());
     }
 
@@ -107,7 +110,7 @@ public sealed class OrcamentosTelaTests : IDisposable
         void Capturar(string nome) => Capturador.Rodar(() =>
         {
             var tela = new NexusLS.App.Views.OrcamentosView { DataContext = vm, Margin = new Thickness(20) };
-            var janela = new Window { Content = tela, Width = 1150, Height = 760, Left = -3000, Top = 0, ShowInTaskbar = false };
+            var janela = new Window { Content = tela, Width = 1500, Height = 820, Left = -3000, Top = 0, ShowInTaskbar = false };
             janela.SetResourceReference(Window.BackgroundProperty, "CorFundo");
             janela.Show();
             janela.UpdateLayout();
@@ -130,6 +133,14 @@ public sealed class OrcamentosTelaTests : IDisposable
         vm.Selecionado = vm.Lista[0];
         await vm.Carregamento;
         await vm.CorrigirCommand.ExecuteAsync(null);
+        var produtos = new ProdutoService(_banco.Fabrica);
+        var camisa = await produtos.CadastrarAsync(new DadosProduto("Camiseta Onda Classic", "789", 4800, 2000, 0, "CAM-001"), 10);
+        await produtos.AdicionarTamanhoAsync(camisa.Id, "M");
+        await produtos.AdicionarTamanhoAsync(camisa.Id, "G");
+        vm.BuscaProduto = "Camiseta Onda";
+        await vm.AdicionarProdutoCommand.ExecuteAsync(null);
+        vm.BuscaProduto = "Camiseta";
+        for (var i = 0; i < 100 && vm.Resultados.Count == 0; i++) await Task.Delay(10);
         Capturar("orcamentos-form.png");
     }
 }
