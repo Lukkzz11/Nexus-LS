@@ -232,7 +232,14 @@ public sealed class CapturaEstoqueCaixaNovo : IDisposable
         Capturador.Rodar(() => vm = new ClientesViewModel(clientes, new TituloPrazoService(_banco.Fabrica, () => hoje), () => hoje)
             { VenderPara = _ => { }, ImprimirTexto = _ => Task.CompletedTask });
         await AteAsync(() => vm!.Linhas.Count == 6);
-        var tela = new ClientesTelaViewModel(vm!, () => null!);
+        var pastaMsg = Path.Combine(Path.GetTempPath(), "nexus-cap-msg-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(pastaMsg);
+        MensagensClientesViewModel? msg = null;
+        var tela = new ClientesTelaViewModel(vm!, () => msg = new MensagensClientesViewModel(
+            new MensagensClientesService(_banco.Fabrica, () => hoje),
+            new ModelosMensagensStore(Path.Combine(pastaMsg, "mensagens.json")),
+            new NexusLS.Core.Seguranca.ConfiguracaoSegurancaStore(Path.Combine(pastaMsg, "seg.json")),
+            () => Task.FromResult("Life Surf")));
         NexusLS.App.Views.ClientesTelaView Tela() => new() { DataContext = tela };
         Capturador.Desenhar(Tela, Path.Combine(saida, "clientes-lista.png"), 1500, 860);
         Capturador.Rodar(() => vm!.LinhaSelecionada = vm.Linhas.First(l => l.Nome.StartsWith("Maria")));
@@ -254,6 +261,20 @@ public sealed class CapturaEstoqueCaixaNovo : IDisposable
         await Task.Delay(300);
         Capturador.Rodar(() => NexusLS.App.Aparencia.GerenciadorDeTema.Aplicar(true));
         try { Capturador.Desenhar(Tela, Path.Combine(saida, "clientes-escuro.png"), 1500, 860); }
+        finally { Capturador.Rodar(() => NexusLS.App.Aparencia.GerenciadorDeTema.Aplicar(false)); }
+
+        // Aba Mensagens (WhatsApp)
+        Capturador.Rodar(() => tela.Aba = 1);
+        await AteAsync(() => msg is not null && msg.TotalNovidade > 0);
+        Capturador.Desenhar(Tela, Path.Combine(saida, "clientes-msg-cobranca.png"), 1500, 860);
+        Capturador.Rodar(() => msg!.IrAniversarioCommand.Execute(null));
+        Capturador.Desenhar(Tela, Path.Combine(saida, "clientes-msg-aniversario.png"), 1500, 860);
+        Capturador.Rodar(() => msg!.IrNovidadeCommand.Execute(null));
+        Capturador.Desenhar(Tela, Path.Combine(saida, "clientes-msg-novidades.png"), 1500, 860);
+        Capturador.Rodar(() => msg!.IrSumidoCommand.Execute(null));
+        Capturador.Desenhar(Tela, Path.Combine(saida, "clientes-msg-sumidos.png"), 1500, 860);
+        Capturador.Rodar(() => { msg!.IrCobrancaCommand.Execute(null); NexusLS.App.Aparencia.GerenciadorDeTema.Aplicar(true); });
+        try { Capturador.Desenhar(Tela, Path.Combine(saida, "clientes-msg-escuro.png"), 1500, 860); }
         finally { Capturador.Rodar(() => NexusLS.App.Aparencia.GerenciadorDeTema.Aplicar(false)); }
     }
 

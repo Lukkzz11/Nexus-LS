@@ -7,7 +7,7 @@ using NexusLS.Core.Models;
 
 namespace NexusLS.Core.Services;
 
-public enum TipoMensagemCliente { Aniversario, Cobranca, Sumido }
+public enum TipoMensagemCliente { Aniversario, Cobranca, Sumido, Novidade }
 
 /// <summary>Um cliente pronto para receber mensagem manual pelo WhatsApp.</summary>
 public sealed record DestinatarioMensagem(
@@ -29,6 +29,7 @@ public sealed class ModelosMensagens
 {
     public string? MensagemAniversario { get; set; }
     public string? MensagemSumido { get; set; }
+    public string? MensagemNovidade { get; set; }
     public int DiasSumido { get; set; } = RegraClientesSumidos.DiasSumido;
     public int ComprasMinimasSumido { get; set; } = RegraClientesSumidos.ComprasMinimas;
 
@@ -36,6 +37,8 @@ public sealed class ModelosMensagens
     {
         if (MensagemAniversario is { Length: > MensagensCliente.MaximoCaracteres })
             throw new RegraDeNegocioException($"A mensagem de aniversário pode ter no máximo {MensagensCliente.MaximoCaracteres} caracteres.");
+        if (MensagemNovidade is { Length: > MensagensCliente.MaximoCaracteres })
+            throw new RegraDeNegocioException($"A mensagem de novidades pode ter no máximo {MensagensCliente.MaximoCaracteres} caracteres.");
         if (MensagemSumido is { Length: > MensagensCliente.MaximoCaracteres })
             throw new RegraDeNegocioException($"A mensagem para clientes sumidos pode ter no máximo {MensagensCliente.MaximoCaracteres} caracteres.");
         DiasSumido = Math.Clamp(DiasSumido, 15, 365);
@@ -118,6 +121,20 @@ public sealed class MensagensClientesService
             .OrderBy(x => x.DiasAte)
             .ThenBy(x => x.Item.Nome, StringComparer.CurrentCultureIgnoreCase)
             .Select(x => x.Item)
+            .ToList();
+    }
+
+    /// <summary>Clientes ativos com telefone que serve para WhatsApp (aba Novidades), em ordem de nome.</summary>
+    public async Task<IReadOnlyList<DestinatarioMensagem>> NovidadesAsync()
+    {
+        await using var db = await _fabrica.CreateDbContextAsync();
+        var ativos = await db.Clientes.AsNoTracking()
+            .Where(c => c.Ativo && c.Telefone != null && c.Telefone != "")
+            .ToListAsync();
+        return ativos
+            .Select(c => new DestinatarioMensagem(c.Id, c.Nome, c.Telefone, ""))
+            .Where(d => d.TemWhatsApp)
+            .OrderBy(d => d.Nome, StringComparer.CurrentCultureIgnoreCase)
             .ToList();
     }
 

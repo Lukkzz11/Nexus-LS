@@ -54,6 +54,8 @@ public static class GerenciadorDeTema
         ["CorAtencaoBorda"] = "#F97316",
         ["CorAtencaoTexto"] = "#FDBA74",
         ["CorSobreposicao"] = "#B305080D",
+        ["CorBolhaWhats"] = "#005C4B",
+        ["CorBolhaWhatsTexto"] = "#E9EDEF",
         ["CorColunaFundo"] = "#0D1218",
         // Paleta dos gráficos no escuro (web aprovada, rodada 3).
         ["CorSerieOutros"] = "#4A5463",

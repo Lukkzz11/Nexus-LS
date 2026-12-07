@@ -1,139 +1,151 @@
 <UserControl x:Class="NexusLS.App.Views.MensagensClientesView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml">
+             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+             x:Name="Raiz">
 
-    <Grid>
-        <Grid.RowDefinitions>
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="*" />
-            <RowDefinition Height="Auto" />
-        </Grid.RowDefinitions>
+    <!-- Igual à web aprovada (Clientes › Mensagens): à esquerda o grupo, a mensagem, a lista com marcação e
+         "Abrir no WhatsApp"; à direita (400 px) "Como fica" com o balão do WhatsApp. -->
+    <UserControl.Resources>
+        <Style x:Key="CelulaMsg" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="13.5" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+            <Setter Property="Foreground" Value="{DynamicResource CorTexto}" />
+        </Style>
+        <Style x:Key="CabecalhoMsg" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="Foreground" Value="{DynamicResource CorTextoSuave}" />
+        </Style>
+    </UserControl.Resources>
 
-        <!-- Cabeçalho -->
-        <DockPanel Grid.Row="0" Margin="0,0,0,12">
-            <Button DockPanel.Dock="Right" Content="Atualizar listas" Command="{Binding AtualizarCommand}"
-                    Style="{StaticResource BotaoSecundario}" VerticalAlignment="Top" />
+    <Grid VerticalAlignment="Top">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*" MinWidth="420" />
+            <ColumnDefinition Width="16" />
+            <ColumnDefinition Width="400" />
+        </Grid.ColumnDefinitions>
+
+        <!-- Esquerda -->
+        <Border Grid.Column="0" Style="{StaticResource Painel}" Padding="0" VerticalAlignment="Top">
             <StackPanel>
-                <TextBlock Text="Mensagens para clientes" Style="{StaticResource TituloTela}" />
-                <TextBlock Text="{Binding Resumo}" Opacity="0.75" Margin="0,2,0,0" TextWrapping="Wrap" />
-            </StackPanel>
-        </DockPanel>
-
-        <!-- Abas das três listas -->
-        <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,0,0,14">
-            <RadioButton Content="{Binding RotuloAniversario}" IsChecked="{Binding AbaAniversario, Mode=OneWay}"
-                         Command="{Binding IrAniversarioCommand}" Style="{StaticResource BotaoOpcao}" Margin="0,0,8,0" />
-            <RadioButton Content="{Binding RotuloCobranca}" IsChecked="{Binding AbaCobranca, Mode=OneWay}"
-                         Command="{Binding IrCobrancaCommand}" Style="{StaticResource BotaoOpcao}" Margin="0,0,8,0" />
-            <RadioButton Content="{Binding RotuloSumido}" IsChecked="{Binding AbaSumido, Mode=OneWay}"
-                         Command="{Binding IrSumidoCommand}" Style="{StaticResource BotaoOpcao}" />
-        </StackPanel>
-
-        <!-- Corpo: Lista de clientes à esquerda + Editor de texto e prévia à direita -->
-        <Grid Grid.Row="2">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="3*" MinWidth="320" />
-                <ColumnDefinition Width="16" />
-                <ColumnDefinition Width="2*" MinWidth="300" />
-            </Grid.ColumnDefinitions>
-
-            <!-- Lista de destinatários -->
-            <Border Grid.Column="0" Style="{StaticResource Painel}">
-                <DockPanel>
-                    <StackPanel DockPanel.Dock="Top" Margin="0,0,0,10">
-                        <TextBlock Text="{Binding TituloLista}" FontSize="15" FontWeight="SemiBold" Margin="0,0,0,8" />
-                        <TextBox Text="{Binding Busca, UpdateSourceTrigger=PropertyChanged}"
-                                 ToolTip="Filtrar por nome ou telefone"
-                                 AutomationProperties.Name="Buscar cliente na lista de mensagens" />
-                    </StackPanel>
-
-                    <Grid>
-                        <ScrollViewer VerticalScrollBarVisibility="Auto">
-                            <ItemsControl ItemsSource="{Binding Destinatarios}">
-                                <ItemsControl.ItemTemplate>
-                                    <DataTemplate>
-                                        <Border BorderBrush="{DynamicResource CorLinhaGrade}" BorderThickness="0,0,0,1" Padding="4,10">
-                                            <DockPanel>
-                                                <StackPanel DockPanel.Dock="Right" VerticalAlignment="Center" Margin="10,0,0,0">
-                                                    <Button Style="{StaticResource BotaoPrimario}" Padding="12,6"
-                                                            Visibility="{Binding TemWhatsApp, Converter={StaticResource BoolVis}}"
-                                                            Command="{Binding DataContext.ChamarClienteCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                                            CommandParameter="{Binding}"
-                                                            ToolTip="Abre o WhatsApp com a mensagem pronta para você conferir e enviar">
-                                                        <StackPanel Orientation="Horizontal">
-                                                            <ui:SymbolIcon Symbol="Chat24" FontSize="15" Margin="0,0,6,0" VerticalAlignment="Center" />
-                                                            <TextBlock Text="WhatsApp" VerticalAlignment="Center" />
-                                                        </StackPanel>
-                                                    </Button>
-                                                    <TextBlock Text="Sem telefone" FontSize="11.5" Opacity="0.6" HorizontalAlignment="Right"
-                                                               Visibility="{Binding TemWhatsApp, Converter={StaticResource BoolInverso}}" />
-                                                </StackPanel>
-
-                                                <StackPanel VerticalAlignment="Center">
-                                                    <TextBlock Text="{Binding Nome}" FontWeight="SemiBold" FontSize="14" TextTrimming="CharacterEllipsis" />
-                                                    <TextBlock Text="{Binding Detalhe}" FontSize="12" Opacity="0.75" TextWrapping="Wrap" Margin="0,2,0,0" />
-                                                    <TextBlock Text="{Binding Telefone, TargetNullValue=''}" FontSize="11.5" Opacity="0.6" Margin="0,2,0,0" />
-                                                </StackPanel>
-                                            </DockPanel>
-                                        </Border>
-                                    </DataTemplate>
-                                </ItemsControl.ItemTemplate>
-                            </ItemsControl>
-                        </ScrollViewer>
-
-                        <TextBlock Text="Nenhum cliente nesta lista no momento."
-                                   HorizontalAlignment="Center" VerticalAlignment="Center"
-                                   Opacity="0.65" FontSize="13.5" TextWrapping="Wrap"
-                                   Visibility="{Binding ListaVazia, Converter={StaticResource BoolVis}}" />
-                    </Grid>
-                </DockPanel>
-            </Border>
-
-            <!-- Editor de modelo e prévia -->
-            <Border Grid.Column="2" Style="{StaticResource Painel}">
-                <ScrollViewer VerticalScrollBarVisibility="Auto">
-                    <StackPanel>
-                        <TextBlock Text="Texto padrão desta aba" FontSize="15" FontWeight="SemiBold" Margin="0,0,0,4" />
-                        <TextBlock Text="O envio é sempre manual: ao clicar em WhatsApp, o texto abre pronto para você revisar antes de mandar."
-                                   Style="{StaticResource TextoApoio}" TextWrapping="Wrap" Margin="0,0,0,12" />
-
-                        <!-- Filtro de dias para clientes sumidos -->
-                        <StackPanel Visibility="{Binding MostrarFiltroSumidos, Converter={StaticResource BoolVis}}" Margin="0,0,0,12">
-                            <TextBlock Text="Considerar sumido após quantos dias sem comprar?" Style="{StaticResource Rotulo}" Margin="0,0,0,4" />
-                            <StackPanel Orientation="Horizontal">
-                                <TextBox Text="{Binding DiasSumido, UpdateSourceTrigger=PropertyChanged}" Width="80" TextAlignment="Center"
-                                         AutomationProperties.Name="Dias sem comprar para cliente sumido" />
-                                <TextBlock Text="dias (padrão: 90)" VerticalAlignment="Center" Margin="8,0,0,0" Opacity="0.7" FontSize="12" />
-                            </StackPanel>
-                        </StackPanel>
-
-                        <TextBlock Text="Modelo da mensagem" Style="{StaticResource Rotulo}" Margin="0,0,0,4" />
-                        <TextBox Text="{Binding ModeloAtual, UpdateSourceTrigger=PropertyChanged}"
-                                 AcceptsReturn="True" TextWrapping="Wrap" MinHeight="110" VerticalContentAlignment="Top"
-                                 Padding="10,8" MaxLength="600"
-                                 AutomationProperties.Name="Texto padrão da mensagem" />
-                        <TextBlock Text="{Binding CamposDisponiveis}" FontSize="11.5" Opacity="0.7" TextWrapping="Wrap" Margin="0,4,0,12" />
-
-                        <TextBlock Text="Prévia de como o cliente vai ler" Style="{StaticResource Rotulo}" Margin="0,0,0,4" />
-                        <Border Background="{DynamicResource CorCabecalho}" BorderBrush="{DynamicResource CorBorda}"
-                                BorderThickness="1" CornerRadius="{StaticResource RaioMedio}" Padding="12,10" Margin="0,0,0,14">
-                            <TextBlock Text="{Binding PreviaMensagem}" TextWrapping="Wrap" FontSize="13" />
-                        </Border>
-
+                <StackPanel Margin="16,14,16,14">
+                    <Border Style="{StaticResource MolduraSegmento}" HorizontalAlignment="Left">
                         <StackPanel Orientation="Horizontal">
-                            <Button Content="Salvar texto" Command="{Binding SalvarModeloCommand}"
-                                    Style="{StaticResource BotaoPrimario}" Margin="0,0,8,0" />
-                            <Button Content="Restaurar padrão" Command="{Binding RestaurarModeloCommand}"
-                                    Style="{StaticResource BotaoSecundario}" />
+                            <RadioButton Content="Cobrança" GroupName="GrupoMsg" Style="{StaticResource SegmentoPrimeiro}" FontSize="12.5"
+                                         IsChecked="{Binding AbaCobranca, Mode=TwoWay}" AutomationProperties.Name="Cobrança" />
+                            <RadioButton Content="Aniversário" GroupName="GrupoMsg" Style="{StaticResource Segmento}" FontSize="12.5"
+                                         IsChecked="{Binding AbaAniversario, Mode=TwoWay}" AutomationProperties.Name="Aniversário" />
+                            <RadioButton Content="Novidades" GroupName="GrupoMsg" Style="{StaticResource Segmento}" FontSize="12.5"
+                                         IsChecked="{Binding AbaNovidade, Mode=TwoWay}" AutomationProperties.Name="Novidades" />
+                            <RadioButton Content="Sumidos" GroupName="GrupoMsg" Style="{StaticResource Segmento}" FontSize="12.5"
+                                         IsChecked="{Binding AbaSumido, Mode=TwoWay}" AutomationProperties.Name="Sumidos"
+                                         ToolTip="Clientes que compravam e não voltam há algum tempo" />
                         </StackPanel>
-                    </StackPanel>
-                </ScrollViewer>
-            </Border>
-        </Grid>
+                    </Border>
 
-        <!-- Mensagem de status -->
-        <TextBlock Grid.Row="3" Text="{Binding Mensagem}" Style="{StaticResource TextoMensagem}" Margin="0,10,0,0" />
+                    <StackPanel Orientation="Horizontal" Margin="0,10,0,0"
+                                Visibility="{Binding MostrarFiltroSumidos, Converter={StaticResource BoolVis}}">
+                        <TextBlock Text="Sem comprar há" VerticalAlignment="Center" FontSize="12.5" Foreground="{DynamicResource CorTextoSuave}" />
+                        <TextBox Text="{Binding DiasSumido, UpdateSourceTrigger=LostFocus}" Width="64" Height="32" Margin="8,0" TextAlignment="Center" FontSize="13"
+                                 AutomationProperties.Name="Dias sem comprar para cliente sumido" />
+                        <TextBlock Text="dias ou mais" VerticalAlignment="Center" FontSize="12.5" Foreground="{DynamicResource CorTextoSuave}" />
+                        <Button Content="Atualizar" Style="{StaticResource BotaoSecundario}" Margin="10,0,0,0" FontSize="13" Height="32" Padding="12,0"
+                                Command="{Binding AplicarDiasSumidoCommand}" />
+                    </StackPanel>
+
+                    <TextBlock Text="Mensagem (use {nome} e {divida})" FontSize="12" Foreground="{DynamicResource CorTextoSuave}"
+                               Margin="0,12,0,5" />
+                    <TextBox Text="{Binding ModeloAtual, UpdateSourceTrigger=PropertyChanged}"
+                             AcceptsReturn="True" TextWrapping="Wrap" Height="94" VerticalContentAlignment="Top"
+                             VerticalScrollBarVisibility="Auto" FontSize="13.5" Padding="10,7" MaxLength="600"
+                             AutomationProperties.Name="Mensagem" />
+                </StackPanel>
+
+                <!-- Tabela: marcação, Cliente, Telefone, Deve (só na cobrança) -->
+                <Border Background="{DynamicResource CorCabecalho}" Height="34"
+                        BorderBrush="{DynamicResource CorLinhaGrade}" BorderThickness="0,1,0,1">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="95" />
+                            <ColumnDefinition Width="3*" />
+                            <ColumnDefinition Width="2.5*" />
+                            <ColumnDefinition Width="2*" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Grid.Column="1" Text="Cliente" Style="{StaticResource CabecalhoMsg}" Margin="12,0" />
+                        <TextBlock Grid.Column="2" Text="Telefone" Style="{StaticResource CabecalhoMsg}" Margin="12,0" />
+                        <TextBlock Grid.Column="3" Text="Deve" Style="{StaticResource CabecalhoMsg}" Margin="12,0" HorizontalAlignment="Right"
+                                   Visibility="{Binding MostrarDeve, Converter={StaticResource BoolVis}}" />
+                    </Grid>
+                </Border>
+
+                <ItemsControl ItemsSource="{Binding Linhas}" AutomationProperties.Name="Clientes do grupo">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Border Height="36" BorderBrush="{DynamicResource CorLinhaGrade}" BorderThickness="0,0,0,1">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="95" />
+                                        <ColumnDefinition Width="3*" />
+                                        <ColumnDefinition Width="2.5*" />
+                                        <ColumnDefinition Width="2*" />
+                                    </Grid.ColumnDefinitions>
+                                    <CheckBox Grid.Column="0" IsChecked="{Binding Marcado}" Margin="12,0,0,0" VerticalAlignment="Center"
+                                              MinWidth="0" Padding="0" AutomationProperties.Name="{Binding Nome}">
+                                        <CheckBox.LayoutTransform><ScaleTransform ScaleX="0.72" ScaleY="0.72" /></CheckBox.LayoutTransform>
+                                    </CheckBox>
+                                    <TextBlock Grid.Column="1" Text="{Binding Nome}" Style="{StaticResource CelulaMsg}" Margin="12,0"
+                                               ToolTip="{Binding Nome}" />
+                                    <TextBlock Grid.Column="2" Text="{Binding Telefone}" Style="{StaticResource CelulaMsg}" Margin="12,0" />
+                                    <TextBlock Grid.Column="3" Text="{Binding Deve}" Style="{StaticResource CelulaMsg}" Margin="12,0"
+                                               HorizontalAlignment="Right"
+                                               Visibility="{Binding DataContext.MostrarDeve, ElementName=Raiz, Converter={StaticResource BoolVis}}" />
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+
+                <TextBlock Text="Ninguém nesse grupo agora." HorizontalAlignment="Center" Margin="0,18"
+                           FontSize="13.5" Foreground="{DynamicResource CorTextoSuave}"
+                           Visibility="{Binding ListaVazia, Converter={StaticResource BoolVis}}" />
+
+                <DockPanel Margin="16,14,16,14" LastChildFill="False">
+                    <Button DockPanel.Dock="Right" Style="{StaticResource BotaoPrimario}" FontSize="13" Height="32" Padding="12,0"
+                            Command="{Binding AbrirNoWhatsAppCommand}" IsEnabled="{Binding PodeAbrir}"
+                            AutomationProperties.Name="Abrir no WhatsApp"
+                            ToolTip="Abre a conversa de um cliente marcado por vez, com a mensagem pronta para você conferir e enviar">
+                        <StackPanel Orientation="Horizontal">
+                            <ui:SymbolIcon Symbol="Chat24" FontSize="15" Margin="0,0,6,0" VerticalAlignment="Center" />
+                            <TextBlock Text="Abrir no WhatsApp" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+                    <TextBlock DockPanel.Dock="Left" Text="{Binding Mensagem}" Style="{StaticResource TextoMensagem}"
+                               VerticalAlignment="Center" TextWrapping="Wrap" MaxWidth="520" />
+                </DockPanel>
+            </StackPanel>
+        </Border>
+
+        <!-- Direita: Como fica -->
+        <Border Grid.Column="2" Style="{StaticResource Painel}" Padding="16,14" VerticalAlignment="Top">
+            <StackPanel>
+                <TextBlock Text="Como fica" FontSize="14" FontWeight="Bold" Foreground="{DynamicResource CorTexto}" Margin="0,0,0,12" />
+                <StackPanel Visibility="{Binding TemPrevia, Converter={StaticResource BoolVis}}">
+                    <Border x:Name="Bolha" CornerRadius="10,10,2,10" Padding="12,10" Margin="0,0,0,10" Background="{DynamicResource CorBolhaWhats}">
+                        <Border.Effect>
+                            <DropShadowEffect BlurRadius="2" ShadowDepth="1" Direction="270" Opacity="0.13" />
+                        </Border.Effect>
+                        <TextBlock x:Name="TextoBolha" Text="{Binding PreviaMensagem}" TextWrapping="Wrap" FontSize="13.5"
+                                   LineHeight="19.5" Foreground="{DynamicResource CorBolhaWhatsTexto}" AutomationProperties.Name="Como fica a mensagem" />
+                    </Border>
+                    <TextBlock Text="O Nexus abre o WhatsApp Web com a mensagem pronta para cada cliente; você confere e envia."
+                               FontSize="12.5" Foreground="{DynamicResource CorTextoSuave}" TextWrapping="Wrap" Margin="0,2,0,0" />
+                </StackPanel>
+                <TextBlock Text="Escolha um grupo com clientes." FontSize="12.5" Foreground="{DynamicResource CorTextoSuave}"
+                           Visibility="{Binding TemPrevia, Converter={StaticResource BoolInverso}}" />
+            </StackPanel>
+        </Border>
     </Grid>
 </UserControl>

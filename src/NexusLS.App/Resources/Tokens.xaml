@@ -57,6 +57,8 @@
     <SolidColorBrush x:Key="CorAtencaoBorda" Color="#EA580C" />
     <SolidColorBrush x:Key="CorAtencaoTexto" Color="#9A3412" />
     <SolidColorBrush x:Key="CorSobreposicao" Color="#990F172A" /> <!-- véu atrás dos modais -->
+    <SolidColorBrush x:Key="CorBolhaWhats" Color="#DCF8C6" />     <!-- balão do WhatsApp (Clientes › Mensagens) -->
+    <SolidColorBrush x:Key="CorBolhaWhatsTexto" Color="#111111" />
     <SolidColorBrush x:Key="CorColunaFundo" Color="#ECEEF1" />
 
     <!-- Paleta categórica dos gráficos (pizzas): cores bem distintas entre si, na ordem de uso. "Outros" é sempre cinza. -->

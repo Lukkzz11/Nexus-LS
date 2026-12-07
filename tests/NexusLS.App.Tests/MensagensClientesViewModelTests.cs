@@ -61,6 +61,8 @@ public sealed class MensagensClientesViewModelTests : IDisposable
         await vm.AtualizarAsync();
 
         Assert.Equal(1, vm.TotalAniversario);
+        Assert.True(vm.AbaCobranca); // como na web, começa na Cobrança
+        vm.IrAniversarioCommand.Execute(null);
         var dest = Assert.Single(vm.Destinatarios);
         Assert.Equal("Paula Costa", dest.Nome);
 
@@ -75,5 +77,35 @@ public sealed class MensagensClientesViewModelTests : IDisposable
 
         // Confirma que o item está registrado na Gestão
         Assert.True(GestaoViewModel.EhDaGestao(ItemMenu.MensagensClientes));
+    }
+
+    [Fact]
+    public async Task Novidades_lista_ativos_com_telefone_e_monta_com_nome_e_loja()
+    {
+        await using (var db = _fabrica.CreateDbContext())
+        {
+            db.Clientes.Add(new Cliente { Nome = "Ana Beatriz Rocha", Telefone = "13997124410", Ativo = true });
+            db.Clientes.Add(new Cliente { Nome = "Sem Telefone", Ativo = true });
+            db.Clientes.Add(new Cliente { Nome = "Inativo", Telefone = "11999990000", Ativo = false });
+            await db.SaveChangesAsync();
+        }
+
+        var vm = new MensagensClientesViewModel(
+            new MensagensClientesService(_fabrica, () => new DateTime(2026, 12, 7)),
+            new ModelosMensagensStore(Path.Combine(_pasta, "mensagens.json")),
+            new ConfiguracaoSegurancaStore(Path.Combine(_pasta, "seg.json")),
+            () => Task.FromResult("Life Surf"));
+        string? msg = null;
+        vm.AbrirWhatsApp = (_, m) => msg = m;
+        await vm.AtualizarAsync();
+
+        vm.IrNovidadeCommand.Execute(null);
+        var linha = Assert.Single(vm.Linhas);
+        Assert.Equal("Oi Ana! Chegou coleção nova na Life Surf. Vem conferir!", vm.PreviaMensagem);
+        Assert.Contains("Life Surf", vm.ModeloAtual);
+
+        await vm.AbrirNoWhatsAppCommand.ExecuteAsync(null);
+        Assert.Equal("Oi Ana! Chegou coleção nova na Life Surf. Vem conferir!", msg);
+        Assert.False(linha.Marcado);
     }
 }
