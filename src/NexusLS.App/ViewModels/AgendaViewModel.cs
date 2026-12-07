@@ -48,6 +48,19 @@ public partial class AgendaViewModel : ViewModelBase
     [ObservableProperty] private string _descricao = "";
     [ObservableProperty] private string _tituloDoDia = "";
     [ObservableProperty] private string _formularioTitulo = "Novo compromisso";
+    [ObservableProperty] private bool _modalAberto;
+
+    public bool SemCompromissosNoDia => Compromissos.Count == 0;
+    public bool SemProximos => Proximos.Count == 0;
+    public bool MostrarMensagemTela => !ModalAberto && !string.IsNullOrWhiteSpace(Mensagem);
+
+    partial void OnModalAbertoChanged(bool value) => OnPropertyChanged(nameof(MostrarMensagemTela));
+
+    protected override void OnPropertyChanged(System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        base.OnPropertyChanged(e);
+        if (e.PropertyName == nameof(Mensagem)) OnPropertyChanged(nameof(MostrarMensagemTela));
+    }
 
     partial void OnDiaChanged(DateTime value) => _ = RecarregarAsync();
 
@@ -65,6 +78,8 @@ public partial class AgendaViewModel : ViewModelBase
             foreach (var c in lista) Compromissos.Add(Montar(c, false));
             Proximos.Clear();
             foreach (var c in proximos) Proximos.Add(Montar(c, true));
+            OnPropertyChanged(nameof(SemCompromissosNoDia));
+            OnPropertyChanged(nameof(SemProximos));
         }
         catch (Exception ex)
         {
@@ -104,9 +119,26 @@ public partial class AgendaViewModel : ViewModelBase
 
         var editou = _editandoId is not null;
         Novo();
+        ModalAberto = false;
         await RecarregarAsync();
         MostrarSucesso(editou ? "Compromisso atualizado." : "Compromisso criado.");
     });
+
+    [RelayCommand]
+    private void AbrirNovo()
+    {
+        Novo();
+        Mensagem = "";
+        ModalAberto = true;
+    }
+
+    [RelayCommand]
+    private void FecharModal()
+    {
+        if (!ModalAberto) return;
+        ModalAberto = false;
+        if (MensagemEhErro) Mensagem = "";
+    }
 
     [RelayCommand]
     private void Novo()
@@ -133,6 +165,8 @@ public partial class AgendaViewModel : ViewModelBase
         HoraFim = c.Fim is { } fim ? fim.ToString("HH:mm") : "";
         Descricao = c.Descricao ?? "";
         Dia = c.Inicio.Date;
+        Mensagem = "";
+        ModalAberto = true;
     }
 
     [RelayCommand]
