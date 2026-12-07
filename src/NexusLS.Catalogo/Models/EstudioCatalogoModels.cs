@@ -195,6 +195,17 @@ public partial class ProdutoCatalogoItem : ObservableObject
     }
 }
 
+public partial class ConfiguracaoHospedagem : ObservableObject
+{
+    [ObservableProperty] private string _provedor = "Vercel";
+    [ObservableProperty] private string _projetoVercel = "meu-catalogo-nexus";
+    [ObservableProperty] private string _tokenVercel = "";
+    [ObservableProperty] private string _siteIdNetlify = "";
+    [ObservableProperty] private string _tokenNetlify = "";
+    [ObservableProperty] private string _ultimaUrlPublicada = "";
+    [ObservableProperty] private string _instrucaoDns = "";
+}
+
 public sealed class EstadoEstudioPersistido
 {
     public string ModeloId { get; set; } = "clean";
@@ -203,6 +214,7 @@ public sealed class EstadoEstudioPersistido
     public CoresVitrine Cores { get; set; } = new();
     public LayoutVitrine Layout { get; set; } = new();
     public IdentidadeLoja Loja { get; set; } = new();
+    public ConfiguracaoHospedagem Hospedagem { get; set; } = new();
     public List<BlocoVitrine> Blocos { get; set; } = new();
     public ConfiguracaoAtacado Atacado { get; set; } = new();
     public ConfiguracaoPdf Pdf { get; set; } = new();

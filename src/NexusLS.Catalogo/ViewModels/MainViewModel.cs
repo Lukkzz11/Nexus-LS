@@ -37,6 +37,12 @@ public partial class MainViewModel : ObservableObject
     public IReadOnlyList<string> StatusPedidoOpcoes { get; } = new[] { "Novo", "Em separação", "Pronto", "Enviado ao PDV" };
     public IReadOnlyList<string> SelosProdutoOpcoes { get; } = new[] { "", "Mais vendido", "Novo", "Últimas peças" };
     public IReadOnlyList<string> FontesOpcoes { get; } = new[] { "Segoe UI", "Georgia", "Trebuchet MS", "Calibri" };
+    public IReadOnlyList<string> ProvedoresHospedagem { get; } = new[] { "Vercel", "Netlify", "Exportar ZIP (manual)" };
+    public IReadOnlyList<string> PaletaDestaques { get; } = new[] { "#0067B8", "#0F766E", "#15803D", "#9A3412", "#DC2626", "#7C3AED", "#111827", "#0284C7" };
+
+    [ObservableProperty] private ConfiguracaoHospedagem _hospedagem = new();
+    [ObservableProperty] private string _statusDeployTexto = "";
+    private readonly DeployNuvemService _deploy = new();
 
     [ObservableProperty] private string _telaAtual = "Inicio";
     [ObservableProperty] private string _tituloTela = "Painel do Catálogo";
@@ -122,6 +128,7 @@ public partial class MainViewModel : ObservableObject
         Cores = salvo.Cores;
         Layout = salvo.Layout;
         Loja = salvo.Loja;
+        Hospedagem = salvo.Hospedagem ?? new ConfiguracaoHospedagem();
         Atacado = salvo.Atacado;
         Pdf = salvo.Pdf;
 
@@ -302,7 +309,7 @@ public partial class MainViewModel : ObservableObject
             "Materiais" => ("PDF e Artes (WhatsApp / Stories)", "Exporte o catálogo em PDF e gere cards PNG prontos para postar"),
             "Vendas" => ("Atacado, cupons e regras", "Tabela progressiva de atacado, cupons e proteção por senha"),
             "Loja" => ("Loja, domínio e Placa QR Code", "Identidade da loja, endereço público e display pronto para o balcão"),
-            "Publicacao" => ("Publicação inteligente", "Resumo do que mudou antes de enviar para o Firebase e histórico"),
+            "Publicacao" => ("Hospedagem, Domínio e Deploy", "Gere o site completo e suba com 1 clique na Vercel, Netlify ou ZIP"),
             _ => ("Painel do Catálogo", "Saúde da vitrine, acessos da semana e ações rápidas")
         };
     }
@@ -545,6 +552,7 @@ public partial class MainViewModel : ObservableObject
             Cores = Cores,
             Layout = Layout,
             Loja = Loja,
+            Hospedagem = Hospedagem,
             Atacado = Atacado,
             Pdf = Pdf,
             Blocos = Blocos.ToList(),
@@ -590,5 +598,168 @@ public partial class MainViewModel : ObservableObject
         SalvarLocalSilencioso();
         RecalcularSaude();
         ExibirToast("Catálogo publicado com sucesso!");
+    }
+
+    [RelayCommand]
+    private void DefinirCorDestaque(string hex)
+    {
+        if (string.IsNullOrWhiteSpace(hex)) return;
+        EmpilharDesfazer();
+        Cores.Destaque = hex;
+        Cores.Botao = hex;
+        MarcarPendencia($"Cor de destaque alterada para {hex}");
+    }
+
+    private EstadoEstudioPersistido MontarSnapshotEstado() => new()
+    {
+        ModeloId = ModeloAtivoId,
+        OcultarZerados = OcultarZerados,
+        TemaEscuro = TemaEscuro,
+        Cores = Cores,
+        Layout = Layout,
+        Loja = Loja,
+        Hospedagem = Hospedagem,
+        Atacado = Atacado,
+        Pdf = Pdf,
+        Blocos = Blocos.ToList(),
+        Campanhas = Campanhas.ToList(),
+        Cupons = Cupons.ToList(),
+        Pedidos = Pedidos.ToList(),
+        Snapshots = Snapshots.ToList(),
+        HistoricoPublicacoes = HistoricoPublicacoes.ToList()
+    };
+
+    [RelayCommand]
+    private void TestarSiteNoNavegador()
+    {
+        SalvarLocalSilencioso();
+        var res = GeradorSiteEstaticoService.GerarSite(MontarSnapshotEstado(), TodosProdutos);
+        try
+        {
+            Process.Start(new ProcessStartInfo(res.ArquivoIndex) { UseShellExecute = true });
+            ExibirToast($"Site gerado ({res.TotalProdutos} produtos) e aberto no navegador!");
+        }
+        catch
+        {
+            ExibirToast($"Site gerado em: {res.PastaSaida}");
+        }
+    }
+
+    [RelayCommand]
+    private void ExportarSiteZip()
+    {
+        SalvarLocalSilencioso();
+        var res = GeradorSiteEstaticoService.GerarSite(MontarSnapshotEstado(), TodosProdutos);
+        var dlg = new SaveFileDialog
+        {
+            Filter = "Pacote ZIP do site (*.zip)|*.zip",
+            FileName = $"site-{(string.IsNullOrWhiteSpace(Loja.Slug) ? "catalogo" : Loja.Slug)}.zip"
+        };
+        if (dlg.ShowDialog() != true) return;
+        GeradorSiteEstaticoService.ExportarZip(res.PastaSaida, dlg.FileName);
+        ExibirToast("Site exportado em ZIP! Arraste na Vercel, Netlify ou Cloudflare.");
+    }
+
+    [RelayCommand]
+    private async Task PublicarHospedagemAsync()
+    {
+        if (Publicando) return;
+        Publicando = true;
+        ProgressoPublicacao = 20;
+        StatusDeployTexto = "Gerando arquivos do site (HTML, CSS, JS e fotos)...";
+        SalvarLocalSilencioso();
+
+        try
+        {
+            var gerado = GeradorSiteEstaticoService.GerarSite(MontarSnapshotEstado(), TodosProdutos);
+            ProgressoPublicacao = 45;
+
+            ResultadoDeployNuvem resultado;
+            var prog = new Progress<string>(msg => StatusDeployTexto = msg);
+
+            if (Hospedagem.Provedor == "Vercel")
+            {
+                resultado = await _deploy.PublicarVercelAsync(
+                    gerado.PastaSaida,
+                    Hospedagem.TokenVercel,
+                    Hospedagem.ProjetoVercel,
+                    Loja.Dominio,
+                    prog);
+            }
+            else if (Hospedagem.Provedor == "Netlify")
+            {
+                var zipTmp = Path.Combine(Path.GetTempPath(), $"nexus-site-{Guid.NewGuid():N}.zip");
+                GeradorSiteEstaticoService.ExportarZip(gerado.PastaSaida, zipTmp);
+                try
+                {
+                    resultado = await _deploy.PublicarNetlifyAsync(zipTmp, Hospedagem.TokenNetlify, Hospedagem.SiteIdNetlify, prog);
+                }
+                finally
+                {
+                    try { File.Delete(zipTmp); } catch { /* ignora */ }
+                }
+            }
+            else
+            {
+                Publicando = false;
+                ProgressoPublicacao = 100;
+                StatusDeployTexto = "";
+                ExportarSiteZip();
+                return;
+            }
+
+            ProgressoPublicacao = 100;
+            StatusDeployTexto = resultado.Mensagem;
+            if (resultado.Sucesso)
+            {
+                if (!string.IsNullOrWhiteSpace(resultado.UrlPublicada))
+                    Hospedagem.UltimaUrlPublicada = resultado.UrlPublicada;
+                if (!string.IsNullOrWhiteSpace(resultado.InstrucaoDns))
+                    Hospedagem.InstrucaoDns = resultado.InstrucaoDns;
+
+                TemAlteracoesPendentes = false;
+                MudancasPendentes.Clear();
+                HistoricoPublicacoes.Insert(0, new RegistroPublicacao
+                {
+                    DataHora = DateTime.Now.ToString("dd/MM/yyyy HH:mm"),
+                    Status = "Sucesso",
+                    Resumo = $"{Hospedagem.Provedor}: {resultado.UrlPublicada ?? resultado.Mensagem}"
+                });
+                SalvarLocalSilencioso();
+                RecalcularSaude();
+                ExibirToast($"Site no ar via {Hospedagem.Provedor}!");
+            }
+            else
+            {
+                ExibirToast(resultado.Mensagem);
+            }
+        }
+        catch (Exception ex)
+        {
+            StatusDeployTexto = "Falha no deploy: " + ex.Message;
+            ExibirToast("Erro ao publicar: " + ex.Message);
+        }
+        finally
+        {
+            Publicando = false;
+        }
+    }
+
+    [RelayCommand]
+    private void AbrirUrlPublicada()
+    {
+        var url = !string.IsNullOrWhiteSpace(Hospedagem.UltimaUrlPublicada) ? Hospedagem.UltimaUrlPublicada : LinkPublico;
+        try { Process.Start(new ProcessStartInfo(url) { UseShellExecute = true }); }
+        catch { ExibirToast("Não foi possível abrir o navegador."); }
+    }
+
+    [RelayCommand]
+    private void AbrirPainelTokenVercel()
+    {
+        var url = Hospedagem.Provedor == "Netlify"
+            ? "https://app.netlify.com/user/applications#personal-access-tokens"
+            : "https://vercel.com/account/tokens";
+        try { Process.Start(new ProcessStartInfo(url) { UseShellExecute = true }); }
+        catch { /* ignora */ }
     }
 }
