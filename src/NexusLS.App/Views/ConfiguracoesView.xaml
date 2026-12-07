@@ -643,41 +643,50 @@
                         </Border>
                     </StackPanel>
                 </ScrollViewer>
-                <ScrollViewer x:Name="PgSeguranca" Visibility="Collapsed" VerticalScrollBarVisibility="Auto" Padding="0,12,12,0">
+                <ScrollViewer x:Name="PgSeguranca" Visibility="Collapsed" VerticalScrollBarVisibility="Auto" Padding="0,2,12,0">
                     <StackPanel MaxWidth="820" HorizontalAlignment="Left" Margin="0,0,0,24">
-                        <Grid Margin="0,0,0,14">
+                        <Grid Margin="0,0,0,16">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
                             <StackPanel>
-                                <TextBlock Text="Segurança" FontSize="20" FontWeight="SemiBold" Foreground="{DynamicResource CorTexto}" />
-                                <TextBlock Text="PIN de gerente e regras de bloqueio deste computador." Foreground="{DynamicResource CorTextoSuave}" FontSize="13" Margin="0,2,0,0" />
+                                <TextBlock Text="Segurança" FontSize="22" FontWeight="SemiBold" Foreground="{DynamicResource CorTexto}" />
+                                <TextBlock Text="Bloqueio automático e acesso à Gestão neste computador." Foreground="{DynamicResource CorTextoSuave}" FontSize="13" Margin="0,2,0,0" />
                             </StackPanel>
-                            <Button Grid.Column="1" Content="Salvar" Style="{StaticResource BotaoPrimario}" VerticalAlignment="Center"
+                            <Button Grid.Column="1" Content="Salvar" Style="{StaticResource BotaoPrimario}" VerticalAlignment="Top"
                                     Visibility="{Binding TemSeguranca, Converter={StaticResource BoolVis}}"
                                     Command="{Binding SalvarSegurancaCommand}" />
                         </Grid>
+
                         <Border Style="{StaticResource Painel}" Margin="0,0,0,14" Visibility="{Binding TemSeguranca, Converter={StaticResource BoolVis}}">
                             <StackPanel>
                                 <TextBlock Text="Bloqueio e acesso" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource CorTexto}" />
                                 <TextBlock Foreground="{DynamicResource CorTextoSuave}" FontSize="12.5" TextWrapping="Wrap" Margin="0,4,0,12"
-                                           Text="Vale para este computador. Só funciona quando há funcionários cadastrados (sem eles, o programa abre direto, como sempre)." />
+                                           Text="Funciona quando há funcionários cadastrados. Sem funcionários, o programa abre direto." />
 
                                 <Border BorderBrush="{DynamicResource CorLinhaGrade}" BorderThickness="0,1,0,0" Padding="0,12">
                                     <StackPanel>
-                                        <TextBlock Text="Pedir o PIN de novo depois de quantos minutos parado? (0 = nunca)" Style="{StaticResource Rotulo}" Margin="0,0,0,6" TextWrapping="Wrap" />
-                                        <TextBox Text="{Binding MinutosInatividadeTexto, UpdateSourceTrigger=PropertyChanged}" Width="120" HorizontalAlignment="Left"
-                                                 AutomationProperties.Name="Minutos de inatividade" />
+                                        <TextBlock Text="Bloquear depois de quantos minutos parado?" Style="{StaticResource Rotulo}" Margin="0,0,0,6" TextWrapping="Wrap" />
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBox Text="{Binding MinutosInatividadeTexto, UpdateSourceTrigger=PropertyChanged}" Width="100" HorizontalAlignment="Left"
+                                                     AutomationProperties.Name="Minutos de inatividade" />
+                                            <TextBlock Text="minutos  (0 = não bloquear)" VerticalAlignment="Center" Margin="10,0,0,0"
+                                                       Foreground="{DynamicResource CorTextoSuave}" FontSize="12.5" />
+                                        </StackPanel>
                                         <TextBlock Foreground="{DynamicResource CorTextoSuave}" FontSize="12.5" TextWrapping="Wrap" Margin="0,6,0,0"
-                                                   Text="Parado = sem mexer no mouse nem no teclado. A Gestão fecha sozinha e o PIN é pedido na tela principal." />
+                                                   Text="Sem mexer no mouse ou teclado, a Gestão fecha e o PIN é pedido na tela principal." />
                                     </StackPanel>
                                 </Border>
 
                                 <Border BorderBrush="{DynamicResource CorLinhaGrade}" BorderThickness="0,1,0,0" Padding="0,12,0,2">
-                                    <CheckBox IsChecked="{Binding EsconderGestaoSemAcesso}">
-                                        <TextBlock Text="Esconder o botão Gestão de quem não tem acesso (desligado: o botão aparece e pede o PIN de um gerente)" TextWrapping="Wrap" />
-                                    </CheckBox>
+                                    <StackPanel>
+                                        <CheckBox IsChecked="{Binding EsconderGestaoSemAcesso}">
+                                            <TextBlock Text="Esconder o botão Gestão de quem não tem acesso" TextWrapping="Wrap" />
+                                        </CheckBox>
+                                        <TextBlock Foreground="{DynamicResource CorTextoSuave}" FontSize="12.5" TextWrapping="Wrap" Margin="28,4,0,0"
+                                                   Text="Desligado: o botão aparece e pede o PIN de um gerente." />
+                                    </StackPanel>
                                 </Border>
 
                                 <TextBlock Text="{Binding MensagemSeguranca}" TextWrapping="Wrap" Margin="0,10,0,0"
@@ -695,12 +704,17 @@
                                 </TextBlock>
                             </StackPanel>
                         </Border>
-                        <Border Style="{StaticResource Painel}">
-                            <StackPanel>
-                                <TextBlock Text="PIN errado e registro de acessos" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource CorTexto}" />
-                                <TextBlock Text="{Binding LimiteDePinTexto}" Foreground="{DynamicResource CorTextoSuave}" FontSize="12.5" TextWrapping="Wrap" Margin="0,6,0,0" LineHeight="19" />
-                            </StackPanel>
-                        </Border>
+
+                        <Expander IsExpanded="False" Margin="0,2,0,0">
+                            <Expander.Header>
+                                <TextBlock Text="Avançado · PIN errado e registro de acessos" FontSize="13.5" FontWeight="SemiBold"
+                                           Foreground="{DynamicResource CorTexto}" />
+                            </Expander.Header>
+                            <Border Style="{StaticResource Painel}" Margin="0,8,0,0">
+                                <TextBlock Text="{Binding LimiteDePinTexto}" Foreground="{DynamicResource CorTextoSuave}"
+                                           FontSize="12.5" TextWrapping="Wrap" LineHeight="19" />
+                            </Border>
+                        </Expander>
                     </StackPanel>
                 </ScrollViewer>
                 <!-- Como no ERP PDV Life: cartões à esquerda (identificação, endereço, comprovante, impressão) e a prévia fiel do cupom à direita -->
