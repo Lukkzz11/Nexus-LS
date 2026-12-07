@@ -1,11 +1,35 @@
 <UserControl x:Class="NexusLS.App.Views.EntradasESaidasView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:v="clr-namespace:NexusLS.App.Views">
+             xmlns:v="clr-namespace:NexusLS.App.Views"
+             Foreground="{DynamicResource CorTexto}">
     <UserControl.Resources>
-        <Style x:Key="RotuloTotal" TargetType="TextBlock" BasedOn="{StaticResource TextoApoio}" />
+        <Style x:Key="RotuloTotal" TargetType="TextBlock" BasedOn="{StaticResource TextoApoio}">
+            <Setter Property="FontSize" Value="12" />
+        </Style>
         <Style x:Key="ValorTotal" TargetType="TextBlock">
             <Setter Property="FontSize" Value="20" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+        </Style>
+        <Style x:Key="LinhaLista" TargetType="DataGridRow" BasedOn="{StaticResource {x:Type DataGridRow}}">
+            <Setter Property="Background" Value="{DynamicResource CorPainel}" />
+            <Setter Property="BorderThickness" Value="3,0,0,0" />
+            <Setter Property="BorderBrush" Value="Transparent" />
+            <Style.Triggers>
+                <Trigger Property="IsSelected" Value="True">
+                    <Setter Property="BorderBrush" Value="{DynamicResource CorPrimaria}" />
+                    <Setter Property="Background" Value="{DynamicResource CorSelecao}" />
+                    <Setter Property="Foreground" Value="{DynamicResource CorTexto}" />
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="CabecalhoDireita" TargetType="DataGridColumnHeader" BasedOn="{StaticResource {x:Type DataGridColumnHeader}}">
+            <Setter Property="HorizontalContentAlignment" Value="Right" />
+        </Style>
+        <Style x:Key="CelulaDireita" TargetType="TextBlock">
+            <Setter Property="HorizontalAlignment" Value="Right" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="Margin" Value="4,0,10,0" />
             <Setter Property="FontWeight" Value="SemiBold" />
         </Style>
     </UserControl.Resources>
@@ -57,15 +81,15 @@
                     Visibility="{Binding SemPermissao, Converter={StaticResource BoolInverso}}">
                 <WrapPanel>
                     <StackPanel Margin="0,0,36,0">
-                        <TextBlock Text="ENTRADAS" Style="{StaticResource RotuloTotal}" />
+                        <TextBlock Text="Entradas" Style="{StaticResource RotuloTotal}" />
                         <TextBlock Text="{Binding TotalEntradas}" Style="{StaticResource ValorTotal}" AutomationProperties.Name="Total de entradas" />
                     </StackPanel>
                     <StackPanel Margin="0,0,36,0">
-                        <TextBlock Text="SAÍDAS" Style="{StaticResource RotuloTotal}" />
+                        <TextBlock Text="Saídas" Style="{StaticResource RotuloTotal}" />
                         <TextBlock Text="{Binding TotalSaidas}" Style="{StaticResource ValorTotal}" AutomationProperties.Name="Total de saídas" />
                     </StackPanel>
                     <StackPanel Margin="0,0,36,0">
-                        <TextBlock Text="SALDO" Style="{StaticResource RotuloTotal}" />
+                        <TextBlock Text="Saldo" Style="{StaticResource RotuloTotal}" />
                         <TextBlock Text="{Binding Saldo}" AutomationProperties.Name="Saldo do período">
                             <TextBlock.Style>
                                 <Style TargetType="TextBlock" BasedOn="{StaticResource ValorTotal}">
@@ -86,6 +110,7 @@
             <Border Grid.Row="4" Style="{StaticResource Painel}" Padding="0" Visibility="{Binding SemPermissao, Converter={StaticResource BoolInverso}}">
                 <Grid>
                     <DataGrid ItemsSource="{Binding Linhas}" SelectedItem="{Binding Selecionada, Mode=TwoWay}"
+                              RowStyle="{StaticResource LinhaLista}"
                               AutoGenerateColumns="False" IsReadOnly="True" SelectionMode="Single" HeadersVisibility="Column"
                               BorderThickness="0" Background="Transparent" AutomationProperties.Name="Lista de entradas e saídas">
                         <DataGrid.Columns>
@@ -93,7 +118,8 @@
                             <DataGridTextColumn Header="Tipo" Binding="{Binding Tipo, Mode=OneWay}" Width="0.8*" MinWidth="70" />
                             <DataGridTextColumn Header="Descrição" Binding="{Binding Descricao, Mode=OneWay}" Width="2.6*" MinWidth="140" />
                             <DataGridTextColumn Header="Categoria" Binding="{Binding Categoria, Mode=OneWay}" Width="1.5*" MinWidth="100" />
-                            <DataGridTextColumn Header="Valor" Binding="{Binding Valor, Mode=OneWay}" Width="1.3*" MinWidth="100" />
+                            <DataGridTextColumn Header="Valor" Binding="{Binding Valor, Mode=OneWay}" Width="1.3*" MinWidth="100"
+                                                HeaderStyle="{StaticResource CabecalhoDireita}" ElementStyle="{StaticResource CelulaDireita}" />
                             <DataGridTextColumn Header="Anexo" Binding="{Binding Anexos, Mode=OneWay}" Width="0.9*" MinWidth="70" />
                         </DataGrid.Columns>
                     </DataGrid>

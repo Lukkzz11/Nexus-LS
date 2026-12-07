@@ -1,17 +1,55 @@
 <UserControl x:Class="NexusLS.App.Views.LojasView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:v="clr-namespace:NexusLS.App.Views">
+             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+             xmlns:v="clr-namespace:NexusLS.App.Views"
+             Foreground="{DynamicResource CorTexto}">
+    <UserControl.Resources>
+        <Style x:Key="LinhaLista" TargetType="DataGridRow" BasedOn="{StaticResource {x:Type DataGridRow}}">
+            <Setter Property="Background" Value="{DynamicResource CorPainel}" />
+            <Setter Property="BorderThickness" Value="3,0,0,0" />
+            <Setter Property="BorderBrush" Value="Transparent" />
+            <Style.Triggers>
+                <Trigger Property="IsSelected" Value="True">
+                    <Setter Property="BorderBrush" Value="{DynamicResource CorPrimaria}" />
+                    <Setter Property="Background" Value="{DynamicResource CorSelecao}" />
+                    <Setter Property="Foreground" Value="{DynamicResource CorTexto}" />
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+    </UserControl.Resources>
     <ScrollViewer VerticalScrollBarVisibility="Auto">
-        <StackPanel Margin="0,8,8,8">
-            <DockPanel Margin="0,0,0,10">
-                <Button DockPanel.Dock="Right" Content="Adicionar loja" Style="{StaticResource BotaoPrimario}" Padding="16,8" Command="{Binding AdicionarLojaCommand}"
-                        ToolTip="Mostra o passo a passo para colocar outra loja no Nexus" AutomationProperties.Name="Adicionar loja" />
-                <StackPanel>
-                    <TextBlock Text="Lojas" Style="{StaticResource TituloSecao}" />
-                    <TextBlock Style="{StaticResource TextoApoio}" Margin="0,2,0,0"
-                               Text="Cada loja é um computador com o Nexus, com seus próprios dados. Aqui você vê esta loja e o desempenho dela." />
-                </StackPanel>
+        <StackPanel Margin="0,4,8,8">
+            <DockPanel Margin="0,0,0,12">
+                <Button DockPanel.Dock="Right" Style="{StaticResource BotaoPrimario}" Command="{Binding AdicionarLojaCommand}"
+                        ToolTip="Mostra o passo a passo para colocar outra loja no Nexus" AutomationProperties.Name="Adicionar loja">
+                    <StackPanel Orientation="Horizontal">
+                        <ui:SymbolIcon Symbol="Add16" FontSize="15" Margin="0,0,6,0" VerticalAlignment="Center" />
+                        <TextBlock Text="Nova loja" VerticalAlignment="Center" />
+                    </StackPanel>
+                </Button>
+                <Border Background="{DynamicResource CorPainel}" BorderBrush="{DynamicResource CorBorda}" BorderThickness="1"
+                        CornerRadius="8" Padding="14,10" Margin="0,0,14,0">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <Border Width="36" Height="36" CornerRadius="18" Background="{DynamicResource CorSelecao}" Margin="0,0,12,0">
+                            <ui:SymbolIcon Symbol="BuildingShop20" FontSize="17" Foreground="{DynamicResource CorPrimaria}"
+                                           HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                            <TextBlock Text="{Binding LojaNome}" FontWeight="SemiBold" FontSize="14.5" />
+                            <TextBlock Text="Cada loja tem seu estoque e caixa; a nuvem junta tudo." FontSize="12" Foreground="{DynamicResource CorTextoSuave}" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Margin="12,0,0,0">
+                            <Ellipse Width="7" Height="7" Fill="{DynamicResource CorPositivo}" Margin="0,1,6,0" VerticalAlignment="Center" />
+                            <TextBlock Text="Este computador" FontSize="12.5" FontWeight="SemiBold" Foreground="{DynamicResource CorPositivo}" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Grid>
+                </Border>
             </DockPanel>
 
             <!-- Como adicionar uma loja -->
@@ -75,7 +113,7 @@
             </ItemsControl>
 
             <Border Style="{StaticResource Painel}" Padding="0">
-                <DataGrid ItemsSource="{Binding Lojas}" AutoGenerateColumns="False" IsReadOnly="True" HeadersVisibility="Column" SelectionMode="Single"
+                <DataGrid ItemsSource="{Binding Lojas}" RowStyle="{StaticResource LinhaLista}" AutoGenerateColumns="False" IsReadOnly="True" HeadersVisibility="Column" SelectionMode="Single"
                           BorderThickness="0" Background="Transparent" AutomationProperties.Name="Lista de lojas" MinHeight="80">
                     <DataGrid.Columns>
                         <DataGridTextColumn Header="Loja" Binding="{Binding Nome, Mode=OneWay}" Width="1.6*" />
