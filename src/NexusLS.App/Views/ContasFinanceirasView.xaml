@@ -1,120 +1,221 @@
 <UserControl x:Class="NexusLS.App.Views.ContasFinanceirasView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Foreground="{DynamicResource CorTexto}">
 
+    <!-- Igual à web aprovada (Contas, cartões e saldos › Contas e transferências): à esquerda os painéis Contas e
+         Transferências (últimos 60 dias); à direita (400 px) Nova/Editar conta e Transferir entre contas. -->
     <UserControl.Resources>
-        <Style x:Key="ColunaNumero" TargetType="TextBlock">
-            <Setter Property="HorizontalAlignment" Value="Right" />
+        <Style x:Key="BotaoPeq" TargetType="Button" BasedOn="{StaticResource BotaoSecundario}">
+            <Setter Property="Height" Value="28" />
+            <Setter Property="Padding" Value="10,0" />
+            <Setter Property="FontSize" Value="12.5" />
+        </Style>
+        <Style x:Key="BotaoRodape" TargetType="Button" BasedOn="{StaticResource BotaoSecundario}">
+            <Setter Property="Height" Value="32" />
+            <Setter Property="Padding" Value="12,0" />
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="Margin" Value="0,0,8,0" />
+        </Style>
+        <Style x:Key="BotaoRodapePrimario" TargetType="Button" BasedOn="{StaticResource BotaoPrimario}">
+            <Setter Property="Height" Value="32" />
+            <Setter Property="Padding" Value="12,0" />
+            <Setter Property="FontSize" Value="13" />
+        </Style>
+        <Style x:Key="CelulaTransf" TargetType="TextBlock" BasedOn="{StaticResource CelulaWeb}">
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding Cancelada}" Value="True">
+                    <Setter Property="TextDecorations" Value="Strikethrough" />
+                    <Setter Property="Foreground" Value="{DynamicResource CorTextoSuave}" />
+                </DataTrigger>
+            </Style.Triggers>
         </Style>
     </UserControl.Resources>
 
-    <Grid Margin="0,0,0,8">
+    <Grid>
         <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="*" />
-            <ColumnDefinition Width="16" />
-            <ColumnDefinition Width="360" />
+            <ColumnDefinition Width="*" MinWidth="420" />
+            <ColumnDefinition Width="14" />
+            <ColumnDefinition Width="400" />
         </Grid.ColumnDefinitions>
 
-        <!-- Esquerda: lista de contas e transferências (as duas esticam até embaixo) -->
-        <Grid>
-            <Grid.RowDefinitions>
-                <RowDefinition Height="Auto" />
-                <RowDefinition Height="*" MinHeight="120" />
-                <RowDefinition Height="Auto" />
-                <RowDefinition Height="*" MinHeight="120" />
-                <RowDefinition Height="Auto" />
-                <RowDefinition Height="Auto" />
-            </Grid.RowDefinitions>
-            <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
-                <TextBlock Text="Contas" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center" />
-                <CheckBox Content="Mostrar desativadas" Margin="20,0,0,0" VerticalAlignment="Center" IsChecked="{Binding MostrarDesativadas}" />
-            </StackPanel>
-            <Border Grid.Row="1" Style="{StaticResource Painel}" Padding="0" Margin="0,0,0,18">
-                <DataGrid ItemsSource="{Binding Contas}" SelectedItem="{Binding Selecionada, Mode=TwoWay}" AutoGenerateColumns="False"
-                          IsReadOnly="True" SelectionMode="Single" CanUserAddRows="False" HeadersVisibility="Column"
-                          GridLinesVisibility="Horizontal" HorizontalGridLinesBrush="{DynamicResource CorLinhaGrade}" BorderThickness="0" Background="Transparent"
-                          RowHeight="36" AutomationProperties.Name="Lista de contas">
-                    <DataGrid.Columns>
-                        <DataGridTextColumn Header="Conta" Binding="{Binding Nome, Mode=OneWay}" Width="2*" MinWidth="150" />
-                        <DataGridTextColumn Header="Tipo" Binding="{Binding Tipo, Mode=OneWay}" Width="90" />
-                        <DataGridTextColumn Header="Saldo inicial" Binding="{Binding SaldoInicial, Mode=OneWay}" Width="1*" MinWidth="100" ElementStyle="{StaticResource ColunaNumero}" />
-                        <DataGridTextColumn Header="Desde" Binding="{Binding Desde, Mode=OneWay}" Width="100" />
-                    </DataGrid.Columns>
-                </DataGrid>
+        <!-- Esquerda -->
+        <StackPanel>
+            <Border Style="{StaticResource Painel}" Padding="0">
+                <StackPanel>
+                    <DockPanel Margin="16,12,16,10" LastChildFill="False">
+                        <TextBlock Text="Contas" Style="{StaticResource TituloPainelWeb}" />
+                        <CheckBox DockPanel.Dock="Right" Content="Mostrar desativadas" FontSize="13" IsChecked="{Binding MostrarDesativadas}" />
+                    </DockPanel>
+                    <DataGrid Style="{StaticResource GradeWeb}" RowStyle="{StaticResource LinhaWeb}" ItemsSource="{Binding Contas}"
+                              SelectedItem="{Binding Selecionada, Mode=TwoWay}" AutomationProperties.Name="Lista de contas" MaxHeight="300">
+                        <DataGrid.Columns>
+                            <DataGridTemplateColumn Header="Conta" Width="2*" MinWidth="150">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="5,0">
+                                            <TextBlock Text="{Binding NomeSimples}" FontWeight="Bold" TextTrimming="CharacterEllipsis" />
+                                            <TextBlock Text=" · padrão" Foreground="{DynamicResource CorTextoSuave}"
+                                                       Visibility="{Binding Padrao, Converter={StaticResource BoolVis}}" />
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+                            <DataGridTextColumn Header="Tipo" Binding="{Binding TipoTexto, Mode=OneWay}" Width="1.3*" MinWidth="110" ElementStyle="{StaticResource CelulaWeb}" />
+                            <DataGridTextColumn Header="Saldo inicial" Binding="{Binding SaldoInicial, Mode=OneWay}" Width="1.2*" MinWidth="100"
+                                                HeaderStyle="{StaticResource CabecalhoNumero}" ElementStyle="{StaticResource CelulaNumeroWeb}" />
+                            <DataGridTextColumn Header="Desde" Binding="{Binding Desde, Mode=OneWay}" Width="1*" MinWidth="96" ElementStyle="{StaticResource CelulaWeb}" />
+                            <DataGridTemplateColumn Header="Situação" Width="1*" MinWidth="100">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <ContentControl Content="{Binding SituacaoTexto}" Tag="{Binding SituacaoTag}" Style="{StaticResource SituacaoPonto}" Margin="5,0" />
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </StackPanel>
             </Border>
 
-            <TextBlock Grid.Row="2" Text="Transferências (últimos 60 dias)" FontSize="16" FontWeight="SemiBold" Margin="0,0,0,8" />
-            <Border Grid.Row="3" Style="{StaticResource Painel}" Padding="0">
-                <DataGrid ItemsSource="{Binding Transferencias}" SelectedItem="{Binding TransferenciaSelecionada, Mode=TwoWay}"
-                          AutoGenerateColumns="False" IsReadOnly="True" SelectionMode="Single" CanUserAddRows="False" HeadersVisibility="Column"
-                          GridLinesVisibility="Horizontal" HorizontalGridLinesBrush="{DynamicResource CorLinhaGrade}" BorderThickness="0" Background="Transparent"
-                          RowHeight="36" AutomationProperties.Name="Lista de transferências">
-                    <DataGrid.Columns>
-                        <DataGridTextColumn Header="Data" Binding="{Binding Data, Mode=OneWay}" Width="100" />
-                        <DataGridTextColumn Header="De → para" Binding="{Binding DeParaTexto, Mode=OneWay}" Width="2*" MinWidth="160" />
-                        <DataGridTextColumn Header="Valor" Binding="{Binding Valor, Mode=OneWay}" Width="1*" MinWidth="100" ElementStyle="{StaticResource ColunaNumero}" />
-                        <DataGridTextColumn Header="Situação" Binding="{Binding Situacao, Mode=OneWay}" Width="100" />
-                    </DataGrid.Columns>
-                </DataGrid>
+            <Border Style="{StaticResource Painel}" Padding="0" Margin="0,14,0,0">
+                <StackPanel>
+                    <DockPanel Margin="16,12,16,10" LastChildFill="False">
+                        <TextBlock Text="Transferências (últimos 60 dias)" Style="{StaticResource TituloPainelWeb}" />
+                        <Button DockPanel.Dock="Right" Content="Cancelar a transferência selecionada" Style="{StaticResource BotaoPeq}"
+                                IsEnabled="{Binding PodeCancelarTransferencia}" Command="{Binding CancelarTransferenciaCommand}" />
+                    </DockPanel>
+                    <DataGrid x:Name="GradeTransf" Style="{StaticResource GradeWeb}" RowStyle="{StaticResource LinhaWeb}" ItemsSource="{Binding Transferencias}"
+                              SelectedItem="{Binding TransferenciaSelecionada, Mode=TwoWay}" AutomationProperties.Name="Lista de transferências" MaxHeight="320">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="Data" Binding="{Binding Data, Mode=OneWay}" Width="1*" MinWidth="96" ElementStyle="{StaticResource CelulaTransf}" />
+                            <DataGridTemplateColumn Header="De → para" Width="3*" MinWidth="180">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                            <TextBlock Text="{Binding DeParaTexto}" Style="{StaticResource CelulaTransf}" Margin="5,0,0,0" />
+                                            <TextBlock Text="{Binding Descricao, StringFormat=' · {0}'}" Style="{StaticResource CelulaTransf}" Margin="0"
+                                                       Foreground="{DynamicResource CorTextoSuave}" Visibility="{Binding TemDescricao, Converter={StaticResource BoolVis}}" />
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+                            <DataGridTextColumn Header="Valor" Binding="{Binding Valor, Mode=OneWay}" Width="1.2*" MinWidth="100"
+                                                HeaderStyle="{StaticResource CabecalhoNumero}">
+                                <DataGridTextColumn.ElementStyle>
+                                    <Style TargetType="TextBlock" BasedOn="{StaticResource CelulaTransf}">
+                                        <Setter Property="HorizontalAlignment" Value="Right" />
+                                        <Setter Property="Margin" Value="5,0,12,0" />
+                                    </Style>
+                                </DataGridTextColumn.ElementStyle>
+                            </DataGridTextColumn>
+                            <DataGridTemplateColumn Header="Situação" Width="1*" MinWidth="100">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <ContentControl Content="{Binding Situacao}" Tag="{Binding SituacaoTag}" Style="{StaticResource SituacaoPonto}" Margin="5,0" />
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                    <TextBlock Text="Nenhuma transferência nos últimos 60 dias." HorizontalAlignment="Center" Margin="0,22" FontSize="13.5"
+                               Foreground="{DynamicResource CorTextoSuave}"
+                               Visibility="{Binding Items.Count, ElementName=GradeTransf, Converter={StaticResource MaiorQueZeroVis}, ConverterParameter=inverso}" />
+                </StackPanel>
             </Border>
-            <Button Grid.Row="4" Content="Cancelar a transferência selecionada" Style="{StaticResource BotaoSecundario}" Margin="0,10,0,0"
-                    HorizontalAlignment="Left" Command="{Binding CancelarTransferenciaCommand}" />
-            <TextBlock Grid.Row="5" Text="{Binding Mensagem}" Style="{StaticResource TextoMensagem}" />
-        </Grid>
+            <TextBlock Text="{Binding Mensagem}" Style="{StaticResource TextoMensagem}" Margin="0,10,0,0" />
+        </StackPanel>
 
-        <!-- Direita: formulários (rolam sozinhos se a tela for baixa) -->
-        <ScrollViewer Grid.Column="2" VerticalScrollBarVisibility="Auto">
-            <StackPanel>
-                <Border Style="{StaticResource Painel}" Margin="0,0,0,16">
-                    <StackPanel>
-                        <TextBlock Text="{Binding TituloFormulario}" FontSize="18" FontWeight="SemiBold" />
-                        <TextBlock Text="Nome" Style="{StaticResource Rotulo}" />
+        <!-- Direita -->
+        <StackPanel Grid.Column="2">
+            <Border Style="{StaticResource Painel}" Padding="0">
+                <StackPanel>
+                    <TextBlock Text="{Binding TituloFormulario}" Style="{StaticResource TituloPainelWeb}" Margin="16,12,16,0" />
+                    <StackPanel Margin="16,14">
+                        <TextBlock Text="Nome" Style="{StaticResource RotuloWeb}" />
                         <TextBox Text="{Binding Nome, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Nome da conta" />
-                        <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
-                            <RadioButton GroupName="TipoConta" Content="Conta de banco" IsChecked="{Binding EhBanco}" Margin="0,0,16,0" />
-                            <RadioButton GroupName="TipoConta" Content="Dinheiro (gaveta, cofre)" />
-                        </StackPanel>
-                        <TextBlock Text="Saldo inicial" Style="{StaticResource Rotulo}" />
-                        <TextBox Text="{Binding SaldoInicialTexto, UpdateSourceTrigger=PropertyChanged}" ToolTip="Quanto havia na conta na data abaixo"
-                                 AutomationProperties.Name="Saldo inicial" />
-                        <TextBlock Text="Desse dia em diante o programa soma o que entra e sai" Style="{StaticResource Rotulo}" />
-                        <DatePicker SelectedDateFormat="Short" SelectedDate="{Binding DataSaldoInicial}" VerticalContentAlignment="Center" />
-                        <CheckBox Content="Conta padrão (onde caem Pix e cartão)" IsChecked="{Binding Padrao}" Margin="0,10,0,0" />
-                        <StackPanel Orientation="Horizontal" Margin="0,14,0,0">
-                            <Button Content="Salvar" Style="{StaticResource BotaoPrimario}" Command="{Binding SalvarCommand}" />
-                            <Button Content="Nova" Style="{StaticResource BotaoSecundario}" Margin="8,0,0,0" Command="{Binding NovaCommand}" />
-                        </StackPanel>
-                        <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
-                            <Button Content="Desativar" Style="{StaticResource BotaoSecundario}" Command="{Binding DesativarCommand}"
-                                    Visibility="{Binding PodeDesativar, Converter={StaticResource BoolVis}}" />
-                            <Button Content="Reativar" Style="{StaticResource BotaoSecundario}" Command="{Binding ReativarCommand}"
-                                    Visibility="{Binding PodeReativar, Converter={StaticResource BoolVis}}" />
-                        </StackPanel>
+                        <Border Style="{StaticResource MolduraSegmento}" HorizontalAlignment="Left" Margin="0,10,0,0">
+                            <StackPanel Orientation="Horizontal">
+                                <RadioButton Content="Conta de banco" GroupName="TipoConta" Style="{StaticResource SegmentoPrimeiro}" FontSize="12.5"
+                                             IsChecked="{Binding EhBanco, Mode=TwoWay}" />
+                                <RadioButton Content="Dinheiro (gaveta, cofre)" GroupName="TipoConta" Style="{StaticResource Segmento}" FontSize="12.5"
+                                             IsChecked="{Binding EhDinheiro, Mode=TwoWay}" />
+                            </StackPanel>
+                        </Border>
+                        <Grid Margin="0,10,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="12" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel>
+                                <TextBlock Text="Saldo inicial" Style="{StaticResource RotuloWeb}" />
+                                <TextBox Text="{Binding SaldoInicialTexto, UpdateSourceTrigger=PropertyChanged}" TextAlignment="Right"
+                                         ToolTip="Quanto havia na conta na data ao lado" AutomationProperties.Name="Saldo inicial" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="2">
+                                <TextBlock Text="Desde" Style="{StaticResource RotuloWeb}" />
+                                <DatePicker SelectedDateFormat="Short" SelectedDate="{Binding DataSaldoInicial}" VerticalContentAlignment="Center" AutomationProperties.Name="Desde" />
+                            </StackPanel>
+                        </Grid>
+                        <TextBlock Text="Desse dia em diante o programa soma o que entra e sai." Style="{StaticResource NotaWeb}" Margin="0,8,0,0" />
+                        <CheckBox Content="Conta padrão (onde caem Pix e cartão)" IsChecked="{Binding Padrao}" FontSize="13.5" Margin="0,10,0,0" />
                     </StackPanel>
-                </Border>
+                    <Border Style="{StaticResource RodapePainel}">
+                        <DockPanel LastChildFill="False">
+                            <Button Content="Nova" Style="{StaticResource BotaoRodape}" Command="{Binding NovaCommand}" />
+                            <Button Content="Desativar" Style="{StaticResource BotaoRodape}" Command="{Binding DesativarCommand}"
+                                    Visibility="{Binding PodeDesativar, Converter={StaticResource BoolVis}}" />
+                            <Button Content="Reativar" Style="{StaticResource BotaoRodape}" Command="{Binding ReativarCommand}"
+                                    Visibility="{Binding PodeReativar, Converter={StaticResource BoolVis}}" />
+                            <Button DockPanel.Dock="Right" Content="Salvar" Style="{StaticResource BotaoRodapePrimario}" Command="{Binding SalvarCommand}" />
+                        </DockPanel>
+                    </Border>
+                </StackPanel>
+            </Border>
 
-                <Border Style="{StaticResource Painel}">
-                    <StackPanel>
-                        <TextBlock Text="Transferir entre contas" FontSize="18" FontWeight="SemiBold" />
-                        <TextBlock Text="Não é receita nem despesa: o dinheiro só muda de lugar. Para levar dinheiro da gaveta ao banco, use esta transferência (a sangria do caixa é uma retirada sem destino)."
-                                   TextWrapping="Wrap" FontSize="13" Foreground="{DynamicResource CorTextoSuave}" Margin="0,4,0,0" />
-                        <TextBlock Text="Sai de" Style="{StaticResource Rotulo}" />
-                        <ComboBox ItemsSource="{Binding ContasAtivas}" SelectedItem="{Binding TransfOrigem}" DisplayMemberPath="Nome" Padding="8,7"
-                                  AutomationProperties.Name="Conta de origem" />
-                        <TextBlock Text="Vai para" Style="{StaticResource Rotulo}" />
-                        <ComboBox ItemsSource="{Binding ContasAtivas}" SelectedItem="{Binding TransfDestino}" DisplayMemberPath="Nome" Padding="8,7"
-                                  AutomationProperties.Name="Conta de destino" />
-                        <TextBlock Text="Valor" Style="{StaticResource Rotulo}" />
-                        <TextBox Text="{Binding TransfValorTexto, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Valor da transferência" />
-                        <TextBlock Text="Dia" Style="{StaticResource Rotulo}" />
-                        <DatePicker SelectedDateFormat="Short" SelectedDate="{Binding TransfData}" VerticalContentAlignment="Center" />
-                        <TextBlock Text="Observação (opcional)" Style="{StaticResource Rotulo}" />
-                        <TextBox Text="{Binding TransfDescricao, UpdateSourceTrigger=PropertyChanged}" />
-                        <Button Content="Transferir" Style="{StaticResource BotaoPrimario}" Margin="0,14,0,0" HorizontalAlignment="Left"
+            <Border Style="{StaticResource Painel}" Padding="0" Margin="0,14,0,0">
+                <StackPanel>
+                    <TextBlock Text="Transferir entre contas" Style="{StaticResource TituloPainelWeb}" Margin="16,12,16,0" />
+                    <StackPanel Margin="16,14">
+                        <TextBlock Style="{StaticResource NotaWeb}" Margin="0,0,0,10"
+                                   Text="Não é receita nem despesa: o dinheiro só muda de lugar. Para levar dinheiro da gaveta ao banco, use esta transferência (a sangria do caixa é uma retirada sem destino)." />
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="12" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+                            <StackPanel>
+                                <TextBlock Text="Sai de" Style="{StaticResource RotuloWeb}" />
+                                <ComboBox ItemsSource="{Binding ContasAtivas}" SelectedItem="{Binding TransfOrigem}" DisplayMemberPath="Nome" AutomationProperties.Name="Conta de origem" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="2">
+                                <TextBlock Text="Vai para" Style="{StaticResource RotuloWeb}" />
+                                <ComboBox ItemsSource="{Binding ContasAtivas}" SelectedItem="{Binding TransfDestino}" DisplayMemberPath="Nome" AutomationProperties.Name="Conta de destino" />
+                            </StackPanel>
+                            <StackPanel Grid.Row="1" Margin="0,10,0,0">
+                                <TextBlock Text="Valor" Style="{StaticResource RotuloWeb}" />
+                                <TextBox Text="{Binding TransfValorTexto, UpdateSourceTrigger=PropertyChanged}" TextAlignment="Right" AutomationProperties.Name="Valor da transferência" />
+                            </StackPanel>
+                            <StackPanel Grid.Row="1" Grid.Column="2" Margin="0,10,0,0">
+                                <TextBlock Text="Dia" Style="{StaticResource RotuloWeb}" />
+                                <DatePicker SelectedDateFormat="Short" SelectedDate="{Binding TransfData}" VerticalContentAlignment="Center" AutomationProperties.Name="Dia da transferência" />
+                            </StackPanel>
+                            <StackPanel Grid.Row="2" Grid.ColumnSpan="3" Margin="0,10,0,0">
+                                <TextBlock Text="Observação (opcional)" Style="{StaticResource RotuloWeb}" />
+                                <TextBox Text="{Binding TransfDescricao, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Observação da transferência" />
+                            </StackPanel>
+                        </Grid>
+                        <Button Content="Transferir" Style="{StaticResource BotaoRodapePrimario}" Margin="0,14,0,0" HorizontalAlignment="Right"
                                 Command="{Binding TransferirCommand}" />
                     </StackPanel>
-                </Border>
-            </StackPanel>
-        </ScrollViewer>
+                </StackPanel>
+            </Border>
+        </StackPanel>
     </Grid>
 </UserControl>

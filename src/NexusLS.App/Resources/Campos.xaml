@@ -103,4 +103,99 @@
         </Setter>
     </Style>
 
+    <!-- Faixa de números (web .info compacta): um cartão com as células lado a lado, separadas por um traço.
+         Use FaixaInfo no Border de fora, um Grid de colunas iguais e CelulaInfo em cada célula (CelulaInfoPrimeira na 1ª). -->
+    <Style x:Key="FaixaInfo" TargetType="Border">
+        <Setter Property="Background" Value="{DynamicResource CorPainel}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource CorBorda}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="{StaticResource RaioGrande}" />
+    </Style>
+    <Style x:Key="CelulaInfo" TargetType="Border">
+        <Setter Property="BorderBrush" Value="{DynamicResource CorBorda}" />
+        <Setter Property="BorderThickness" Value="1,0,0,0" />
+        <Setter Property="Padding" Value="12,9" />
+    </Style>
+    <Style x:Key="CelulaInfoPrimeira" TargetType="Border" BasedOn="{StaticResource CelulaInfo}">
+        <Setter Property="BorderThickness" Value="0" />
+    </Style>
+    <Style x:Key="RotuloInfo" TargetType="TextBlock">
+        <Setter Property="FontSize" Value="11.5" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Foreground" Value="{DynamicResource CorTextoSuave}" />
+        <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+    </Style>
+    <Style x:Key="ValorInfo" TargetType="TextBlock">
+        <Setter Property="FontSize" Value="15" />
+        <Setter Property="FontWeight" Value="Bold" />
+        <Setter Property="Margin" Value="0,3,0,0" />
+        <Setter Property="Foreground" Value="{DynamicResource CorTexto}" />
+        <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+    </Style>
+    <Style x:Key="DetalheInfo" TargetType="TextBlock">
+        <Setter Property="FontSize" Value="11.5" />
+        <Setter Property="Margin" Value="0,1,0,0" />
+        <Setter Property="Foreground" Value="{DynamicResource CorTextoSuave}" />
+        <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+    </Style>
+
+    <!-- Situação com bolinha (web .sit): Tag = ok (verde), perigo (vermelho), aviso (âmbar) ou neutro (cinza). -->
+    <Style x:Key="SituacaoPonto" TargetType="ContentControl">
+        <Setter Property="Focusable" Value="False" />
+        <Setter Property="FontSize" Value="12.5" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="Foreground" Value="{DynamicResource CorTexto}" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ContentControl">
+                    <StackPanel Orientation="Horizontal">
+                        <Ellipse Width="7" Height="7" Fill="{TemplateBinding Foreground}" Margin="0,1,6,0" VerticalAlignment="Center" />
+                        <ContentPresenter VerticalAlignment="Center" />
+                    </StackPanel>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+        <Style.Triggers>
+            <Trigger Property="Tag" Value="ok"><Setter Property="Foreground" Value="{DynamicResource CorPositivo}" /></Trigger>
+            <Trigger Property="Tag" Value="perigo"><Setter Property="Foreground" Value="{DynamicResource CorPerigo}" /></Trigger>
+            <Trigger Property="Tag" Value="aviso"><Setter Property="Foreground" Value="{DynamicResource CorAviso}" /></Trigger>
+            <Trigger Property="Tag" Value="neutro"><Setter Property="Foreground" Value="{DynamicResource CorTextoSuave}" /></Trigger>
+        </Style.Triggers>
+    </Style>
+
+    <Style x:Key="CelulaWeb" TargetType="TextBlock">
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="Margin" Value="5,0" />
+        <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+    </Style>
+    <Style x:Key="CelulaNumeroWeb" TargetType="TextBlock" BasedOn="{StaticResource CelulaWeb}">
+        <Setter Property="HorizontalAlignment" Value="Right" />
+        <Setter Property="Margin" Value="5,0,12,0" />
+    </Style>
+
+    <!-- Cabeçalho e rodapé de painel (web .titulo h2 e .painel-rodape). -->
+    <Style x:Key="TituloPainelWeb" TargetType="TextBlock">
+        <Setter Property="FontSize" Value="14" />
+        <Setter Property="FontWeight" Value="Bold" />
+        <Setter Property="Foreground" Value="{DynamicResource CorTexto}" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style x:Key="RodapePainel" TargetType="Border">
+        <Setter Property="Background" Value="{DynamicResource CorCabecalho}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource CorBorda}" />
+        <Setter Property="BorderThickness" Value="0,1,0,0" />
+        <Setter Property="Padding" Value="16,10" />
+        <Setter Property="CornerRadius" Value="0,0,8,8" />
+    </Style>
+    <Style x:Key="NotaWeb" TargetType="TextBlock">
+        <Setter Property="FontSize" Value="12.5" />
+        <Setter Property="Foreground" Value="{DynamicResource CorTextoSuave}" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+    <Style x:Key="RotuloWeb" TargetType="TextBlock">
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="Foreground" Value="{DynamicResource CorTextoSuave}" />
+        <Setter Property="Margin" Value="0,0,0,5" />
+    </Style>
+
 </ResourceDictionary>

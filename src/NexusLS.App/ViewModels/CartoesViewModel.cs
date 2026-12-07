@@ -15,6 +15,8 @@ public record LinhaCartaoAliquidar(CartaoAliquidar Cartao)
     public string Forma => Cartao.Forma == FormaPagamento.CartaoDebito ? "Débito" : $"Crédito {Cartao.Parcelas}x";
     public string Valor => Dinheiro.Formatar(Cartao.TotalCentavos);
     public string Previsao => Cartao.PrevisaoDeCaida.ToString("dd/MM/yyyy");
+    /// <summary>Já passou do dia previsto e não caiu (a data fica vermelha, como na web).</summary>
+    public bool Atrasado => Cartao.PrevisaoDeCaida.Date < DateTime.Today;
 }
 
 public record LinhaCartaoLiquidado(CartaoLiquidado Liquidado)
@@ -25,6 +27,9 @@ public record LinhaCartaoLiquidado(CartaoLiquidado Liquidado)
     public string Valor => Dinheiro.Formatar(Liquidado.TotalCentavos);
     public string Taxa => Dinheiro.Formatar(Liquidado.TaxaCentavos);
     public string Conta => Liquidado.Conta;
+    public bool TemTaxa => Liquidado.TaxaCentavos > 0;
+    /// <summary>"− R$ 2,40" em vermelho, ou "—" sem taxa (web).</summary>
+    public string TaxaTexto => TemTaxa ? "− " + Taxa : "—";
 }
 
 /// <summary>Vendas no cartão que ainda não caíram na conta, e as já liquidadas (que dá para estornar).</summary>
@@ -58,9 +63,15 @@ public partial class CartoesViewModel : ViewModelBase
     [ObservableProperty] private DateTime? _data;
     [ObservableProperty] private string _taxaTexto = "";
     [ObservableProperty] private string _resumo = "";
+    /// <summary>"3 vendas · R$ 450,00" ao lado do título (web).</summary>
+    [ObservableProperty] private string _resumoCurto = "";
+    public bool TemSelecionado => Selecionado is not null;
+    public bool PodeEstornar => LiquidadoSelecionado is not null;
+    partial void OnLiquidadoSelecionadoChanged(LinhaCartaoLiquidado? value) => OnPropertyChanged(nameof(PodeEstornar));
 
     partial void OnSelecionadoChanged(LinhaCartaoAliquidar? value)
     {
+        OnPropertyChanged(nameof(TemSelecionado));
         if (value is null) return;
         // Sugere o dia previsto, mas nunca no futuro (o dinheiro só se registra quando já caiu).
         Data = value.Cartao.PrevisaoDeCaida.Date > _agora().Date ? _agora().Date : value.Cartao.PrevisaoDeCaida.Date;
@@ -105,6 +116,7 @@ public partial class CartoesViewModel : ViewModelBase
         foreach (var c in lista) Aliquidar.Add(new LinhaCartaoAliquidar(c));
         Resumo = lista.Count == 0 ? "Nenhuma venda no cartão esperando cair."
             : $"{lista.Count} venda(s) esperando cair · {Dinheiro.Formatar(lista.Sum(c => c.TotalCentavos))}";
+        ResumoCurto = $"{lista.Count} {(lista.Count == 1 ? "venda" : "vendas")} · {Dinheiro.Formatar(lista.Sum(c => c.TotalCentavos))}";
 
         Liquidados.Clear();
         foreach (var l in await _servico.ListarLiquidadosAsync(hoje.AddDays(-60), hoje)) Liquidados.Add(new LinhaCartaoLiquidado(l));

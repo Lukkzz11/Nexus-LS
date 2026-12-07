@@ -194,6 +194,74 @@ public sealed class CapturaFinanceiroNovo : IDisposable
         Capturador.Desenhar(() => new ClientesView { DataContext = vm }, Path.Combine(saida, "clientes-titulos.png"), 1500, 1300);
     }
 
+    /// <summary>O Financeiro inteiro como abre na Gestão (hub com as 4 abas e as 5 abas de saldos), claro e escuro, para comparar com a web.</summary>
+    [Fact]
+    public async Task Gera_financeiro_web()
+    {
+        var saida = Pasta();
+        if (saida is null) return;
+        await SemearAsync();
+        var lanc = new LancamentoEmpresaService(_banco.Fabrica);
+        await lanc.CriarAsync(new DadosLancamentoEmpresa(Dia(4), TipoMovimentoEmpresa.Saida, "Despesas gerais", "Conta de água", 8900, FormaPagamento.Pix));
+        await lanc.CriarAsync(new DadosLancamentoEmpresa(Dia(12), TipoMovimentoEmpresa.Entrada, "Aporte", "Aporte do sócio", 200000, FormaPagamento.Pix));
+
+        FinanceiroViewModel? fin = null;
+        ContasESaldosViewModel? saldos = null;
+        EntradasESaidasViewModel? es = null;
+        RelatorioFinanceiroViewModel? rel = null;
+        GestaoHubViewModel? hub = null;
+        Capturador.Rodar(() =>
+        {
+            fin = new FinanceiroViewModel(new FinanceiroService(_banco.Fabrica, () => Agora), () => Agora, new CategoriaFinanceiraService(_banco.Fabrica, () => Agora));
+            saldos = new ContasESaldosViewModel(new PosicaoFinanceiraService(_banco.Fabrica, () => Agora),
+                new ContaFinanceiraService(_banco.Fabrica, () => Agora), new LiquidacaoCartaoService(_banco.Fabrica, () => Agora),
+                new ChequeService(_banco.Fabrica, () => Agora), () => Agora, new ChequeEmitidoService(_banco.Fabrica, () => Agora));
+            es = new EntradasESaidasViewModel(lanc, new AnexoService(_banco.Fabrica, Path.Combine(Path.GetTempPath(), "nx-anexos")), () => Agora, () => true);
+            rel = new RelatorioFinanceiroViewModel(new RelatorioFinanceiroService(_banco.Fabrica), () => Agora, () => true);
+            hub = new GestaoHubViewModel("Financeiro", "Contas a pagar e receber, saldos, entradas e saídas avulsas e o relatório do mês.", new[]
+            {
+                new AbaDoHub("lancamentos", "Contas a pagar e receber", () => fin!),
+                new AbaDoHub("contas", "Contas, cartões e saldos", () => saldos!),
+                new AbaDoHub("entradas", "Entradas e saídas", () => es!),
+                new AbaDoHub("relatorio", "Relatório financeiro", () => rel!)
+            }, "lancamentos");
+        });
+        await fin!.Carregamento;
+        await saldos!.Saldos.Carregamento;
+        await AteAsync(() => fin.Linhas.Count > 0);
+        await Task.Delay(400);
+        Capturador.Rodar(() => fin.Selecionada = fin.Linhas.FirstOrDefault(l => l.Descricao == "Conta de luz"));
+
+        var altura = int.TryParse(Environment.GetEnvironmentVariable("NEXUSLS_ALTURA"), out var a) ? a : 980;
+        void Foto(string nome) => Capturador.Desenhar(() => new GestaoHubView { DataContext = hub }, Path.Combine(saida, nome), 1360, altura);
+        void Aba(int i) => Capturador.Rodar(() => hub!.SelecionarAbaCommand.Execute(hub.Abas[i]));
+
+        foreach (var escuro in new[] { false, true })
+        {
+            var s = escuro ? "-escuro" : "";
+            Capturador.Rodar(() => NexusLS.App.Aparencia.GerenciadorDeTema.Aplicar(escuro));
+            try
+            {
+                Aba(0); Foto($"fin-contas{s}.png");
+                Aba(1);
+                for (var sub = 0; sub < 5; sub++)
+                {
+                    var k = sub;
+                    Capturador.Rodar(() => saldos.AbaAtual = k);
+                    await Task.Delay(300);
+                    Foto($"fin-saldos-{k}{s}.png");
+                }
+                Capturador.Rodar(() => saldos.AbaAtual = 0);
+                Aba(2); await Task.Delay(300); Foto($"fin-lanc{s}.png");
+                Aba(3); await Task.Delay(500); Foto($"fin-rel{s}.png");
+            }
+            finally
+            {
+                Capturador.Rodar(() => NexusLS.App.Aparencia.GerenciadorDeTema.Aplicar(false));
+            }
+        }
+    }
+
     [Fact]
     public async Task Gera_contas_e_saldos_cheques_emitidos()
     {
@@ -210,7 +278,7 @@ public sealed class CapturaFinanceiroNovo : IDisposable
         await AteAsync(() => vm.ChequesEmitidos.Cheques.Count >= 4);
         Capturador.Desenhar(() => new ContasESaldosView { DataContext = vm }, Path.Combine(saida, "contas-visao-geral.png"), 1500, 1100);
 
-        vm.ChequesEmitidos.Selecionado = vm.ChequesEmitidos.Cheques.First(c => c.Situacao.StartsWith("Pen") || c.Situacao.StartsWith("Pode"));
+        vm.ChequesEmitidos.Selecionado = vm.ChequesEmitidos.Cheques.First(c => c.Situacao.StartsWith("Em") || c.Situacao.StartsWith("Pode"));
         vm.AbaAtual = 4;   // a aba é ligada ao ViewModel (SelectedIndex), então é por aqui que se escolhe
         Capturador.Desenhar(() => new ContasESaldosView { DataContext = vm }, Path.Combine(saida, "contas-cheques-emitidos.png"), 1500, 1100);
     }

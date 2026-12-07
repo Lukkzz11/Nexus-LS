@@ -62,6 +62,15 @@ public record LinhaLancamento(Lancamento Lancamento, SituacaoLancamento Situacao
         _ => "Em aberto"
     };
     public bool Atrasado => Situacao == SituacaoLancamento.Atrasado;
+    public bool Cancelado => Situacao == SituacaoLancamento.Cancelado;
+    /// <summary>Cor da bolinha da situação (web .sit): ok verde, perigo vermelho, neutro cinza; em aberto fica na cor do texto.</summary>
+    public string SituacaoTag => Situacao switch
+    {
+        SituacaoLancamento.Pago => "ok",
+        SituacaoLancamento.Atrasado => "perigo",
+        SituacaoLancamento.Cancelado => "neutro",
+        _ => ""
+    };
 }
 
 /// <summary>
@@ -121,6 +130,64 @@ public partial class FinanceiroViewModel : ViewModelBase
     public ObservableCollection<LinhaLancamento> Linhas { get; } = new();
     public ObservableCollection<string> DespesasPorCategoria { get; } = new();
 
+    // ----- Lista da tela (igual à web): um segmento "A pagar | A receber" mostra só as contas daquele tipo -----
+    /// <summary>As linhas do tipo escolhido no segmento (a lista completa continua em <see cref="Linhas"/>).</summary>
+    public ObservableCollection<LinhaLancamento> LinhasDoTipo { get; } = new();
+    [ObservableProperty] private bool _listaReceber;
+    public bool ListaPagar { get => !ListaReceber; set { if (value) ListaReceber = false; } }
+    partial void OnListaReceberChanged(bool value)
+    {
+        OnPropertyChanged(nameof(ListaPagar));
+        OnPropertyChanged(nameof(TextoListaVazia));
+        if (Selecionada is not null && (Selecionada.Lancamento.Tipo == TipoLancamento.Receita) != value) Selecionada = null;
+        AtualizarLinhasDoTipo();
+    }
+    public bool ListaVazia => LinhasDoTipo.Count == 0;
+    public string TextoListaVazia => ListaReceber ? "Nenhuma conta a receber neste período." : "Nenhuma conta a pagar neste período.";
+    public string SegmentoPagarTexto => $"A pagar: {APagarTexto}";
+    public string SegmentoReceberTexto => $"A receber: {AReceberTexto}";
+    partial void OnAPagarTextoChanged(string value) => OnPropertyChanged(nameof(SegmentoPagarTexto));
+    partial void OnAReceberTextoChanged(string value) => OnPropertyChanged(nameof(SegmentoReceberTexto));
+
+    private void AtualizarLinhasDoTipo()
+    {
+        var tipo = ListaReceber ? TipoLancamento.Receita : TipoLancamento.Despesa;
+        LinhasDoTipo.Clear();
+        foreach (var l in Linhas.Where(l => l.Lancamento.Tipo == tipo)) LinhasDoTipo.Add(l);
+        OnPropertyChanged(nameof(ListaVazia));
+    }
+
+    /// <summary>Categorias da lista de configuração só do tipo escolhido ("A pagar" ou "A receber"), como chips.</summary>
+    public IEnumerable<LinhaCategoriaFinanceira> CategoriasDoTipo =>
+        CategoriasGerenciadas.Where(c => c.TipoTexto == (NovaCategoriaEhDespesa ? "A pagar" : "A receber"));
+    public bool NovaCategoriaEhReceita { get => !NovaCategoriaEhDespesa; set { if (value) NovaCategoriaEhDespesa = false; } }
+    partial void OnNovaCategoriaEhDespesaChanged(bool value)
+    {
+        OnPropertyChanged(nameof(NovaCategoriaEhReceita));
+        OnPropertyChanged(nameof(CategoriasDoTipo));
+    }
+
+    // ----- Atalho de período marcado no segmento (some quando a data é mudada à mão) -----
+    [ObservableProperty] private string _atalho = "mes";
+    partial void OnAtalhoChanged(string value)
+    {
+        OnPropertyChanged(nameof(AtalhoMes));
+        OnPropertyChanged(nameof(AtalhoAnterior));
+        OnPropertyChanged(nameof(AtalhoProximos));
+    }
+    public bool AtalhoMes { get => Atalho == "mes"; set { if (value && Atalho != "mes") MesAtual(); } }
+    public bool AtalhoAnterior { get => Atalho == "anterior"; set { if (value && Atalho != "anterior") MesAnterior(); } }
+    public bool AtalhoProximos { get => Atalho == "prox30"; set { if (value && Atalho != "prox30") ProximosTrintaDias(); } }
+
+    /// <summary>Quantas vendas entraram no período ("43 vendas" embaixo do total).</summary>
+    [ObservableProperty] private string _vendasDetalhe = "";
+    /// <summary>Despesas por categoria e o que ficou fora do resultado, para o balãozinho dos números.</summary>
+    [ObservableProperty] private string _despesasDetalhe = "";
+    [ObservableProperty] private string _receitasDetalhe = "";
+
+    /// <summary>A View pergunta o dia e a forma (como a web); nulo = usa a forma escolhida e agora.</summary>
+    public Func<LinhaLancamento, (DateTime Dia, FormaPagamento Forma)?>? PedirPagamento { get; set; }
+
     public IReadOnlyList<string> Categorias => FormEhDespesa ? _categoriasDespesa : _categoriasReceita;
 
     /// <summary>As classificações que valem para o tipo escolhido (a primeira é a comum, que conta no resultado).</summary>
@@ -145,8 +212,8 @@ public partial class FinanceiroViewModel : ViewModelBase
     [ObservableProperty] private string _busca = "";
     [ObservableProperty] private LinhaLancamento? _selecionada;
 
-    partial void OnDeChanged(DateTime? value) { if (!_definindoPeriodo) _ = CarregarAsync(); }
-    partial void OnAteChanged(DateTime? value) { if (!_definindoPeriodo) _ = CarregarAsync(); }
+    partial void OnDeChanged(DateTime? value) { if (!_definindoPeriodo) { Atalho = ""; _ = CarregarAsync(); } }
+    partial void OnAteChanged(DateTime? value) { if (!_definindoPeriodo) { Atalho = ""; _ = CarregarAsync(); } }
     partial void OnFiltroTipoChanged(OpcaoFiltro<TipoLancamento>? value) => _ = CarregarAsync();
     partial void OnFiltroSituacaoChanged(OpcaoFiltro<SituacaoLancamento>? value) => _ = CarregarAsync();
     partial void OnBuscaChanged(string value) => _ = CarregarAsync();
@@ -172,7 +239,12 @@ public partial class FinanceiroViewModel : ViewModelBase
     [NotifyPropertyChangedFor(nameof(Classificacoes))]
     private bool _formEhDespesa = true;
     [ObservableProperty] private OpcaoClassificacao _formClassificacao;
-    partial void OnFormEhDespesaChanged(bool value) => FormClassificacao = OpcoesClassificacao(value)[0];
+    partial void OnFormEhDespesaChanged(bool value)
+    {
+        FormClassificacao = OpcoesClassificacao(value)[0];
+        OnPropertyChanged(nameof(FormEhReceita));
+    }
+    public bool FormEhReceita { get => !FormEhDespesa; set { if (value) FormEhDespesa = false; } }
     [ObservableProperty] private string _formDescricao = "";
     [ObservableProperty] private string _formCategoria = "";
     [ObservableProperty] private string _formContraparte = "";
@@ -212,7 +284,8 @@ public partial class FinanceiroViewModel : ViewModelBase
 
     /// <summary>Lançamento já pago (que não veio de compra) só se corrige ou se retira: o original fica cancelado no histórico.</summary>
     public bool PodeCorrigirPago => Selecionada is { Situacao: SituacaoLancamento.Pago } s && s.Lancamento.CompraId is null;
-    public string TextoPagar => Selecionada?.Lancamento.Tipo == TipoLancamento.Receita ? "Marcar como recebido" : "Marcar como pago";
+    public string TextoPagar => Selecionada?.Lancamento.Tipo == TipoLancamento.Receita ? "Receber" : "Pagar";
+    public bool TemSelecionada => Selecionada is not null;
 
     partial void OnSelecionadaChanged(LinhaLancamento? value)
     {
@@ -222,13 +295,14 @@ public partial class FinanceiroViewModel : ViewModelBase
         OnPropertyChanged(nameof(PodeEditar));
         OnPropertyChanged(nameof(PodeCorrigirPago));
         OnPropertyChanged(nameof(TextoPagar));
+        OnPropertyChanged(nameof(TemSelecionada));
     }
 
     // ================= período (atalhos) =================
 
-    [RelayCommand] private void MesAtual() => DefinirPeriodo(Primeiro(_agora().Date), Primeiro(_agora().Date).AddMonths(1).AddDays(-1));
-    [RelayCommand] private void MesAnterior() { var p = Primeiro(_agora().Date).AddMonths(-1); DefinirPeriodo(p, p.AddMonths(1).AddDays(-1)); }
-    [RelayCommand] private void ProximosTrintaDias() => DefinirPeriodo(_agora().Date, _agora().Date.AddDays(30));
+    [RelayCommand] private void MesAtual() { Atalho = "mes"; DefinirPeriodo(Primeiro(_agora().Date), Primeiro(_agora().Date).AddMonths(1).AddDays(-1)); }
+    [RelayCommand] private void MesAnterior() { Atalho = "anterior"; var p = Primeiro(_agora().Date).AddMonths(-1); DefinirPeriodo(p, p.AddMonths(1).AddDays(-1)); }
+    [RelayCommand] private void ProximosTrintaDias() { Atalho = "prox30"; DefinirPeriodo(_agora().Date, _agora().Date.AddDays(30)); }
 
     private static DateTime Primeiro(DateTime d) => new(d.Year, d.Month, 1);
 
@@ -262,6 +336,7 @@ public partial class FinanceiroViewModel : ViewModelBase
         Linhas.Clear();
         foreach (var l in lista) Linhas.Add(new LinhaLancamento(l, RegrasFinanceiras.Situacao(l, hoje)));
         Selecionada = Linhas.FirstOrDefault(l => l.Id == idSelecionado);
+        AtualizarLinhasDoTipo();
 
         VendasTexto = Dinheiro.Formatar(resumo.VendasCentavos);
         LucroBrutoTexto = Dinheiro.Formatar(resumo.LucroBrutoCentavos);
@@ -280,6 +355,9 @@ public partial class FinanceiroViewModel : ViewModelBase
             : "Nenhuma conta atrasada";
         DespesasPorCategoria.Clear();
         foreach (var c in resumo.DespesasPorCategoria) DespesasPorCategoria.Add($"{c.Categoria}: {Dinheiro.Formatar(c.TotalCentavos)}");
+        VendasDetalhe = resumo.QuantidadeVendas == 1 ? "1 venda" : $"{resumo.QuantidadeVendas} vendas";
+        DespesasDetalhe = string.Join("\n", DespesasPorCategoria.Append(SaidasForaTexto).Append(AtrasadosTexto));
+        ReceitasDetalhe = EntradasForaTexto;
     });
 
     // ================= categorias =================
@@ -293,6 +371,7 @@ public partial class FinanceiroViewModel : ViewModelBase
         foreach (var c in todas)
             CategoriasGerenciadas.Add(new LinhaCategoriaFinanceira(c.Id, c.Nome, c.Tipo == TipoLancamento.Despesa ? "A pagar" : "A receber", c.Ativa));
         OnPropertyChanged(nameof(Categorias));
+        OnPropertyChanged(nameof(CategoriasDoTipo));
     }
 
     [RelayCommand]
@@ -419,7 +498,13 @@ public partial class FinanceiroViewModel : ViewModelBase
     private Task PagarAsync() => ExecutarAsync(async () =>
     {
         if (Selecionada is not { } s || !PodePagar) return;
-        await _financeiro.PagarAsync(s.Id, PagarForma.Forma);
+        if (PedirPagamento is not null)
+        {
+            if (PedirPagamento(s) is not { } escolha) return;
+            var quando = escolha.Dia.Date == _agora().Date ? _agora() : escolha.Dia.Date.AddHours(12);
+            await _financeiro.PagarAsync(s.Id, escolha.Forma, quando);
+        }
+        else await _financeiro.PagarAsync(s.Id, PagarForma.Forma);
         MostrarSucesso(s.Lancamento.Tipo == TipoLancamento.Receita ? "Recebimento registrado." : "Pagamento registrado.");
         await CarregarAsync();
     });

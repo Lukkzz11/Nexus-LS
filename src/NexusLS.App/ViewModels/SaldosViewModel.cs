@@ -6,7 +6,7 @@ using NexusLS.Core.Services;
 
 namespace NexusLS.App.ViewModels;
 
-public record LinhaSaldoConta(int Id, string Nome, string Tipo, string SaldoInicial, string Entradas, string Saidas, string Saldo);
+public record LinhaSaldoConta(int Id, string Nome, string Tipo, string SaldoInicial, string Entradas, string Saidas, string Saldo, bool Padrao = false);
 
 /// <summary>
 /// Visão geral do dinheiro: saldo disponível (gaveta + bancos), a receber, a pagar, em compensação (cheques e cartões),
@@ -47,6 +47,23 @@ public partial class SaldosViewModel : ViewModelBase
     [ObservableProperty] private string _emCompensacaoTexto = "";
     [ObservableProperty] private string _emCompensacaoDetalhe = "";
     [ObservableProperty] private string _emitidosTexto = "";
+    /// <summary>"recebidos R$ · emitidos R$" embaixo do Em compensação (como a web).</summary>
+    [ObservableProperty] private string _recebidosCompensacaoTexto = "";
+    [ObservableProperty] private string _emitidosCompensacaoTexto = "";
+    /// <summary>Despesas por categoria em texto, para o balãozinho da linha de despesas.</summary>
+    public string DespesasPorCategoriaTexto => string.Join(Environment.NewLine, DespesasPorCategoria);
+
+    // ----- Atalho de período marcado no segmento (some quando a data é mudada à mão) -----
+    [ObservableProperty] private string _atalho = "mes";
+    partial void OnAtalhoChanged(string value)
+    {
+        OnPropertyChanged(nameof(AtalhoHoje));
+        OnPropertyChanged(nameof(AtalhoSete));
+        OnPropertyChanged(nameof(AtalhoMes));
+    }
+    public bool AtalhoHoje { get => Atalho == "hoje"; set { if (value && Atalho != "hoje") Hoje(); } }
+    public bool AtalhoSete { get => Atalho == "7"; set { if (value && Atalho != "7") UltimosSeteDias(); } }
+    public bool AtalhoMes { get => Atalho == "mes"; set { if (value && Atalho != "mes") MesAtual(); } }
     public bool TemEmitidos => EmitidosTexto.Length > 0;
     partial void OnEmitidosTextoChanged(string value) => OnPropertyChanged(nameof(TemEmitidos));
     [ObservableProperty] private string _projecao7Texto = "";
@@ -63,8 +80,8 @@ public partial class SaldosViewModel : ViewModelBase
     [ObservableProperty] private bool _resultadoNegativo;
     [ObservableProperty] private bool _temAvisos;
 
-    partial void OnDeChanged(DateTime? value) { if (!_definindoPeriodo) _ = CarregarAsync(); }
-    partial void OnAteChanged(DateTime? value) { if (!_definindoPeriodo) _ = CarregarAsync(); }
+    partial void OnDeChanged(DateTime? value) { if (!_definindoPeriodo) { Atalho = ""; _ = CarregarAsync(); } }
+    partial void OnAteChanged(DateTime? value) { if (!_definindoPeriodo) { Atalho = ""; _ = CarregarAsync(); } }
 
     [RelayCommand]
     public Task CarregarAsync() => ExecutarAsync(async () =>
@@ -80,9 +97,9 @@ public partial class SaldosViewModel : ViewModelBase
 
         Contas.Clear();
         foreach (var c in p.Contas)
-            Contas.Add(new LinhaSaldoConta(c.Id, c.Nome, c.Tipo == TipoContaFin.Caixa ? "Dinheiro" : "Banco",
+            Contas.Add(new LinhaSaldoConta(c.Id, c.Nome, c.Tipo == TipoContaFin.Caixa ? "Dinheiro" : "Conta de banco",
                 Dinheiro.Formatar(c.SaldoInicialCentavos), Dinheiro.Formatar(c.EntradasCentavos),
-                Dinheiro.Formatar(c.SaidasCentavos), Dinheiro.Formatar(c.DisponivelCentavos)));
+                Dinheiro.Formatar(c.SaidasCentavos), Dinheiro.Formatar(c.DisponivelCentavos), c.Padrao));
 
         SaldoDisponivelTexto = Dinheiro.Formatar(p.SaldoDisponivelCentavos);
         DinheiroFisicoTexto = Dinheiro.Formatar(p.DinheiroFisicoCentavos);
@@ -94,6 +111,8 @@ public partial class SaldosViewModel : ViewModelBase
         APagarDetalhe = Detalhe(p.APagar);
         EmCompensacaoTexto = Dinheiro.Formatar(p.EmCompensacao.TotalCentavos);
         EmCompensacaoDetalhe = $"Cheques {Dinheiro.Formatar(p.EmCompensacao.ChequesCentavos)} · Cartões {Dinheiro.Formatar(p.EmCompensacao.CartoesCentavos)}";
+        RecebidosCompensacaoTexto = Dinheiro.Formatar(p.EmCompensacao.ChequesCentavos + p.EmCompensacao.CartoesCentavos);
+        EmitidosCompensacaoTexto = Dinheiro.Formatar(p.EmCompensacao.ChequesEmitidosCentavos);
         EmitidosTexto = p.EmCompensacao.ChequesEmitidosCentavos > 0
             ? $"Cheques emitidos (a sair): {Dinheiro.Formatar(p.EmCompensacao.ChequesEmitidosCentavos)}" : "";
 
@@ -114,6 +133,7 @@ public partial class SaldosViewModel : ViewModelBase
         DespesasPorCategoria.Clear();
         foreach (var d in per.DespesasPorCategoria.OrderByDescending(d => d.Value))
             DespesasPorCategoria.Add($"{d.Key}: {Dinheiro.Formatar(d.Value)}");
+        OnPropertyChanged(nameof(DespesasPorCategoriaTexto));
 
         Avisos.Clear();
         foreach (var a in p.Avisos) Avisos.Add(a.Mensagem);
@@ -126,9 +146,9 @@ public partial class SaldosViewModel : ViewModelBase
             ? "Nada em aberto"
             : $"{p.Quantidade} item(ns) · Vencido {Dinheiro.Formatar(p.VencidoCentavos)} · Em compensação {Dinheiro.Formatar(p.EmCompensacaoCentavos)}";
 
-    [RelayCommand] private void Hoje() => Definir(DateTime.Today, DateTime.Today);
-    [RelayCommand] private void UltimosSeteDias() => Definir(DateTime.Today.AddDays(-6), DateTime.Today);
-    [RelayCommand] private void MesAtual() => Definir(new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1), DateTime.Today);
+    [RelayCommand] private void Hoje() { Atalho = "hoje"; Definir(DateTime.Today, DateTime.Today); }
+    [RelayCommand] private void UltimosSeteDias() { Atalho = "7"; Definir(DateTime.Today.AddDays(-6), DateTime.Today); }
+    [RelayCommand] private void MesAtual() { Atalho = "mes"; Definir(new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1), DateTime.Today); }
 
     private void Definir(DateTime de, DateTime ate)
     {

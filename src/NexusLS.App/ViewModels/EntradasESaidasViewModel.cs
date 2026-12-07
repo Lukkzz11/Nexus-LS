@@ -10,7 +10,10 @@ namespace NexusLS.App.ViewModels;
 
 /// <summary>Uma linha da lista de entradas e saídas, com os textos prontos.</summary>
 public sealed record LinhaLancamentoEmpresa(int Id, string Data, string Tipo, string Descricao, string Categoria, string Forma, string Valor,
-    string Anexos, bool EhEntrada);
+    string Anexos, bool EhEntrada)
+{
+    public bool TemAnexo => Anexos.Length > 0;
+}
 
 /// <summary>Um arquivo anexado ao lançamento escolhido.</summary>
 public sealed record LinhaAnexo(int Id, string Nome, string Detalhe, bool Existe, string CaminhoRelativo)
@@ -95,7 +98,21 @@ public partial class EntradasESaidasViewModel : PeriodoViewModelBase
     [ObservableProperty] private bool _semPermissao;
     [ObservableProperty] private bool _vazio;
 
-    partial void OnFiltroTipoChanged(OpcaoFiltro<TipoMovimentoEmpresa> value) => FiltroMudou();
+    partial void OnFiltroTipoChanged(OpcaoFiltro<TipoMovimentoEmpresa> value)
+    {
+        OnPropertyChanged(nameof(FiltroTodos));
+        OnPropertyChanged(nameof(FiltroEntradas));
+        OnPropertyChanged(nameof(FiltroSaidas));
+        FiltroMudou();
+    }
+
+    // ----- segmento Todos | Entradas | Saídas (igual à web) -----
+    public bool FiltroTodos { get => FiltroTipo?.Valor is null; set { if (value && FiltroTipo?.Valor is not null) FiltroTipo = OpcoesTipo[0]; } }
+    public bool FiltroEntradas { get => FiltroTipo?.Valor == TipoMovimentoEmpresa.Entrada; set { if (value && !FiltroEntradas) FiltroTipo = OpcoesTipo[1]; } }
+    public bool FiltroSaidas { get => FiltroTipo?.Valor == TipoMovimentoEmpresa.Saida; set { if (value && !FiltroSaidas) FiltroTipo = OpcoesTipo[2]; } }
+
+    /// <summary>Título do formulário como na web ("Novo" / "Editar lançamento"); o nº fica no balãozinho.</summary>
+    public string TituloFormularioCurto => EditandoId is null ? "Novo" : "Editar lançamento";
     partial void OnFiltroCategoriaChanged(string value) => FiltroMudou();
     partial void OnFiltroAnexoChanged(string value) => FiltroMudou();
     partial void OnFiltroTextoChanged(string value) => FiltroMudou();
@@ -201,6 +218,7 @@ public partial class EntradasESaidasViewModel : PeriodoViewModelBase
     partial void OnEditandoIdChanged(int? value)
     {
         OnPropertyChanged(nameof(TituloFormulario));
+        OnPropertyChanged(nameof(TituloFormularioCurto));
         OnPropertyChanged(nameof(EstaEditando));
         OnPropertyChanged(nameof(PodeAnexar));
         OnPropertyChanged(nameof(DicaAnexo));

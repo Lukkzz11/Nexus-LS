@@ -1,104 +1,196 @@
 <UserControl x:Class="NexusLS.App.Views.RelatorioFinanceiroView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:v="clr-namespace:NexusLS.App.Views">
+             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+             Foreground="{DynamicResource CorTexto}">
+
+    <!-- Igual à web aprovada (Financeiro › Relatório financeiro): nota; período com Este mês | Mês anterior | 7 dias e
+         "Exportar para Excel (CSV)" à direita; painéis Por forma de pagamento e Por dia; "Por categoria" com Entradas e
+         Saídas lançadas lado a lado. Os totais do app ficam numa linha discreta embaixo do período. -->
     <Grid>
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
-            <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
-        <TextBlock Text="Relatório financeiro" Style="{StaticResource TituloTela}" Margin="0,0,0,4" />
-        <TextBlock Grid.Row="1" Style="{StaticResource TextoApoio}" Margin="0,0,0,12"
+        <TextBlock Style="{StaticResource NotaWeb}" FontSize="13" Margin="0,0,0,12"
                    Text="O que entrou e o que saiu da empresa no período: vendas do caixa mais as entradas e saídas que você lançou." />
 
-        <StackPanel Grid.Row="2" Margin="0,0,0,12" Visibility="{Binding SemPermissao, Converter={StaticResource BoolInverso}}">
-            <v:BarraPeriodo />
-            <WrapPanel Margin="0,10,0,0">
-                <Button Content="Exportar para Excel (CSV)" Style="{StaticResource BotaoSecundario}" Padding="14,8" Command="{Binding ExportarCommand}"
-                        AutomationProperties.Name="Exportar o relatório financeiro em CSV" />
-                <TextBlock Text="{Binding TextoPeriodo}" Style="{StaticResource TextoApoio}" VerticalAlignment="Center" Margin="16,0,0,0" />
-            </WrapPanel>
-        </StackPanel>
-
-        <ItemsControl Grid.Row="3" ItemsSource="{Binding Resumo}" Margin="0,0,0,12" Focusable="False"
-                      Visibility="{Binding SemPermissao, Converter={StaticResource BoolInverso}}">
-            <ItemsControl.ItemsPanel>
-                <ItemsPanelTemplate><v:GradeDeCartoes LarguraMinima="230" MaximoColunas="4" Espaco="12" IgualarAltura="True" /></ItemsPanelTemplate>
-            </ItemsControl.ItemsPanel>
-        </ItemsControl>
-
-        <Grid Grid.Row="4" Visibility="{Binding SemPermissao, Converter={StaticResource BoolInverso}}">
-            <TabControl Style="{StaticResource AbasSublinhadas}" Padding="0,10,0,0" AutomationProperties.Name="Detalhes do relatório financeiro">
-                <TabItem Header="Por forma de pagamento">
-                    <DataGrid ItemsSource="{Binding PorForma}" AutoGenerateColumns="False" IsReadOnly="True" HeadersVisibility="Column"
-                              BorderThickness="0" Background="Transparent" AutomationProperties.Name="Valores por forma de pagamento">
-                        <DataGrid.Columns>
-                            <DataGridTextColumn Header="Forma de pagamento" Binding="{Binding Forma, Mode=OneWay}" Width="2*" />
-                            <DataGridTextColumn Header="Vendas" Binding="{Binding Vendas, Mode=OneWay}" Width="1*" />
-                            <DataGridTextColumn Header="Entradas lançadas" Binding="{Binding Entradas, Mode=OneWay}" Width="1*" />
-                            <DataGridTextColumn Header="Saídas lançadas" Binding="{Binding Saidas, Mode=OneWay}" Width="1*" />
-                        </DataGrid.Columns>
-                    </DataGrid>
-                </TabItem>
-                <TabItem Header="Por dia">
-                    <DataGrid ItemsSource="{Binding PorDia}" AutoGenerateColumns="False" IsReadOnly="True" HeadersVisibility="Column"
-                              BorderThickness="0" Background="Transparent" AutomationProperties.Name="Valores por dia">
-                        <DataGrid.Columns>
-                            <DataGridTextColumn Header="Dia" Binding="{Binding Dia, Mode=OneWay}" Width="1*" />
-                            <DataGridTextColumn Header="Vendas" Binding="{Binding Vendas, Mode=OneWay}" Width="1*" />
-                            <DataGridTextColumn Header="Entradas lançadas" Binding="{Binding Entradas, Mode=OneWay}" Width="1*" />
-                            <DataGridTextColumn Header="Saídas lançadas" Binding="{Binding Saidas, Mode=OneWay}" Width="1*" />
-                            <DataGridTextColumn Header="Saldo do dia" Binding="{Binding SaldoDoDia, Mode=OneWay}" Width="1*" />
-                            <DataGridTextColumn Header="Saldo acumulado" Binding="{Binding Acumulado, Mode=OneWay}" Width="1*" />
-                        </DataGrid.Columns>
-                    </DataGrid>
-                </TabItem>
-                <TabItem Header="Por categoria">
-                    <Grid>
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="16" />
-                            <ColumnDefinition Width="*" />
-                        </Grid.ColumnDefinitions>
-                        <DockPanel>
-                            <TextBlock DockPanel.Dock="Top" Text="Entradas lançadas" Style="{StaticResource TituloSecao}" Margin="0,8,0,8" />
-                            <DataGrid ItemsSource="{Binding EntradasPorCategoria}" AutoGenerateColumns="False" IsReadOnly="True" HeadersVisibility="Column"
-                                      BorderThickness="0" Background="Transparent" AutomationProperties.Name="Entradas por categoria">
-                                <DataGrid.Columns>
-                                    <DataGridTextColumn Header="Categoria" Binding="{Binding Categoria, Mode=OneWay}" Width="2*" />
-                                    <DataGridTextColumn Header="Valor" Binding="{Binding Valor, Mode=OneWay}" Width="1*" />
-                                    <DataGridTextColumn Header="Lançamentos" Binding="{Binding Quantidade, Mode=OneWay}" Width="1*" />
-                                </DataGrid.Columns>
-                            </DataGrid>
-                        </DockPanel>
-                        <DockPanel Grid.Column="2">
-                            <TextBlock DockPanel.Dock="Top" Text="Saídas lançadas" Style="{StaticResource TituloSecao}" Margin="0,8,0,8" />
-                            <DataGrid ItemsSource="{Binding SaidasPorCategoria}" AutoGenerateColumns="False" IsReadOnly="True" HeadersVisibility="Column"
-                                      BorderThickness="0" Background="Transparent" AutomationProperties.Name="Saídas por categoria">
-                                <DataGrid.Columns>
-                                    <DataGridTextColumn Header="Categoria" Binding="{Binding Categoria, Mode=OneWay}" Width="2*" />
-                                    <DataGridTextColumn Header="Valor" Binding="{Binding Valor, Mode=OneWay}" Width="1*" />
-                                    <DataGridTextColumn Header="Lançamentos" Binding="{Binding Quantidade, Mode=OneWay}" Width="1*" />
-                                </DataGrid.Columns>
-                            </DataGrid>
-                        </DockPanel>
-                    </Grid>
-                </TabItem>
-            </TabControl>
-        </Grid>
-
-        <Border Grid.Row="4" Style="{StaticResource FaixaAviso}" VerticalAlignment="Top" Visibility="{Binding SemPermissao, Converter={StaticResource BoolVis}}">
+        <Border Grid.Row="1" Grid.RowSpan="2" Style="{StaticResource FaixaAviso}" VerticalAlignment="Top"
+                Visibility="{Binding SemPermissao, Converter={StaticResource BoolVis}}">
             <TextBlock Text="Você não tem permissão para ver os valores financeiros. Peça a um gerente ou administrador." TextWrapping="Wrap" />
         </Border>
 
-        <StackPanel Grid.Row="5">
-            <TextBlock Text="{Binding AvisoDevolucao}" Style="{StaticResource TextoApoio}" Margin="0,8,0,0" />
-            <TextBlock Text="{Binding Mensagem}" Style="{StaticResource TextoMensagem}" AutomationProperties.Name="Mensagem do relatório financeiro" />
+        <StackPanel Grid.Row="1" Margin="0,0,0,14" Visibility="{Binding SemPermissao, Converter={StaticResource BoolInverso}}">
+            <DockPanel LastChildFill="False">
+                <Button DockPanel.Dock="Right" Style="{StaticResource BotaoSecundario}" Height="32" Padding="12,0" FontSize="13" VerticalAlignment="Center"
+                        Command="{Binding ExportarCommand}" AutomationProperties.Name="Exportar o relatório financeiro em CSV">
+                    <StackPanel Orientation="Horizontal">
+                        <ui:SymbolIcon Symbol="ArrowDownload16" FontSize="15" Margin="0,0,6,0" VerticalAlignment="Center" />
+                        <TextBlock Text="Exportar para Excel (CSV)" VerticalAlignment="Center" />
+                    </StackPanel>
+                </Button>
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock Text="De:" VerticalAlignment="Center" FontSize="13" Foreground="{DynamicResource CorTextoSuave}" Margin="0,0,8,0" />
+                    <DatePicker SelectedDateFormat="Short" SelectedDate="{Binding De}" Width="150" VerticalContentAlignment="Center" AutomationProperties.Name="De" />
+                    <TextBlock Text="até:" VerticalAlignment="Center" FontSize="13" Foreground="{DynamicResource CorTextoSuave}" Margin="8,0,8,0" />
+                    <DatePicker SelectedDateFormat="Short" SelectedDate="{Binding Ate}" Width="150" VerticalContentAlignment="Center" AutomationProperties.Name="Até" />
+                    <Border Style="{StaticResource MolduraSegmento}" Margin="8,0,0,0" VerticalAlignment="Center">
+                        <StackPanel Orientation="Horizontal">
+                            <RadioButton Content="Este mês" GroupName="PeriodoRel" Style="{StaticResource SegmentoPrimeiro}" FontSize="12.5" IsChecked="{Binding AtalhoMes, Mode=TwoWay}" />
+                            <RadioButton Content="Mês anterior" GroupName="PeriodoRel" Style="{StaticResource Segmento}" FontSize="12.5" IsChecked="{Binding AtalhoAnterior, Mode=TwoWay}" />
+                            <RadioButton Content="7 dias" GroupName="PeriodoRel" Style="{StaticResource Segmento}" FontSize="12.5" IsChecked="{Binding AtalhoSete, Mode=TwoWay}" />
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </DockPanel>
+            <!-- Totais do período (a mais do app), numa linha só -->
+            <ItemsControl ItemsSource="{Binding Resumo}" Margin="0,8,0,0" Focusable="False" ToolTip="{Binding TextoPeriodo}">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <TextBlock FontSize="12.5" Foreground="{DynamicResource CorTextoSuave}" Margin="0,0,18,0" ToolTip="{Binding Detalhe}">
+                            <Run Text="{Binding Titulo, Mode=OneWay}" /><Run Text=": " />
+                            <Run Text="{Binding Valor, Mode=OneWay}" FontWeight="SemiBold">
+                                <Run.Style>
+                                    <Style TargetType="Run">
+                                        <Setter Property="Foreground" Value="{DynamicResource CorTexto}" />
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding Negativo}" Value="True">
+                                                <Setter Property="Foreground" Value="{DynamicResource CorPerigo}" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Run.Style>
+                            </Run>
+                        </TextBlock>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <TextBlock Text="{Binding AvisoDevolucao}" FontSize="12.5" Foreground="{DynamicResource CorTextoSuave}" Margin="0,4,0,0" TextWrapping="Wrap">
+                <TextBlock.Style>
+                    <Style TargetType="TextBlock">
+                        <Style.Triggers>
+                            <Trigger Property="Text" Value=""><Setter Property="Visibility" Value="Collapsed" /></Trigger>
+                        </Style.Triggers>
+                    </Style>
+                </TextBlock.Style>
+            </TextBlock>
         </StackPanel>
+
+        <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto" Visibility="{Binding SemPermissao, Converter={StaticResource BoolInverso}}">
+        <StackPanel Margin="0,0,4,0">
+            <!-- Por forma de pagamento -->
+            <Border Style="{StaticResource Painel}" Padding="0">
+                <StackPanel>
+                    <TextBlock Text="Por forma de pagamento" Style="{StaticResource TituloPainelWeb}" Margin="16,12,16,10" />
+                    <DataGrid x:Name="GradeForma" Style="{StaticResource GradeWeb}" RowStyle="{StaticResource LinhaWeb}" ItemsSource="{Binding PorForma}"
+                              AutomationProperties.Name="Valores por forma de pagamento">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="Forma de pagamento" Binding="{Binding Forma, Mode=OneWay}" Width="2*" ElementStyle="{StaticResource CelulaWeb}" />
+                            <DataGridTextColumn Header="Vendas" Binding="{Binding Vendas, Mode=OneWay}" Width="1*" HeaderStyle="{StaticResource CabecalhoNumero}" ElementStyle="{StaticResource CelulaNumeroWeb}" />
+                            <DataGridTextColumn Header="Entradas lançadas" Binding="{Binding Entradas, Mode=OneWay}" Width="1*" HeaderStyle="{StaticResource CabecalhoNumero}" ElementStyle="{StaticResource CelulaNumeroWeb}" />
+                            <DataGridTextColumn Header="Saídas lançadas" Binding="{Binding Saidas, Mode=OneWay}" Width="1*" HeaderStyle="{StaticResource CabecalhoNumero}" ElementStyle="{StaticResource CelulaNumeroWeb}" />
+                        </DataGrid.Columns>
+                    </DataGrid>
+                    <TextBlock Text="Nada no período." HorizontalAlignment="Center" Margin="0,18" FontSize="13.5" Foreground="{DynamicResource CorTextoSuave}"
+                               Visibility="{Binding Items.Count, ElementName=GradeForma, Converter={StaticResource MaiorQueZeroVis}, ConverterParameter=inverso}" />
+                </StackPanel>
+            </Border>
+
+            <!-- Por dia -->
+            <Border Style="{StaticResource Painel}" Padding="0" Margin="0,14,0,0">
+                <StackPanel>
+                    <TextBlock Text="Por dia" Style="{StaticResource TituloPainelWeb}" Margin="16,12,16,10" />
+                    <DataGrid x:Name="GradeDia" Style="{StaticResource GradeWeb}" RowStyle="{StaticResource LinhaWeb}" ItemsSource="{Binding PorDiaComMovimento}"
+                              AutomationProperties.Name="Valores por dia" MaxHeight="440">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="Dia" Binding="{Binding Dia, Mode=OneWay}" Width="1*" ElementStyle="{StaticResource CelulaWeb}" />
+                            <DataGridTextColumn Header="Vendas" Binding="{Binding Vendas, Mode=OneWay}" Width="1*" HeaderStyle="{StaticResource CabecalhoNumero}" ElementStyle="{StaticResource CelulaNumeroWeb}" />
+                            <DataGridTextColumn Header="Entradas lançadas" Binding="{Binding Entradas, Mode=OneWay}" Width="1*" HeaderStyle="{StaticResource CabecalhoNumero}" ElementStyle="{StaticResource CelulaNumeroWeb}" />
+                            <DataGridTextColumn Header="Saídas lançadas" Binding="{Binding Saidas, Mode=OneWay}" Width="1*" HeaderStyle="{StaticResource CabecalhoNumero}" ElementStyle="{StaticResource CelulaNumeroWeb}" />
+                            <DataGridTextColumn Header="Saldo do dia" Binding="{Binding SaldoDoDia, Mode=OneWay}" Width="1*" HeaderStyle="{StaticResource CabecalhoNumero}">
+                                <DataGridTextColumn.ElementStyle>
+                                    <Style TargetType="TextBlock" BasedOn="{StaticResource CelulaNumeroWeb}">
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding SaldoNegativo}" Value="True">
+                                                <Setter Property="Foreground" Value="{DynamicResource CorPerigo}" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </DataGridTextColumn.ElementStyle>
+                            </DataGridTextColumn>
+                            <DataGridTextColumn Header="Saldo acumulado" Binding="{Binding Acumulado, Mode=OneWay}" Width="1*" HeaderStyle="{StaticResource CabecalhoNumero}">
+                                <DataGridTextColumn.ElementStyle>
+                                    <Style TargetType="TextBlock" BasedOn="{StaticResource CelulaNumeroWeb}">
+                                        <Setter Property="FontWeight" Value="Bold" />
+                                    </Style>
+                                </DataGridTextColumn.ElementStyle>
+                            </DataGridTextColumn>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                    <TextBlock Text="Nada no período." HorizontalAlignment="Center" Margin="0,18" FontSize="13.5" Foreground="{DynamicResource CorTextoSuave}"
+                               Visibility="{Binding Items.Count, ElementName=GradeDia, Converter={StaticResource MaiorQueZeroVis}, ConverterParameter=inverso}" />
+                </StackPanel>
+            </Border>
+
+            <!-- Por categoria -->
+            <TextBlock Text="Por categoria" FontSize="15" FontWeight="Bold" Margin="0,18,0,10" />
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="14" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <Border Style="{StaticResource Painel}" Padding="0" VerticalAlignment="Top">
+                    <StackPanel>
+                        <TextBlock Text="Entradas lançadas" Style="{StaticResource TituloPainelWeb}" Margin="16,12,16,10" />
+                        <DataGrid x:Name="GradeCatEntradas" Style="{StaticResource GradeWeb}" RowStyle="{StaticResource LinhaWeb}" ItemsSource="{Binding EntradasPorCategoria}"
+                                  AutomationProperties.Name="Entradas por categoria">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="Categoria" Binding="{Binding Categoria, Mode=OneWay}" Width="2*" ElementStyle="{StaticResource CelulaWeb}" />
+                                <DataGridTextColumn Header="Valor" Binding="{Binding Valor, Mode=OneWay}" Width="1*" HeaderStyle="{StaticResource CabecalhoNumero}" ElementStyle="{StaticResource CelulaNumeroWeb}" />
+                                <DataGridTextColumn Header="Lançamentos" Binding="{Binding Quantidade, Mode=OneWay}" Width="1*">
+                                    <DataGridTextColumn.ElementStyle>
+                                        <Style TargetType="TextBlock" BasedOn="{StaticResource CelulaWeb}">
+                                            <Setter Property="HorizontalAlignment" Value="Center" />
+                                        </Style>
+                                    </DataGridTextColumn.ElementStyle>
+                                </DataGridTextColumn>
+                            </DataGrid.Columns>
+                        </DataGrid>
+                        <TextBlock Text="Nenhum lançamento." HorizontalAlignment="Center" Margin="0,18" FontSize="13.5" Foreground="{DynamicResource CorTextoSuave}"
+                                   Visibility="{Binding Items.Count, ElementName=GradeCatEntradas, Converter={StaticResource MaiorQueZeroVis}, ConverterParameter=inverso}" />
+                    </StackPanel>
+                </Border>
+                <Border Grid.Column="2" Style="{StaticResource Painel}" Padding="0" VerticalAlignment="Top">
+                    <StackPanel>
+                        <TextBlock Text="Saídas lançadas" Style="{StaticResource TituloPainelWeb}" Margin="16,12,16,10" />
+                        <DataGrid x:Name="GradeCatSaidas" Style="{StaticResource GradeWeb}" RowStyle="{StaticResource LinhaWeb}" ItemsSource="{Binding SaidasPorCategoria}"
+                                  AutomationProperties.Name="Saídas por categoria">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="Categoria" Binding="{Binding Categoria, Mode=OneWay}" Width="2*" ElementStyle="{StaticResource CelulaWeb}" />
+                                <DataGridTextColumn Header="Valor" Binding="{Binding Valor, Mode=OneWay}" Width="1*" HeaderStyle="{StaticResource CabecalhoNumero}" ElementStyle="{StaticResource CelulaNumeroWeb}" />
+                                <DataGridTextColumn Header="Lançamentos" Binding="{Binding Quantidade, Mode=OneWay}" Width="1*">
+                                    <DataGridTextColumn.ElementStyle>
+                                        <Style TargetType="TextBlock" BasedOn="{StaticResource CelulaWeb}">
+                                            <Setter Property="HorizontalAlignment" Value="Center" />
+                                        </Style>
+                                    </DataGridTextColumn.ElementStyle>
+                                </DataGridTextColumn>
+                            </DataGrid.Columns>
+                        </DataGrid>
+                        <TextBlock Text="Nenhum lançamento." HorizontalAlignment="Center" Margin="0,18" FontSize="13.5" Foreground="{DynamicResource CorTextoSuave}"
+                                   Visibility="{Binding Items.Count, ElementName=GradeCatSaidas, Converter={StaticResource MaiorQueZeroVis}, ConverterParameter=inverso}" />
+                    </StackPanel>
+                </Border>
+            </Grid>
+
+            <TextBlock Text="{Binding Mensagem}" Style="{StaticResource TextoMensagem}" Margin="0,10,0,0" AutomationProperties.Name="Mensagem do relatório financeiro" />
+        </StackPanel>
+        </ScrollViewer>
     </Grid>
 </UserControl>

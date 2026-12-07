@@ -169,6 +169,6 @@ public static class MotorFinanceiro
         public bool Vale(DateTime data) => _conta.DataSaldoInicial is not DateTime inicio || data.Date >= inicio.Date;
 
         public SaldoConta Resultado() => new(_conta.Id, _conta.Nome, _conta.Tipo, _conta.SaldoInicialCentavos,
-            Entradas, Saidas, _conta.SaldoInicialCentavos + Entradas - Saidas);
+            Entradas, Saidas, _conta.SaldoInicialCentavos + Entradas - Saidas, _conta.Padrao);
     }
 }

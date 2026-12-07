@@ -15,6 +15,12 @@ public record LinhaConta(ContaFinanceira Conta)
     public string Tipo => Conta.Tipo == TipoContaFin.Caixa ? "Dinheiro" : "Banco";
     public string SaldoInicial => Dinheiro.Formatar(Conta.SaldoInicialCentavos);
     public string Desde => Conta.DataSaldoInicial?.ToString("dd/MM/yyyy") ?? "—";
+    // Textos da tabela igual à web: nome em negrito com "· padrão" ao lado, tipo por extenso e a situação com bolinha.
+    public string NomeSimples => Conta.Nome;
+    public bool Padrao => Conta.Padrao;
+    public string TipoTexto => Conta.Tipo == TipoContaFin.Caixa ? "Dinheiro" : "Conta de banco";
+    public string SituacaoTexto => Conta.Ativa ? "Em uso" : "Desativada";
+    public string SituacaoTag => Conta.Ativa ? "ok" : "neutro";
 }
 
 public record LinhaTransferencia(TransferenciaConta Transferencia, string Origem, string Destino)
@@ -25,6 +31,9 @@ public record LinhaTransferencia(TransferenciaConta Transferencia, string Origem
     public string Valor => Dinheiro.Formatar(Transferencia.ValorCentavos);
     public string Situacao => Transferencia.Cancelada ? "Cancelada" : "Feita";
     public string DeParaTexto => $"{Origem} → {Destino}";
+    public bool Cancelada => Transferencia.Cancelada;
+    public string SituacaoTag => Transferencia.Cancelada ? "neutro" : "";
+    public bool TemDescricao => Descricao.Length > 0;
 }
 
 /// <summary>Cadastro das contas (gaveta, cofre, bancos) e transferências entre elas.</summary>
@@ -56,6 +65,11 @@ public partial class ContasFinanceirasViewModel : ViewModelBase
     [ObservableProperty] private LinhaConta? _selecionada;
     [ObservableProperty] private string _nome = "";
     [ObservableProperty] private bool _ehBanco;
+    public bool EhDinheiro { get => !EhBanco; set { if (value) EhBanco = false; } }
+    partial void OnEhBancoChanged(bool value) => OnPropertyChanged(nameof(EhDinheiro));
+    public bool TemSelecionada => Selecionada is not null;
+    public bool PodeCancelarTransferencia => TransferenciaSelecionada is { Cancelada: false };
+    partial void OnTransferenciaSelecionadaChanged(LinhaTransferencia? value) => OnPropertyChanged(nameof(PodeCancelarTransferencia));
     [ObservableProperty] private string _saldoInicialTexto = "";
     [ObservableProperty] private DateTime? _dataSaldoInicial;
     [ObservableProperty] private bool _padrao;
@@ -69,6 +83,7 @@ public partial class ContasFinanceirasViewModel : ViewModelBase
 
     partial void OnSelecionadaChanged(LinhaConta? value)
     {
+        OnPropertyChanged(nameof(TemSelecionada));
         if (value is null) return;
         _editandoId = value.Id;
         Nome = value.Conta.Nome;

@@ -23,6 +23,17 @@ public record LinhaCheque(ChequeRecebido Cheque, DateTime Hoje)
         SituacaoCheque.Cancelado => "Cancelado",
         _ => Cheque.BomPara.Date <= Hoje.Date ? "Pode depositar" : "Pendente"
     };
+    /// <summary>Cor da bolinha (web .sit): pendente âmbar, compensado verde, devolvido vermelho, cancelado cinza.</summary>
+    public string SituacaoTag => Cheque.Situacao switch
+    {
+        SituacaoCheque.Compensado => "ok",
+        SituacaoCheque.Devolvido => "perigo",
+        SituacaoCheque.Cancelado => "neutro",
+        _ => "aviso"
+    };
+    /// <summary>Cheque sem número: a web mostra "a completar" em âmbar.</summary>
+    public bool FaltaNumero => string.IsNullOrWhiteSpace(Cheque.Numero);
+    public bool Pendente => Cheque.Situacao is not (SituacaoCheque.Compensado or SituacaoCheque.Devolvido or SituacaoCheque.Cancelado);
 }
 
 /// <summary>Cheques recebidos: completar os dados, compensar numa conta, devolver ou cancelar.</summary>
@@ -69,11 +80,14 @@ public partial class ChequesViewModel : ViewModelBase
     [ObservableProperty] private ContaFinanceira? _contaCompensacao;
     [ObservableProperty] private DateTime? _dataCompensacao;
 
-    public string TituloFormulario => _editandoId is null ? "Novo cheque recebido" : "Dados do cheque";
+    public string TituloFormulario => _editandoId is null ? "Novo cheque" : "Cheque selecionado";
+    /// <summary>Compensou / Devolvido / Cancelar só aparecem para o cheque escolhido que ainda está pendente (web).</summary>
+    public bool SelecionadoPendente => Selecionado is { Pendente: true };
     public bool ValorEditavel => _editandoId is null;
 
     partial void OnSelecionadoChanged(LinhaCheque? value)
     {
+        OnPropertyChanged(nameof(SelecionadoPendente));
         if (value is null) return;
         _editandoId = value.Id;
         FormValorTexto = Dinheiro.FormatarParaEdicao(value.Cheque.ValorCentavos);

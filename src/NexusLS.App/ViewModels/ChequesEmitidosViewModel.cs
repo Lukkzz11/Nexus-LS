@@ -20,7 +20,15 @@ public record LinhaChequeEmitido(ChequeEmitidoComConta Item, DateTime Hoje)
     {
         SituacaoChequeEmitido.Compensado => "Compensado",
         SituacaoChequeEmitido.Cancelado => "Cancelado",
-        _ => Item.Cheque.BomPara.Date <= Hoje.Date ? "Pode compensar" : "Pendente"
+        _ => Item.Cheque.BomPara.Date <= Hoje.Date ? "Pode compensar" : "Em compensação"
+    };
+    public bool Pendente => Item.Cheque.Situacao is not (SituacaoChequeEmitido.Compensado or SituacaoChequeEmitido.Cancelado);
+    /// <summary>Cor da bolinha (web .sit): em compensação âmbar, compensado verde, cancelado cinza.</summary>
+    public string SituacaoTag => Item.Cheque.Situacao switch
+    {
+        SituacaoChequeEmitido.Compensado => "ok",
+        SituacaoChequeEmitido.Cancelado => "neutro",
+        _ => "aviso"
     };
 }
 
@@ -58,6 +66,9 @@ public partial class ChequesEmitidosViewModel : ViewModelBase
 
     [ObservableProperty] private bool _mostrarTodos;
     [ObservableProperty] private LinhaChequeEmitido? _selecionado;
+    /// <summary>O painel "Cheque selecionado" (Compensou / Cancelar) só aparece para um cheque ainda em compensação (web).</summary>
+    public bool SelecionadoPendente => Selecionado is { Pendente: true };
+    partial void OnSelecionadoChanged(LinhaChequeEmitido? value) => OnPropertyChanged(nameof(SelecionadoPendente));
     [ObservableProperty] private string _resumo = "";
 
     partial void OnMostrarTodosChanged(bool value) => _ = CarregarAsync();

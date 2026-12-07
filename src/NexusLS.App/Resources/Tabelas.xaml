@@ -11,7 +11,7 @@
         As telas que pintam a linha por regra (ex.: estoque baixo) usam BasedOn {x:Type DataGridRow} e herdam isto.
     -->
 
-    <Style TargetType="DataGrid" BasedOn="{StaticResource {x:Type DataGrid}}">
+    <Style x:Key="GradePadrao" TargetType="DataGrid" BasedOn="{StaticResource {x:Type DataGrid}}">
         <Setter Property="FontSize" Value="{StaticResource TamCorpo}" />
         <Setter Property="Foreground" Value="{DynamicResource CorTexto}" />
         <Setter Property="GridLinesVisibility" Value="Horizontal" />
@@ -20,7 +20,7 @@
         <Setter Property="BorderThickness" Value="0" />
     </Style>
 
-    <Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource {x:Type DataGridColumnHeader}}">
+    <Style x:Key="CabecalhoPadrao" TargetType="DataGridColumnHeader" BasedOn="{StaticResource {x:Type DataGridColumnHeader}}">
         <Setter Property="Background" Value="{DynamicResource CorCabecalho}" />
         <Setter Property="Foreground" Value="{DynamicResource CorTextoSuave}" />
         <Setter Property="FontSize" Value="{StaticResource TamPequeno}" />
@@ -31,7 +31,7 @@
         <Setter Property="BorderThickness" Value="0,0,0,1" />
     </Style>
 
-    <Style TargetType="DataGridRow" BasedOn="{StaticResource {x:Type DataGridRow}}">
+    <Style x:Key="LinhaPadrao" TargetType="DataGridRow" BasedOn="{StaticResource {x:Type DataGridRow}}">
         <Setter Property="Background" Value="{DynamicResource CorPainel}" />
         <Style.Triggers>
             <Trigger Property="IsMouseOver" Value="True">
@@ -44,5 +44,55 @@
         </Style.Triggers>
     </Style>
 
+    <!-- Célula: o realce da linha escolhida vem da LINHA (cor do tema). Sem isso a célula usa a cor de seleção do Windows
+         (cinza-claro com texto preto), que no tema escuro deixa a linha branca. -->
+    <Style x:Key="CelulaPadrao" TargetType="DataGridCell" BasedOn="{StaticResource {x:Type DataGridCell}}">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderBrush" Value="Transparent" />
+        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+        <Style.Triggers>
+            <Trigger Property="IsSelected" Value="True">
+                <Setter Property="Background" Value="Transparent" />
+                <Setter Property="BorderBrush" Value="Transparent" />
+                <Setter Property="Foreground" Value="{Binding Foreground, RelativeSource={RelativeSource AncestorType=DataGridRow}}" />
+            </Trigger>
+        </Style.Triggers>
+    </Style>
+    <Style TargetType="DataGridCell" BasedOn="{StaticResource CelulaPadrao}" />
 
+    <!-- Os mesmos três como estilo implícito (toda tabela do programa). -->
+    <Style TargetType="DataGrid" BasedOn="{StaticResource GradePadrao}" />
+    <Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource CabecalhoPadrao}" />
+    <Style TargetType="DataGridRow" BasedOn="{StaticResource LinhaPadrao}" />
+
+    <!-- Tabela dentro de painel igual à web: linhas de 36 px, texto 13,5, linha escolhida com fundo azul-claro e barra azul à esquerda. -->
+    <Style x:Key="GradeWeb" TargetType="DataGrid" BasedOn="{StaticResource GradePadrao}">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="RowHeight" Value="36" />
+        <Setter Property="FontSize" Value="13.5" />
+        <Setter Property="AutoGenerateColumns" Value="False" />
+        <Setter Property="IsReadOnly" Value="True" />
+        <Setter Property="SelectionMode" Value="Single" />
+        <Setter Property="HeadersVisibility" Value="Column" />
+        <Setter Property="CanUserResizeRows" Value="False" />
+        <Setter Property="CanUserReorderColumns" Value="False" />
+    </Style>
+    <Style x:Key="LinhaWeb" TargetType="DataGridRow" BasedOn="{StaticResource LinhaPadrao}">
+        <Setter Property="Background" Value="{DynamicResource CorPainel}" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="BorderThickness" Value="3,0,0,0" />
+        <Setter Property="BorderBrush" Value="Transparent" />
+        <Style.Triggers>
+            <Trigger Property="IsSelected" Value="True">
+                <Setter Property="BorderBrush" Value="{DynamicResource CorPrimaria}" />
+                <Setter Property="Background" Value="{DynamicResource CorSelecaoSuave}" />
+                <Setter Property="Foreground" Value="{DynamicResource CorTexto}" />
+            </Trigger>
+        </Style.Triggers>
+    </Style>
+    <Style x:Key="CabecalhoNumero" TargetType="DataGridColumnHeader" BasedOn="{StaticResource CabecalhoPadrao}">
+        <Setter Property="HorizontalContentAlignment" Value="Right" />
+        <Setter Property="Padding" Value="8,0,12,0" />
+    </Style>
 </ResourceDictionary>

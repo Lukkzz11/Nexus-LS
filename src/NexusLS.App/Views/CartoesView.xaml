@@ -1,84 +1,148 @@
 <UserControl x:Class="NexusLS.App.Views.CartoesView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Foreground="{DynamicResource CorTexto}">
 
+    <!-- Igual à web aprovada (Contas, cartões e saldos › Cartão a liquidar): à esquerda Cartão a liquidar e Já liquidados;
+         à direita (400 px) "O dinheiro caiu". -->
     <UserControl.Resources>
-        <Style x:Key="ColunaNumero" TargetType="TextBlock">
-            <Setter Property="HorizontalAlignment" Value="Right" />
+        <Style x:Key="BotaoPeq" TargetType="Button" BasedOn="{StaticResource BotaoSecundario}">
+            <Setter Property="Height" Value="28" />
+            <Setter Property="Padding" Value="10,0" />
+            <Setter Property="FontSize" Value="12.5" />
         </Style>
     </UserControl.Resources>
 
-    <Grid Margin="0,0,0,8">
+    <Grid>
         <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="*" />
-            <ColumnDefinition Width="16" />
-            <ColumnDefinition Width="340" />
+            <ColumnDefinition Width="*" MinWidth="420" />
+            <ColumnDefinition Width="14" />
+            <ColumnDefinition Width="400" />
         </Grid.ColumnDefinitions>
 
-        <!-- as duas listas esticam até embaixo (a dos que faltam liquidar fica maior) -->
-        <Grid>
-            <Grid.RowDefinitions>
-                <RowDefinition Height="Auto" />
-                <RowDefinition Height="Auto" />
-                <RowDefinition Height="3*" MinHeight="140" />
-                <RowDefinition Height="Auto" />
-                <RowDefinition Height="2*" MinHeight="120" />
-                <RowDefinition Height="Auto" />
-            </Grid.RowDefinitions>
-            <TextBlock Text="Cartão a liquidar" FontSize="16" FontWeight="SemiBold" />
-            <TextBlock Grid.Row="1" Text="{Binding Resumo}" Margin="0,4,0,8" />
-            <Border Grid.Row="2" Style="{StaticResource Painel}" Padding="0" Margin="0,0,0,18">
-                <DataGrid ItemsSource="{Binding Aliquidar}" SelectedItem="{Binding Selecionado, Mode=TwoWay}" AutoGenerateColumns="False"
-                          IsReadOnly="True" SelectionMode="Single" CanUserAddRows="False" HeadersVisibility="Column"
-                          GridLinesVisibility="Horizontal" HorizontalGridLinesBrush="{DynamicResource CorLinhaGrade}" BorderThickness="0" Background="Transparent"
-                          RowHeight="36" AutomationProperties.Name="Vendas no cartão a liquidar">
-                    <DataGrid.Columns>
-                        <DataGridTextColumn Header="Venda" Binding="{Binding Venda, Mode=OneWay}" Width="80" />
-                        <DataGridTextColumn Header="Data" Binding="{Binding Data, Mode=OneWay}" Width="100" />
-                        <DataGridTextColumn Header="Forma" Binding="{Binding Forma, Mode=OneWay}" Width="1*" MinWidth="100" />
-                        <DataGridTextColumn Header="Valor" Binding="{Binding Valor, Mode=OneWay}" Width="1*" MinWidth="100" ElementStyle="{StaticResource ColunaNumero}" />
-                        <DataGridTextColumn Header="Previsto para" Binding="{Binding Previsao, Mode=OneWay}" Width="120" />
-                    </DataGrid.Columns>
-                </DataGrid>
-            </Border>
-
-            <TextBlock Grid.Row="3" Text="Já liquidados (últimos 60 dias)" FontSize="16" FontWeight="SemiBold" Margin="0,0,0,8" />
-            <Border Grid.Row="4" Style="{StaticResource Painel}" Padding="0">
-                <DataGrid ItemsSource="{Binding Liquidados}" SelectedItem="{Binding LiquidadoSelecionado, Mode=TwoWay}" AutoGenerateColumns="False"
-                          IsReadOnly="True" SelectionMode="Single" CanUserAddRows="False" HeadersVisibility="Column"
-                          GridLinesVisibility="Horizontal" HorizontalGridLinesBrush="{DynamicResource CorLinhaGrade}" BorderThickness="0" Background="Transparent"
-                          RowHeight="36" AutomationProperties.Name="Vendas no cartão já liquidadas">
-                    <DataGrid.Columns>
-                        <DataGridTextColumn Header="Venda" Binding="{Binding Venda, Mode=OneWay}" Width="80" />
-                        <DataGridTextColumn Header="Caiu em" Binding="{Binding Data, Mode=OneWay}" Width="100" />
-                        <DataGridTextColumn Header="Conta" Binding="{Binding Conta, Mode=OneWay}" Width="1*" MinWidth="110" />
-                        <DataGridTextColumn Header="Valor" Binding="{Binding Valor, Mode=OneWay}" Width="1*" MinWidth="100" ElementStyle="{StaticResource ColunaNumero}" />
-                        <DataGridTextColumn Header="Taxa" Binding="{Binding Taxa, Mode=OneWay}" Width="90" ElementStyle="{StaticResource ColunaNumero}" />
-                    </DataGrid.Columns>
-                </DataGrid>
-            </Border>
-            <Button Grid.Row="5" Content="Estornar a liquidação selecionada" Style="{StaticResource BotaoSecundario}" Margin="0,10,0,0"
-                    HorizontalAlignment="Left" Command="{Binding EstornarCommand}" />
-        </Grid>
-
-        <ScrollViewer Grid.Column="2" VerticalScrollBarVisibility="Auto">
-            <Border Style="{StaticResource Painel}" VerticalAlignment="Top">
+        <StackPanel>
+            <Border Style="{StaticResource Painel}" Padding="0">
                 <StackPanel>
-                    <TextBlock Text="O dinheiro caiu" FontSize="18" FontWeight="SemiBold" />
-                    <TextBlock Text="Escolha a venda na lista, confira o dia e a conta e informe a taxa que a operadora descontou (se houver). A taxa vira despesa; o valor inteiro da venda continua sendo receita."
-                               TextWrapping="Wrap" FontSize="13" Foreground="{DynamicResource CorTextoSuave}" Margin="0,4,0,0" />
-                    <TextBlock Text="Caiu na conta" Style="{StaticResource Rotulo}" />
-                    <ComboBox ItemsSource="{Binding Contas}" SelectedItem="{Binding Conta}" DisplayMemberPath="Nome" Padding="8,7"
-                              AutomationProperties.Name="Conta onde o cartão caiu" />
-                    <TextBlock Text="No dia" Style="{StaticResource Rotulo}" />
-                    <DatePicker SelectedDateFormat="Short" SelectedDate="{Binding Data}" VerticalContentAlignment="Center" />
-                    <TextBlock Text="Taxa descontada (opcional)" Style="{StaticResource Rotulo}" />
-                    <TextBox Text="{Binding TaxaTexto, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Taxa do cartão" />
-                    <Button Content="Liquidar" Style="{StaticResource BotaoPrimario}" Margin="0,14,0,0" HorizontalAlignment="Left"
-                            Command="{Binding LiquidarCommand}" />
-                    <TextBlock Text="{Binding Mensagem}" Style="{StaticResource TextoMensagem}" />
+                    <DockPanel Margin="16,12,16,10" LastChildFill="False">
+                        <TextBlock Text="Cartão a liquidar" Style="{StaticResource TituloPainelWeb}" />
+                        <TextBlock DockPanel.Dock="Right" Text="{Binding ResumoCurto}" FontSize="13" Foreground="{DynamicResource CorTextoSuave}"
+                                   VerticalAlignment="Center" ToolTip="{Binding Resumo}" />
+                    </DockPanel>
+                    <DataGrid x:Name="GradeAliquidar" Style="{StaticResource GradeWeb}" RowStyle="{StaticResource LinhaWeb}" ItemsSource="{Binding Aliquidar}"
+                              SelectedItem="{Binding Selecionado, Mode=TwoWay}" AutomationProperties.Name="Vendas no cartão a liquidar" MaxHeight="360">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="Venda" Binding="{Binding Venda, Mode=OneWay}" Width="0.8*" MinWidth="70" ElementStyle="{StaticResource CelulaWeb}" />
+                            <DataGridTextColumn Header="Data" Binding="{Binding Data, Mode=OneWay}" Width="1*" MinWidth="96" ElementStyle="{StaticResource CelulaWeb}" />
+                            <DataGridTextColumn Header="Forma" Binding="{Binding Forma, Mode=OneWay}" Width="1.2*" MinWidth="100" ElementStyle="{StaticResource CelulaWeb}" />
+                            <DataGridTextColumn Header="Valor" Binding="{Binding Valor, Mode=OneWay}" Width="1.1*" MinWidth="100"
+                                                HeaderStyle="{StaticResource CabecalhoNumero}" ElementStyle="{StaticResource CelulaNumeroWeb}" />
+                            <DataGridTemplateColumn Header="Previsto para" Width="1.1*" MinWidth="110">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Text="{Binding Previsao}">
+                                            <TextBlock.Style>
+                                                <Style TargetType="TextBlock" BasedOn="{StaticResource CelulaWeb}">
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding Atrasado}" Value="True">
+                                                            <Setter Property="Foreground" Value="{DynamicResource CorPerigo}" />
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </TextBlock.Style>
+                                        </TextBlock>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                    <TextBlock Text="Nenhuma venda no cartão esperando cair." HorizontalAlignment="Center" Margin="0,22" FontSize="13.5"
+                               Foreground="{DynamicResource CorTextoSuave}"
+                               Visibility="{Binding Items.Count, ElementName=GradeAliquidar, Converter={StaticResource MaiorQueZeroVis}, ConverterParameter=inverso}" />
                 </StackPanel>
             </Border>
-        </ScrollViewer>
+
+            <Border Style="{StaticResource Painel}" Padding="0" Margin="0,14,0,0">
+                <StackPanel>
+                    <DockPanel Margin="16,12,16,10" LastChildFill="False">
+                        <TextBlock Text="Já liquidados (últimos 60 dias)" Style="{StaticResource TituloPainelWeb}" />
+                        <Button DockPanel.Dock="Right" Content="Estornar a liquidação selecionada" Style="{StaticResource BotaoPeq}"
+                                IsEnabled="{Binding PodeEstornar}" Command="{Binding EstornarCommand}" />
+                    </DockPanel>
+                    <DataGrid x:Name="GradeLiquidados" Style="{StaticResource GradeWeb}" RowStyle="{StaticResource LinhaWeb}" ItemsSource="{Binding Liquidados}"
+                              SelectedItem="{Binding LiquidadoSelecionado, Mode=TwoWay}" AutomationProperties.Name="Vendas no cartão já liquidadas" MaxHeight="300">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="Venda" Binding="{Binding Venda, Mode=OneWay}" Width="0.8*" MinWidth="70" ElementStyle="{StaticResource CelulaWeb}" />
+                            <DataGridTextColumn Header="Caiu em" Binding="{Binding Data, Mode=OneWay}" Width="1*" MinWidth="96" ElementStyle="{StaticResource CelulaWeb}" />
+                            <DataGridTextColumn Header="Conta" Binding="{Binding Conta, Mode=OneWay}" Width="1.4*" MinWidth="110" ElementStyle="{StaticResource CelulaWeb}" />
+                            <DataGridTextColumn Header="Valor" Binding="{Binding Valor, Mode=OneWay}" Width="1.1*" MinWidth="100"
+                                                HeaderStyle="{StaticResource CabecalhoNumero}" ElementStyle="{StaticResource CelulaNumeroWeb}" />
+                            <DataGridTemplateColumn Header="Taxa" Width="1*" MinWidth="90" HeaderStyle="{StaticResource CabecalhoNumero}">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Text="{Binding TaxaTexto}">
+                                            <TextBlock.Style>
+                                                <Style TargetType="TextBlock" BasedOn="{StaticResource CelulaNumeroWeb}">
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding TemTaxa}" Value="True">
+                                                            <Setter Property="Foreground" Value="{DynamicResource CorPerigo}" />
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </TextBlock.Style>
+                                        </TextBlock>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                    <TextBlock Text="Nenhuma liquidação nos últimos 60 dias." HorizontalAlignment="Center" Margin="0,22" FontSize="13.5"
+                               Foreground="{DynamicResource CorTextoSuave}"
+                               Visibility="{Binding Items.Count, ElementName=GradeLiquidados, Converter={StaticResource MaiorQueZeroVis}, ConverterParameter=inverso}" />
+                </StackPanel>
+            </Border>
+        </StackPanel>
+
+        <Border Grid.Column="2" Style="{StaticResource Painel}" Padding="0" VerticalAlignment="Top">
+            <StackPanel>
+                <TextBlock Text="O dinheiro caiu" Style="{StaticResource TituloPainelWeb}" Margin="16,12,16,0" />
+                <StackPanel Margin="16,14">
+                    <TextBlock Style="{StaticResource NotaWeb}" Margin="0,0,0,10"
+                               Text="Escolha a venda na lista, confira o dia e a conta e informe a taxa que a operadora descontou (se houver). A taxa vira despesa; o valor inteiro da venda continua sendo receita." />
+                    <Border Style="{StaticResource FaixaInfo}" Margin="0,0,0,14" Visibility="{Binding TemSelecionado, Converter={StaticResource BoolVis}}">
+                        <UniformGrid Rows="1">
+                            <Border Style="{StaticResource CelulaInfoPrimeira}">
+                                <StackPanel><TextBlock Text="Venda" Style="{StaticResource RotuloInfo}" /><TextBlock Text="{Binding Selecionado.Venda}" Style="{StaticResource ValorInfo}" /></StackPanel>
+                            </Border>
+                            <Border Style="{StaticResource CelulaInfo}">
+                                <StackPanel><TextBlock Text="Valor" Style="{StaticResource RotuloInfo}" /><TextBlock Text="{Binding Selecionado.Valor}" Style="{StaticResource ValorInfo}" /></StackPanel>
+                            </Border>
+                        </UniformGrid>
+                    </Border>
+                    <TextBlock Text="Nenhuma venda escolhida." FontSize="13.5" Foreground="{DynamicResource CorTextoSuave}" Margin="0,0,0,14"
+                               Visibility="{Binding TemSelecionado, Converter={StaticResource BoolInverso}}" />
+
+                    <TextBlock Text="Caiu na conta" Style="{StaticResource RotuloWeb}" />
+                    <ComboBox ItemsSource="{Binding Contas}" SelectedItem="{Binding Conta}" DisplayMemberPath="Nome" AutomationProperties.Name="Conta onde o cartão caiu" />
+                    <Grid Margin="0,10,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="12" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel>
+                            <TextBlock Text="No dia" Style="{StaticResource RotuloWeb}" />
+                            <DatePicker SelectedDateFormat="Short" SelectedDate="{Binding Data}" VerticalContentAlignment="Center" AutomationProperties.Name="Dia em que caiu" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="2">
+                            <TextBlock Text="Taxa descontada (opcional)" Style="{StaticResource RotuloWeb}" TextTrimming="CharacterEllipsis" />
+                            <TextBox Text="{Binding TaxaTexto, UpdateSourceTrigger=PropertyChanged}" TextAlignment="Right" AutomationProperties.Name="Taxa do cartão" />
+                        </StackPanel>
+                    </Grid>
+                    <Button Content="Liquidar" Style="{StaticResource BotaoPrimario}" Height="32" Padding="12,0" FontSize="13" Margin="0,14,0,0"
+                            HorizontalAlignment="Right" IsEnabled="{Binding TemSelecionado}" Command="{Binding LiquidarCommand}" />
+                    <TextBlock Text="{Binding Mensagem}" Style="{StaticResource TextoMensagem}" Margin="0,10,0,0" />
+                </StackPanel>
+            </StackPanel>
+        </Border>
     </Grid>
 </UserControl>

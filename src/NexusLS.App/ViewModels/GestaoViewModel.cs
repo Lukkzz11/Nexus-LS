@@ -284,7 +284,7 @@ public partial class GestaoViewModel : ObservableObject
             new("entradas", "Entradas e saídas", () => CriarEntradasESaidas()),
             new("relatorio", "Relatório financeiro", () => new RelatorioFinanceiroViewModel(_servicos.RelatorioFinanceiro))
         };
-        Abrir(new GestaoHubViewModel("Financeiro", "Lançamentos, contas e saldos, comprovantes e resultado do período.", abas, abaInicial), ItemMenu.Financeiro);
+        Abrir(new GestaoHubViewModel("Financeiro", "Contas a pagar e receber, saldos, entradas e saídas avulsas e o relatório do mês.", abas, abaInicial), ItemMenu.Financeiro);
     }
 
     [RelayCommand] private void IrParaContasESaldos() => IrParaFinanceiroHub("contas");

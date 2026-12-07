@@ -48,7 +48,8 @@ public record ResumoFinanceiro(
     int QuantidadeAtrasados, long AtrasadosCentavos,
     IReadOnlyList<ResumoCategoriaFinanceira> DespesasPorCategoria,
     long OutrasEntradasCentavos = 0, long AportesCentavos = 0,
-    long RetiradasProprietarioCentavos = 0, long OutrasSaidasCentavos = 0, long AjustesTitulosCentavos = 0)
+    long RetiradasProprietarioCentavos = 0, long OutrasSaidasCentavos = 0, long AjustesTitulosCentavos = 0,
+    int QuantidadeVendas = 0)
 {
     /// <summary>Vendas + abatimentos/acréscimos nos títulos a prazo − custo das mercadorias.</summary>
     public long LucroBrutoCentavos => VendasCentavos + AjustesTitulosCentavos - CustoMercadoriasCentavos;
@@ -434,7 +435,8 @@ public class FinanceiroService
             atrasados.Count, atrasados.Sum(l => l.ValorCentavos),
             porCategoria,
             Soma(ClassificacaoLancamento.OutraEntrada), Soma(ClassificacaoLancamento.Aporte),
-            Soma(ClassificacaoLancamento.RetiradaProprietario), Soma(ClassificacaoLancamento.OutraSaida), ajustesDosTitulos);
+            Soma(ClassificacaoLancamento.RetiradaProprietario), Soma(ClassificacaoLancamento.OutraSaida), ajustesDosTitulos,
+            vendas.QuantidadeVendas);
     }
 
     private static void ValidarClassificacao(TipoLancamento tipo, ClassificacaoLancamento classificacao, bool deCompra)

@@ -8,7 +8,8 @@ using NexusLS.Core.Services;
 namespace NexusLS.App.ViewModels;
 
 public sealed record LinhaFormaFinanceiro(string Forma, string Vendas, string Entradas, string Saidas);
-public sealed record LinhaDiaFinanceiro(string Dia, string Vendas, string Entradas, string Saidas, string SaldoDoDia, string Acumulado);
+public sealed record LinhaDiaFinanceiro(string Dia, string Vendas, string Entradas, string Saidas, string SaldoDoDia, string Acumulado,
+    bool SaldoNegativo = false);
 public sealed record LinhaCategoriaFinanceira2(string Categoria, string Valor, string Quantidade);
 
 /// <summary>
@@ -33,6 +34,8 @@ public partial class RelatorioFinanceiroViewModel : PeriodoViewModelBase
     public ObservableCollection<CartaoNumero> Resumo { get; } = new();
     public ObservableCollection<LinhaFormaFinanceiro> PorForma { get; } = new();
     public ObservableCollection<LinhaDiaFinanceiro> PorDia { get; } = new();
+    /// <summary>Só os dias com venda ou lançamento (o que a tela mostra, igual à web); o CSV continua com todos.</summary>
+    public ObservableCollection<LinhaDiaFinanceiro> PorDiaComMovimento { get; } = new();
     public ObservableCollection<LinhaCategoriaFinanceira2> EntradasPorCategoria { get; } = new();
     public ObservableCollection<LinhaCategoriaFinanceira2> SaidasPorCategoria { get; } = new();
 
@@ -76,16 +79,18 @@ public partial class RelatorioFinanceiroViewModel : PeriodoViewModelBase
 
         Trocar(PorForma, r.PorFormaPagamento.Select(f => new LinhaFormaFinanceiro(f.Nome, Reais(f.VendasCentavos), Reais(f.EntradasCentavos), Reais(f.SaidasCentavos))));
         Trocar(PorDia, r.PorDiaDoPeriodo.Select(d => new LinhaDiaFinanceiro(d.Dia.ToString("dd/MM/yyyy", PtBr), Reais(d.VendasCentavos),
-            Reais(d.EntradasLancadasCentavos), Reais(d.SaidasCentavos), Reais(d.SaldoDoDiaCentavos), Reais(d.SaldoAcumuladoCentavos))));
-        Trocar(EntradasPorCategoria, r.EntradasPorCategoria.Select(c => new LinhaCategoriaFinanceira2(c.Categoria, Reais(c.ValorCentavos), $"{c.Lancamentos} lançamento(s)")));
-        Trocar(SaidasPorCategoria, r.SaidasPorCategoria.Select(c => new LinhaCategoriaFinanceira2(c.Categoria, Reais(c.ValorCentavos), $"{c.Lancamentos} lançamento(s)")));
+            Reais(d.EntradasLancadasCentavos), Reais(d.SaidasCentavos), Reais(d.SaldoDoDiaCentavos), Reais(d.SaldoAcumuladoCentavos), d.SaldoDoDiaCentavos < 0)));
+        Trocar(PorDiaComMovimento, r.PorDiaDoPeriodo.Zip(PorDia)
+            .Where(x => x.First.VendasCentavos != 0 || x.First.EntradasLancadasCentavos != 0 || x.First.SaidasCentavos != 0).Select(x => x.Second));
+        Trocar(EntradasPorCategoria, r.EntradasPorCategoria.Select(c => new LinhaCategoriaFinanceira2(c.Categoria, Reais(c.ValorCentavos), c.Lancamentos.ToString(PtBr))));
+        Trocar(SaidasPorCategoria, r.SaidasPorCategoria.Select(c => new LinhaCategoriaFinanceira2(c.Categoria, Reais(c.ValorCentavos), c.Lancamentos.ToString(PtBr))));
         TemMovimento = r.NumeroDeVendas > 0 || r.EntradasLancadasCentavos > 0 || r.SaidasLancadasCentavos > 0;
     });
 
     private void Limpar()
     {
         _ultimo = null;
-        Resumo.Clear(); PorForma.Clear(); PorDia.Clear(); EntradasPorCategoria.Clear(); SaidasPorCategoria.Clear();
+        Resumo.Clear(); PorForma.Clear(); PorDia.Clear(); PorDiaComMovimento.Clear(); EntradasPorCategoria.Clear(); SaidasPorCategoria.Clear();
         TemMovimento = false; AvisoDevolucao = ""; TextoPeriodo = "";
     }
 

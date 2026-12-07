@@ -39,8 +39,22 @@ public abstract partial class PeriodoViewModelBase : ViewModelBase
     /// <summary>Chamado quando o usuário muda o período (datas ou atalhos). A tela filha recarrega aqui.</summary>
     protected abstract void PeriodoMudou();
 
-    partial void OnDeChanged(DateTime? value) { if (!_definindoPeriodo) PeriodoMudou(); }
-    partial void OnAteChanged(DateTime? value) { if (!_definindoPeriodo) PeriodoMudou(); }
+    partial void OnDeChanged(DateTime? value) { if (!_definindoPeriodo) { Atalho = ""; PeriodoMudou(); } }
+    partial void OnAteChanged(DateTime? value) { if (!_definindoPeriodo) { Atalho = ""; PeriodoMudou(); } }
+
+    // ----- Atalho marcado no segmento de período (some quando a data é mudada à mão) -----
+    [ObservableProperty] private string _atalho = "mes";
+    partial void OnAtalhoChanged(string value)
+    {
+        OnPropertyChanged(nameof(AtalhoHoje));
+        OnPropertyChanged(nameof(AtalhoSete));
+        OnPropertyChanged(nameof(AtalhoMes));
+        OnPropertyChanged(nameof(AtalhoAnterior));
+    }
+    public bool AtalhoHoje { get => Atalho == "hoje"; set { if (value && Atalho != "hoje") Hoje(); } }
+    public bool AtalhoSete { get => Atalho == "7"; set { if (value && Atalho != "7") UltimosSeteDias(); } }
+    public bool AtalhoMes { get => Atalho == "mes"; set { if (value && Atalho != "mes") MesAtual(); } }
+    public bool AtalhoAnterior { get => Atalho == "anterior"; set { if (value && Atalho != "anterior") MesAnterior(); } }
 
     protected void DefinirPeriodo(DateTime de, DateTime ate)
     {
@@ -59,13 +73,14 @@ public abstract partial class PeriodoViewModelBase : ViewModelBase
         return de.Date <= ate.Date ? new DesempenhoVendas.Intervalo(de.Date, ate.Date) : new DesempenhoVendas.Intervalo(ate.Date, de.Date);
     }
 
-    [RelayCommand] private void Hoje() => DefinirPeriodo(AgoraData, AgoraData);
-    [RelayCommand] private void UltimosSeteDias() => DefinirPeriodo(AgoraData.AddDays(-6), AgoraData);
-    [RelayCommand] private void MesAtual() => DefinirPeriodo(new DateTime(AgoraData.Year, AgoraData.Month, 1), AgoraData);
+    [RelayCommand] private void Hoje() { Atalho = "hoje"; DefinirPeriodo(AgoraData, AgoraData); }
+    [RelayCommand] private void UltimosSeteDias() { Atalho = "7"; DefinirPeriodo(AgoraData.AddDays(-6), AgoraData); }
+    [RelayCommand] private void MesAtual() { Atalho = "mes"; DefinirPeriodo(new DateTime(AgoraData.Year, AgoraData.Month, 1), AgoraData); }
 
     [RelayCommand]
     private void MesAnterior()
     {
+        Atalho = "anterior";
         var primeiro = new DateTime(AgoraData.Year, AgoraData.Month, 1).AddMonths(-1);
         DefinirPeriodo(primeiro, primeiro.AddMonths(1).AddDays(-1));
     }

@@ -76,7 +76,7 @@ public record EntradaMotor(
     IReadOnlyList<DevolucaoFin>? Devolucoes = null);
 
 public record SaldoConta(int Id, string Nome, TipoContaFin Tipo, long SaldoInicialCentavos,
-    long EntradasCentavos, long SaidasCentavos, long DisponivelCentavos);
+    long EntradasCentavos, long SaidasCentavos, long DisponivelCentavos, bool Padrao = false);
 
 public record AvisoFin(string Codigo, string Mensagem);
 

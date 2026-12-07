@@ -14,8 +14,9 @@
             <TextBlock Text="{Binding Subtitulo}" Style="{StaticResource TextoApoio}" Margin="0,2,0,0" />
         </StackPanel>
 
-        <Border Grid.Row="1" BorderBrush="{DynamicResource CorBorda}" BorderThickness="0,0,0,1" Margin="0,0,0,14" Padding="0,0,0,8">
-            <ItemsControl ItemsSource="{Binding Abas}">
+        <!-- Abas sublinhadas iguais à web (.abas): texto 13 seminegrito, a ativa azul com traço de 2 px embaixo. -->
+        <Border Grid.Row="1" BorderBrush="{DynamicResource CorBorda}" BorderThickness="0,0,0,1" Margin="0,0,0,16">
+            <ItemsControl ItemsSource="{Binding Abas}" Focusable="False">
                 <ItemsControl.ItemsPanel>
                     <ItemsPanelTemplate>
                         <WrapPanel />
@@ -23,21 +24,31 @@
                 </ItemsControl.ItemsPanel>
                 <ItemsControl.ItemTemplate>
                     <DataTemplate>
-                        <Button Content="{Binding Titulo}" Margin="0,0,8,4" Padding="14,7" Cursor="Hand"
+                        <Button Content="{Binding Titulo}" Cursor="Hand" Margin="0,0,2,-1"
+                                AutomationProperties.Name="{Binding Titulo}"
                                 Command="{Binding DataContext.SelecionarAbaCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                 CommandParameter="{Binding}">
-                            <Button.Style>
-                                <Style TargetType="Button" BasedOn="{StaticResource BotaoSecundario}">
-                                    <Style.Triggers>
+                            <Button.Template>
+                                <ControlTemplate TargetType="Button">
+                                    <Border x:Name="traco" Height="38" Padding="12,0" Background="Transparent"
+                                            BorderBrush="Transparent" BorderThickness="0,0,0,2">
+                                        <TextBlock x:Name="texto" Text="{Binding Titulo}" FontSize="13" FontWeight="SemiBold"
+                                                   VerticalAlignment="Center" Foreground="{DynamicResource CorTextoSuave}" />
+                                    </Border>
+                                    <ControlTemplate.Triggers>
+                                        <Trigger Property="IsMouseOver" Value="True">
+                                            <Setter TargetName="texto" Property="Foreground" Value="{DynamicResource CorTexto}" />
+                                        </Trigger>
+                                        <Trigger Property="IsKeyboardFocused" Value="True">
+                                            <Setter TargetName="traco" Property="Background" Value="{DynamicResource CorHover}" />
+                                        </Trigger>
                                         <DataTrigger Binding="{Binding Ativa}" Value="True">
-                                            <Setter Property="Background" Value="{DynamicResource CorMenuAtivo}" />
-                                            <Setter Property="BorderBrush" Value="{DynamicResource CorSelecao}" />
-                                            <Setter Property="Foreground" Value="{DynamicResource CorMenuAtivoTexto}" />
-                                            <Setter Property="FontWeight" Value="SemiBold" />
+                                            <Setter TargetName="traco" Property="BorderBrush" Value="{DynamicResource CorPrimaria}" />
+                                            <Setter TargetName="texto" Property="Foreground" Value="{DynamicResource CorPrimaria}" />
                                         </DataTrigger>
-                                    </Style.Triggers>
-                                </Style>
-                            </Button.Style>
+                                    </ControlTemplate.Triggers>
+                                </ControlTemplate>
+                            </Button.Template>
                         </Button>
                     </DataTemplate>
                 </ItemsControl.ItemTemplate>
