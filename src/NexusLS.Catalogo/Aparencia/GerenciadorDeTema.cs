@@ -1,12 +1,20 @@
+using System.Runtime.InteropServices;
 using System.Windows;
+using System.Windows.Interop;
 using System.Windows.Media;
 using Wpf.Ui.Appearance;
 
 namespace NexusLS.Catalogo.Aparencia;
 
-/// <summary>Alterna entre Tema Claro e Tema Escuro do Nexus em tempo real, atualizando os pincéis do Tokens.xaml.</summary>
+/// <summary>
+/// Alterna entre Tema Claro e Tema Escuro no padrão exato do NexusLS.App:
+/// substitui os pincéis recursivamente em todos os MergedDictionaries, atualiza WPF-UI sem sobrescrever
+/// o fundo e aplica a barra de título escura/clara do Windows via DWM.
+/// </summary>
 public static class GerenciadorDeTema
 {
+    private static readonly Color Destaque = Color.FromRgb(0x00, 0x67, 0xB8);
+
     private static readonly Dictionary<string, string> PaletaClara = new()
     {
         ["CorFundo"] = "#F4F6F9",
@@ -37,7 +45,7 @@ public static class GerenciadorDeTema
         ["CorFundo"] = "#10151D",
         ["CorPainel"] = "#161C25",
         ["CorMenu"] = "#0B1017",
-        ["CorTexto"] = "#DDE3EA",
+        ["CorTexto"] = "#E2E8F0",
         ["CorTextoSuave"] = "#A9B2BF",
         ["CorTextoLeve"] = "#8791A0",
         ["CorBorda"] = "#262E3A",
@@ -62,23 +70,54 @@ public static class GerenciadorDeTema
     public static void Aplicar(bool escuro)
     {
         EscuroAtivo = escuro;
-        var res = Application.Current?.Resources;
-        if (res is null) return;
+        var app = Application.Current;
+        if (app is null) return;
 
         var paleta = escuro ? PaletaEscura : PaletaClara;
         foreach (var (chave, hex) in paleta)
         {
             var cor = (Color)ColorConverter.ConvertFromString(hex);
-            res[chave] = new SolidColorBrush(cor);
+            var novo = new SolidColorBrush(cor);
+            novo.Freeze();
+            Substituir(app.Resources, chave, novo, new HashSet<ResourceDictionary>());
         }
 
         try
         {
-            ApplicationThemeManager.Apply(escuro ? ApplicationTheme.Dark : ApplicationTheme.Light);
+            var tema = escuro ? ApplicationTheme.Dark : ApplicationTheme.Light;
+            ApplicationThemeManager.Apply(tema, Wpf.Ui.Controls.WindowBackdropType.None, updateAccent: false);
+            ApplicationAccentColorManager.Apply(Destaque, tema);
         }
         catch
         {
-            // Mantém a troca de pincéis mesmo se WPF-UI ainda não estiver pronto.
+            // Segue mesmo se WPF-UI ainda não estiver pronto.
         }
+
+        foreach (Window janela in app.Windows)
+            AplicarBarraDeTitulo(janela, escuro);
+    }
+
+    private static void Substituir(ResourceDictionary recursos, string chave, Brush novo, HashSet<ResourceDictionary> vistos)
+    {
+        if (!vistos.Add(recursos)) return;
+        if (recursos.Contains(chave) && recursos[chave] is SolidColorBrush)
+            recursos[chave] = novo;
+        foreach (var filho in recursos.MergedDictionaries)
+            Substituir(filho, chave, novo, vistos);
+    }
+
+    [DllImport("dwmapi.dll", PreserveSig = true)]
+    private static extern int DwmSetWindowAttribute(IntPtr hwnd, int atributo, ref int valor, int tamanho);
+
+    public static void AplicarBarraDeTitulo(Window janela, bool escuro)
+    {
+        try
+        {
+            var hwnd = new WindowInteropHelper(janela).Handle;
+            if (hwnd == IntPtr.Zero) return;
+            var valor = escuro ? 1 : 0;
+            _ = DwmSetWindowAttribute(hwnd, 20, ref valor, sizeof(int));
+        }
+        catch { /* Windows antigo */ }
     }
 }

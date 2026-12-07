@@ -3,11 +3,13 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
         xmlns:telas="clr-namespace:NexusLS.Catalogo.Views.Telas"
-        Title="Nexus Catálogo · Construtor de Site, Vitrine, Pedidos &amp; Deploy"
+        Title="{Binding TituloJanela}"
         Width="1380" Height="850" MinWidth="1060" MinHeight="680"
         WindowStartupLocation="CenterScreen"
         Background="{DynamicResource CorFundo}"
+        Foreground="{DynamicResource CorTexto}"
         FontFamily="{StaticResource FonteTexto}"
+        Loaded="AoCarregarJanela"
         Closing="AoFecharJanela">
     <Grid>
         <Grid.ColumnDefinitions>
@@ -41,9 +43,12 @@
                             </StackPanel>
                         </Button>
                         <Border Background="#0DFFFFFF" CornerRadius="6" Padding="10,7" Margin="2,6,2,0">
-                            <StackPanel Orientation="Horizontal">
-                                <Ellipse Width="7" Height="7" Fill="#4ADE80" Margin="0,0,8,0" VerticalAlignment="Center" />
-                                <TextBlock Text="{Binding StatusBancoTexto}" FontSize="10.5" Foreground="{DynamicResource CorMenuTexto}" TextWrapping="Wrap" MaxWidth="178" />
+                            <StackPanel>
+                                <StackPanel Orientation="Horizontal">
+                                    <Ellipse Width="7" Height="7" Fill="#4ADE80" Margin="0,0,8,0" VerticalAlignment="Center" />
+                                    <TextBlock Text="{Binding VersaoApp, StringFormat='Nexus Catálogo {0}'}" FontSize="11.5" FontWeight="SemiBold" Foreground="White" />
+                                </StackPanel>
+                                <TextBlock Text="{Binding StatusBancoTexto}" FontSize="10.5" Foreground="{DynamicResource CorMenuSuave}" TextWrapping="Wrap" MaxWidth="188" Margin="15,2,0,0" />
                             </StackPanel>
                         </Border>
                     </StackPanel>

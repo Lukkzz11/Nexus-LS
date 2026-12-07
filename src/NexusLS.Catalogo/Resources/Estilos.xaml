@@ -267,4 +267,14 @@
         <Setter Property="Foreground" Value="{DynamicResource CorMenuSuave}" />
         <Setter Property="Margin" Value="10,14,0,5" />
     </Style>
+
+    <!-- Garante contraste correto de ComboBox e CheckBox no tema claro e escuro -->
+    <Style TargetType="ComboBox" BasedOn="{StaticResource {x:Type ComboBox}}">
+        <Setter Property="Foreground" Value="{DynamicResource CorTexto}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource CorBordaCampo}" />
+    </Style>
+
+    <Style TargetType="CheckBox" BasedOn="{StaticResource {x:Type CheckBox}}">
+        <Setter Property="Foreground" Value="{DynamicResource CorTexto}" />
+    </Style>
 </ResourceDictionary>

@@ -105,6 +105,11 @@ public partial class MainViewModel : ObservableObject
     public int TotalPedidosNovos => Pedidos.Count(p => p.Status == "Novo");
     public int TotalSelecionados => TodosProdutos.Count(p => p.Selecionado);
     public bool TemSelecionados => TotalSelecionados > 0;
+    public string VersaoApp { get; } =
+        System.Reflection.Assembly.GetExecutingAssembly().GetName().Version is { } v
+            ? $"v{v.Major}.{v.Minor}.{v.Build}"
+            : "v1.2.158";
+    public string TituloJanela => $"Nexus Catálogo {VersaoApp} · Construtor de Site, Vitrine & Deploy";
     public string RotuloTema => TemaEscuro ? "Tema escuro" : "Tema claro";
     public string StatusBancoTexto => BancoConectado ? "Banco local do Nexus LS conectado" : "Modo demonstração (sem nexus.db)";
     public string LinkPublico => string.IsNullOrWhiteSpace(Loja.Dominio)
