@@ -86,6 +86,8 @@ public partial class VendaClienteViewModel : ViewModelBase
     {
         /// <summary>Cor da barrinha do limite: "ok" (verde), "aviso" (passou de 80%) ou "perigo" (passou do limite).</summary>
         public string NivelLimite => PassouLimite ? "perigo" : UsoLimite > 0.8 ? "aviso" : "ok";
+        /// <summary>Selo "Atacado" (âmbar): só quando o cliente compra no atacado e não está atrasado (o "Atrasado" tem prioridade, como na web).</summary>
+        public bool MostrarAtacado => Cliente.CompraNoAtacado && !Vencido;
         public string Iniciais => IniciaisDe(Cliente.Nome);
         public string Local => string.Join(" · ", new[] { Cliente.Telefone, Cliente.Cidade }.Where(t => !string.IsNullOrWhiteSpace(t)));
         public string DeveTexto => DividaCentavos > 0 ? Dinheiro.Formatar(DividaCentavos) : "—";
