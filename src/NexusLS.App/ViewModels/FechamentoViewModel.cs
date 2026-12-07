@@ -429,12 +429,34 @@ public partial class FechamentoViewModel : ViewModelBase
         ConferidoDinheiroTexto = ConferidoCartaoTexto = ConferidoPixTexto = Observacao = "";
         TurnoEmConferencia = null;
         await AtualizarAsync();
+        await GuardarRelatorioNaGavetaAsync();
         var fechado = f.DiferencaTotalCentavos == 0
             ? $"Caixa nº {id} fechado, sem diferença."
             : $"Caixa nº {id} fechado com diferença de {Dinheiro.Formatar(f.DiferencaTotalCentavos)}.";
         MostrarSucesso(fechado);
         EnvioEmAndamento = EnviarNuvemAsync(fechado);
     });
+
+    /// <summary>
+    /// "Ao fechar, o relatório do dia vai para a Gaveta de PDFs" (texto da web aprovada). Se algo falhar aqui,
+    /// o fechamento já está feito e não pode ser desfeito, então só deixa de guardar o PDF.
+    /// </summary>
+    private async Task GuardarRelatorioNaGavetaAsync()
+    {
+        if (_relatorioPeriodo is null) return;
+        try
+        {
+            var hoje = DateTime.Today;
+            var relatorio = await _relatorioPeriodo.GerarAsync(hoje, hoje);
+            var loja = _configuracao is null ? new NexusLS.Core.Models.ConfiguracaoLoja() : await _configuracao.ObterAsync();
+            var pdf = NexusLS.Core.Pdf.DocumentosPdf.RelatorioCaixa(relatorio, loja);
+            NexusLS.Core.Pdf.DocumentosPdf.Registrar(RelatorioCaixaPdf.NomeDoArquivo(relatorio), pdf);
+        }
+        catch (Exception)
+        {
+            // o caixa já fechou; o relatório continua disponível em "Relatório do período"
+        }
+    }
 
     private static bool Diferente(ResumoTurno r, long dinheiro, long cartao, long pix) =>
         dinheiro != r.EsperadoDinheiroCentavos || cartao != r.EsperadoCartaoCentavos || pix != r.EsperadoPixCentavos;

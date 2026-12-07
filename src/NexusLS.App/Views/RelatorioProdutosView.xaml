@@ -35,7 +35,7 @@
         </ItemsControl>
 
         <Grid Grid.Row="4" Visibility="{Binding SemPermissao, Converter={StaticResource BoolInverso}}">
-            <TabControl AutomationProperties.Name="Detalhes do relatório de produtos">
+            <TabControl Style="{StaticResource AbasSublinhadas}" Padding="0,10,0,0" AutomationProperties.Name="Detalhes do relatório de produtos">
                 <TabItem Header="Mais vendidos (curva ABC)">
                     <DockPanel>
                         <WrapPanel DockPanel.Dock="Top" Margin="0,8,0,8">

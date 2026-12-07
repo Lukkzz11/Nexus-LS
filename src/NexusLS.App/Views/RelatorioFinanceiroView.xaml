@@ -33,7 +33,7 @@
         </ItemsControl>
 
         <Grid Grid.Row="4" Visibility="{Binding SemPermissao, Converter={StaticResource BoolInverso}}">
-            <TabControl AutomationProperties.Name="Detalhes do relatório financeiro">
+            <TabControl Style="{StaticResource AbasSublinhadas}" Padding="0,10,0,0" AutomationProperties.Name="Detalhes do relatório financeiro">
                 <TabItem Header="Por forma de pagamento">
                     <DataGrid ItemsSource="{Binding PorForma}" AutoGenerateColumns="False" IsReadOnly="True" HeadersVisibility="Column"
                               BorderThickness="0" Background="Transparent" AutomationProperties.Name="Valores por forma de pagamento">
