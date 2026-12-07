@@ -1,4 +1,4 @@
-using System.Collections.ObjectModel;
+﻿using System.Collections.ObjectModel;
 using System.IO;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -7,11 +7,15 @@ using NexusLS.Core.Services;
 
 namespace NexusLS.App.ViewModels;
 
-public record OpcaoZoom(string Texto, int Percentual);
+public record OpcaoZoom(string Texto, int Percentual)
+{
+    /// <summary>Nome curto do segmento (Menor, Normal, Maior…).</summary>
+    public string Titulo => Percentual switch { < 100 => "Menor", 100 => "Normal", <= 110 => "Maior", <= 125 => "Bem maior", _ => "Enorme" };
+}
 
-public record OpcaoTema(string Texto, ModoTema Modo);
+public record OpcaoTema(string Texto, ModoTema Modo, string Titulo = "", string Descricao = "");
 
-public record OpcaoDesempenho(string Texto, ModoDesempenho Modo);
+public record OpcaoDesempenho(string Texto, ModoDesempenho Modo, string Titulo = "", string Descricao = "");
 
 public record AtalhoDeTeclado(string Tecla, string Funcao);
 
@@ -41,25 +45,57 @@ public partial class ConfiguracoesViewModel
 
     public IReadOnlyList<OpcaoTema> Temas { get; } = new OpcaoTema[]
     {
-        new("Automático (segue o Windows)", ModoTema.Automatico),
-        new("Claro", ModoTema.Claro),
-        new("Escuro", ModoTema.Escuro)
+        new("Automático (segue o Windows)", ModoTema.Automatico, "Automático", "Segue o Windows (claro de dia, escuro se o Windows estiver escuro)."),
+        new("Claro", ModoTema.Claro, "Claro", "Fundo claro. Melhor em loja bem iluminada."),
+        new("Escuro", ModoTema.Escuro, "Escuro", "Fundo escuro, cansa menos a vista à noite.")
     };
 
     public IReadOnlyList<OpcaoDesempenho> Desempenhos { get; } = new OpcaoDesempenho[]
     {
-        new("Automático (recomendado)", ModoDesempenho.Automatico),
-        new("Sempre leve", ModoDesempenho.Leve),
-        new("Completo", ModoDesempenho.Completo)
+        new("Automático (recomendado)", ModoDesempenho.Automatico, "Automático", "O Nexus olha o computador e escolhe. Recomendado."),
+        new("Sempre leve", ModoDesempenho.Leve, "Sempre leve", "Sem animações, sombras e efeitos. Para computador fraco ou antigo."),
+        new("Completo", ModoDesempenho.Completo, "Completo", "Com todas as animações. Para computador bom.")
     };
 
     /// <summary>A tela de verdade liga isto ao GerenciadorDeDesempenho; nos testes fica vazio.</summary>
     public Action<ModoDesempenho> AoMudarDesempenho { get; set; } = _ => { };
 
     /// <summary>"Computador: 4 núcleos, 8 GB, vídeo com aceleração → completo". A tela de verdade preenche; nos testes fica vazio.</summary>
-    [ObservableProperty] private string _descricaoComputador = "";
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(SituacaoDesempenho))] private string _descricaoComputador = "";
+
+    /// <summary>"Este computador: 4 núcleos · 8 GB de memória" (caixa da página Aparência).</summary>
+    [ObservableProperty] private string _tituloComputador = "";
 
     [ObservableProperty] private OpcaoDesempenho? _desempenhoSelecionado;
+
+    /// <summary>Menu lateral só com ícones. A tela de verdade liga <see cref="AoMudarMenuRecolhido"/> ao menu; nos testes fica vazio.</summary>
+    [ObservableProperty] private bool _menuRecolhido;
+    public Action<bool> AoMudarMenuRecolhido { get; set; } = _ => { };
+
+    partial void OnMenuRecolhidoChanged(bool value)
+    {
+        if (_carregandoPreferencias || _preferencias is null) return;
+        try
+        {
+            var p = _preferencias.Carregar();
+            p.MenuRecolhido = value;
+            _preferencias.Salvar(p);
+            AoMudarMenuRecolhido(value);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            MensagemPreferencias = "Não foi possível guardar o menu: " + ex.Message;
+            MensagemPreferenciasEhErro = true;
+        }
+    }
+
+    /// <summary>Mostra de verdade o que o modo leve está fazendo agora (usado na caixa "Este computador").</summary>
+    public string SituacaoDesempenho => DesempenhoSelecionado?.Modo switch
+    {
+        ModoDesempenho.Leve => "Você escolheu manualmente. Agora: modo leve ligado.",
+        ModoDesempenho.Completo => "Você escolheu manualmente. Agora: modo completo.",
+        _ => DescricaoComputador.Contains("→ leve") ? "O Automático escolheu o modo leve para este computador." : "O Automático deixou completo: este computador aguenta."
+    };
 
     /// <summary>A tela de verdade liga isto ao GerenciadorDeTema; nos testes fica vazio.</summary>
     public Action<ModoTema> AoMudarTema { get; set; } = _ => { };
@@ -88,6 +124,7 @@ public partial class ConfiguracoesViewModel
         ZoomSelecionado = Zooms.FirstOrDefault(z => z.Percentual == p.ZoomPercentual) ?? Zooms.First(z => z.Percentual == 100);
         TemaSelecionado = Temas.First(t => t.Modo == RegrasDeTema.Ler(p.Tema));
         DesempenhoSelecionado = Desempenhos.First(d => d.Modo == RegrasDeDesempenho.Ler(p.Desempenho));
+        MenuRecolhido = p.MenuRecolhido;
         DescontoPorPeca = Dinheiro.FormatarParaEdicao(p.DescontoPorPecaCentavos);
         _carregandoPreferencias = false;
         OnPropertyChanged(nameof(TemPreferencias));
@@ -126,6 +163,7 @@ public partial class ConfiguracoesViewModel
 
     partial void OnDesempenhoSelecionadoChanged(OpcaoDesempenho? value)
     {
+        OnPropertyChanged(nameof(SituacaoDesempenho));
         if (_carregandoPreferencias || value is null || _preferencias is null) return;
         try
         {

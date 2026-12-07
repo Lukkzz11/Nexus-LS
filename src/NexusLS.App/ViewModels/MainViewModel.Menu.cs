@@ -1,4 +1,4 @@
-using System.IO;
+﻿using System.IO;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using NexusLS.App.Aparencia;
@@ -19,9 +19,12 @@ public partial class MainViewModel
     partial void OnMenuRecolhidoChanged(bool value) => OnPropertyChanged(nameof(MenuAberto));
 
     [RelayCommand]
-    private void AlternarMenu()
+    private void AlternarMenu() => DefinirMenuRecolhido(!MenuRecolhido);
+
+    /// <summary>Recolhe ou abre o menu e guarda a escolha (também chamado pelas Configurações › Aparência).</summary>
+    public void DefinirMenuRecolhido(bool recolhido)
     {
-        MenuRecolhido = !MenuRecolhido;
+        MenuRecolhido = recolhido;
         try
         {
             var p = _servicos.Preferencias.Carregar();

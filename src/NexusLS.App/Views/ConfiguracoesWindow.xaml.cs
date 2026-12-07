@@ -1,4 +1,4 @@
-using NexusLS.Core.Diagnostico;
+﻿using NexusLS.Core.Diagnostico;
 using System.IO;
 using System.Windows;
 using System.Windows.Input;
@@ -80,6 +80,9 @@ public partial class ConfiguracoesWindow : Window
         config.UsarPreferencias(servicos.Preferencias, aoMudarZoom, licencaTexto);
         config.AoMudarTema = GerenciadorDeTema.Definir;
         config.AoMudarDesempenho = GerenciadorDeDesempenho.Aplicar;
+        config.AoMudarMenuRecolhido = v => { if (System.Windows.Application.Current?.MainWindow?.DataContext is MainViewModel principal) principal.DefinirMenuRecolhido(v); };
+        var pc = GerenciadorDeDesempenho.Computador;
+        config.TituloComputador = $"Este computador: {pc.NucleosLogicos} núcleos · " + (pc.MemoriaGb >= 8 ? "8 GB ou mais" : $"cerca de {pc.MemoriaGb:0.#} GB") + " de memória";
         config.DescricaoComputador = NexusLS.Core.Services.RegrasDeDesempenho.Descrever(GerenciadorDeDesempenho.Computador);
         config.AbrirPasta = pasta => System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("explorer.exe", "\"" + pasta + "\"") { UseShellExecute = true });
         config.UsarSeguranca(servicos.Seguranca);

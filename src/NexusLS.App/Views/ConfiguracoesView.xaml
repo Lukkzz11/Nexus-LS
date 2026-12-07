@@ -3,6 +3,105 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:v="clr-namespace:NexusLS.App.Views">
 
+    <UserControl.Resources>
+        <!-- Cartões de escolha (Tema, Desempenho) e segmentos (tamanho das telas), como na web aprovada. -->
+        <Style x:Key="ListaCartoes" TargetType="ListBox">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled" />
+            <Setter Property="ScrollViewer.VerticalScrollBarVisibility" Value="Disabled" />
+            <Setter Property="ItemsPanel">
+                <Setter.Value>
+                    <ItemsPanelTemplate><UniformGrid Rows="1" /></ItemsPanelTemplate>
+                </Setter.Value>
+            </Setter>
+            <Setter Property="ItemContainerStyle">
+                <Setter.Value>
+                    <Style TargetType="ListBoxItem">
+                        <Setter Property="Cursor" Value="Hand" />
+                        <Setter Property="Margin" Value="0,0,10,0" />
+                        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+                        <Setter Property="Template">
+                            <Setter.Value>
+                                <ControlTemplate TargetType="ListBoxItem">
+                                    <Border x:Name="cartao" Background="{DynamicResource CorPainel}" BorderBrush="{DynamicResource CorBorda}" BorderThickness="1"
+                                            CornerRadius="10" Padding="14,12" Height="Auto">
+                                        <ContentPresenter />
+                                    </Border>
+                                    <ControlTemplate.Triggers>
+                                        <Trigger Property="IsMouseOver" Value="True">
+                                            <Setter TargetName="cartao" Property="Background" Value="{DynamicResource CorHover}" />
+                                        </Trigger>
+                                        <Trigger Property="IsSelected" Value="True">
+                                            <Setter TargetName="cartao" Property="Background" Value="{DynamicResource CorSelecaoSuave}" />
+                                            <Setter TargetName="cartao" Property="BorderBrush" Value="{DynamicResource CorPrimaria}" />
+                                        </Trigger>
+                                        <Trigger Property="IsKeyboardFocused" Value="True">
+                                            <Setter TargetName="cartao" Property="BorderBrush" Value="{DynamicResource CorFoco}" />
+                                        </Trigger>
+                                    </ControlTemplate.Triggers>
+                                </ControlTemplate>
+                            </Setter.Value>
+                        </Setter>
+                    </Style>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <DataTemplate x:Key="ModeloCartaoEscolha">
+            <StackPanel>
+                <TextBlock Text="{Binding Titulo}" FontWeight="SemiBold" FontSize="14" Foreground="{DynamicResource CorTexto}" />
+                <TextBlock Text="{Binding Descricao}" FontSize="12.5" Foreground="{DynamicResource CorTextoSuave}" TextWrapping="Wrap" Margin="0,4,0,0" />
+            </StackPanel>
+        </DataTemplate>
+        <Style x:Key="ListaSegmentos" TargetType="ListBox">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled" />
+            <Setter Property="ScrollViewer.VerticalScrollBarVisibility" Value="Disabled" />
+            <Setter Property="ItemsPanel">
+                <Setter.Value>
+                    <ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate>
+                </Setter.Value>
+            </Setter>
+            <Setter Property="ItemTemplate">
+                <Setter.Value>
+                    <DataTemplate><TextBlock Text="{Binding Titulo}" /></DataTemplate>
+                </Setter.Value>
+            </Setter>
+            <Setter Property="ItemContainerStyle">
+                <Setter.Value>
+                    <Style TargetType="ListBoxItem">
+                        <Setter Property="Cursor" Value="Hand" />
+                        <Setter Property="FontSize" Value="13" />
+                        <Setter Property="Foreground" Value="{DynamicResource CorTexto}" />
+                        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+                        <Setter Property="Template">
+                            <Setter.Value>
+                                <ControlTemplate TargetType="ListBoxItem">
+                                    <Border x:Name="fundo" Background="Transparent" BorderBrush="{DynamicResource CorBordaCampo}" BorderThickness="0,0,1,0" Padding="14,0">
+                                        <ContentPresenter VerticalAlignment="Center" />
+                                    </Border>
+                                    <ControlTemplate.Triggers>
+                                        <Trigger Property="IsMouseOver" Value="True">
+                                            <Setter TargetName="fundo" Property="Background" Value="{DynamicResource CorHover}" />
+                                        </Trigger>
+                                        <Trigger Property="IsSelected" Value="True">
+                                            <Setter TargetName="fundo" Property="Background" Value="{DynamicResource CorSelecao}" />
+                                            <Setter Property="Foreground" Value="{DynamicResource CorMenuAtivoTexto}" />
+                                            <Setter Property="FontWeight" Value="SemiBold" />
+                                        </Trigger>
+                                    </ControlTemplate.Triggers>
+                                </ControlTemplate>
+                            </Setter.Value>
+                        </Setter>
+                    </Style>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </UserControl.Resources>
+
     <UserControl.InputBindings>
         <KeyBinding Key="S" Modifiers="Ctrl" Command="{Binding SalvarCommand}" />
     </UserControl.InputBindings>
@@ -10,12 +109,9 @@
 
     <Grid>
         <Grid.RowDefinitions>
-            <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
-        <TextBlock Text="Configurações" Style="{StaticResource TituloTela}" Margin="0,0,0,10" />
-
-        <Grid Grid.Row="1">
+        <Grid Grid.Row="0">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="210" />
                 <ColumnDefinition Width="*" />
@@ -28,7 +124,21 @@
                 </ScrollViewer>
             </Border>
 
-            <Grid Grid.Column="1">
+            <DockPanel Grid.Column="1">
+                <!-- Cabeçalho da página aberta: título, explicação e Salvar (igual à web). -->
+                <Grid DockPanel.Dock="Top" Margin="0,2,12,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel>
+                        <TextBlock x:Name="TituloPagina" FontSize="22" FontWeight="SemiBold" Foreground="{DynamicResource CorTexto}" />
+                        <TextBlock x:Name="DescricaoPagina" FontSize="13" Foreground="{DynamicResource CorTextoSuave}" TextWrapping="Wrap" Margin="0,2,0,0" />
+                    </StackPanel>
+                    <Button x:Name="BotaoSalvarTopo" Grid.Column="1" Content="Salvar" Style="{StaticResource BotaoPrimario}" VerticalAlignment="Top"
+                            Command="{Binding SalvarCommand}" ToolTip="Salvar (Ctrl+S)" />
+                </Grid>
+            <Grid>
                 <ScrollViewer x:Name="PgCaixa" Visibility="Collapsed" VerticalScrollBarVisibility="Auto" Padding="0,16,12,0">
                     <StackPanel MaxWidth="760" HorizontalAlignment="Left" Margin="0,0,0,24">
                         <Border Style="{StaticResource Painel}" Margin="0,0,0,16" Visibility="{Binding TemSeguranca, Converter={StaticResource BoolVis}}">
@@ -742,7 +852,6 @@
                                     <TextBlock Foreground="{DynamicResource CorTextoSuave}" FontSize="13" TextWrapping="Wrap" Margin="0,4,0,10"
                                                Text="Estes dados da loja são usados nos cupons. Para escolher quais aparecem, o modelo, as mensagens e o texto embaixo do código de barras, abra Cupons impressos." />
                                     <Button Content="Ajustar cupons impressos" Style="{StaticResource BotaoPrimario}" HorizontalAlignment="Left" Click="IrParaCupons_Click" />
-                                    <Button Content="Salvar (Ctrl+S)" Style="{StaticResource BotaoSecundario}" HorizontalAlignment="Left" Margin="0,8,0,0" Command="{Binding SalvarCommand}" />
                                     <TextBlock Text="{Binding Mensagem}" Style="{StaticResource TextoMensagem}" />
                                 </StackPanel>
                             </Border>
@@ -787,7 +896,6 @@
 
                                 <StackPanel Orientation="Horizontal" Margin="0,16,0,0">
                                     <Button Content="Imprimir teste" Style="{StaticResource BotaoPrimario}" Command="{Binding ImprimirTesteCommand}" />
-                                    <Button Content="Salvar (Ctrl+S)" Style="{StaticResource BotaoSecundario}" Margin="8,0,0,0" Command="{Binding SalvarCommand}" />
                                 </StackPanel>
                                 <TextBlock Text="{Binding Mensagem}" Style="{StaticResource TextoMensagem}" />
                             </StackPanel>
@@ -947,7 +1055,6 @@
                                         </ItemsControl.ItemTemplate>
                                     </ItemsControl>
                                     <WrapPanel Margin="0,16,0,0">
-                                        <Button Content="Salvar (Ctrl+S)" Style="{StaticResource BotaoPrimario}" Margin="0,0,8,8" Command="{Binding SalvarCommand}" />
                                         <Button Content="Imprimir teste" Style="{StaticResource BotaoSecundario}" Margin="0,0,8,8" Command="{Binding ImprimirTesteDocumentoCommand}" />
                                         <Button Content="Voltar ao padrão" Style="{StaticResource BotaoFantasma}" Margin="0,0,8,8" Command="{Binding RestaurarDocumentoCommand}" />
                                     </WrapPanel>
@@ -1140,28 +1247,47 @@
                 </Grid>
                 <ScrollViewer x:Name="PgAparencia" Visibility="Collapsed" VerticalScrollBarVisibility="Auto" Padding="0,16,12,0">
                     <StackPanel MaxWidth="760" HorizontalAlignment="Left" Margin="0,0,0,24">
-                <Border Style="{StaticResource Painel}" Margin="0,0,0,16">
-                    <StackPanel>
-                        <TextBlock Text="Aparência" FontSize="18" FontWeight="SemiBold" />
-                        <TextBlock Text="Tema" Style="{StaticResource Rotulo}" />
-                        <ComboBox ItemsSource="{Binding Temas}" DisplayMemberPath="Texto" SelectedItem="{Binding TemaSelecionado}"
-                                  Padding="8,7" Width="260" HorizontalAlignment="Left" AutomationProperties.Name="Tema" />
-                        <TextBlock Foreground="{DynamicResource CorTextoSuave}" FontSize="13" TextWrapping="Wrap" Margin="0,6,0,0"
-                                   Text="Claro, Escuro ou Automático: no Automático o Nexus usa o mesmo tema do Windows e muda sozinho quando você troca lá. Vale na hora e fica guardado neste computador." />
-                        <TextBlock Text="Tamanho das telas" Style="{StaticResource Rotulo}" Margin="0,16,0,0" />
-                        <ComboBox ItemsSource="{Binding Zooms}" DisplayMemberPath="Texto" SelectedItem="{Binding ZoomSelecionado}"
-                                  Padding="8,7" Width="220" HorizontalAlignment="Left" AutomationProperties.Name="Tamanho das telas" />
-                        <TextBlock Foreground="{DynamicResource CorTextoSuave}" FontSize="13" TextWrapping="Wrap" Margin="0,6,0,0"
-                                   Text="Aumenta ou diminui o conteúdo das telas (o menu lateral não muda). Vale na hora e fica guardado neste computador." />
-                        <TextBlock Text="Desempenho" Style="{StaticResource Rotulo}" Margin="0,16,0,0" />
-                        <ComboBox ItemsSource="{Binding Desempenhos}" DisplayMemberPath="Texto" SelectedItem="{Binding DesempenhoSelecionado}"
-                                  Padding="8,7" Width="260" HorizontalAlignment="Left" AutomationProperties.Name="Desempenho" />
-                        <TextBlock Foreground="{DynamicResource CorTextoSuave}" FontSize="13" TextWrapping="Wrap" Margin="0,6,0,0"
-                                   Text="O modo leve tira animações, sombras e brilhos para rodar bem em computador simples. No Automático o Nexus olha o computador e escolhe. Vale na hora e fica guardado neste computador." />
-                        <TextBlock Text="{Binding DescricaoComputador}" FontSize="13" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,6,0,0"
-                                   AutomationProperties.Name="Computador" />
-                    </StackPanel>
-                </Border>
+                        <Border Style="{StaticResource Painel}" Margin="0,0,0,16">
+                            <StackPanel>
+                                <TextBlock Text="Tema" FontSize="18" FontWeight="SemiBold" Margin="0,0,0,10" />
+                                <ListBox ItemsSource="{Binding Temas}" SelectedItem="{Binding TemaSelecionado}" Style="{StaticResource ListaCartoes}"
+                                         ItemTemplate="{StaticResource ModeloCartaoEscolha}" AutomationProperties.Name="Tema" />
+                            </StackPanel>
+                        </Border>
+                        <Border Style="{StaticResource Painel}" Margin="0,0,0,16">
+                            <StackPanel>
+                                <TextBlock Text="Tamanho das telas" FontSize="18" FontWeight="SemiBold" Margin="0,0,0,10" />
+                                <StackPanel Orientation="Horizontal">
+                                    <Border Style="{StaticResource MolduraSegmento}" VerticalAlignment="Center">
+                                        <ListBox ItemsSource="{Binding Zooms}" SelectedItem="{Binding ZoomSelecionado}" Style="{StaticResource ListaSegmentos}"
+                                                 AutomationProperties.Name="Tamanho das telas" />
+                                    </Border>
+                                    <TextBlock Text="Para monitor pequeno ou para enxergar melhor de longe." Foreground="{DynamicResource CorTextoSuave}" FontSize="13"
+                                               VerticalAlignment="Center" Margin="14,0,0,0" TextWrapping="Wrap" />
+                                </StackPanel>
+                                <CheckBox Margin="0,16,0,0" IsChecked="{Binding MenuRecolhido}" AutomationProperties.Name="Menu lateral recolhido">
+                                    <StackPanel>
+                                        <TextBlock Text="Menu lateral recolhido" FontWeight="SemiBold" />
+                                        <TextBlock Text="Mostra só os ícones; passe o mouse para ver os nomes." Foreground="{DynamicResource CorTextoSuave}" FontSize="13" />
+                                    </StackPanel>
+                                </CheckBox>
+                            </StackPanel>
+                        </Border>
+                        <Border Style="{StaticResource Painel}">
+                            <StackPanel>
+                                <TextBlock Text="Desempenho" FontSize="18" FontWeight="SemiBold" Margin="0,0,0,10" />
+                                <ListBox ItemsSource="{Binding Desempenhos}" SelectedItem="{Binding DesempenhoSelecionado}" Style="{StaticResource ListaCartoes}"
+                                         ItemTemplate="{StaticResource ModeloCartaoEscolha}" AutomationProperties.Name="Desempenho" />
+                                <Border Background="{DynamicResource CorHover}" CornerRadius="10" Padding="14,12" Margin="0,14,0,0">
+                                    <StackPanel>
+                                        <TextBlock Text="{Binding TituloComputador}" FontWeight="SemiBold" TextWrapping="Wrap" AutomationProperties.Name="Computador" />
+                                        <TextBlock Text="{Binding SituacaoDesempenho}" Foreground="{DynamicResource CorTextoSuave}" FontSize="13" TextWrapping="Wrap" Margin="0,2,0,0" />
+                                    </StackPanel>
+                                </Border>
+                                <TextBlock Foreground="{DynamicResource CorTextoSuave}" FontSize="13" TextWrapping="Wrap" Margin="0,10,0,0"
+                                           Text="No app: na instalação e na primeira vez que abre, o Nexus mede a placa de vídeo, a memória e o processador e já deixa no modo certo. Dá para mudar aqui quando quiser." />
+                            </StackPanel>
+                        </Border>
                     </StackPanel>
                 </ScrollViewer>
                 <ScrollViewer x:Name="PgVendas" Visibility="Collapsed" VerticalScrollBarVisibility="Auto" Padding="0,16,12,0">
@@ -1250,8 +1376,6 @@
                                 </StackPanel>
                             </v:GradeDeCartoes>
 
-                            <Button Content="Salvar (Ctrl+S)" Style="{StaticResource BotaoPrimario}" Margin="0,18,0,0" HorizontalAlignment="Left"
-                                    Command="{Binding SalvarCommand}" />
                             <TextBlock Text="{Binding Mensagem}" Style="{StaticResource TextoMensagem}" />
                         </StackPanel>
                     </Border>
@@ -1642,6 +1766,7 @@
                     </StackPanel>
                 </ScrollViewer>
             </Grid>
+            </DockPanel>
         </Grid>
     </Grid>
 </UserControl>

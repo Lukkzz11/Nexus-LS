@@ -1,4 +1,4 @@
-using System.ComponentModel;
+﻿using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls;
 using NexusLS.App.ViewModels;
@@ -35,14 +35,14 @@ public partial class ConfiguracoesView : UserControl
 
     private static readonly (string Grupo, Entrada[] Entradas)[] Grupos =
     {
-        ("LOJA", new[]
+        ("Loja", new[]
         {
             new Entrada("loja", "Dados da loja", SymbolRegular.Building24, "PgLoja"),
             new Entrada("impressora", "Impressora", SymbolRegular.Print24, "PgImpressora"),
             new Entrada("documentos", "Cupons impressos", SymbolRegular.DocumentText24, "PgDocumentos"),
             new Entrada("aparencia", "Aparência", SymbolRegular.Color24, "PgAparencia"),
         }),
-        ("VENDAS E CAIXA", new[]
+        ("Vendas e caixa", new[]
         {
             new Entrada("vendas", "Vendas", SymbolRegular.Cart24, "PgVendas"),
             new Entrada("parametros", "Parâmetros", SymbolRegular.Options24, "PgParametros"),
@@ -51,23 +51,23 @@ public partial class ConfiguracoesView : UserControl
             new Entrada("comissoes", "Comissões", SymbolRegular.Calculator24, "PgComissoes"),
             new Entrada("estoque", "Estoque e produtos", SymbolRegular.Box24, "PgEstoque"),
         }),
-        ("PAGAMENTOS E FISCAL", new[]
+        ("Pagamentos e fiscal", new[]
         {
             new Entrada("pagamentos", "Pagamentos (Pix)", SymbolRegular.Payment24, null),
             new Entrada("fiscal", "Fiscal", SymbolRegular.DocumentText24, "PgFiscal"),
         }),
-        ("EQUIPE E SEGURANÇA", new[]
+        ("Equipe e segurança", new[]
         {
             new Entrada("seguranca", "Segurança", SymbolRegular.LockClosed24, "PgSeguranca"),
         }),
-        ("DADOS E NUVEM", new[]
+        ("Dados e nuvem", new[]
         {
             new Entrada("backup", "Backup e nuvem", SymbolRegular.CloudArrowUp24, "PgBackup"),
             new Entrada("integracoes", "Integrações", SymbolRegular.PlugConnected24, "PgIntegracoes"),
             new Entrada("comunicacao", "Comunicação", SymbolRegular.Chat24, "PgComunicacao"),
             new Entrada("dados", "Apagar dados", SymbolRegular.ShieldCheckmark24, "PgDados"),
         }),
-        ("SISTEMA", new[]
+        ("Sistema", new[]
         {
             new Entrada("sistema", "Sistema e licença", SymbolRegular.Settings24, "PgSistema"),
             new Entrada("atalhos", "Atalhos do teclado", SymbolRegular.Keyboard24, "PgAtalhos"),
@@ -75,6 +75,31 @@ public partial class ConfiguracoesView : UserControl
             new Entrada("lojas", "Várias lojas", SymbolRegular.BuildingMultiple24, null, "Quando houver mais de uma unidade.",
                 new[] { "Escolher a loja ativa", "Relatórios consolidados" }),
         }),
+    };
+
+    // Título, explicação e se mostra o Salvar no topo de cada página (igual ao config.js da web).
+    private static readonly Dictionary<string, (string Titulo, string Texto, bool Salvar)> Cabecalhos = new()
+    {
+        ["loja"] = ("Dados da loja", "Aparecem no cupom, nos PDFs e no catálogo.", true),
+        ["impressora"] = ("Impressora", "A impressora do cupom e das etiquetas.", true),
+        ["documentos"] = ("Cupons impressos", "O que sai escrito no cupom da venda, de troca e de presente.", true),
+        ["aparencia"] = ("Aparência", "Tema, tamanho das telas e quanto o Nexus usa do computador.", false),
+        ["vendas"] = ("Vendas", "Como o PDV se comporta.", true),
+        ["parametros"] = ("Parâmetros", "Limites de desconto e regras que pedem PIN.", true),
+        ["caixa"] = ("Caixa", "Abertura, fechamento e conferência.", true),
+        ["crediario"] = ("Crediário e clientes", "Venda a prazo e cadastro de clientes.", true),
+        ["comissoes"] = ("Comissões", "Quanto cada vendedor ganha sobre o que vende.", true),
+        ["estoque"] = ("Estoque e produtos", "Regras do cadastro e do estoque.", true),
+        ["fiscal"] = ("Fiscal", "Dados para nota fiscal (NFC-e).", true),
+        ["seguranca"] = ("Segurança", "PIN de gerente e o que cada perfil pode fazer.", true),
+        ["backup"] = ("Backup e nuvem", "Cópia de segurança dos dados.", true),
+        ["integracoes"] = ("Integrações", "Programas e serviços ligados ao Nexus.", false),
+        ["comunicacao"] = ("Comunicação", "Mensagens automáticas para clientes.", true),
+        ["dados"] = ("Apagar dados", "Cuidado: o que apagar aqui não volta. Faça um backup antes.", false),
+        ["sistema"] = ("Sistema e licença", "Versão, licença e dados deste computador.", false),
+        ["atalhos"] = ("Atalhos do teclado", "Os mesmos do Nexus de hoje.", false),
+        ["avisos"] = ("Notificações", "Avisos que aparecem no Nexus.", true),
+        ["lojas"] = ("Várias lojas", "Para quem tem mais de uma loja ou fábrica.", true),
     };
 
     private readonly Dictionary<string, System.Windows.Controls.Button> _botoesMenu = new();
@@ -111,6 +136,13 @@ public partial class ConfiguracoesView : UserControl
         {
             AbrirConfigPagamento(this, new RoutedEventArgs());   // abre a janela própria e mantém a página atual
             return;
+        }
+
+        if (Cabecalhos.TryGetValue(chave, out var cab))
+        {
+            TituloPagina.Text = cab.Titulo;
+            DescricaoPagina.Text = cab.Texto;
+            BotaoSalvarTopo.Visibility = cab.Salvar ? Visibility.Visible : Visibility.Collapsed;
         }
 
         foreach (var p in Paginas()) p.Visibility = Visibility.Collapsed;
