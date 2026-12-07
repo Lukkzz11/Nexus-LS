@@ -1,19 +1,15 @@
-using System.Windows;
+﻿using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 
 namespace NexusLS.App.Views;
 
 /// <summary>
-/// Só arranjo visual (nenhuma regra): a tela Início ocupa a largura e a altura inteiras. A área principal estica até
-/// o fim da janela (abaixo de uma altura mínima a página rola em vez de espremer os painéis), e os atalhos ganham tantas
+/// Só arranjo visual (nenhuma regra): a página rola de cima a baixo (visual novo), e os atalhos ganham tantas
 /// colunas quantas couberem, em linhas equilibradas; em tela estreita viram ladrilhos compactos (ícone em cima do nome).
 /// </summary>
 public partial class InicioView : UserControl
 {
-    /// <summary>Altura mínima da tela: abaixo dela, a página rola.</summary>
-    private const double AlturaMinima = 900;
-
     /// <summary>Largura mínima de um atalho largo (ícone + nome + dica sem cortar) e de um compacto.</summary>
     private const double LarguraAtalhoLargo = 200;
     private const double LarguraAtalhoCompacto = 112;
@@ -47,10 +43,7 @@ public partial class InicioView : UserControl
 
     private void Arranjar()
     {
-        if (Rolagem.ActualHeight <= 0) return;
-        // Os cartões do Consultor ocupam altura própria; a área principal continua com a altura de antes.
-        var extra = PainelConsultor.Visibility == Visibility.Visible ? PainelConsultor.ActualHeight : 0;
-        Conteudo.Height = Math.Max(Rolagem.ActualHeight, AlturaMinima + extra);
+        if (Rolagem.ActualWidth <= 0) return;
         AjustarConsultor();
         AjustarAtalhos();
     }
@@ -73,7 +66,8 @@ public partial class InicioView : UserControl
         var largura = Rolagem.ActualWidth;
         if (_gradeAtalhos is null || largura <= 0) return;
         var total = Math.Max(1, Atalhos.Items.Count);
-        var largo = largura / total >= LarguraAtalhoLargo;
+        // Atalho largo (com a dica) sempre que couberem 4 por linha, como na web: 8 atalhos viram 2 linhas de 4.
+        var largo = largura / Math.Min(total, 4) >= LarguraAtalhoLargo;
         var modelo = (DataTemplate)Resources[largo ? "AtalhoLargo" : "AtalhoCompacto"];
         if (!ReferenceEquals(Atalhos.ItemTemplate, modelo)) Atalhos.ItemTemplate = modelo;
 

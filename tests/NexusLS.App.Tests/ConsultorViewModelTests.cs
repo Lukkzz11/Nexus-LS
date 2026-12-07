@@ -258,7 +258,7 @@ public sealed class ConsultorViewModelTests : IDisposable
     {
         var xaml = File.ReadAllText(CaminhoDaView("InicioView.xaml"));
         var inicio = xaml.IndexOf("x:Name=\"PainelConsultor\"", StringComparison.Ordinal);
-        var fim = xaml.IndexOf("x:Name=\"AreaPrincipal\"", StringComparison.Ordinal);
+        var fim = xaml.IndexOf("x:Name=\"ColunaDireita\"", StringComparison.Ordinal);
         Assert.True(inicio > 0 && fim > inicio);
         var bloco = xaml[inicio..fim];
 
