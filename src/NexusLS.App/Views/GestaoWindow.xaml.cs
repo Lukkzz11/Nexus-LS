@@ -16,12 +16,31 @@ public partial class GestaoWindow : Window
     public GestaoWindow(object dataContext)
     {
         InitializeComponent();
+        UsarMenuClaro();
         // O ícone vem do programa; num host sem esse recurso (testes) a janela abre sem ele.
         try { Icon = System.Windows.Media.Imaging.BitmapFrame.Create(new Uri("pack://application:,,,/Assets/gestao.ico")); }
         catch (Exception e) when (e is IOException or UriFormatException or NotSupportedException) { }
         DataContext = dataContext;
         Closed += (_, _) => (dataContext as GestaoViewModel)?.Encerrar();
         if (dataContext is GestaoViewModel gestao) gestao.FecharJanela = Close;
+    }
+
+    /// <summary>
+    /// Na web aprovada a Gestão tem o menu CLARO (cor do painel, item ativo azul suave com pilar), diferente do menu escuro do balcão.
+    /// Os estilos do menu escuro leem as chaves CorMenu*; aqui elas apontam, só nesta janela, para os pincéis claros do tema
+    /// (os mesmos objetos, então a troca de tema continua valendo na hora).
+    /// </summary>
+    private void UsarMenuClaro()
+    {
+        var app = Application.Current;
+        if (app is null) return;
+        foreach (var (chave, origem) in new[]
+        {
+            ("CorMenu", "CorPainel"), ("CorMenuBorda", "CorBorda"), ("CorMenuTexto", "CorTextoSuave"),
+            ("CorMenuTextoForte", "CorMenuAtivoTexto"), ("CorMenuSuave", "CorTextoSuave"), ("CorMenuHover", "CorHover"),
+            ("CorMenuItemAtivo", "CorSelecaoSuave"), ("CorMenuPilar", "CorPrimaria")
+        })
+            if (app.TryFindResource(origem) is System.Windows.Media.Brush pincel) Resources[chave] = pincel;
     }
 
     private void Fechar_Click(object sender, RoutedEventArgs e) => Close();

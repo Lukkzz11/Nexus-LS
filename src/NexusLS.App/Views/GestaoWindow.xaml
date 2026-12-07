@@ -2,7 +2,7 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
-        Title="Nexus — Gestão" Height="760" Width="1280" MinHeight="600" MinWidth="1000"
+        Title="Nexus LS · Gestão" Height="760" Width="1280" MinHeight="600" MinWidth="1000"
         WindowStartupLocation="CenterOwner" WindowState="Maximized"
         Background="{DynamicResource CorFundo}" Foreground="{DynamicResource CorTexto}"
         FontFamily="{StaticResource FonteTexto}" FontSize="{StaticResource TamCorpo}">
@@ -48,10 +48,10 @@
                         BorderBrush="{DynamicResource CorMenuBorda}" Background="{DynamicResource CorMenuHover}" Padding="8,5">
                     <Grid>
                         <TextBox x:Name="CaixaBuscaMenu" BorderThickness="0" Background="Transparent" Padding="2,2" FontSize="13"
-                                 Foreground="{DynamicResource CorMenuTextoForte}" CaretBrush="{DynamicResource CorMenuTextoForte}"
+                                 Foreground="{DynamicResource CorTexto}" CaretBrush="{DynamicResource CorTexto}"
                                  AutomationProperties.Name="Buscar tela na gestão"
                                  TextChanged="BuscaMenu_TextChanged" KeyDown="BuscaMenu_KeyDown" />
-                        <TextBlock x:Name="DicaBuscaMenu" Text="Buscar tela..." IsHitTestVisible="False"
+                        <TextBlock x:Name="DicaBuscaMenu" Text="Procurar no menu" IsHitTestVisible="False"
                                    Foreground="{DynamicResource CorMenuSuave}" VerticalAlignment="Center" Margin="4,0,0,0" FontSize="12.5" />
                     </Grid>
                 </Border>
