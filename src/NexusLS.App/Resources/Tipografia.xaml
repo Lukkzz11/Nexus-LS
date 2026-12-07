@@ -48,6 +48,10 @@
             <DataTrigger Binding="{Binding MensagemEhErro}" Value="True">
                 <Setter Property="Foreground" Value="{DynamicResource CorPerigo}" />
             </DataTrigger>
+            <!-- Sucesso e erro já aparecem no aviso animado do canto (Views/Avisos.cs): a linha não repete. -->
+            <DataTrigger Binding="{Binding MensagemNoAviso}" Value="True">
+                <Setter Property="Visibility" Value="Collapsed" />
+            </DataTrigger>
         </Style.Triggers>
     </Style>
 </ResourceDictionary>

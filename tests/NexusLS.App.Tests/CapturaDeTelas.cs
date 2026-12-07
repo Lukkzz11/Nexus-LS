@@ -289,6 +289,9 @@ internal static class Capturador
     /// <summary>Roda na thread da interface, como no programa de verdade (os ViewModels só mexem nas listas ali).</summary>
     public static void Rodar(Action acao) => Interface.Invoke(acao);
 
+    /// <summary>Como <see cref="Rodar(Action)"/>, devolvendo um valor lido na thread da interface.</summary>
+    public static T Rodar<T>(Func<T> acao) => Interface.Invoke(acao);
+
     /// <summary>Como <see cref="Rodar"/>, para comandos assíncronos (espera terminar).</summary>
     public static Task RodarAsync(Func<Task> acao) => Interface.InvokeAsync(acao).Task.Unwrap();
 

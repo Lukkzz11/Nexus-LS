@@ -12,6 +12,17 @@ public abstract partial class ViewModelBase : ObservableObject
     [ObservableProperty] private string _mensagem = "";
     [ObservableProperty] private bool _mensagemEhErro;
 
+    /// <summary>A mensagem já foi mostrada como aviso animado no canto: a linha da tela fica escondida.</summary>
+    [ObservableProperty] private bool _mensagemNoAviso;
+
+    private bool _mostrandoAviso;
+
+    partial void OnMensagemChanged(string value)
+    {
+        // Texto posto direto (orientação fixa da tela) continua aparecendo na linha.
+        if (!_mostrandoAviso) MensagemNoAviso = false;
+    }
+
     /// <summary>Roda uma ação e transforma qualquer erro em mensagem na tela, em vez de fechar o programa.</summary>
     protected async Task ExecutarAsync(Func<Task> acao)
     {
@@ -29,15 +40,19 @@ public abstract partial class ViewModelBase : ObservableObject
         }
     }
 
-    protected void MostrarSucesso(string texto)
-    {
-        MensagemEhErro = false;
-        Mensagem = texto;
-    }
+    /// <summary>Deu certo: aviso animado no canto, que some sozinho e não trava a tela.</summary>
+    protected void MostrarSucesso(string texto) => Avisar(false, texto);
 
-    protected void MostrarErro(string texto)
+    /// <summary>Deu errado: aviso no canto que fica até a pessoa fechar.</summary>
+    protected void MostrarErro(string texto) => Avisar(true, texto);
+
+    private void Avisar(bool erro, string texto)
     {
-        MensagemEhErro = true;
+        _mostrandoAviso = true;
+        MensagemEhErro = erro;
         Mensagem = texto;
+        MensagemNoAviso = !string.IsNullOrWhiteSpace(texto);
+        _mostrandoAviso = false;
+        Views.Avisos.Mostrar(erro ? Views.TipoAviso.Erro : Views.TipoAviso.Sucesso, texto);
     }
 }
