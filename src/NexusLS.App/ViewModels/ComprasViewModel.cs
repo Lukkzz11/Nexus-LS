@@ -46,10 +46,13 @@ public record LinhaCompra(Compra Compra)
     private static readonly CultureInfo PtBr = new("pt-BR");
     public int Numero => Compra.Id;
     public string Data => Compra.DataHora.ToString("dd/MM/yy HH:mm", PtBr);
+    public string DataCurta => Compra.DataHora.ToString("dd/MM/yyyy", PtBr);
     public string Fornecedor => Compra.Fornecedor?.Nome ?? "—";
     public string Nota => Compra.NumeroNota ?? "";
+    public string NotaTexto => string.IsNullOrWhiteSpace(Compra.NumeroNota) ? "—" : Compra.NumeroNota;
     public string Total => Dinheiro.Formatar(Compra.TotalCentavos);
     public string Situacao => Compra.Cancelada ? "Cancelada" : "Registrada";
+    public string SituacaoNivel => Compra.Cancelada ? "perigo" : "ok";
 }
 
 /// <summary>
@@ -111,9 +114,26 @@ public partial class ComprasViewModel : ViewModelBase
     [ObservableProperty] private DateTime? _de;
     [ObservableProperty] private DateTime? _ate;
     [ObservableProperty] private LinhaCompra? _selecionada;
+    [ObservableProperty] private bool _criandoNovaCompra;
 
     public bool PodeCancelar => Selecionada is { Compra.Cancelada: false };
     public bool TemItens => Itens.Count > 0;
+    public bool HistoricoVazio => Historico.Count == 0;
+    public bool TemSelecionada => Selecionada is not null;
+
+    [RelayCommand]
+    private void AbrirNovaCompra()
+    {
+        Mensagem = "";
+        CriandoNovaCompra = true;
+    }
+
+    [RelayCommand]
+    private void FecharNovaCompra()
+    {
+        CriandoNovaCompra = false;
+        if (MensagemEhErro) Mensagem = "";
+    }
 
     partial void OnBuscaProdutoChanged(string value) => _ = BuscarProdutosAsync();
     partial void OnDeChanged(DateTime? value) => _ = CarregarHistoricoAsync();
@@ -121,6 +141,7 @@ public partial class ComprasViewModel : ViewModelBase
     partial void OnSelecionadaChanged(LinhaCompra? value)
     {
         OnPropertyChanged(nameof(PodeCancelar));
+        OnPropertyChanged(nameof(TemSelecionada));
         Detalhe.Clear();
         if (value is null) return;
         foreach (var i in value.Compra.Itens)
@@ -224,6 +245,7 @@ public partial class ComprasViewModel : ViewModelBase
             new DadosCompra(itens, Fornecedor?.Id, NumeroNota, Observacao, AtualizarCusto, pagamento));
 
         Limpar();
+        CriandoNovaCompra = false;
         await CarregarHistoricoAsync();
         MostrarSucesso($"Compra nº {compra.Id} registrada: {Dinheiro.Formatar(compra.TotalCentavos)}. O estoque já foi atualizado.");
     });
@@ -252,6 +274,8 @@ public partial class ComprasViewModel : ViewModelBase
         Historico.Clear();
         foreach (var c in lista) Historico.Add(new LinhaCompra(c));
         Selecionada = Historico.FirstOrDefault(l => l.Numero == numero);
+        OnPropertyChanged(nameof(HistoricoVazio));
+        OnPropertyChanged(nameof(TemSelecionada));
     });
 
     [RelayCommand]
