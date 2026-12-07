@@ -43,7 +43,7 @@ public partial class ConfiguracoesViewModel
     [ObservableProperty] private string _mensagemCrediario = "";
     [ObservableProperty] private bool _mensagemCrediarioEhErro;
 
-    public string LimiteDePinTexto =
+    public string LimiteDePinTexto { get; } =
         $"Depois de {FuncionarioService.MaxTentativas} PINs errados seguidos, o funcionário fica bloqueado por {(int)FuncionarioService.TempoDeBloqueio.TotalSeconds} segundos (mesmo se o programa for fechado e aberto). Cada entrada e cada erro ficam registrados em Atividades.";
 
     public void UsarSeguranca(ConfiguracaoSegurancaStore store)

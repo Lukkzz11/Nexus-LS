@@ -246,41 +246,73 @@
                         </Border>
                     </StackPanel>
                 </ScrollViewer>
-                <ScrollViewer x:Name="PgNotificacoes" Visibility="Collapsed" VerticalScrollBarVisibility="Auto" Padding="0,16,12,0">
+                <ScrollViewer x:Name="PgNotificacoes" Visibility="Collapsed" VerticalScrollBarVisibility="Auto" Padding="0,12,12,0">
                     <StackPanel MaxWidth="860" HorizontalAlignment="Left" Margin="0,0,0,24">
+                        <Grid Margin="0,0,0,14">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel>
+                                <TextBlock Text="Notificações" FontSize="20" FontWeight="SemiBold" Foreground="{DynamicResource CorTexto}" />
+                                <TextBlock Text="Avisos que aparecem no Nexus." Foreground="{DynamicResource CorTextoSuave}" FontSize="13" Margin="0,2,0,0" />
+                            </StackPanel>
+                            <Button Grid.Column="1" Content="Salvar" Style="{StaticResource BotaoPrimario}" VerticalAlignment="Center"
+                                    Visibility="{Binding TemSeguranca, Converter={StaticResource BoolVis}}"
+                                    Command="{Binding SalvarNotificacoesCommand}" />
+                        </Grid>
                         <Border Style="{StaticResource Painel}" Visibility="{Binding TemSeguranca, Converter={StaticResource BoolVis}}">
                             <StackPanel>
-                                <TextBlock Text="Avisos ao abrir o Nexus" FontSize="18" FontWeight="SemiBold" />
-                                <TextBlock Foreground="{DynamicResource CorTextoSuave}" FontSize="13" TextWrapping="Wrap" Margin="0,4,0,0"
+                                <TextBlock Text="Avisar quando" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource CorTexto}" />
+                                <TextBlock Foreground="{DynamicResource CorTextoSuave}" FontSize="12.5" TextWrapping="Wrap" Margin="0,4,0,12"
                                            Text="Os avisos aparecem juntos, numa janela só, quando o Nexus abre. O aviso de estoque baixo é ligado em Estoque e produtos. Backup que falhou e nova versão já avisam sozinhos." />
-                                <CheckBox Margin="0,14,0,0" IsChecked="{Binding AvisarContas}">
-                                    <TextBlock Text="Avisar das contas a pagar vencidas e a vencer (para quem tem acesso ao Financeiro)" TextWrapping="Wrap" />
-                                </CheckBox>
-                                <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
-                                    <TextBlock Text="Avisar as que vencem em até" VerticalAlignment="Center" />
-                                    <TextBox Text="{Binding DiasContasTexto, UpdateSourceTrigger=PropertyChanged}" Width="60" Margin="8,0" AutomationProperties.Name="Dias de aviso das contas" />
-                                    <TextBlock Text="dia(s)  (0 = só hoje)" VerticalAlignment="Center" />
-                                </StackPanel>
-                                <CheckBox Margin="0,18,0,0" IsChecked="{Binding AvisarCrediario}">
-                                    <TextBlock Text="Avisar quantos clientes estão com o crediário vencido" TextWrapping="Wrap" />
-                                </CheckBox>
-                                <CheckBox Margin="0,18,0,0" IsChecked="{Binding AvisarAniversariantes}">
-                                    <TextBlock Text="Avisar os aniversariantes da semana entre os funcionários (para quem gerencia funcionários)" TextWrapping="Wrap" />
-                                </CheckBox>
-                                <CheckBox Margin="0,18,0,0" IsChecked="{Binding AvisarAniversariantesClientes}">
-                                    <TextBlock Text="Avisar os aniversariantes da semana entre os clientes (para quem tem acesso a Clientes; nada é enviado sozinho)" TextWrapping="Wrap" />
-                                </CheckBox>
-                                <CheckBox Margin="0,18,0,0" IsChecked="{Binding AvisarBackupAtrasado}">
-                                    <TextBlock Text="Avisar quando o backup estiver atrasado" TextWrapping="Wrap" />
-                                </CheckBox>
-                                <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
-                                    <TextBlock Text="Considerar atrasado depois de" VerticalAlignment="Center" />
-                                    <TextBox Text="{Binding DiasBackupTexto, UpdateSourceTrigger=PropertyChanged}" Width="60" Margin="8,0" AutomationProperties.Name="Dias do backup atrasado" />
-                                    <TextBlock Text="dia(s) sem backup" VerticalAlignment="Center" />
-                                </StackPanel>
-                                <Button Content="Salvar" Style="{StaticResource BotaoPrimario}" Margin="0,16,0,0" HorizontalAlignment="Left"
-                                        Command="{Binding SalvarNotificacoesCommand}" />
-                                <TextBlock Text="{Binding MensagemNotificacoes}" TextWrapping="Wrap" Margin="0,10,0,0">
+
+                                <Border BorderBrush="{DynamicResource CorLinhaGrade}" BorderThickness="0,1,0,0" Padding="0,12">
+                                    <StackPanel>
+                                        <CheckBox IsChecked="{Binding AvisarContas}">
+                                            <TextBlock Text="Avisar das contas a pagar vencidas e a vencer (para quem tem acesso ao Financeiro)" TextWrapping="Wrap" />
+                                        </CheckBox>
+                                        <StackPanel Orientation="Horizontal" Margin="28,8,0,0">
+                                            <TextBlock Text="Avisar as que vencem em até" VerticalAlignment="Center" Foreground="{DynamicResource CorTextoSuave}" FontSize="12.5" />
+                                            <TextBox Text="{Binding DiasContasTexto, UpdateSourceTrigger=PropertyChanged}" Width="60" Margin="8,0" AutomationProperties.Name="Dias de aviso das contas" />
+                                            <TextBlock Text="dia(s)  (0 = só hoje)" VerticalAlignment="Center" Foreground="{DynamicResource CorTextoSuave}" FontSize="12.5" />
+                                        </StackPanel>
+                                    </StackPanel>
+                                </Border>
+
+                                <Border BorderBrush="{DynamicResource CorLinhaGrade}" BorderThickness="0,1,0,0" Padding="0,12">
+                                    <CheckBox IsChecked="{Binding AvisarCrediario}">
+                                        <TextBlock Text="Avisar quantos clientes estão com o crediário vencido" TextWrapping="Wrap" />
+                                    </CheckBox>
+                                </Border>
+
+                                <Border BorderBrush="{DynamicResource CorLinhaGrade}" BorderThickness="0,1,0,0" Padding="0,12">
+                                    <CheckBox IsChecked="{Binding AvisarAniversariantes}">
+                                        <TextBlock Text="Avisar os aniversariantes da semana entre os funcionários (para quem gerencia funcionários)" TextWrapping="Wrap" />
+                                    </CheckBox>
+                                </Border>
+
+                                <Border BorderBrush="{DynamicResource CorLinhaGrade}" BorderThickness="0,1,0,0" Padding="0,12">
+                                    <CheckBox IsChecked="{Binding AvisarAniversariantesClientes}">
+                                        <TextBlock Text="Avisar os aniversariantes da semana entre os clientes (para quem tem acesso a Clientes; nada é enviado sozinho)" TextWrapping="Wrap" />
+                                    </CheckBox>
+                                </Border>
+
+                                <Border BorderBrush="{DynamicResource CorLinhaGrade}" BorderThickness="0,1,0,0" Padding="0,12,0,4">
+                                    <StackPanel>
+                                        <CheckBox IsChecked="{Binding AvisarBackupAtrasado}">
+                                            <TextBlock Text="Avisar quando o backup estiver atrasado" TextWrapping="Wrap" />
+                                        </CheckBox>
+                                        <StackPanel Orientation="Horizontal" Margin="28,8,0,0">
+                                            <TextBlock Text="Considerar atrasado depois de" VerticalAlignment="Center" Foreground="{DynamicResource CorTextoSuave}" FontSize="12.5" />
+                                            <TextBox Text="{Binding DiasBackupTexto, UpdateSourceTrigger=PropertyChanged}" Width="60" Margin="8,0" AutomationProperties.Name="Dias do backup atrasado" />
+                                            <TextBlock Text="dia(s) sem backup" VerticalAlignment="Center" Foreground="{DynamicResource CorTextoSuave}" FontSize="12.5" />
+                                        </StackPanel>
+                                    </StackPanel>
+                                </Border>
+
+                                <TextBlock Text="{Binding MensagemNotificacoes}" TextWrapping="Wrap" Margin="0,10,0,0"
+                                           Visibility="{Binding MensagemNotificacoes, Converter={StaticResource TextoVis}}">
                                     <TextBlock.Style>
                                         <Style TargetType="TextBlock">
                                             <Setter Property="Foreground" Value="{DynamicResource CorPositivo}" />
@@ -296,42 +328,58 @@
                         </Border>
                     </StackPanel>
                 </ScrollViewer>
-                <ScrollViewer x:Name="PgIntegracoes" Visibility="Collapsed" VerticalScrollBarVisibility="Auto" Padding="0,16,12,0">
+                <ScrollViewer x:Name="PgIntegracoes" Visibility="Collapsed" VerticalScrollBarVisibility="Auto" Padding="0,12,12,0">
                     <StackPanel MaxWidth="860" HorizontalAlignment="Left" Margin="0,0,0,24">
-                        <Border Style="{StaticResource Painel}" Margin="0,0,0,16" Visibility="{Binding TemIntegracoes, Converter={StaticResource BoolVis}}">
+                        <Grid Margin="0,0,0,14">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
                             <StackPanel>
-                                <TextBlock Text="Serviços ligados ao Nexus" FontSize="18" FontWeight="SemiBold" />
-                                <TextBlock Foreground="{DynamicResource CorTextoSuave}" FontSize="13" TextWrapping="Wrap" Margin="0,4,0,0"
+                                <TextBlock Text="Integrações" FontSize="20" FontWeight="SemiBold" Foreground="{DynamicResource CorTexto}" />
+                                <TextBlock Text="Programas e serviços ligados ao Nexus." Foreground="{DynamicResource CorTextoSuave}" FontSize="13" Margin="0,2,0,0" />
+                            </StackPanel>
+                            <Button Grid.Column="1" Content="Atualizar" Style="{StaticResource BotaoSecundario}" VerticalAlignment="Center"
+                                    Visibility="{Binding TemIntegracoes, Converter={StaticResource BoolVis}}"
+                                    Command="{Binding AtualizarIntegracoesCommand}" />
+                        </Grid>
+                        <Border Style="{StaticResource Painel}" Margin="0,0,0,14" Visibility="{Binding TemIntegracoes, Converter={StaticResource BoolVis}}">
+                            <StackPanel>
+                                <TextBlock Text="Serviços ligados ao Nexus" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource CorTexto}" />
+                                <TextBlock Foreground="{DynamicResource CorTextoSuave}" FontSize="12.5" TextWrapping="Wrap" Margin="0,4,0,12"
                                            Text="Só mostra a situação. Cada serviço é configurado onde sempre foi: Google em Backup, Mercado Pago em Pagamentos, nuvem e ERP na tela de conexão." />
-                                <ItemsControl ItemsSource="{Binding Integracoes}" Margin="0,10,0,0">
+                                <ItemsControl ItemsSource="{Binding Integracoes}">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate>
+                                            <UniformGrid Columns="2" />
+                                        </ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate>
-                                            <Grid Margin="0,4">
-                                                <Grid.ColumnDefinitions>
-                                                    <ColumnDefinition Width="300" />
-                                                    <ColumnDefinition Width="*" />
-                                                </Grid.ColumnDefinitions>
-                                                <TextBlock Text="{Binding Nome}" FontWeight="SemiBold" TextWrapping="Wrap" />
-                                                <TextBlock Grid.Column="1" Text="{Binding Situacao}" Foreground="{DynamicResource CorTextoSuave}" TextWrapping="Wrap" />
-                                            </Grid>
+                                            <Border Background="{DynamicResource CorFundo}" BorderBrush="{DynamicResource CorBorda}"
+                                                    BorderThickness="1" CornerRadius="8" Padding="12,10" Margin="0,0,10,10">
+                                                <StackPanel>
+                                                    <TextBlock Text="{Binding Nome}" FontWeight="SemiBold" FontSize="13.5" Foreground="{DynamicResource CorTexto}" TextWrapping="Wrap" />
+                                                    <TextBlock Text="{Binding Situacao}" Foreground="{DynamicResource CorTextoSuave}" FontSize="12.5" Margin="0,4,0,0" TextWrapping="Wrap" />
+                                                </StackPanel>
+                                            </Border>
                                         </DataTemplate>
                                     </ItemsControl.ItemTemplate>
                                 </ItemsControl>
-                                <Button Content="Atualizar" Style="{StaticResource BotaoSecundario}" Margin="0,12,0,0" HorizontalAlignment="Left"
-                                        Command="{Binding AtualizarIntegracoesCommand}" />
                             </StackPanel>
                         </Border>
-                        <Border Style="{StaticResource Painel}" Visibility="{Binding TemIntegracoes, Converter={StaticResource BoolVis}}">
+                        <Border Style="{StaticResource Painel}" Margin="0,0,0,14" Visibility="{Binding TemIntegracoes, Converter={StaticResource BoolVis}}">
                             <StackPanel>
-                                <TextBlock Text="Exportar para o contador" FontSize="18" FontWeight="SemiBold" />
-                                <TextBlock Foreground="{DynamicResource CorTextoSuave}" FontSize="13" TextWrapping="Wrap" Margin="0,4,0,0"
+                                <TextBlock Text="Exportar para o contador" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource CorTexto}" />
+                                <TextBlock Foreground="{DynamicResource CorTextoSuave}" FontSize="12.5" TextWrapping="Wrap" Margin="0,4,0,12"
                                            Text="Gera 3 planilhas do mês (abrem direto no Excel): vendas, itens vendidos e contas a pagar e a receber. As canceladas vêm marcadas na coluna Situação. As contas entram pela data de vencimento." />
-                                <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
+                                <StackPanel Orientation="Horizontal">
                                     <ComboBox ItemsSource="{Binding MesesContador}" DisplayMemberPath="Texto" SelectedItem="{Binding MesContador}"
                                               Width="220" Padding="8,7" AutomationProperties.Name="Mês" />
                                     <Button Content="Exportar..." Style="{StaticResource BotaoPrimario}" Margin="8,0,0,0" Command="{Binding ExportarContadorCommand}" />
                                 </StackPanel>
-                                <TextBlock Text="{Binding MensagemIntegracoes}" TextWrapping="Wrap" Margin="0,10,0,0">
+                                <TextBlock Text="{Binding MensagemIntegracoes}" TextWrapping="Wrap" Margin="0,10,0,0"
+                                           Visibility="{Binding MensagemIntegracoes, Converter={StaticResource TextoVis}}">
                                     <TextBlock.Style>
                                         <Style TargetType="TextBlock">
                                             <Setter Property="Foreground" Value="{DynamicResource CorPositivo}" />
@@ -345,16 +393,17 @@
                                 </TextBlock>
                             </StackPanel>
                         </Border>
-                        <Border Style="{StaticResource Painel}" Margin="0,12,0,0" Visibility="{Binding TemResumoCelular, Converter={StaticResource BoolVis}}">
+                        <Border Style="{StaticResource Painel}" Visibility="{Binding TemResumoCelular, Converter={StaticResource BoolVis}}">
                             <StackPanel>
-                                <TextBlock Text="Resumo do dia para o celular" FontSize="18" FontWeight="SemiBold" />
-                                <TextBlock Foreground="{DynamicResource CorTextoSuave}" FontSize="13" TextWrapping="Wrap" Margin="0,4,0,0"
+                                <TextBlock Text="Resumo do dia para o celular" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource CorTexto}" />
+                                <TextBlock Foreground="{DynamicResource CorTextoSuave}" FontSize="12.5" TextWrapping="Wrap" Margin="0,4,0,12"
                                            Text="Gera uma página com as vendas de hoje, comparação com ontem, mais vendidos, caixa, contas, crediário e estoque baixo, pronta para ler no celular. Salve numa pasta do Google Drive ou mande o arquivo por WhatsApp ou e-mail. É uma foto do momento: gere de novo para atualizar." />
-                                <CheckBox Content="Salvar com a data no nome (resumo-AAAA-MM-DD.html)" Margin="0,10,0,0"
+                                <CheckBox Content="Salvar com a data no nome (resumo-AAAA-MM-DD.html)"
                                           IsChecked="{Binding ResumoCelularComData}" />
-                                <Button Content="Gerar resumo..." Style="{StaticResource BotaoPrimario}" Margin="0,10,0,0" HorizontalAlignment="Left"
+                                <Button Content="Gerar resumo..." Style="{StaticResource BotaoPrimario}" Margin="0,12,0,0" HorizontalAlignment="Left"
                                         Command="{Binding GerarResumoCelularCommand}" />
-                                <TextBlock Text="{Binding MensagemResumoCelular}" TextWrapping="Wrap" Margin="0,10,0,0">
+                                <TextBlock Text="{Binding MensagemResumoCelular}" TextWrapping="Wrap" Margin="0,10,0,0"
+                                           Visibility="{Binding MensagemResumoCelular, Converter={StaticResource TextoVis}}">
                                     <TextBlock.Style>
                                         <Style TargetType="TextBlock">
                                             <Setter Property="Foreground" Value="{DynamicResource CorPositivo}" />
@@ -370,26 +419,40 @@
                         </Border>
                     </StackPanel>
                 </ScrollViewer>
-                <ScrollViewer x:Name="PgComunicacao" Visibility="Collapsed" VerticalScrollBarVisibility="Auto" Padding="0,16,12,0">
+                <ScrollViewer x:Name="PgComunicacao" Visibility="Collapsed" VerticalScrollBarVisibility="Auto" Padding="0,12,12,0">
                     <StackPanel MaxWidth="860" HorizontalAlignment="Left" Margin="0,0,0,24">
+                        <Grid Margin="0,0,0,14">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel>
+                                <TextBlock Text="Comunicação" FontSize="20" FontWeight="SemiBold" Foreground="{DynamicResource CorTexto}" />
+                                <TextBlock Text="Mensagens automáticas para clientes." Foreground="{DynamicResource CorTextoSuave}" FontSize="13" Margin="0,2,0,0" />
+                            </StackPanel>
+                            <Button Grid.Column="1" Content="Salvar" Style="{StaticResource BotaoPrimario}" VerticalAlignment="Center"
+                                    Visibility="{Binding TemSeguranca, Converter={StaticResource BoolVis}}"
+                                    Command="{Binding SalvarComunicacaoCommand}" />
+                        </Grid>
                         <Border Style="{StaticResource Painel}" Visibility="{Binding TemSeguranca, Converter={StaticResource BoolVis}}">
                             <StackPanel>
-                                <TextBlock Text="Mensagem de cobrança (WhatsApp)" FontSize="18" FontWeight="SemiBold" />
-                                <TextBlock Foreground="{DynamicResource CorTextoSuave}" FontSize="13" TextWrapping="Wrap" Margin="0,4,0,0"
+                                <TextBlock Text="WhatsApp · Mensagem de cobrança" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource CorTexto}" />
+                                <TextBlock Foreground="{DynamicResource CorTextoSuave}" FontSize="12.5" TextWrapping="Wrap" Margin="0,4,0,12"
                                            Text="É o texto que aparece pronto quando você clica em Cobrar no WhatsApp, na ficha de um cliente com dívida vencida. O WhatsApp só abre com a mensagem escrita: quem envia é você." />
                                 <TextBox Text="{Binding MensagemCobrancaTexto, UpdateSourceTrigger=PropertyChanged}" AcceptsReturn="True" TextWrapping="Wrap"
-                                         MinHeight="100" MaxLength="600" VerticalScrollBarVisibility="Auto" Margin="0,12,0,0"
+                                         MinHeight="100" MaxLength="600" VerticalScrollBarVisibility="Auto"
                                          AutomationProperties.Name="Mensagem de cobrança" />
                                 <TextBlock Text="{Binding CamposDisponiveis}" Foreground="{DynamicResource CorTextoSuave}" FontSize="12" TextWrapping="Wrap" Margin="0,6,0,0" />
-                                <TextBlock Text="Como o cliente vai ler (exemplo)" Style="{StaticResource Rotulo}" Margin="0,14,0,4" />
-                                <Border Padding="12" CornerRadius="8" Background="{DynamicResource CorFundo}">
-                                    <TextBlock Text="{Binding PreviaCobranca}" TextWrapping="Wrap" />
+                                <TextBlock Text="Como o cliente vai ler (exemplo)" Style="{StaticResource Rotulo}" Margin="0,14,0,6" />
+                                <Border Padding="14,12" CornerRadius="8" Background="{DynamicResource CorFundo}"
+                                        BorderBrush="{DynamicResource CorPositivo}" BorderThickness="3,0,0,0">
+                                    <TextBlock Text="{Binding PreviaCobranca}" TextWrapping="Wrap" Foreground="{DynamicResource CorTexto}" LineHeight="20" />
                                 </Border>
-                                <StackPanel Orientation="Horizontal" Margin="0,16,0,0">
-                                    <Button Content="Salvar" Style="{StaticResource BotaoPrimario}" Command="{Binding SalvarComunicacaoCommand}" />
-                                    <Button Content="Voltar ao texto padrão" Style="{StaticResource BotaoSecundario}" Margin="8,0,0,0" Command="{Binding RestaurarMensagemCobrancaCommand}" />
+                                <StackPanel Orientation="Horizontal" Margin="0,14,0,0">
+                                    <Button Content="Voltar ao texto padrão" Style="{StaticResource BotaoSecundario}" Command="{Binding RestaurarMensagemCobrancaCommand}" />
                                 </StackPanel>
-                                <TextBlock Text="{Binding MensagemComunicacao}" TextWrapping="Wrap" Margin="0,10,0,0">
+                                <TextBlock Text="{Binding MensagemComunicacao}" TextWrapping="Wrap" Margin="0,10,0,0"
+                                           Visibility="{Binding MensagemComunicacao, Converter={StaticResource TextoVis}}">
                                     <TextBlock.Style>
                                         <Style TargetType="TextBlock">
                                             <Setter Property="Foreground" Value="{DynamicResource CorPositivo}" />
@@ -470,24 +533,45 @@
                         </Border>
                     </StackPanel>
                 </ScrollViewer>
-                <ScrollViewer x:Name="PgSeguranca" Visibility="Collapsed" VerticalScrollBarVisibility="Auto" Padding="0,16,12,0">
-                    <StackPanel MaxWidth="760" HorizontalAlignment="Left" Margin="0,0,0,24">
-                        <Border Style="{StaticResource Painel}" Margin="0,0,0,16" Visibility="{Binding TemSeguranca, Converter={StaticResource BoolVis}}">
+                <ScrollViewer x:Name="PgSeguranca" Visibility="Collapsed" VerticalScrollBarVisibility="Auto" Padding="0,12,12,0">
+                    <StackPanel MaxWidth="820" HorizontalAlignment="Left" Margin="0,0,0,24">
+                        <Grid Margin="0,0,0,14">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
                             <StackPanel>
-                                <TextBlock Text="Bloqueio e acesso" FontSize="18" FontWeight="SemiBold" />
-                                <TextBlock Foreground="{DynamicResource CorTextoSuave}" FontSize="13" TextWrapping="Wrap" Margin="0,4,0,0"
+                                <TextBlock Text="Segurança" FontSize="20" FontWeight="SemiBold" Foreground="{DynamicResource CorTexto}" />
+                                <TextBlock Text="PIN de gerente e regras de bloqueio deste computador." Foreground="{DynamicResource CorTextoSuave}" FontSize="13" Margin="0,2,0,0" />
+                            </StackPanel>
+                            <Button Grid.Column="1" Content="Salvar" Style="{StaticResource BotaoPrimario}" VerticalAlignment="Center"
+                                    Visibility="{Binding TemSeguranca, Converter={StaticResource BoolVis}}"
+                                    Command="{Binding SalvarSegurancaCommand}" />
+                        </Grid>
+                        <Border Style="{StaticResource Painel}" Margin="0,0,0,14" Visibility="{Binding TemSeguranca, Converter={StaticResource BoolVis}}">
+                            <StackPanel>
+                                <TextBlock Text="Bloqueio e acesso" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource CorTexto}" />
+                                <TextBlock Foreground="{DynamicResource CorTextoSuave}" FontSize="12.5" TextWrapping="Wrap" Margin="0,4,0,12"
                                            Text="Vale para este computador. Só funciona quando há funcionários cadastrados (sem eles, o programa abre direto, como sempre)." />
-                                <TextBlock Text="Pedir o PIN de novo depois de quantos minutos parado? (0 = nunca)" Style="{StaticResource Rotulo}" TextWrapping="Wrap" />
-                                <TextBox Text="{Binding MinutosInatividadeTexto, UpdateSourceTrigger=PropertyChanged}" Width="120" HorizontalAlignment="Left"
-                                         AutomationProperties.Name="Minutos de inatividade" />
-                                <TextBlock Foreground="{DynamicResource CorTextoSuave}" FontSize="13" TextWrapping="Wrap" Margin="0,4,0,0"
-                                           Text="Parado = sem mexer no mouse nem no teclado. A Gestão fecha sozinha e o PIN é pedido na tela principal." />
-                                <CheckBox Margin="0,16,0,0" IsChecked="{Binding EsconderGestaoSemAcesso}">
-                                    <TextBlock Text="Esconder o botão Gestão de quem não tem acesso (desligado: o botão aparece e pede o PIN de um gerente)" TextWrapping="Wrap" />
-                                </CheckBox>
-                                <Button Content="Salvar" Style="{StaticResource BotaoPrimario}" Margin="0,16,0,0" HorizontalAlignment="Left"
-                                        Command="{Binding SalvarSegurancaCommand}" />
-                                <TextBlock Text="{Binding MensagemSeguranca}" TextWrapping="Wrap" Margin="0,10,0,0">
+
+                                <Border BorderBrush="{DynamicResource CorLinhaGrade}" BorderThickness="0,1,0,0" Padding="0,12">
+                                    <StackPanel>
+                                        <TextBlock Text="Pedir o PIN de novo depois de quantos minutos parado? (0 = nunca)" Style="{StaticResource Rotulo}" Margin="0,0,0,6" TextWrapping="Wrap" />
+                                        <TextBox Text="{Binding MinutosInatividadeTexto, UpdateSourceTrigger=PropertyChanged}" Width="120" HorizontalAlignment="Left"
+                                                 AutomationProperties.Name="Minutos de inatividade" />
+                                        <TextBlock Foreground="{DynamicResource CorTextoSuave}" FontSize="12.5" TextWrapping="Wrap" Margin="0,6,0,0"
+                                                   Text="Parado = sem mexer no mouse nem no teclado. A Gestão fecha sozinha e o PIN é pedido na tela principal." />
+                                    </StackPanel>
+                                </Border>
+
+                                <Border BorderBrush="{DynamicResource CorLinhaGrade}" BorderThickness="0,1,0,0" Padding="0,12,0,2">
+                                    <CheckBox IsChecked="{Binding EsconderGestaoSemAcesso}">
+                                        <TextBlock Text="Esconder o botão Gestão de quem não tem acesso (desligado: o botão aparece e pede o PIN de um gerente)" TextWrapping="Wrap" />
+                                    </CheckBox>
+                                </Border>
+
+                                <TextBlock Text="{Binding MensagemSeguranca}" TextWrapping="Wrap" Margin="0,10,0,0"
+                                           Visibility="{Binding MensagemSeguranca, Converter={StaticResource TextoVis}}">
                                     <TextBlock.Style>
                                         <Style TargetType="TextBlock">
                                             <Setter Property="Foreground" Value="{DynamicResource CorPositivo}" />
@@ -503,8 +587,8 @@
                         </Border>
                         <Border Style="{StaticResource Painel}">
                             <StackPanel>
-                                <TextBlock Text="PIN errado e registro de acessos" FontSize="18" FontWeight="SemiBold" />
-                                <TextBlock Text="{Binding LimiteDePinTexto}" Foreground="{DynamicResource CorTextoSuave}" FontSize="13" TextWrapping="Wrap" Margin="0,6,0,0" />
+                                <TextBlock Text="PIN errado e registro de acessos" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource CorTexto}" />
+                                <TextBlock Text="{Binding LimiteDePinTexto}" Foreground="{DynamicResource CorTextoSuave}" FontSize="12.5" TextWrapping="Wrap" Margin="0,6,0,0" LineHeight="19" />
                             </StackPanel>
                         </Border>
                     </StackPanel>
@@ -1172,142 +1256,261 @@
                         </StackPanel>
                     </Border>
                 </ScrollViewer>
-                <ScrollViewer x:Name="PgBackup" Visibility="Collapsed" VerticalScrollBarVisibility="Auto" Padding="0,16,12,0">
-                    <!-- backup local e Google Drive lado a lado em tela larga -->
-                    <v:GradeDeCartoes LarguraMinima="420" MaximoColunas="2" Margin="0,0,0,24">
-                <Border Style="{StaticResource Painel}"
-                        Visibility="{Binding TemBackup, Converter={StaticResource BoolVis}}">
-                    <StackPanel>
-                        <TextBlock Text="Backup dos dados" FontSize="18" FontWeight="SemiBold" />
-                        <TextBlock Text="{Binding UltimoBackupTexto}" Foreground="{DynamicResource CorTextoSuave}" Margin="0,4,0,0" />
-
-                        <TextBlock Text="Pasta dos backups" Style="{StaticResource Rotulo}" />
-                        <Grid>
+                <ScrollViewer x:Name="PgBackup" Visibility="Collapsed" VerticalScrollBarVisibility="Auto" Padding="0,12,12,0">
+                    <StackPanel Margin="0,0,0,24">
+                        <Grid Margin="0,0,0,14">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
-                            <TextBox Text="{Binding PastaBackup, UpdateSourceTrigger=PropertyChanged}" />
-                            <Button Grid.Column="1" Content="Escolher..." Style="{StaticResource BotaoSecundario}" Margin="8,0,0,0"
-                                    Command="{Binding EscolherPastaBackupCommand}" />
-                        </Grid>
-                        <TextBlock Text="{Binding AvisoBackup}" Foreground="{DynamicResource CorAviso}" TextWrapping="Wrap" Margin="0,6,0,0" />
-
-                        <TextBlock Text="Segunda cópia (opcional)" Style="{StaticResource Rotulo}" />
-                        <Grid>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="Auto" />
-                            </Grid.ColumnDefinitions>
-                            <TextBox Text="{Binding SegundaPastaBackup, UpdateSourceTrigger=PropertyChanged}"
-                                     AutomationProperties.Name="Pasta da segunda cópia do backup" />
-                            <Button Grid.Column="1" Content="Escolher..." Style="{StaticResource BotaoSecundario}" Margin="8,0,0,0"
-                                    Command="{Binding EscolherSegundaPastaBackupCommand}" />
-                        </Grid>
-                        <TextBlock Text="Cada backup manual ou automático também é copiado para cá. Escolha outro disco ou um pen drive e salve as preferências; vazio desliga."
-                                   Foreground="{DynamicResource CorTextoSuave}" FontSize="13" TextWrapping="Wrap" Margin="0,6,0,0" />
-                        <TextBlock Text="{Binding AvisoSegundaCopia}" Foreground="{DynamicResource CorAviso}" TextWrapping="Wrap" Margin="0,4,0,0" />
-
-                        <TextBlock Text="Backup automático" Style="{StaticResource Rotulo}" />
-                        <ComboBox ItemsSource="{Binding IntervalosBackup}" DisplayMemberPath="Texto"
-                                  SelectedItem="{Binding IntervaloSelecionado}" Padding="8,7" />
-
-                        <TextBlock Text="Quantos backups guardar (os mais antigos são apagados)" Style="{StaticResource Rotulo}" />
-                        <TextBox Text="{Binding ManterTexto, UpdateSourceTrigger=PropertyChanged}" Width="120" HorizontalAlignment="Left" />
-
-                        <StackPanel Orientation="Horizontal" Margin="0,16,0,0">
-                            <Button Content="Fazer backup agora" Style="{StaticResource BotaoPrimario}"
-                                    Command="{Binding FazerBackupAgoraCommand}" />
-                            <Button Content="Salvar preferências" Style="{StaticResource BotaoSecundario}" Margin="8,0,0,0"
-                                    Command="{Binding SalvarBackupCommand}" />
-                        </StackPanel>
-
-                        <StackPanel Visibility="{Binding TemSenhaBackups, Converter={StaticResource BoolVis}}">
-                            <TextBlock Text="Senha dos backups" Style="{StaticResource Rotulo}" />
-                            <TextBlock Text="{Binding TextoSenhaBackups}" Foreground="{DynamicResource CorTextoSuave}" FontSize="13" TextWrapping="Wrap" />
-                            <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
-                                <Button Content="Definir senha..." Style="{StaticResource BotaoSecundario}"
-                                        Command="{Binding DefinirSenhaBackupsCommand}" />
-                                <Button Content="Desligar a senha" Style="{StaticResource BotaoSecundario}" Margin="8,0,0,0"
-                                        Command="{Binding DesligarSenhaBackupsCommand}"
-                                        Visibility="{Binding SenhaBackupsLigada, Converter={StaticResource BoolVis}}" />
+                            <StackPanel>
+                                <TextBlock Text="Backup e nuvem" FontSize="20" FontWeight="SemiBold" Foreground="{DynamicResource CorTexto}" />
+                                <TextBlock Text="Cópia de segurança dos dados." Foreground="{DynamicResource CorTextoSuave}" FontSize="13" Margin="0,2,0,0" />
                             </StackPanel>
-                        </StackPanel>
+                            <Button Grid.Column="1" Content="Salvar preferências" Style="{StaticResource BotaoPrimario}" VerticalAlignment="Center"
+                                    Visibility="{Binding TemBackup, Converter={StaticResource BoolVis}}"
+                                    Command="{Binding SalvarBackupCommand}" />
+                        </Grid>
 
-                        <TextBlock Text="Backups guardados" Style="{StaticResource Rotulo}" />
-                        <ListBox ItemsSource="{Binding Backups}" SelectedItem="{Binding BackupSelecionado}"
-                                 DisplayMemberPath="Texto" MaxHeight="180" />
-                        <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
-                            <Button Content="Restaurar o selecionado" Style="{StaticResource BotaoSecundario}"
-                                    Command="{Binding RestaurarCommand}" />
-                        </StackPanel>
-                        <TextBlock Text="Para restaurar um arquivo de outra pasta, deixe nenhum item selecionado e clique em Restaurar."
-                                   Foreground="{DynamicResource CorTextoSuave}" FontSize="13" TextWrapping="Wrap" Margin="0,6,0,0" />
+                        <!-- backup local e Google Drive lado a lado em tela larga -->
+                        <v:GradeDeCartoes LarguraMinima="420" MaximoColunas="2">
+                            <Border Style="{StaticResource Painel}"
+                                    Visibility="{Binding TemBackup, Converter={StaticResource BoolVis}}">
+                                <StackPanel>
+                                    <TextBlock Text="Backup automático" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource CorTexto}" />
+                                    <TextBlock Text="{Binding UltimoBackupTexto}" Foreground="{DynamicResource CorTextoSuave}" FontSize="12.5" Margin="0,4,0,0" />
 
-                        <TextBlock Text="Backup completo (para formatar o computador)" Style="{StaticResource Rotulo}" Margin="0,20,0,0" />
-                        <TextBlock Text="Gera um único arquivo com vendas, clientes, produtos, anexos, documentos, configurações, certificado e chaves, protegido por senha. Depois de reinstalar o Nexus, use Restaurar para trazer tudo de volta."
-                                   Foreground="{DynamicResource CorTextoSuave}" FontSize="13" TextWrapping="Wrap" />
-                        <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
-                            <Button Content="Criar backup completo..." Style="{StaticResource BotaoPrimario}"
-                                    Command="{Binding CriarBackupCompletoCommand}" />
-                            <Button Content="Restaurar de um arquivo..." Style="{StaticResource BotaoSecundario}" Margin="8,0,0,0"
-                                    Command="{Binding RestaurarBackupCompletoCommand}" />
-                        </StackPanel>
+                                    <TextBlock Text="Pasta dos backups" Style="{StaticResource Rotulo}" />
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBox Text="{Binding PastaBackup, UpdateSourceTrigger=PropertyChanged}" />
+                                        <Button Grid.Column="1" Content="Escolher..." Style="{StaticResource BotaoSecundario}" Margin="8,0,0,0"
+                                                Command="{Binding EscolherPastaBackupCommand}" />
+                                    </Grid>
+                                    <TextBlock Text="{Binding AvisoBackup}" Foreground="{DynamicResource CorAviso}" FontSize="12.5" TextWrapping="Wrap" Margin="0,6,0,0"
+                                               Visibility="{Binding AvisoBackup, Converter={StaticResource TextoVis}}" />
 
-                        <TextBlock Text="{Binding MensagemBackup}" TextWrapping="Wrap" Margin="0,10,0,0">
-                            <TextBlock.Style>
-                                <Style TargetType="TextBlock">
-                                    <Setter Property="Foreground" Value="{DynamicResource CorPositivo}" />
-                                    <Style.Triggers>
-                                        <DataTrigger Binding="{Binding MensagemBackupEhErro}" Value="True">
-                                            <Setter Property="Foreground" Value="{DynamicResource CorNegativo}" />
-                                        </DataTrigger>
-                                    </Style.Triggers>
-                                </Style>
-                            </TextBlock.Style>
-                        </TextBlock>
-                    </StackPanel>
-                </Border>
-                    
-                        <Border Style="{StaticResource Painel}" Visibility="{Binding TemGoogle, Converter={StaticResource BoolVis}}">
-                            <StackPanel IsEnabled="{Binding GoogleOcupado, Converter={StaticResource BoolInverso}}">
-                                <TextBlock Text="Google Drive" FontSize="18" FontWeight="SemiBold" />
-                                <TextBlock Text="{Binding GoogleSituacao}" Foreground="{DynamicResource CorTextoSuave}" Margin="0,4,0,0" />
-                                <TextBlock Foreground="{DynamicResource CorTextoSuave}" FontSize="13" TextWrapping="Wrap" Margin="0,6,0,0"
-                                           Text="Envia uma cópia do backup para a pasta &quot;Nexus Backups&quot; do seu Drive. O programa só enxerga os arquivos que ele mesmo criou. Você precisa criar um acesso (Client ID e Client Secret, tipo &quot;App para computador&quot;) no Google Cloud, com a Google Drive API ativada; o passo a passo está no manual." />
+                                    <Grid Margin="0,10,0,0">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="12" />
+                                            <ColumnDefinition Width="160" />
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel>
+                                            <TextBlock Text="Frequência" Style="{StaticResource Rotulo}" Margin="0,0,0,4" />
+                                            <ComboBox ItemsSource="{Binding IntervalosBackup}" DisplayMemberPath="Texto"
+                                                      SelectedItem="{Binding IntervaloSelecionado}" Padding="8,7" />
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="2">
+                                            <TextBlock Text="Guardar quantos" Style="{StaticResource Rotulo}" Margin="0,0,0,4" />
+                                            <TextBox Text="{Binding ManterTexto, UpdateSourceTrigger=PropertyChanged}" />
+                                        </StackPanel>
+                                    </Grid>
 
-                                <TextBlock Text="Client ID" Style="{StaticResource Rotulo}" />
-                                <TextBox Text="{Binding GoogleClientId, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Client ID do Google" />
-                                <TextBlock Text="Client Secret (em branco mantém o que já está salvo)" Style="{StaticResource Rotulo}" />
-                                <PasswordBox x:Name="CaixaSegredoGoogle" AutomationProperties.Name="Client Secret do Google" />
+                                    <WrapPanel Margin="0,14,0,0">
+                                        <Button Content="Fazer backup agora" Style="{StaticResource BotaoPrimario}" Margin="0,0,8,6"
+                                                Command="{Binding FazerBackupAgoraCommand}" />
+                                        <Button Content="Restaurar o selecionado" Style="{StaticResource BotaoSecundario}" Margin="0,0,8,6"
+                                                Command="{Binding RestaurarCommand}" />
+                                    </WrapPanel>
 
-                                <StackPanel Orientation="Horizontal" Margin="0,14,0,0">
-                                    <Button Content="Salvar credenciais" Style="{StaticResource BotaoSecundario}" Command="{Binding SalvarGoogleCommand}" />
-                                    <Button Content="Conectar ao Google" Style="{StaticResource BotaoPrimario}" Margin="8,0,0,0" Command="{Binding ConectarGoogleCommand}" />
-                                    <Button Content="Desconectar" Style="{StaticResource BotaoSecundario}" Margin="8,0,0,0" Command="{Binding DesconectarGoogleCommand}" />
+                                    <TextBlock Text="Backups guardados" Style="{StaticResource Rotulo}" Margin="0,10,0,4" />
+                                    <ListBox ItemsSource="{Binding Backups}" SelectedItem="{Binding BackupSelecionado}"
+                                             DisplayMemberPath="Texto" MaxHeight="160" />
+                                    <TextBlock Text="Para restaurar um arquivo de outra pasta, deixe nenhum item selecionado e clique em Restaurar."
+                                               Foreground="{DynamicResource CorTextoSuave}" FontSize="12" TextWrapping="Wrap" Margin="0,6,0,0" />
+
+                                    <Border BorderBrush="{DynamicResource CorLinhaGrade}" BorderThickness="0,1,0,0" Margin="0,14,0,0" Padding="0,12,0,0">
+                                        <StackPanel>
+                                            <TextBlock Text="Segunda cópia (opcional)" FontSize="13.5" FontWeight="SemiBold" Foreground="{DynamicResource CorTexto}" />
+                                            <Grid Margin="0,6,0,0">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="Auto" />
+                                                </Grid.ColumnDefinitions>
+                                                <TextBox Text="{Binding SegundaPastaBackup, UpdateSourceTrigger=PropertyChanged}"
+                                                         AutomationProperties.Name="Pasta da segunda cópia do backup" />
+                                                <Button Grid.Column="1" Content="Escolher..." Style="{StaticResource BotaoSecundario}" Margin="8,0,0,0"
+                                                        Command="{Binding EscolherSegundaPastaBackupCommand}" />
+                                            </Grid>
+                                            <TextBlock Text="Cada backup manual ou automático também é copiado para cá. Escolha outro disco ou um pen drive e salve as preferências; vazio desliga."
+                                                       Foreground="{DynamicResource CorTextoSuave}" FontSize="12" TextWrapping="Wrap" Margin="0,6,0,0" />
+                                            <TextBlock Text="{Binding AvisoSegundaCopia}" Foreground="{DynamicResource CorAviso}" FontSize="12" TextWrapping="Wrap" Margin="0,4,0,0"
+                                                       Visibility="{Binding AvisoSegundaCopia, Converter={StaticResource TextoVis}}" />
+                                        </StackPanel>
+                                    </Border>
+
+                                    <Border BorderBrush="{DynamicResource CorLinhaGrade}" BorderThickness="0,1,0,0" Margin="0,14,0,0" Padding="0,12,0,0"
+                                            Visibility="{Binding TemSenhaBackups, Converter={StaticResource BoolVis}}">
+                                        <StackPanel>
+                                            <TextBlock Text="Senha dos backups" FontSize="13.5" FontWeight="SemiBold" Foreground="{DynamicResource CorTexto}" />
+                                            <TextBlock Text="{Binding TextoSenhaBackups}" Foreground="{DynamicResource CorTextoSuave}" FontSize="12.5" TextWrapping="Wrap" Margin="0,4,0,0" />
+                                            <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                                                <Button Content="Definir senha..." Style="{StaticResource BotaoSecundario}"
+                                                        Command="{Binding DefinirSenhaBackupsCommand}" />
+                                                <Button Content="Desligar a senha" Style="{StaticResource BotaoSecundario}" Margin="8,0,0,0"
+                                                        Command="{Binding DesligarSenhaBackupsCommand}"
+                                                        Visibility="{Binding SenhaBackupsLigada, Converter={StaticResource BoolVis}}" />
+                                            </StackPanel>
+                                        </StackPanel>
+                                    </Border>
+
+                                    <Border BorderBrush="{DynamicResource CorLinhaGrade}" BorderThickness="0,1,0,0" Margin="0,14,0,0" Padding="0,12,0,0">
+                                        <StackPanel>
+                                            <TextBlock Text="Backup completo (para formatar o computador)" FontSize="13.5" FontWeight="SemiBold" Foreground="{DynamicResource CorTexto}" />
+                                            <TextBlock Text="Gera um único arquivo com vendas, clientes, produtos, anexos, documentos, configurações, certificado e chaves, protegido por senha. Depois de reinstalar o Nexus, use Restaurar para trazer tudo de volta."
+                                                       Foreground="{DynamicResource CorTextoSuave}" FontSize="12" TextWrapping="Wrap" Margin="0,4,0,0" />
+                                            <WrapPanel Margin="0,10,0,0">
+                                                <Button Content="Criar backup completo..." Style="{StaticResource BotaoPrimario}" Margin="0,0,8,6"
+                                                        Command="{Binding CriarBackupCompletoCommand}" />
+                                                <Button Content="Restaurar de um arquivo..." Style="{StaticResource BotaoSecundario}" Margin="0,0,8,6"
+                                                        Command="{Binding RestaurarBackupCompletoCommand}" />
+                                            </WrapPanel>
+                                        </StackPanel>
+                                    </Border>
+
+                                    <TextBlock Text="{Binding MensagemBackup}" TextWrapping="Wrap" Margin="0,10,0,0"
+                                               Visibility="{Binding MensagemBackup, Converter={StaticResource TextoVis}}">
+                                        <TextBlock.Style>
+                                            <Style TargetType="TextBlock">
+                                                <Setter Property="Foreground" Value="{DynamicResource CorPositivo}" />
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding MensagemBackupEhErro}" Value="True">
+                                                        <Setter Property="Foreground" Value="{DynamicResource CorNegativo}" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </TextBlock.Style>
+                                    </TextBlock>
                                 </StackPanel>
-                                <CheckBox Content="Enviar ao Drive cada backup automático (quando conectado)" IsChecked="{Binding EnviarAoDrive}" Margin="0,10,0,0" />
-                                <Button Content="Enviar o backup selecionado (ou o mais recente) ao Drive" Style="{StaticResource BotaoSecundario}"
-                                        Margin="0,10,0,0" HorizontalAlignment="Left" Command="{Binding EnviarBackupAoDriveCommand}" />
+                            </Border>
 
-                                <Button Content="Limpar backups antigos do Drive..." Style="{StaticResource BotaoSecundario}"
-                                        Margin="0,10,0,0" HorizontalAlignment="Left" Command="{Binding LimparBackupsAntigosDriveCommand}" />
-                                <StackPanel Visibility="{Binding TemPlanoLimpezaDrive, Converter={StaticResource BoolVis}}" Margin="0,10,0,0">
-                                    <TextBlock Text="Estes backups seriam apagados do Drive:" Style="{StaticResource Rotulo}" />
-                                    <ListBox ItemsSource="{Binding PreviaLimpezaDrive}" MaxHeight="180" AutomationProperties.Name="Backups do Drive que seriam apagados" />
-                                    <TextBlock Text="{Binding ResumoLimpezaDrive}" TextWrapping="Wrap" Margin="0,6,0,0" />
-                                    <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
-                                        <Button Content="Apagar estes backups do Drive" Style="{StaticResource BotaoPrimario}" Command="{Binding ConfirmarLimpezaDriveCommand}" />
-                                        <Button Content="Cancelar" Style="{StaticResource BotaoSecundario}" Margin="8,0,0,0" Command="{Binding CancelarLimpezaDriveCommand}" />
+                            <Border Style="{StaticResource Painel}" Visibility="{Binding TemGoogle, Converter={StaticResource BoolVis}}">
+                                <StackPanel IsEnabled="{Binding GoogleOcupado, Converter={StaticResource BoolInverso}}">
+                                    <TextBlock Text="Google Drive" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource CorTexto}" />
+                                    <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
+                                        <Ellipse Width="8" Height="8" Fill="{DynamicResource CorTextoSuave}" VerticalAlignment="Center" Margin="0,0,7,0" />
+                                        <TextBlock Text="{Binding GoogleSituacao}" Foreground="{DynamicResource CorTextoSuave}" FontSize="12.5" FontWeight="SemiBold" />
                                     </StackPanel>
-                                </StackPanel>
+                                    <TextBlock Foreground="{DynamicResource CorTextoSuave}" FontSize="12.5" TextWrapping="Wrap" Margin="0,8,0,0"
+                                               Text="Envia uma cópia do backup para a pasta &quot;Nexus Backups&quot; do seu Drive. O programa só enxerga os arquivos que ele mesmo criou. Você precisa criar um acesso (Client ID e Client Secret, tipo &quot;App para computador&quot;) no Google Cloud, com a Google Drive API ativada; o passo a passo está no manual." />
 
-                                <TextBlock Text="{Binding MensagemGoogle}" TextWrapping="Wrap" Margin="0,10,0,0">
+                                    <TextBlock Text="Client ID" Style="{StaticResource Rotulo}" />
+                                    <TextBox Text="{Binding GoogleClientId, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Client ID do Google" />
+                                    <TextBlock Text="Client Secret (em branco mantém o que já está salvo)" Style="{StaticResource Rotulo}" />
+                                    <PasswordBox x:Name="CaixaSegredoGoogle" AutomationProperties.Name="Client Secret do Google" />
+
+                                    <WrapPanel Margin="0,14,0,0">
+                                        <Button Content="Conectar ao Google" Style="{StaticResource BotaoPrimario}" Margin="0,0,8,6" Command="{Binding ConectarGoogleCommand}" />
+                                        <Button Content="Salvar credenciais" Style="{StaticResource BotaoSecundario}" Margin="0,0,8,6" Command="{Binding SalvarGoogleCommand}" />
+                                        <Button Content="Desconectar" Style="{StaticResource BotaoSecundario}" Margin="0,0,8,6" Command="{Binding DesconectarGoogleCommand}" />
+                                    </WrapPanel>
+
+                                    <Border BorderBrush="{DynamicResource CorLinhaGrade}" BorderThickness="0,1,0,0" Margin="0,10,0,0" Padding="0,12,0,0">
+                                        <StackPanel>
+                                            <CheckBox Content="Enviar ao Drive cada backup automático (quando conectado)" IsChecked="{Binding EnviarAoDrive}" />
+                                            <WrapPanel Margin="0,10,0,0">
+                                                <Button Content="Enviar o backup selecionado (ou o mais recente) ao Drive" Style="{StaticResource BotaoSecundario}"
+                                                        Margin="0,0,8,6" Command="{Binding EnviarBackupAoDriveCommand}" />
+                                                <Button Content="Limpar backups antigos do Drive..." Style="{StaticResource BotaoSecundario}"
+                                                        Margin="0,0,8,6" Command="{Binding LimparBackupsAntigosDriveCommand}" />
+                                            </WrapPanel>
+                                        </StackPanel>
+                                    </Border>
+
+                                    <StackPanel Visibility="{Binding TemPlanoLimpezaDrive, Converter={StaticResource BoolVis}}" Margin="0,10,0,0">
+                                        <TextBlock Text="Estes backups seriam apagados do Drive:" Style="{StaticResource Rotulo}" />
+                                        <ListBox ItemsSource="{Binding PreviaLimpezaDrive}" MaxHeight="180" AutomationProperties.Name="Backups do Drive que seriam apagados" />
+                                        <TextBlock Text="{Binding ResumoLimpezaDrive}" TextWrapping="Wrap" Margin="0,6,0,0" />
+                                        <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                                            <Button Content="Apagar estes backups do Drive" Style="{StaticResource BotaoPerigo}" Command="{Binding ConfirmarLimpezaDriveCommand}" />
+                                            <Button Content="Cancelar" Style="{StaticResource BotaoSecundario}" Margin="8,0,0,0" Command="{Binding CancelarLimpezaDriveCommand}" />
+                                        </StackPanel>
+                                    </StackPanel>
+
+                                    <TextBlock Text="{Binding MensagemGoogle}" TextWrapping="Wrap" Margin="0,10,0,0"
+                                               Visibility="{Binding MensagemGoogle, Converter={StaticResource TextoVis}}">
+                                        <TextBlock.Style>
+                                            <Style TargetType="TextBlock">
+                                                <Setter Property="Foreground" Value="{DynamicResource CorPositivo}" />
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding MensagemGoogleEhErro}" Value="True">
+                                                        <Setter Property="Foreground" Value="{DynamicResource CorNegativo}" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </TextBlock.Style>
+                                    </TextBlock>
+                                </StackPanel>
+                            </Border>
+                        </v:GradeDeCartoes>
+                    </StackPanel>
+                </ScrollViewer>
+                <ScrollViewer x:Name="PgSistema" Visibility="Collapsed" VerticalScrollBarVisibility="Auto" Padding="0,12,12,0">
+                    <StackPanel MaxWidth="820" HorizontalAlignment="Left" Margin="0,0,0,24">
+                        <StackPanel Margin="0,0,0,14">
+                            <TextBlock Text="Sistema e licença" FontSize="20" FontWeight="SemiBold" Foreground="{DynamicResource CorTexto}" />
+                            <TextBlock Text="Versão, licença e dados deste computador." Foreground="{DynamicResource CorTextoSuave}" FontSize="13" Margin="0,2,0,0" />
+                        </StackPanel>
+
+                        <Border Style="{StaticResource Painel}" Margin="0,0,0,14">
+                            <StackPanel>
+                                <TextBlock Text="Licença e computador" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource CorTexto}" Margin="0,0,0,12" />
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="16" />
+                                        <ColumnDefinition Width="180" />
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel>
+                                        <TextBlock Text="Licença" Foreground="{DynamicResource CorTextoSuave}" FontSize="11.5" />
+                                        <TextBlock Text="{Binding LicencaTexto}" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource CorTexto}" TextWrapping="Wrap" Margin="0,2,0,0" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="2">
+                                        <TextBlock Text="Tamanho do banco" Foreground="{DynamicResource CorTextoSuave}" FontSize="11.5" />
+                                        <TextBlock Text="{Binding TamanhoDoBanco}" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource CorTexto}" Margin="0,2,0,0" />
+                                    </StackPanel>
+                                </Grid>
+
+                                <Border BorderBrush="{DynamicResource CorLinhaGrade}" BorderThickness="0,1,0,0" Margin="0,12,0,0" Padding="0,10,0,0">
+                                    <StackPanel>
+                                        <TextBlock Text="Pasta dos dados" Foreground="{DynamicResource CorTextoSuave}" FontSize="11.5" />
+                                        <TextBlock Text="{Binding PastaDeDados}" Foreground="{DynamicResource CorTexto}" FontSize="13" TextWrapping="Wrap" Margin="0,2,0,0" />
+                                    </StackPanel>
+                                </Border>
+
+                                <WrapPanel Margin="0,14,0,0">
+                                    <Button Content="Abrir Atualizador / Ativador" Style="{StaticResource BotaoPrimario}" Margin="0,0,8,6"
+                                            Command="{Binding AbrirAtualizadorCommand}" />
+                                    <Button Content="Abrir a pasta dos dados" Style="{StaticResource BotaoSecundario}" Margin="0,0,8,6"
+                                            Command="{Binding AbrirPastaDeDadosCommand}" />
+                                    <Button Content="Configurações de Pagamento (Pix)" Style="{StaticResource BotaoSecundario}" Margin="0,0,8,6"
+                                            Click="AbrirConfigPagamento" />
+                                    <Button Content="Portal Web" Style="{StaticResource BotaoSecundario}" Margin="0,0,8,6" Visibility="Collapsed"
+                                            Command="{Binding AbrirPortalWebCommand}" />
+                                </WrapPanel>
+                            </StackPanel>
+                        </Border>
+
+                        <Border Style="{StaticResource Painel}" Margin="0,0,0,14"
+                                Visibility="{Binding TemAtualizacao, Converter={StaticResource BoolVis}}">
+                            <StackPanel DataContext="{Binding Atualizacao}">
+                                <TextBlock Text="Atualizações" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource CorTexto}" />
+                                <TextBlock Text="{Binding VersaoAtualTexto}" FontWeight="SemiBold" FontSize="13.5" Foreground="{DynamicResource CorTexto}" Margin="0,6,0,0" AutomationProperties.Name="Versão do programa" />
+                                <TextBlock Foreground="{DynamicResource CorTextoSuave}" TextWrapping="Wrap" FontSize="12.5" Margin="0,4,0,0"
+                                           Text="Ao abrir, o programa procura sozinho uma versão nova e só avisa; nada é instalado sem você clicar em Atualizar agora." />
+                                <Button Content="Verificar atualizações" Style="{StaticResource BotaoSecundario}" Margin="0,12,0,0" HorizontalAlignment="Left"
+                                        Command="{Binding VerificarAgoraCommand}" />
+                                <TextBlock Text="{Binding Mensagem}" TextWrapping="Wrap" Margin="0,10,0,0"
+                                           Visibility="{Binding Mensagem, Converter={StaticResource TextoVis}}">
                                     <TextBlock.Style>
                                         <Style TargetType="TextBlock">
                                             <Setter Property="Foreground" Value="{DynamicResource CorPositivo}" />
                                             <Style.Triggers>
-                                                <DataTrigger Binding="{Binding MensagemGoogleEhErro}" Value="True">
+                                                <DataTrigger Binding="{Binding MensagemEhErro}" Value="True">
                                                     <Setter Property="Foreground" Value="{DynamicResource CorNegativo}" />
                                                 </DataTrigger>
                                             </Style.Triggers>
@@ -1316,136 +1519,121 @@
                                 </TextBlock>
                             </StackPanel>
                         </Border>
-                    </v:GradeDeCartoes>
-                </ScrollViewer>
-                <ScrollViewer x:Name="PgSistema" Visibility="Collapsed" VerticalScrollBarVisibility="Auto" Padding="0,16,12,0">
-                    <StackPanel MaxWidth="760" HorizontalAlignment="Left" Margin="0,0,0,24">
-                <Border Style="{StaticResource Painel}" Margin="0,0,0,16">
-                    <StackPanel>
-                        <TextBlock Text="Este computador" FontSize="18" FontWeight="SemiBold" />
-                        <TextBlock Text="Pasta dos dados" Style="{StaticResource Rotulo}" />
-                        <TextBlock Text="{Binding PastaDeDados}" TextWrapping="Wrap" />
-                        <TextBlock Text="Tamanho do banco de dados" Style="{StaticResource Rotulo}" />
-                        <TextBlock Text="{Binding TamanhoDoBanco}" />
-                        <TextBlock Text="Licença" Style="{StaticResource Rotulo}" />
-                        <TextBlock Text="{Binding LicencaTexto}" TextWrapping="Wrap" />
-                        <WrapPanel Margin="0,14,0,0">
-                            <Button Content="Abrir a pasta dos dados" Style="{StaticResource BotaoSecundario}" Margin="0,0,8,6"
-                                    Command="{Binding AbrirPastaDeDadosCommand}" />
-                            <Button Content="Abrir Atualizador / Ativador" Style="{StaticResource BotaoSecundario}" Margin="0,0,8,6"
-                                    Command="{Binding AbrirAtualizadorCommand}" />
-                            <Button Content="Configurações de Pagamento (Pix)" Style="{StaticResource BotaoSecundario}" Margin="0,0,8,6"
-                                    Click="AbrirConfigPagamento" />
-                            <Button Content="Portal Web" Style="{StaticResource BotaoSecundario}" Margin="0,0,8,6" Visibility="Collapsed"
-                                    Command="{Binding AbrirPortalWebCommand}" />
-                        </WrapPanel>
-                    </StackPanel>
-                </Border>
-                <Border Style="{StaticResource Painel}" Margin="0,0,0,16"
-                        Visibility="{Binding TemAtualizacao, Converter={StaticResource BoolVis}}">
-                    <StackPanel DataContext="{Binding Atualizacao}">
-                        <TextBlock Text="Atualizações" FontSize="18" FontWeight="SemiBold" />
-                        <TextBlock Text="{Binding VersaoAtualTexto}" Margin="0,4,0,0" AutomationProperties.Name="Versão do programa" />
-                        <TextBlock Foreground="{DynamicResource CorTextoSuave}" TextWrapping="Wrap" FontSize="13" Margin="0,4,0,0"
-                                   Text="Ao abrir, o programa procura sozinho uma versão nova e só avisa; nada é instalado sem você clicar em Atualizar agora." />
-                        <Button Content="Verificar atualizações" Style="{StaticResource BotaoSecundario}" Margin="0,12,0,0" HorizontalAlignment="Left"
-                                Command="{Binding VerificarAgoraCommand}" />
-                        <TextBlock Text="{Binding Mensagem}" TextWrapping="Wrap" Margin="0,10,0,0">
-                            <TextBlock.Style>
-                                <Style TargetType="TextBlock">
-                                    <Setter Property="Foreground" Value="{DynamicResource CorPositivo}" />
-                                    <Style.Triggers>
-                                        <DataTrigger Binding="{Binding MensagemEhErro}" Value="True">
-                                            <Setter Property="Foreground" Value="{DynamicResource CorNegativo}" />
-                                        </DataTrigger>
-                                    </Style.Triggers>
-                                </Style>
-                            </TextBlock.Style>
-                        </TextBlock>
-                    </StackPanel>
-                </Border>
                     </StackPanel>
                 </ScrollViewer>
-                <ScrollViewer x:Name="PgAtalhos" Visibility="Collapsed" VerticalScrollBarVisibility="Auto" Padding="0,16,12,0">
-                    <StackPanel MaxWidth="760" HorizontalAlignment="Left" Margin="0,0,0,24">
-                <Border Style="{StaticResource Painel}" Margin="0,0,0,16">
-                    <StackPanel>
-                        <TextBlock Text="Atalhos do teclado" FontSize="18" FontWeight="SemiBold" />
-                        <ItemsControl ItemsSource="{Binding Atalhos}" Margin="0,8,0,0">
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate>
-                                    <Grid Margin="0,3">
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="90" />
-                                            <ColumnDefinition Width="*" />
-                                        </Grid.ColumnDefinitions>
-                                        <TextBlock Text="{Binding Tecla}" FontWeight="SemiBold" />
-                                        <TextBlock Grid.Column="1" Text="{Binding Funcao}" TextWrapping="Wrap" />
-                                    </Grid>
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
-                    </StackPanel>
-                </Border>
-                    </StackPanel>
-                </ScrollViewer>
-                <ScrollViewer x:Name="PgDados" Visibility="Collapsed" VerticalScrollBarVisibility="Auto" Padding="0,16,12,0">
-                    <StackPanel MaxWidth="760" HorizontalAlignment="Left" Margin="0,0,0,24">
-                <Border Style="{StaticResource Painel}" Margin="0,0,0,16"
-                        Visibility="{Binding TemLimparDados, Converter={StaticResource BoolVis}}">
-                    <StackPanel DataContext="{Binding LimparDados}">
-                        <TextBlock Text="Apagar dados" FontSize="18" FontWeight="SemiBold" />
-                        <TextBlock Foreground="{DynamicResource CorTextoSuave}" TextWrapping="Wrap" Margin="0,4,0,0"
-                                   Text="Para começar do zero ou tirar os dados de teste. Antes de apagar, o programa faz um backup de segurança (que nunca é apagado sozinho). Funcionários, configurações e a trilha de atividades nunca são apagados." />
-
-                        <RadioButton GroupName="NivelLimpeza" Margin="0,12,0,0" IsChecked="True"
-                                     Content="Só o movimento (recomendado)" AutomationProperties.Name="Apagar só o movimento" />
-                        <TextBlock Text="{Binding DescricaoMovimento}" Foreground="{DynamicResource CorTextoSuave}" FontSize="13"
-                                   TextWrapping="Wrap" Margin="26,0,0,6" />
-                        <RadioButton GroupName="NivelLimpeza" IsChecked="{Binding ApagarTudo}"
-                                     Content="Tudo da loja" AutomationProperties.Name="Apagar tudo da loja" />
-                        <TextBlock Text="{Binding DescricaoTudo}" Foreground="{DynamicResource CorTextoSuave}" FontSize="13"
-                                   TextWrapping="Wrap" Margin="26,0,0,6" />
-
-                        <TextBlock Text="Para confirmar, digite APAGAR" Style="{StaticResource Rotulo}" />
-                        <TextBox Text="{Binding Confirmacao, UpdateSourceTrigger=PropertyChanged}" Width="200" HorizontalAlignment="Left"
-                                 AutomationProperties.Name="Confirmação para apagar" />
-
-                        <Button Content="Apagar dados" Style="{StaticResource BotaoSecundario}" Margin="0,14,0,0"
-                                HorizontalAlignment="Left" Command="{Binding ApagarCommand}" />
-
-                        <TextBlock Text="{Binding Mensagem}" TextWrapping="Wrap" Margin="0,10,0,0">
-                            <TextBlock.Style>
-                                <Style TargetType="TextBlock">
-                                    <Setter Property="Foreground" Value="{DynamicResource CorPositivo}" />
-                                    <Style.Triggers>
-                                        <DataTrigger Binding="{Binding MensagemEhErro}" Value="True">
-                                            <Setter Property="Foreground" Value="{DynamicResource CorNegativo}" />
-                                        </DataTrigger>
-                                    </Style.Triggers>
-                                </Style>
-                            </TextBlock.Style>
-                        </TextBlock>
-                    </StackPanel>
-                </Border>
+                <ScrollViewer x:Name="PgAtalhos" Visibility="Collapsed" VerticalScrollBarVisibility="Auto" Padding="0,12,12,0">
+                    <StackPanel MaxWidth="820" HorizontalAlignment="Left" Margin="0,0,0,24">
+                        <StackPanel Margin="0,0,0,14">
+                            <TextBlock Text="Atalhos do teclado" FontSize="20" FontWeight="SemiBold" Foreground="{DynamicResource CorTexto}" />
+                            <TextBlock Text="Os mesmos do Nexus de hoje." Foreground="{DynamicResource CorTextoSuave}" FontSize="13" Margin="0,2,0,0" />
+                        </StackPanel>
+                        <Border Style="{StaticResource Painel}">
+                            <StackPanel>
+                                <TextBlock Text="Teclas rápidas" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource CorTexto}" Margin="0,0,0,8" />
+                                <ItemsControl ItemsSource="{Binding Atalhos}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Border BorderBrush="{DynamicResource CorLinhaGrade}" BorderThickness="0,1,0,0" Padding="0,8">
+                                                <Grid>
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="120" />
+                                                        <ColumnDefinition Width="*" />
+                                                    </Grid.ColumnDefinitions>
+                                                    <Border Background="{DynamicResource CorFundo}" BorderBrush="{DynamicResource CorBorda}"
+                                                            BorderThickness="1" CornerRadius="5" Padding="8,2" HorizontalAlignment="Left" VerticalAlignment="Center">
+                                                        <TextBlock Text="{Binding Tecla}" FontFamily="Consolas" FontSize="12" FontWeight="SemiBold"
+                                                                   Foreground="{DynamicResource CorTexto}" />
+                                                    </Border>
+                                                    <TextBlock Grid.Column="1" Text="{Binding Funcao}" TextWrapping="Wrap" VerticalAlignment="Center"
+                                                               Foreground="{DynamicResource CorTexto}" FontSize="13" />
+                                                </Grid>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </Border>
                     </StackPanel>
                 </ScrollViewer>
-                <ScrollViewer x:Name="PgBreve" Visibility="Collapsed" VerticalScrollBarVisibility="Auto" Padding="0,16,12,0">
-                    <StackPanel MaxWidth="760" HorizontalAlignment="Left" Margin="0,0,0,24">
+                <ScrollViewer x:Name="PgDados" Visibility="Collapsed" VerticalScrollBarVisibility="Auto" Padding="0,12,12,0">
+                    <StackPanel MaxWidth="820" HorizontalAlignment="Left" Margin="0,0,0,24">
+                        <StackPanel Margin="0,0,0,14">
+                            <TextBlock Text="Apagar dados" FontSize="20" FontWeight="SemiBold" Foreground="{DynamicResource CorTexto}" />
+                            <TextBlock Text="Cuidado: o que apagar aqui não volta. Faça um backup antes." Foreground="{DynamicResource CorTextoSuave}" FontSize="13" Margin="0,2,0,0" />
+                        </StackPanel>
+                        <Border Style="{StaticResource Painel}"
+                                Visibility="{Binding TemLimparDados, Converter={StaticResource BoolVis}}">
+                            <StackPanel DataContext="{Binding LimparDados}">
+                                <TextBlock Text="Apagar por partes" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource CorTexto}" />
+                                <Border Background="{DynamicResource CorFundo}" BorderBrush="{DynamicResource CorPerigo}"
+                                        BorderThickness="3,0,0,0" CornerRadius="6" Padding="12,10" Margin="0,10,0,12">
+                                    <TextBlock Foreground="{DynamicResource CorTextoSuave}" FontSize="12.5" TextWrapping="Wrap"
+                                               Text="Para começar do zero ou tirar os dados de teste. Antes de apagar, o programa faz um backup de segurança (que nunca é apagado sozinho). Funcionários, configurações e a trilha de atividades nunca são apagados." />
+                                </Border>
+
+                                <Border BorderBrush="{DynamicResource CorLinhaGrade}" BorderThickness="0,1,0,0" Padding="0,10">
+                                    <StackPanel>
+                                        <RadioButton GroupName="NivelLimpeza" IsChecked="True"
+                                                     Content="Só o movimento (recomendado)" AutomationProperties.Name="Apagar só o movimento" />
+                                        <TextBlock Text="{Binding DescricaoMovimento}" Foreground="{DynamicResource CorTextoSuave}" FontSize="12.5"
+                                                   TextWrapping="Wrap" Margin="26,2,0,0" />
+                                    </StackPanel>
+                                </Border>
+
+                                <Border BorderBrush="{DynamicResource CorLinhaGrade}" BorderThickness="0,1,0,0" Padding="0,10">
+                                    <StackPanel>
+                                        <RadioButton GroupName="NivelLimpeza" IsChecked="{Binding ApagarTudo}"
+                                                     Content="Tudo da loja" AutomationProperties.Name="Apagar tudo da loja" />
+                                        <TextBlock Text="{Binding DescricaoTudo}" Foreground="{DynamicResource CorTextoSuave}" FontSize="12.5"
+                                                   TextWrapping="Wrap" Margin="26,2,0,0" />
+                                    </StackPanel>
+                                </Border>
+
+                                <Border BorderBrush="{DynamicResource CorLinhaGrade}" BorderThickness="0,1,0,0" Padding="0,12,0,0">
+                                    <StackPanel>
+                                        <TextBlock Text="Para confirmar, digite APAGAR" Style="{StaticResource Rotulo}" Margin="0,0,0,6" />
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBox Text="{Binding Confirmacao, UpdateSourceTrigger=PropertyChanged}" Width="200"
+                                                     AutomationProperties.Name="Confirmação para apagar" />
+                                            <Button Content="Apagar dados" Style="{StaticResource BotaoPerigo}" Margin="10,0,0,0"
+                                                    Command="{Binding ApagarCommand}" />
+                                        </StackPanel>
+                                    </StackPanel>
+                                </Border>
+
+                                <TextBlock Text="{Binding Mensagem}" TextWrapping="Wrap" Margin="0,10,0,0"
+                                           Visibility="{Binding Mensagem, Converter={StaticResource TextoVis}}">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="Foreground" Value="{DynamicResource CorPositivo}" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding MensagemEhErro}" Value="True">
+                                                    <Setter Property="Foreground" Value="{DynamicResource CorNegativo}" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </ScrollViewer>
+                <ScrollViewer x:Name="PgBreve" Visibility="Collapsed" VerticalScrollBarVisibility="Auto" Padding="0,12,12,0">
+                    <StackPanel MaxWidth="820" HorizontalAlignment="Left" Margin="0,0,0,24">
                         <Border Style="{StaticResource Painel}">
                             <StackPanel>
                                 <StackPanel Orientation="Horizontal">
-                                    <TextBlock x:Name="BreveTitulo" FontSize="18" FontWeight="SemiBold" />
-                                    <Border Background="{DynamicResource CorMenuAtivo}" CornerRadius="8" Padding="8,2" Margin="10,0,0,0" VerticalAlignment="Center">
-                                        <TextBlock Text="Em breve" FontSize="12" Foreground="{DynamicResource CorPrimaria}" />
+                                    <TextBlock x:Name="BreveTitulo" FontSize="20" FontWeight="SemiBold" Foreground="{DynamicResource CorTexto}" />
+                                    <Border Background="{DynamicResource CorSelecao}" CornerRadius="6" Padding="8,2" Margin="10,0,0,0" VerticalAlignment="Center">
+                                        <TextBlock Text="Em breve" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource CorPrimaria}" />
                                     </Border>
                                 </StackPanel>
-                                <TextBlock x:Name="BreveDescricao" Foreground="{DynamicResource CorTextoSuave}" FontSize="13" TextWrapping="Wrap" Margin="0,6,0,10" />
+                                <TextBlock x:Name="BreveDescricao" Foreground="{DynamicResource CorTextoSuave}" FontSize="13" TextWrapping="Wrap" Margin="0,6,0,12" />
                                 <TextBlock Text="O que vai ter aqui" Style="{StaticResource Rotulo}" />
                                 <ItemsControl x:Name="BreveItens" Margin="0,4,0,0">
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate>
-                                            <TextBlock Text="{Binding}" TextWrapping="Wrap" Margin="0,3" />
+                                            <TextBlock Text="{Binding}" Foreground="{DynamicResource CorTexto}" TextWrapping="Wrap" Margin="0,3" />
                                         </DataTemplate>
                                     </ItemsControl.ItemTemplate>
                                 </ItemsControl>
