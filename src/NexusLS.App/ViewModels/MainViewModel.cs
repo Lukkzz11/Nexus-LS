@@ -1,4 +1,4 @@
-using System.IO;
+﻿using System.IO;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using NexusLS.App.Seguranca;
@@ -114,7 +114,11 @@ public partial class MainViewModel : ObservableObject
     [RelayCommand] private void IrParaMaisVendidos() => Abrir(new MaisVendidosViewModel(_servicos.Relatorios), ItemMenu.MaisVendidos);
 
     // Estoque
-    [RelayCommand] private void IrParaResumoEstoque() => Abrir(new ResumoEstoqueViewModel(_servicos.Produtos, _servicos.Relatorios, estoque: _servicos.Estoque), ItemMenu.ResumoEstoque);
+    [RelayCommand] private void IrParaResumoEstoque() => Abrir(new ResumoEstoqueViewModel(_servicos.Produtos, _servicos.Relatorios, estoque: _servicos.Estoque)
+    {
+        AbrirEstoque = IrParaEstoque,
+        VerAbaixoDoMinimo = () => { IrParaEstoque(); if (TelaAtual is EstoqueLojaViewModel e) e.SomenteAbaixoDoMinimo = true; }
+    }, ItemMenu.ResumoEstoque);
     [RelayCommand] private void IrParaEstoque() => Abrir(new EstoqueLojaViewModel(_servicos.Produtos, _servicos.Estoque, _servicos.Fotos, _servicos.Configuracao,
         ajustesCatalogo: new NexusLS.Core.Vitrine.AjustesProdutoStore(NexusLS.Core.Vitrine.AjustesProdutoStore.CaminhoPadrao()), trocas: _servicos.Trocas, vendas: _servicos.Vendas)
         { AbrirEtiquetas = () => IrParaEtiquetasCommand.Execute(null) }, ItemMenu.EstoqueDaLoja);

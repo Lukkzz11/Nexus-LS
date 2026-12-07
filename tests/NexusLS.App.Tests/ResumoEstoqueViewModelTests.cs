@@ -1,4 +1,4 @@
-using NexusLS.App.ViewModels;
+﻿using NexusLS.App.ViewModels;
 using NexusLS.Core.Models;
 using NexusLS.Core.Services;
 using NexusLS.Tests.Infra;
@@ -29,18 +29,45 @@ public sealed class ResumoEstoqueViewModelTests : IDisposable
         await AteAsync(() => vm.PecasEmEstoque == "14" && !vm.Movimentacoes.Vazia, "carga");
 
         Assert.Equal("3", vm.ProdutosAtivos);
-        Assert.Equal(Dinheiro.Formatar(10 * 2000 + 4 * 300), vm.ValorCusto);
-        Assert.Equal(Dinheiro.Formatar(10 * 5000 + 4 * 1000), vm.ValorVenda);
-        Assert.Equal(Dinheiro.Formatar(10 * 3000 + 4 * 700), vm.LucroPotencial);
+        Assert.Equal("R$ 212", vm.ValorCusto);
+        Assert.Equal("R$ 540", vm.ValorVenda);
+        Assert.Equal("R$ 328", vm.LucroPotencial);
+        Assert.Equal("61% sobre a venda", vm.MargemTexto);
         Assert.Equal("1", vm.QtdAbaixoMinimo);
         Assert.Equal("1", vm.QtdEsgotado);
         Assert.Equal(3, vm.PorCategoria.Count);   // Camisetas, Bonés e "Sem categoria" (o produto zerado)
         Assert.Equal(2, vm.PizzaCategorias.Count);
         Assert.Equal(2, vm.PizzaSobras.Count);
         Assert.NotEmpty(vm.PorTamanho);
-        Assert.Equal("Camiseta", vm.MaioresValores[0].Rotulo);
-        Assert.Single(vm.EstoqueBaixo);
+        Assert.Equal("Camiseta", vm.MaioresValores[0].Nome);
+        Assert.Equal("R$ 200", vm.MaioresValores[0].Valor);
+        Assert.Equal("10 pç", vm.MaioresEstoques[0].Valor);
+        Assert.Equal("Camisetas", vm.PorCategoria[0].Categoria);   // tabela pelo valor de custo
+        Assert.Equal("R$ 500", vm.PorCategoria[0].Venda);
+        Assert.Equal("CorSerie1", vm.PizzaSobras.Single(f => f.Rotulo == "Estoque normal").ChaveCor);
+        Assert.Equal("CorSerie3", vm.PizzaSobras.Single(f => f.Rotulo == "Sobras da loja").ChaveCor);
+        var baixo = Assert.Single(vm.EstoqueBaixo);
+        Assert.True(baixo.Esgotado);
+        Assert.Equal(2, baixo.Minimo);
+        Assert.True(vm.TemAbaixoMinimo);
+        Assert.Equal(8, vm.EntradasSaidas.Count);                    // 4 semanas, entrada e saída
+        Assert.Equal("ent.", vm.EntradasSaidas[0].Rotulo[^4..]);
+        Assert.Equal(1.0, vm.EntradasSaidas[^2].Fracao);             // o cadastro desta semana é a maior entrada
+        Assert.True(vm.PeriodoTrinta);
+        Assert.True(vm.SemMaisSaem);
         Assert.Equal(14, vm.Movimentacoes.TotalEntradas);
+
+        var abriu = 0; var baixos = 0;
+        vm.AbrirEstoque = () => abriu++;
+        vm.VerAbaixoDoMinimo = () => baixos++;
+        vm.IrParaEstoqueCommand.Execute(null);
+        vm.VerBaixosCommand.Execute(null);
+        Assert.Equal(1, abriu);
+        Assert.Equal(1, baixos);
+
+        vm.PeriodoSete = true;
+        Assert.False(vm.PeriodoTrinta);
+        Assert.Equal(7, vm.Dias);
     }
 
     [Fact]

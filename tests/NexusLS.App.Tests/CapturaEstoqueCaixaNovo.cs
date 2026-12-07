@@ -1,4 +1,4 @@
-using System.IO;
+﻿using System.IO;
 using NexusLS.App.ViewModels;
 using NexusLS.Core.Models;
 using NexusLS.Core.Services;
@@ -123,6 +123,24 @@ public sealed class CapturaEstoqueCaixaNovo : IDisposable
         Capturador.Desenhar(() => new NexusLS.App.Views.MaisVendidosView { DataContext = vm }, Path.Combine(saida, "mais-vendidos-estreito.png"), 950, 900);
         Capturador.Rodar(() => NexusLS.App.Aparencia.GerenciadorDeTema.Aplicar(true));
         try { Capturador.Desenhar(() => new NexusLS.App.Views.MaisVendidosView { DataContext = vm }, Path.Combine(saida, "mais-vendidos-escuro.png"), 1400, 1000); }
+        finally { Capturador.Rodar(() => NexusLS.App.Aparencia.GerenciadorDeTema.Aplicar(false)); }
+    }
+
+    [Fact]
+    public async Task Gera_o_resumo_do_estoque()
+    {
+        var saida = Saida();
+        if (saida is null) return;
+        await VenderAsync(await CadastrarLojaAsync());
+        var p = new ProdutoService(_banco.Fabrica);
+        await p.CadastrarAsync(new DadosProduto("Lycra Proteção UV", null, 8990, 3000, 3, "LYC-001", 7990, "Lycras"), 0);
+        await p.CadastrarAsync(new DadosProduto("Bermuda Moletom Praia", null, 9990, 3500, 4, "BER-002", 8990, "Bermudas"), 3);
+
+        var vm = new ResumoEstoqueViewModel(p, new RelatorioService(_banco.Fabrica), estoque: new EstoqueService(_banco.Fabrica));
+        await AteAsync(() => vm.EntradasSaidas.Count == 8 && vm.MaisSaem.Count > 0);
+        Capturador.Desenhar(() => new NexusLS.App.Views.ResumoEstoqueView { DataContext = vm }, Path.Combine(saida, "resumo-estoque.png"), 1500, 1500);
+        Capturador.Rodar(() => NexusLS.App.Aparencia.GerenciadorDeTema.Aplicar(true));
+        try { Capturador.Desenhar(() => new NexusLS.App.Views.ResumoEstoqueView { DataContext = vm }, Path.Combine(saida, "resumo-estoque-escuro.png"), 1500, 1500); }
         finally { Capturador.Rodar(() => NexusLS.App.Aparencia.GerenciadorDeTema.Aplicar(false)); }
     }
 
