@@ -26,19 +26,73 @@ public partial class VendaClienteViewModel : ViewModelBase
 
     [ObservableProperty] private string _busca = "";
     [ObservableProperty] private LinhaCliente? _selecionado;
+
+    /// <summary>As últimas compras do cliente escolhido (até 6, as canceladas não entram), como na web.</summary>
+    public ObservableCollection<CompraDoCliente> UltimasCompras { get; } = new();
+    /// <summary>O crediário em aberto do cliente escolhido: venda, vencimento e quanto falta.</summary>
+    public ObservableCollection<TituloDoCliente> CrediarioAberto { get; } = new();
+    public string TituloUltimasCompras => Selecionado is null ? "" : "Últimas compras de " + Selecionado.Cliente.Nome.Split(' ', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault();
+    public bool TemSelecionado => Selecionado is not null;
+    public bool SemCompras => UltimasCompras.Count == 0;
+    public bool SemCrediario => CrediarioAberto.Count == 0;
+    private int _versaoDetalhe;
+
+    partial void OnSelecionadoChanged(LinhaCliente? value)
+    {
+        OnPropertyChanged(nameof(TituloUltimasCompras));
+        OnPropertyChanged(nameof(TemSelecionado));
+        _ = CarregarDetalheAsync(value);
+    }
+
+    private async Task CarregarDetalheAsync(LinhaCliente? linha)
+    {
+        var versao = ++_versaoDetalhe;
+        if (linha is null)
+        {
+            UltimasCompras.Clear(); CrediarioAberto.Clear();
+            OnPropertyChanged(nameof(SemCompras)); OnPropertyChanged(nameof(SemCrediario));
+            return;
+        }
+        try
+        {
+            var historico = await _clientes.HistoricoAsync(linha.Cliente.Id);
+            var conta = await _clientes.ContaAsync(linha.Cliente.Id);
+            if (versao != _versaoDetalhe) return;
+            UltimasCompras.Clear();
+            foreach (var v in historico.Vendas.Where(v => !v.Cancelada).Take(6))
+                UltimasCompras.Add(new CompraDoCliente(v.Id, v.DataHora.ToString("dd/MM/yyyy"), v.Itens.Sum(i => i.Quantidade),
+                    SelecaoPagamento.Nome(v.FormaPagamento), Dinheiro.Formatar(v.TotalCentavos)));
+            CrediarioAberto.Clear();
+            foreach (var t in conta.Titulos.Where(t => !t.Quitado).OrderBy(t => t.Vencimento))
+            {
+                var vencido = t.VencidoEm(DateTime.Now);
+                CrediarioAberto.Add(new TituloDoCliente(t.VendaId, t.Vencimento.ToString("dd/MM/yyyy") + (vencido ? " · vencido" : ""),
+                    vencido, Dinheiro.Formatar(t.SaldoCentavos)));
+            }
+            OnPropertyChanged(nameof(SemCompras)); OnPropertyChanged(nameof(SemCrediario));
+        }
+        catch (Exception ex)
+        {
+            MostrarErro("Erro ao carregar as compras do cliente: " + ex.Message);
+        }
+    }
     [ObservableProperty] private string _resumo = "";
 
     /// <summary>
     /// Um cartão da Venda Cliente (layout da web): iniciais, contato, quanto deve, limite, última compra e a barrinha
     /// de quanto do limite já foi usado ("Pode comprar a prazo até ..." ou "Passou do limite em ...").
     /// </summary>
-    public record LinhaCliente(Cliente Cliente, string Contato, string Divida, bool Deve, long DividaCentavos = 0, DateTime? UltimaCompra = null)
+    public record LinhaCliente(Cliente Cliente, string Contato, string Divida, bool Deve, long DividaCentavos = 0, DateTime? UltimaCompra = null, bool Vencido = false)
     {
+        /// <summary>Cor da barrinha do limite: "ok" (verde), "aviso" (passou de 80%) ou "perigo" (passou do limite).</summary>
+        public string NivelLimite => PassouLimite ? "perigo" : UsoLimite > 0.8 ? "aviso" : "ok";
         public string Iniciais => IniciaisDe(Cliente.Nome);
         public string Local => string.Join(" · ", new[] { Cliente.Telefone, Cliente.Cidade }.Where(t => !string.IsNullOrWhiteSpace(t)));
         public string DeveTexto => DividaCentavos > 0 ? Dinheiro.Formatar(DividaCentavos) : "—";
         public bool TemLimite => Cliente.LimiteCreditoCentavos > 0;
-        public string LimiteTexto => TemLimite ? Dinheiro.Formatar(Cliente.LimiteCreditoCentavos) : "Sem limite";
+        public string LimiteTexto => TemLimite
+            ? "R$ " + Math.Round(Cliente.LimiteCreditoCentavos / 100m, MidpointRounding.AwayFromZero).ToString("N0", new System.Globalization.CultureInfo("pt-BR"))
+            : "Sem limite";
         public string UltimaCompraTexto => UltimaCompra is { } d ? d.ToString("dd/MM/yyyy") : "—";
         public bool PassouLimite => TemLimite && DividaCentavos > Cliente.LimiteCreditoCentavos;
         /// <summary>Quanto do limite já foi usado, de 0 a 1.</summary>
@@ -79,7 +133,8 @@ public partial class VendaClienteViewModel : ViewModelBase
                 var deve = conta.SaldoDevedorCentavos > 0;
                 var contato = string.Join(" · ", new[] { c.Telefone, c.Documento }.Where(t => !string.IsNullOrWhiteSpace(t)));
                 linhas.Add(new LinhaCliente(c, contato, deve ? $"Deve {Dinheiro.Formatar(conta.SaldoDevedorCentavos)}" : "Sem dívida", deve,
-                    conta.SaldoDevedorCentavos, ultimas.TryGetValue(c.Id, out var ultima) ? ultima : null));
+                    conta.SaldoDevedorCentavos, ultimas.TryGetValue(c.Id, out var ultima) ? ultima : null,
+                    conta.Titulos.Any(t => t.VencidoEm(DateTime.Now))));
             }
             if (cts.IsCancellationRequested) return;
 
@@ -110,3 +165,9 @@ public partial class VendaClienteViewModel : ViewModelBase
         await _escolher(Selecionado.Cliente);
     });
 }
+
+/// <summary>Uma linha de "Últimas compras de ..." na Venda Cliente.</summary>
+public record CompraDoCliente(int Venda, string Data, int Pecas, string Forma, string Total);
+
+/// <summary>Uma linha do "Crediário em aberto" na Venda Cliente.</summary>
+public record TituloDoCliente(int Venda, string Vence, bool Vencido, string Falta);

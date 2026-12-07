@@ -47,7 +47,7 @@ public sealed class CapturaVendaCliente : IDisposable
         Assert.Equal("MS", maria.Iniciais);
         Assert.Equal("(11) 99999-0000 · Santos", maria.Local);
         Assert.Equal("R$ 700,00", maria.DeveTexto);
-        Assert.Equal("R$ 1.000,00", maria.LimiteTexto);
+        Assert.Equal("R$ 1.000", maria.LimiteTexto);
         Assert.Equal(DateTime.Today.ToString("dd/MM/yyyy"), maria.UltimaCompraTexto);
         Assert.Equal("Pode comprar a prazo até R$ 300,00", maria.TextoLimite);
         Assert.False(maria.PassouLimite);
@@ -63,6 +63,32 @@ public sealed class CapturaVendaCliente : IDisposable
         Assert.Equal("—", marcos.UltimaCompraTexto);
         Assert.False(marcos.TemLimite);
         Assert.Equal("", marcos.TextoLimite);
+        Assert.Equal("ok", maria.NivelLimite);
+        Assert.Equal("perigo", juliana.NivelLimite);
+    }
+
+    private static async Task EscolherAsync(VendaClienteViewModel vm, string nome)
+    {
+        Capturador.Rodar(() => vm.Selecionado = vm.Clientes.Single(c => c.Cliente.Nome == nome));
+        for (var i = 0; i < 400 && vm.UltimasCompras.Count == 0; i++) await Task.Delay(10);
+    }
+
+    [Fact]
+    public async Task Escolher_cliente_mostra_compras_e_crediario()
+    {
+        var vm = await TelaComClientesAsync();
+        await EscolherAsync(vm, "Maria Souza");
+
+        Assert.True(vm.TemSelecionado);
+        Assert.Equal("Últimas compras de Maria", vm.TituloUltimasCompras);
+        var compra = Assert.Single(vm.UltimasCompras);
+        Assert.Equal(7, compra.Pecas);
+        Assert.Equal("R$ 700,00", compra.Total);
+        var titulo = Assert.Single(vm.CrediarioAberto);
+        Assert.Equal("R$ 700,00", titulo.Falta);
+        Assert.False(titulo.Vencido);
+        Assert.False(vm.SemCompras);
+        Assert.False(vm.SemCrediario);
     }
 
     [Theory]
@@ -80,6 +106,7 @@ public sealed class CapturaVendaCliente : IDisposable
         if (string.IsNullOrWhiteSpace(saida)) return;
         Directory.CreateDirectory(saida);
         var vm = await TelaComClientesAsync();
+        await EscolherAsync(vm, "Maria Souza");
 
         Capturador.SalvarVendaCliente(vm, Path.Combine(saida, "venda-cliente-1400x820.png"));
         Capturador.Rodar(() => NexusLS.App.Aparencia.GerenciadorDeTema.Aplicar(true));
