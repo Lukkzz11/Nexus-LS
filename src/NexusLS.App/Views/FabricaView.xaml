@@ -159,16 +159,16 @@
             <Setter Property="HorizontalAlignment" Value="Left" />
             <Setter Property="VerticalAlignment" Value="Center" />
             <Setter Property="Focusable" Value="False" />
-            <Setter Property="FontSize" Value="12" />
+            <Setter Property="FontSize" Value="12.5" />
             <Setter Property="FontWeight" Value="SemiBold" />
             <Setter Property="Foreground" Value="{DynamicResource CorTextoSuave}" />
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="ContentControl">
-                        <Grid>
-                            <Border CornerRadius="10" Background="{TemplateBinding Foreground}" Opacity="0.13" />
-                            <ContentPresenter Margin="8,2" />
-                        </Grid>
+                        <StackPanel Orientation="Horizontal">
+                            <Ellipse Width="7" Height="7" Fill="{TemplateBinding Foreground}" Margin="0,1,6,0" VerticalAlignment="Center" />
+                            <ContentPresenter VerticalAlignment="Center" />
+                        </StackPanel>
                     </ControlTemplate>
                 </Setter.Value>
             </Setter>
@@ -211,8 +211,11 @@
         <Style x:Key="LinhaLista" TargetType="DataGridRow" BasedOn="{StaticResource {x:Type DataGridRow}}">
             <Setter Property="Background" Value="{DynamicResource CorPainel}" />
             <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="BorderThickness" Value="3,0,0,0" />
+            <Setter Property="BorderBrush" Value="Transparent" />
             <Style.Triggers>
                 <Trigger Property="IsSelected" Value="True">
+                    <Setter Property="BorderBrush" Value="{DynamicResource CorPrimaria}" />
                     <Setter Property="Background" Value="{DynamicResource CorSelecao}" />
                     <Setter Property="Foreground" Value="{DynamicResource CorTexto}" />
                 </Trigger>
@@ -478,7 +481,7 @@
                         </Grid.ColumnDefinitions>
 
                         <!-- Lista das ordens -->
-                        <Border Style="{StaticResource Painel}" Padding="0" VerticalAlignment="Stretch">
+                        <Border Style="{StaticResource Painel}" Padding="0" VerticalAlignment="Top">
                             <Grid>
                                 <DataGrid x:Name="ListaOrdens" Style="{StaticResource GradeLista}" RowHeight="52" ItemsSource="{Binding OrdensLista}"
                                           SelectedItem="{Binding OrdemSelecionada, Mode=TwoWay}"
@@ -744,7 +747,7 @@
                         <ColumnDefinition Width="400" />
                     </Grid.ColumnDefinitions>
 
-                    <Border Style="{StaticResource Painel}" Padding="0" Margin="0,0,16,0">
+                    <Border Style="{StaticResource Painel}" Padding="0" Margin="0,0,16,0" VerticalAlignment="Top">
                         <Grid>
                             <ScrollViewer VerticalScrollBarVisibility="Auto">
                                 <ItemsControl ItemsSource="{Binding GruposAgenda}" Margin="16" Focusable="False">
@@ -794,7 +797,10 @@
                                                                     <ControlTemplate TargetType="Button">
                                                                         <Border x:Name="Fundo" Background="Transparent" BorderBrush="{DynamicResource CorLinhaGrade}"
                                                                                 BorderThickness="0,0,0,1" Height="36">
-                                                                            <ContentPresenter VerticalAlignment="Center" HorizontalAlignment="Stretch" />
+                                                                            <Grid>
+                                                                                <Border x:Name="Barra" Width="3" HorizontalAlignment="Left" Background="{DynamicResource CorPrimaria}" Visibility="Collapsed" />
+                                                                                <ContentPresenter VerticalAlignment="Center" HorizontalAlignment="Stretch" />
+                                                                            </Grid>
                                                                         </Border>
                                                                         <ControlTemplate.Triggers>
                                                                             <Trigger Property="IsMouseOver" Value="True">
@@ -808,6 +814,7 @@
                                                                                     </MultiBinding>
                                                                                 </DataTrigger.Binding>
                                                                                 <Setter TargetName="Fundo" Property="Background" Value="{DynamicResource CorSelecao}" />
+                                                                                <Setter TargetName="Barra" Property="Visibility" Value="Visible" />
                                                                             </DataTrigger>
                                                                         </ControlTemplate.Triggers>
                                                                     </ControlTemplate>
@@ -875,7 +882,7 @@
                                 <StackPanel Margin="16,12,16,16">
                                     <TextBlock Text="{Binding AgendaSelecionada.Nota}" FontSize="12.5" Foreground="{DynamicResource CorTextoSuave}" Margin="0,0,0,2" />
                                     <TextBlock Text="Prazo de término (vazio = sem data)" Style="{StaticResource RotuloCampo}" />
-                                    <DatePicker SelectedDate="{Binding AgPrevisao}" AutomationProperties.Name="Prazo de término" />
+                                    <DatePicker SelectedDate="{Binding AgPrevisao}" SelectedDateFormat="Short" AutomationProperties.Name="Prazo de término" />
                                     <TextBlock Text="Responsável" Style="{StaticResource RotuloCampo}" />
                                     <Grid>
                                         <TextBox x:Name="CampoResponsavel" Text="{Binding AgResponsavel, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Responsável" />
@@ -936,7 +943,7 @@
                         </Grid.ColumnDefinitions>
 
                         <!-- Lista -->
-                        <Border Style="{StaticResource Painel}" Padding="0" Margin="0,0,14,0">
+                        <Border Style="{StaticResource Painel}" Padding="0" Margin="0,0,14,0" VerticalAlignment="Top">
                             <Grid>
                                 <Grid.RowDefinitions>
                                     <RowDefinition Height="Auto" />
@@ -1030,7 +1037,7 @@
                                                 </DataTemplate>
                                             </DataGridTemplateColumn.CellTemplate>
                                         </DataGridTemplateColumn>
-                                        <DataGridTemplateColumn Header="Situação" Width="140">
+                                        <DataGridTemplateColumn Header="Situação" Width="150">
                                             <DataGridTemplateColumn.CellTemplate>
                                                 <DataTemplate>
                                                     <ContentControl Style="{StaticResource Selo}" Tag="aviso" Margin="6,0" Visibility="{Binding Abaixo, Converter={StaticResource BoolVis}}" Content="Abaixo do mínimo" />
@@ -1090,7 +1097,7 @@
                                 </Border>
 
                                 <Border Grid.Row="1" BorderBrush="{DynamicResource CorBorda}" BorderThickness="0,0,0,1"
-                                        Visibility="{Binding TemMateria, Converter={StaticResource BoolVis}}" DataContext="{Binding MateriaSelecionada}">
+                                        Visibility="{Binding DataContext.TemMateria, ElementName=Raiz, Converter={StaticResource BoolVis}}" DataContext="{Binding MateriaSelecionada}">
                                     <UniformGrid Columns="3">
                                         <StackPanel Margin="16,10,8,10">
                                             <TextBlock Text="Estoque" Style="{StaticResource RotuloNumero}" />
@@ -1155,8 +1162,13 @@
                                             </Grid.RowDefinitions>
                                             <StackPanel>
                                                 <TextBlock Text="Tipo" Style="{StaticResource RotuloCampo}" />
-                                                <ComboBox IsEditable="True" ItemsSource="{Binding TiposMateria}" Text="{Binding MpTipo, UpdateSourceTrigger=PropertyChanged}"
-                                                          AutomationProperties.Name="Tipo" ToolTip="Tecido, aviamento…" />
+                                                <Grid>
+                                                    <ComboBox x:Name="CampoTipoMateria" IsEditable="True" ItemsSource="{Binding TiposMateria}" Text="{Binding MpTipo, UpdateSourceTrigger=PropertyChanged}"
+                                                              AutomationProperties.Name="Tipo" ToolTip="Tecido, aviamento…" />
+                                                    <TextBlock Text="Tecido, aviamento…" Style="{StaticResource Leve}" FontSize="13.5" Margin="11,0,0,0" VerticalAlignment="Center"
+                                                               IsHitTestVisible="False"
+                                                               Visibility="{Binding Text, ElementName=CampoTipoMateria, Converter={StaticResource TextoVis}, ConverterParameter=vazio}" />
+                                                </Grid>
                                             </StackPanel>
                                             <StackPanel Grid.Column="2">
                                                 <TextBlock Text="Unidade (metros, kg, un...)" Style="{StaticResource RotuloCampo}" />
@@ -1168,7 +1180,11 @@
                                             </StackPanel>
                                             <StackPanel Grid.Row="1" Grid.Column="2">
                                                 <TextBlock Text="Custo por unidade (R$)" Style="{StaticResource RotuloCampo}" />
-                                                <TextBox Text="{Binding MpCusto, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Custo por unidade" />
+                                                <Grid>
+                                                    <TextBox x:Name="CampoCustoMateria" Text="{Binding MpCusto, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Custo por unidade" />
+                                                    <TextBlock Text="0,00" Style="{StaticResource Leve}" FontSize="13.5" Margin="11,0,0,0" VerticalAlignment="Center" IsHitTestVisible="False"
+                                                               Visibility="{Binding Text, ElementName=CampoCustoMateria, Converter={StaticResource TextoVis}, ConverterParameter=vazio}" />
+                                                </Grid>
                                             </StackPanel>
                                             <StackPanel Grid.Row="2">
                                                 <TextBlock Text="Fornecedor" Style="{StaticResource RotuloCampo}" />
@@ -1250,7 +1266,7 @@
                             <ColumnDefinition Width="400" />
                         </Grid.ColumnDefinitions>
 
-                        <Border Style="{StaticResource Painel}" Padding="0" Margin="0,0,16,0">
+                        <Border Style="{StaticResource Painel}" Padding="0" Margin="0,0,16,0" VerticalAlignment="Top">
                             <Grid>
                                 <Grid.RowDefinitions>
                                     <RowDefinition Height="Auto" />
@@ -1419,7 +1435,7 @@
                         </StackPanel>
                         <StackPanel Grid.Row="3" Grid.Column="2">
                             <TextBlock Text="Previsão de término" Style="{StaticResource RotuloCampo}" />
-                            <DatePicker SelectedDate="{Binding OpPrevisao}" AutomationProperties.Name="Previsão de término" />
+                            <DatePicker SelectedDate="{Binding OpPrevisao}" SelectedDateFormat="Short" AutomationProperties.Name="Previsão de término" />
                         </StackPanel>
                         <StackPanel Grid.Row="4" Grid.ColumnSpan="3">
                             <TextBlock Text="Tecido utilizado" Style="{StaticResource RotuloCampo}" />

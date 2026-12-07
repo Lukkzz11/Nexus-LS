@@ -32,7 +32,7 @@ public sealed record LinhaClienteLista(Cliente Cliente, long DeveCentavos, bool 
 /// <summary>Uma compra do cliente na aba Compras da ficha.</summary>
 public sealed record LinhaCompraCliente(Venda Venda)
 {
-    public string Numero => "#" + Venda.Id;
+    public string Numero => Venda.Id.ToString();
     public string Data => Venda.DataHora.ToString("dd/MM/yyyy");
     public int Pecas => Venda.Itens.Sum(i => i.Quantidade);
     public string Forma => SelecaoPagamento.Nome(Venda.FormaPagamento);
@@ -42,7 +42,7 @@ public sealed record LinhaCompraCliente(Venda Venda)
 /// <summary>Um título em aberto na janela "Receber de ...".</summary>
 public sealed record LinhaTituloAberto(int VendaId, string Vence, bool Vencido, string Falta)
 {
-    public string Numero => "#" + VendaId;
+    public string Numero => VendaId.ToString();
 }
 
 public partial class ClientesViewModel
