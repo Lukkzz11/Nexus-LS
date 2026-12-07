@@ -1,6 +1,7 @@
 <UserControl x:Class="NexusLS.App.Views.CalculadoraPrecosView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Foreground="{DynamicResource CorTexto}">
 
     <UserControl.Resources>
         <Style x:Key="RotuloCampo" TargetType="TextBlock">
@@ -31,7 +32,7 @@
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Expander">
-                        <Border Background="{DynamicResource CorCabecalho}" BorderBrush="{DynamicResource CorBorda}" BorderThickness="1" CornerRadius="10">
+                        <Border Background="{DynamicResource CorCabecalho}" BorderBrush="{DynamicResource CorBorda}" BorderThickness="1" CornerRadius="8">
                             <DockPanel>
                                 <ToggleButton DockPanel.Dock="Top" IsChecked="{Binding IsExpanded, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}"
                                               Cursor="Hand" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
@@ -43,7 +44,7 @@
                                                         <ColumnDefinition Width="*" />
                                                         <ColumnDefinition Width="Auto" />
                                                     </Grid.ColumnDefinitions>
-                                                    <ContentPresenter Content="{Binding Header, RelativeSource={RelativeSource AncestorType=Expander}}" />
+                                                    <ContentPresenter Content="{Binding Header, RelativeSource={RelativeSource AncestorType=Expander}}" TextElement.Foreground="{DynamicResource CorTexto}" />
                                                     <TextBlock x:Name="Seta" Grid.Column="1" Text="&#xE70D;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="11"
                                                                Margin="10,0,0,0" VerticalAlignment="Center" Foreground="{DynamicResource CorTextoSuave}" />
                                                 </Grid>
@@ -78,7 +79,7 @@
             <Setter Property="Background" Value="{DynamicResource CorPainel}" />
             <Setter Property="BorderBrush" Value="{DynamicResource CorBorda}" />
             <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="CornerRadius" Value="10" />
+            <Setter Property="CornerRadius" Value="8" />
             <Setter Property="Padding" Value="16,12" />
         </Style>
         <Style x:Key="NumeroCartao" TargetType="TextBlock">
@@ -128,7 +129,11 @@
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
-        <TextBlock Text="Calculadora de preços" Style="{StaticResource TituloTela}" />
+        <StackPanel Margin="0,0,0,12">
+            <TextBlock Text="Calculadora de preços" Style="{StaticResource TituloTela}" Margin="0" />
+            <TextBlock Text="Diga quanto a peça custa e quanto quer ganhar. A calculadora já desconta imposto e taxa do cartão."
+                       Foreground="{DynamicResource CorTextoSuave}" FontSize="13" Margin="0,3,0,0" />
+        </StackPanel>
 
         <!-- ===== Produto ===== -->
         <Border Grid.Row="1" Style="{StaticResource Cartao}" Margin="0,0,0,12"
@@ -171,7 +176,7 @@
                         <Expander IsExpanded="True">
                             <Expander.Header>
                                 <Grid>
-                                    <TextBlock Text="Custo da peça" FontWeight="SemiBold" />
+                                    <TextBlock Text="Custo da peça" FontWeight="SemiBold" Foreground="{DynamicResource CorTexto}" />
                                     <TextBlock Text="{Binding TotalCustoTexto}" Style="{StaticResource TotalGrupo}" />
                                 </Grid>
                             </Expander.Header>
@@ -198,7 +203,7 @@
                         <Expander IsExpanded="True" Margin="0,8,0,0">
                             <Expander.Header>
                                 <Grid>
-                                    <TextBlock Text="Despesas na venda" FontWeight="SemiBold" />
+                                    <TextBlock Text="Despesas na venda" FontWeight="SemiBold" Foreground="{DynamicResource CorTexto}" />
                                     <TextBlock Text="{Binding TotalVendaTexto}" Style="{StaticResource TotalGrupo}" />
                                 </Grid>
                             </Expander.Header>
@@ -229,7 +234,7 @@
                         <Expander IsExpanded="False" Margin="0,8,0,0">
                             <Expander.Header>
                                 <Grid>
-                                    <TextBlock Text="Despesas fixas da loja" FontWeight="SemiBold" />
+                                    <TextBlock Text="Despesas fixas da loja" FontWeight="SemiBold" Foreground="{DynamicResource CorTexto}" />
                                     <TextBlock Text="{Binding TotalFixasTexto}" Style="{StaticResource TotalGrupo}" />
                                 </Grid>
                             </Expander.Header>
@@ -256,8 +261,8 @@
                 </ScrollViewer>
             </Border>
 
-            <!-- ===== Abas ===== -->
-            <TabControl Grid.Column="2">
+            <!-- Abas sublinhadas no padrão novo -->
+            <TabControl Grid.Column="2" Style="{StaticResource AbasSublinhadas}">
                 <!-- ===== Preço ===== -->
                 <TabItem>
                     <TabItem.Header>
@@ -291,24 +296,50 @@
                             </Border>
 
                             <StackPanel Visibility="{Binding PrecoOk, Converter={StaticResource BoolVis}}">
-                                <!-- preço sugerido -->
-                                <Border Margin="0,12,0,0" CornerRadius="12" Padding="20,16" Background="{DynamicResource CorPrimaria}">
-                                    <Grid>
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="*" />
-                                            <ColumnDefinition Width="Auto" />
-                                        </Grid.ColumnDefinitions>
-                                        <StackPanel>
-                                            <TextBlock Text="Preço sugerido" Foreground="{DynamicResource CorSobrePrimariaSuave}" />
-                                            <TextBlock Text="{Binding PrecoSugeridoTexto}" FontSize="40" FontWeight="Bold" Foreground="{DynamicResource CorSobrePrimaria}" />
-                                            <TextBlock Text="{Binding LucroResumoTexto}" Foreground="{DynamicResource CorSobrePrimariaSuave}" />
-                                        </StackPanel>
-                                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                                            <Button Content="{Binding TextoUsarPreco}" Command="{Binding AplicarPrecoCommand}" Style="{StaticResource BotaoSecundario}"
-                                                    Visibility="{Binding TemProdutos, Converter={StaticResource BoolVis}}" Margin="0,0,0,8" HorizontalAlignment="Stretch" />
-                                            <Button Content="Copiar preço" Click="CopiarPreco_Click" Style="{StaticResource BotaoSecundario}" HorizontalAlignment="Stretch" />
-                                        </StackPanel>
-                                    </Grid>
+                                <!-- Preço sugerido (Varejo e Atacado, igual à web) -->
+                                <Border Style="{StaticResource Cartao}" Margin="0,12,0,0" Padding="18,14">
+                                    <StackPanel>
+                                        <Grid Margin="0,0,0,10">
+                                            <TextBlock Text="Preço sugerido" FontWeight="SemiBold" FontSize="14.5" VerticalAlignment="Center" />
+                                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                                                <Button Content="{Binding TextoUsarPreco}" Command="{Binding AplicarPrecoCommand}" Style="{StaticResource BotaoPrimario}"
+                                                        Visibility="{Binding TemProdutos, Converter={StaticResource BoolVis}}" Margin="0,0,8,0" />
+                                                <Button Content="Copiar preço" Click="CopiarPreco_Click" Style="{StaticResource BotaoSecundario}" />
+                                            </StackPanel>
+                                        </Grid>
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="12" />
+                                                <ColumnDefinition Width="*" />
+                                            </Grid.ColumnDefinitions>
+                                            <Border Background="{DynamicResource CorCabecalho}" BorderBrush="{DynamicResource CorBorda}" BorderThickness="1" CornerRadius="8" Padding="16,12">
+                                                <StackPanel>
+                                                    <TextBlock Text="Varejo" FontSize="12.5" FontWeight="SemiBold" Foreground="{DynamicResource CorTextoSuave}" />
+                                                    <TextBlock Text="{Binding PrecoSugeridoTexto}" FontSize="32" FontWeight="Bold" Foreground="{DynamicResource CorPrimaria}" Margin="0,2,0,0" />
+                                                    <TextBlock Text="{Binding PrecoVarejoArredondadoTexto}" FontSize="12" Foreground="{DynamicResource CorTextoSuave}" Margin="0,2,0,0" />
+                                                    <TextBlock Text="{Binding LucroResumoTexto}" FontSize="12" Foreground="{DynamicResource CorPositivo}" Margin="0,4,0,0" />
+                                                </StackPanel>
+                                            </Border>
+                                            <Border Grid.Column="2" Background="{DynamicResource CorCabecalho}" BorderBrush="{DynamicResource CorBorda}" BorderThickness="1" CornerRadius="8" Padding="16,12">
+                                                <StackPanel>
+                                                    <Grid>
+                                                        <TextBlock Text="Atacado" FontSize="12.5" FontWeight="SemiBold" Foreground="{DynamicResource CorTextoSuave}" VerticalAlignment="Center" />
+                                                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                                                            <TextBlock Text="Lucro" FontSize="11.5" Foreground="{DynamicResource CorTextoSuave}" VerticalAlignment="Center" Margin="0,0,6,0" />
+                                                            <Grid Width="64">
+                                                                <TextBox Style="{StaticResource Campo}" Height="26" Padding="6,2,22,2" Text="{Binding MargemAtacadoPct, UpdateSourceTrigger=PropertyChanged}"
+                                                                         AutomationProperties.Name="Lucro desejado no atacado" />
+                                                                <TextBlock Text="%" Style="{StaticResource Sufixo}" Margin="0,0,6,0" />
+                                                            </Grid>
+                                                        </StackPanel>
+                                                    </Grid>
+                                                    <TextBlock Text="{Binding PrecoAtacadoTexto}" FontSize="32" FontWeight="Bold" Foreground="{DynamicResource CorAviso}" Margin="0,2,0,0" />
+                                                    <TextBlock Text="{Binding PrecoAtacadoArredondadoTexto}" FontSize="12" Foreground="{DynamicResource CorTextoSuave}" Margin="0,2,0,0" />
+                                                </StackPanel>
+                                            </Border>
+                                        </Grid>
+                                    </StackPanel>
                                 </Border>
 
                                 <!-- comparação com o preço atual -->
@@ -331,11 +362,37 @@
                                     <Border Style="{StaticResource Cartao}" Margin="6,0"><StackPanel><TextBlock Text="Preço mínimo (lucro zero)" Style="{StaticResource RotuloCampo}" /><TextBlock Text="{Binding PrecoMinimoTexto}" Style="{StaticResource NumeroCartao}" /></StackPanel></Border>
                                 </UniformGrid>
 
-                                <!-- para onde vai cada real -->
+                                <!-- Como fica uma venda no varejo + para onde vai cada real (igual à web) -->
                                 <Border Style="{StaticResource Cartao}" Margin="0,12,0,0">
                                     <StackPanel>
-                                        <TextBlock Text="Para onde vai cada real do preço" FontWeight="SemiBold" Margin="0,0,0,10" />
-                                        <Border CornerRadius="6" Height="22" ClipToBounds="True" Background="{DynamicResource CorLinhaGrade}">
+                                        <TextBlock Text="Como fica uma venda no varejo" FontWeight="SemiBold" FontSize="14.5" Margin="0,0,0,10" />
+                                        <Grid Margin="0,3">
+                                            <TextBlock Text="Preço" Foreground="{DynamicResource CorTextoSuave}" />
+                                            <TextBlock Text="{Binding DetalhePrecoTexto}" FontWeight="SemiBold" HorizontalAlignment="Right" />
+                                        </Grid>
+                                        <Grid Margin="0,3">
+                                            <TextBlock Text="{Binding DetalheImpostoLabel}" Foreground="{DynamicResource CorTextoSuave}" />
+                                            <TextBlock Text="{Binding DetalheImpostoTexto}" HorizontalAlignment="Right" />
+                                        </Grid>
+                                        <Grid Margin="0,3">
+                                            <TextBlock Text="{Binding DetalheCartaoLabel}" Foreground="{DynamicResource CorTextoSuave}" />
+                                            <TextBlock Text="{Binding DetalheCartaoTexto}" HorizontalAlignment="Right" />
+                                        </Grid>
+                                        <Grid Margin="0,3" Visibility="{Binding TemDetalheOutras, Converter={StaticResource BoolVis}}">
+                                            <TextBlock Text="− Outras despesas e fixas" Foreground="{DynamicResource CorTextoSuave}" />
+                                            <TextBlock Text="{Binding DetalheOutrasTexto}" HorizontalAlignment="Right" />
+                                        </Grid>
+                                        <Grid Margin="0,3">
+                                            <TextBlock Text="− Custo + frete" Foreground="{DynamicResource CorTextoSuave}" />
+                                            <TextBlock Text="{Binding DetalheCustoTexto}" HorizontalAlignment="Right" />
+                                        </Grid>
+                                        <Border BorderBrush="{DynamicResource CorBorda}" BorderThickness="0,1,0,0" Margin="0,6,0,0" Padding="0,8,0,0">
+                                            <Grid>
+                                                <TextBlock Text="= Sobra para a loja" FontWeight="Bold" />
+                                                <TextBlock Text="{Binding DetalheSobraTexto}" FontWeight="Bold" Foreground="{DynamicResource CorPositivo}" HorizontalAlignment="Right" />
+                                            </Grid>
+                                        </Border>
+                                        <Border CornerRadius="6" Height="20" ClipToBounds="True" Background="{DynamicResource CorLinhaGrade}" Margin="0,12,0,0">
                                             <Grid>
                                                 <Grid.ColumnDefinitions>
                                                     <ColumnDefinition Width="{Binding BarraCusto}" />
@@ -390,11 +447,11 @@
                             </Border>
 
                             <StackPanel Visibility="{Binding PromoOk, Converter={StaticResource BoolVis}}">
-                                <Border Margin="0,12,0,0" CornerRadius="12" Padding="20,16" Background="{DynamicResource CorPrimaria}">
+                                <Border Style="{StaticResource Cartao}" Margin="0,12,0,0" Padding="18,14">
                                     <StackPanel>
-                                        <TextBlock Text="Preço na promoção" Foreground="{DynamicResource CorSobrePrimariaSuave}" />
-                                        <TextBlock Text="{Binding PromoPrecoTexto}" FontSize="40" FontWeight="Bold" Foreground="{DynamicResource CorSobrePrimaria}" />
-                                        <TextBlock Text="{Binding PromoDescontoTexto}" Foreground="{DynamicResource CorSobrePrimariaSuave}" />
+                                        <TextBlock Text="Preço na promoção" FontSize="12.5" FontWeight="SemiBold" Foreground="{DynamicResource CorTextoSuave}" />
+                                        <TextBlock Text="{Binding PromoPrecoTexto}" FontSize="34" FontWeight="Bold" Foreground="{DynamicResource CorPrimaria}" Margin="0,2,0,0" />
+                                        <TextBlock Text="{Binding PromoDescontoTexto}" Foreground="{DynamicResource CorTextoSuave}" Margin="0,2,0,0" />
                                     </StackPanel>
                                 </Border>
                                 <UniformGrid Columns="2" Margin="-6,12,-6,0">

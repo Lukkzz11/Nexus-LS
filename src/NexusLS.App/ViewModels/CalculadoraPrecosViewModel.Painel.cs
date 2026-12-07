@@ -25,6 +25,19 @@ public partial class CalculadoraPrecosViewModel
     [ObservableProperty] private string _precoErro = "Informe o custo da peça para ver o preço sugerido.";
     [ObservableProperty] private string _precoAvisos = "";
     [ObservableProperty] private string _precoSugeridoTexto = "—";
+    [ObservableProperty] private string _precoVarejoArredondadoTexto = "—";
+    [ObservableProperty] private string _margemAtacadoPct = "25";
+    [ObservableProperty] private string _precoAtacadoTexto = "—";
+    [ObservableProperty] private string _precoAtacadoArredondadoTexto = "—";
+    [ObservableProperty] private string _detalhePrecoTexto = "—";
+    [ObservableProperty] private string _detalheImpostoLabel = "− Imposto (0%)";
+    [ObservableProperty] private string _detalheImpostoTexto = "R$ 0,00";
+    [ObservableProperty] private string _detalheCartaoLabel = "− Taxa do cartão (0%)";
+    [ObservableProperty] private string _detalheCartaoTexto = "R$ 0,00";
+    [ObservableProperty] private string _detalheOutrasTexto = "R$ 0,00";
+    [ObservableProperty] private bool _temDetalheOutras;
+    [ObservableProperty] private string _detalheCustoTexto = "R$ 0,00";
+    [ObservableProperty] private string _detalheSobraTexto = "R$ 0,00";
     [ObservableProperty] private string _lucroResumoTexto = "";
     [ObservableProperty] private string _lucroPecaTexto = "—";
     [ObservableProperty] private string _margemRealTexto = "—";
@@ -93,7 +106,7 @@ public partial class CalculadoraPrecosViewModel
     private void AoMudarCampo(string nome)
     {
         if (_sincronizando) return;
-        var doPreco = CamposDoPreco.Contains(nome);
+        var doPreco = CamposDoPreco.Contains(nome) || nome == nameof(MargemAtacadoPct);
         if (nome == nameof(MargemPct)) OnPropertyChanged(nameof(MargemSlider));
         if (doPreco || nome == nameof(PrecoAtualCentavos)) AtualizarPreco();
         if (doPreco || CamposDaPromocao.Contains(nome)) AtualizarPromocao();
@@ -152,6 +165,45 @@ public partial class CalculadoraPrecosViewModel
         PrecoErro = "";
         PrecoAvisos = string.Join("\n", s.Avisos);
         PrecoSugeridoTexto = R(a.PrecoCentavos);
+        var arredV = ArredondarPara90(a.PrecoCentavos);
+        PrecoVarejoArredondadoTexto = $"arredondado: {R(arredV)}";
+
+        // Atacado (margem própria, igual à web)
+        try
+        {
+            var mAtac = Math.Clamp(Num(MargemAtacadoPct), 0m, 95m);
+            var sAtac = Precificar(p with { MargemPct = mAtac }, false);
+            if (sAtac.Ok && sAtac.Analise is { } aa)
+            {
+                PrecoAtacadoTexto = R(aa.PrecoCentavos);
+                PrecoAtacadoArredondadoTexto = $"arredondado: {R(ArredondarPara90(aa.PrecoCentavos))}";
+            }
+            else
+            {
+                PrecoAtacadoTexto = "—";
+                PrecoAtacadoArredondadoTexto = "";
+            }
+        }
+        catch (RegraDeNegocioException)
+        {
+            PrecoAtacadoTexto = "—";
+            PrecoAtacadoArredondadoTexto = "";
+        }
+
+        // Como fica uma venda no varejo (igual à web)
+        var impCent = (long)Math.Round(a.PrecoCentavos * p.ImpostosPct / 100m, MidpointRounding.AwayFromZero);
+        var cartCent = (long)Math.Round(a.PrecoCentavos * p.TaxaPagamentoPct / 100m, MidpointRounding.AwayFromZero);
+        var outrasCent = a.VariaveisCentavos - impCent - cartCent + a.FixasCentavos;
+        DetalhePrecoTexto = R(a.PrecoCentavos);
+        DetalheImpostoLabel = $"− Imposto ({P(p.ImpostosPct)})";
+        DetalheImpostoTexto = R(impCent);
+        DetalheCartaoLabel = $"− Taxa do cartão ({P(p.TaxaPagamentoPct)})";
+        DetalheCartaoTexto = R(cartCent);
+        TemDetalheOutras = outrasCent > 0;
+        DetalheOutrasTexto = R(Math.Max(0, outrasCent));
+        DetalheCustoTexto = R(a.CustoAquisicaoCentavos);
+        DetalheSobraTexto = R(a.LucroCentavos);
+
         LucroResumoTexto = $"Lucro de {R(a.LucroCentavos)} por peça ({P(a.MargemPct)})";
         LucroPecaTexto = R(a.LucroCentavos);
         MargemRealTexto = P(a.MargemPct);
@@ -191,13 +243,21 @@ public partial class CalculadoraPrecosViewModel
         }
     }
 
+    private static long ArredondarPara90(long centavos)
+    {
+        if (centavos <= 0) return 0;
+        var reais = (long)Math.Ceiling(centavos / 100m);
+        return Math.Max(90, reais * 100 - 10);
+    }
+
     private void LimparPreco(string erro)
     {
         _precoCalculado = null;
         PrecoOk = false;
         PrecoErro = erro;
         PrecoAvisos = "";
-        PrecoSugeridoTexto = LucroPecaTexto = MargemRealTexto = MarkupTexto = PrecoMinimoTexto = "—";
+        PrecoSugeridoTexto = LucroPecaTexto = MargemRealTexto = MarkupTexto = PrecoMinimoTexto = PrecoAtacadoTexto = "—";
+        PrecoVarejoArredondadoTexto = PrecoAtacadoArredondadoTexto = "";
         LucroResumoTexto = "";
         TextoUsarPreco = "Usar no produto";
         TemComparacao = false;
