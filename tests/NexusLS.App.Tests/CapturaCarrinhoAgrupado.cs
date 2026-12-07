@@ -71,5 +71,10 @@ public sealed class CapturaCarrinhoAgrupado : IDisposable
         var maria = await new ClienteService(_banco.Fabrica).CadastrarAsync(new DadosCliente("Maria Atacado", Telefone: "81 99999-0000"));
         await vm.EntrarModoClienteAsync(maria);
         Capturador.Salvar(vm, Path.Combine(saida, "pdv-venda-cliente-1400x820.png"));
+
+        // O mesmo PDV no tema escuro, para conferir contraste do visual novo.
+        Capturador.Rodar(() => NexusLS.App.Aparencia.GerenciadorDeTema.Aplicar(true));
+        try { Capturador.Salvar(vm, Path.Combine(saida, "pdv-venda-cliente-escuro-1400x820.png")); }
+        finally { Capturador.Rodar(() => NexusLS.App.Aparencia.GerenciadorDeTema.Aplicar(false)); }
     }
 }
