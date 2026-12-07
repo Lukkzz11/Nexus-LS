@@ -102,6 +102,9 @@ public partial class ConfiguracoesView : UserControl
         ["lojas"] = ("Várias lojas", "Para quem tem mais de uma loja ou fábrica.", true),
     };
 
+    // Estas páginas já trazem o próprio cabeçalho (com o Salvar que grava o que é delas).
+    private static readonly HashSet<string> ComCabecalhoProprio = new() { "seguranca", "backup", "integracoes", "comunicacao", "dados", "sistema", "atalhos", "avisos" };
+
     private readonly Dictionary<string, System.Windows.Controls.Button> _botoesMenu = new();
 
     private IEnumerable<FrameworkElement> Paginas() =>
@@ -144,6 +147,7 @@ public partial class ConfiguracoesView : UserControl
             DescricaoPagina.Text = cab.Texto;
             BotaoSalvarTopo.Visibility = cab.Salvar ? Visibility.Visible : Visibility.Collapsed;
         }
+        CabecalhoPagina.Visibility = ComCabecalhoProprio.Contains(chave) ? Visibility.Collapsed : Visibility.Visible;
 
         foreach (var p in Paginas()) p.Visibility = Visibility.Collapsed;
         if (entrada.Pagina is not null)
