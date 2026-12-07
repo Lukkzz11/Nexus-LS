@@ -64,6 +64,9 @@ public class Cliente : EntidadeSincronizavel
     /// </summary>
     public long CreditoCentavos { get; set; }
 
+    /// <summary>Compra no atacado: no PDV, a venda para este cliente já entra com a tabela Atacado.</summary>
+    public bool CompraNoAtacado { get; set; }
+
     /// <summary>Documento com a máscara de CPF/CNPJ, para mostrar na tela.</summary>
     public string DocumentoFormatado => ValidadorDocumento.Formatar(Documento);
 }

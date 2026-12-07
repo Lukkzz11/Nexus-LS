@@ -76,6 +76,7 @@ public partial class PdvViewModel
         EscolhendoCliente = false;
         BuscaClientePainel = "";
         ClientesPainel.Clear();
+        if (cliente.CompraNoAtacado && !EhAtacado) AplicarTabelaDoCliente();   // cliente de atacado: a venda já entra na tabela Atacado
         FocoSolicitado?.Invoke(AlvoFoco.Busca);
     }
 

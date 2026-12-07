@@ -21,6 +21,7 @@ public partial class GestaoWindow : Window
         catch (Exception e) when (e is IOException or UriFormatException or NotSupportedException) { }
         DataContext = dataContext;
         Closed += (_, _) => (dataContext as GestaoViewModel)?.Encerrar();
+        if (dataContext is GestaoViewModel gestao) gestao.FecharJanela = Close;
     }
 
     private void Fechar_Click(object sender, RoutedEventArgs e) => Close();

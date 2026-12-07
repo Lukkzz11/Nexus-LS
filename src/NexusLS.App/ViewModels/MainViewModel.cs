@@ -51,6 +51,12 @@ public partial class MainViewModel : ObservableObject
         var abrirNoPdv = Task.Run(() => _servicos.Configuracao.ObterAsync()).GetAwaiter().GetResult().AbrirNoPdv;
         if (abrirNoPdv && Sessao.Pode(Permissao.Vender)) IrParaPdv(); else IrParaInicio();
         _pdv.TrocarClienteSolicitado += IrParaVendaCliente;
+        // "Vender para este cliente" na ficha do cliente (Gestão): fecha a Gestão e abre o PDV no modo cliente.
+        GestaoViewModel.VenderParaCliente = async cliente =>
+        {
+            await _pdv.EntrarModoClienteAsync(cliente);
+            IrParaPdv();
+        };
         Sessao.Mudou += AtualizarPermissoes;
         IniciarMenu();
         _ = _pdv.RestaurarRascunhoAsync(); // se a venda anterior ficou no meio, ela volta

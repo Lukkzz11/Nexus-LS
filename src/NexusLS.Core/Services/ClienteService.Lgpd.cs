@@ -37,6 +37,7 @@ public partial class ClienteService
         Campo("Cadastro", "Situação", c.Ativo ? "Ativo" : "Desativado");
         Campo("Cadastro", "Limite a prazo", c.LimiteCreditoCentavos > 0 ? Dinheiro.Formatar(c.LimiteCreditoCentavos) : null);
         Campo("Cadastro", "Crédito a favor", Dinheiro.Formatar(c.CreditoCentavos));
+        Campo("Cadastro", "Compra no atacado", c.CompraNoAtacado ? "Sim" : "Não");
 
         var vendas = await db.Vendas.AsNoTracking().Include(v => v.Itens)
             .Where(v => v.ClienteId == clienteId).OrderBy(v => v.Id).ToListAsync();
@@ -100,6 +101,7 @@ public partial class ClienteService
         c.Cep = c.Endereco = c.Numero = c.Complemento = c.Bairro = c.Cidade = c.Estado = null;
         c.DataNascimento = null;
         c.LimiteCreditoCentavos = 0;
+        c.CompraNoAtacado = false;
         c.Ativo = false;
 
         foreach (var o in await db.Orcamentos.Where(o => o.ClienteId == clienteId).ToListAsync())

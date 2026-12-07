@@ -169,6 +169,13 @@ public class CupomService
     }
 
     /// <summary>Cupom de teste com uma venda de exemplo, usando os dados do formulário (mesmo antes de salvar).</summary>
+    /// <summary>Imprime um texto pronto (recibo de pagamento do crediário etc.) com os dados de impressão da loja.</summary>
+    public async Task ImprimirTextoAsync(string texto)
+    {
+        var loja = await _configuracao.ObterAsync();
+        await _impressora.ImprimirAsync(texto, loja);
+    }
+
     public Task ImprimirTesteAsync(ConfiguracaoLoja loja)
     {
         var venda = MontadorCupom.VendaDeExemplo();

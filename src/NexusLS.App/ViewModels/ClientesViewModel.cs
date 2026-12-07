@@ -150,8 +150,17 @@ public partial class ClientesViewModel : ViewModelBase
     public string TextoBotaoAtivo => ClienteAtivo ? "Desativar" : "Reativar";
 
     partial void OnBuscaChanged(string value) => _ = BuscarAsync();
-    partial void OnMostrarInativosChanged(bool value) => _ = BuscarAsync();
-    partial void OnSoAniversariantesDoMesChanged(bool value) => _ = BuscarAsync();
+    partial void OnMostrarInativosChanged(bool value)
+    {
+        if (_trocandoFiltro) return;
+        if (value) Filtro = FiltroInativos; else if (Filtro == FiltroInativos) Filtro = FiltroTodos;
+    }
+
+    partial void OnSoAniversariantesDoMesChanged(bool value)
+    {
+        if (_trocandoFiltro) return;
+        if (value) Filtro = FiltroAniversario; else if (Filtro == FiltroAniversario) Filtro = FiltroTodos;
+    }
 
     /// <summary>O operador escolheu um cliente na lista: abre o cadastro e o histórico dele.</summary>
     partial void OnSelecionadoChanged(Cliente? value)
@@ -164,12 +173,28 @@ public partial class ClientesViewModel : ViewModelBase
     private Task BuscarAsync() => ExecutarAsync(async () =>
     {
         var versao = ++_versaoBusca; // se o operador digita rápido, só a busca mais recente atualiza a lista
-        var lista = await _clientes.BuscarAsync(Busca, MostrarInativos);
-        if (SoAniversariantesDoMes) lista = AvisosAoAbrir.ClientesDoMes(lista, _hoje().Month);
+        var achados = await _clientes.BuscarAsync(Busca, incluirInativos: true);
+        var todos = string.IsNullOrWhiteSpace(Busca) ? achados : await _clientes.BuscarAsync("", incluirInativos: true);
+        var contas = await _clientes.ContasAsync();
         if (versao != _versaoBusca) return;
 
-        Clientes.Clear();
-        foreach (var c in lista) Clientes.Add(c);
+        _contas = contas;
+        var lista = AplicarFiltro(achados, Filtro);
+        MontarFiltros(todos);
+
+        _silenciar = true;
+        try
+        {
+            Clientes.Clear();
+            Linhas.Clear();
+            foreach (var c in lista)
+            {
+                Clientes.Add(c);
+                Linhas.Add(new LinhaClienteLista(c, DeveDe(c.Id), VencidoDe(c.Id)));
+            }
+        }
+        finally { _silenciar = false; }
+        ListaVazia = lista.Count == 0;
         ResumoLista = (lista.Count == 1 ? "1 cliente" : $"{lista.Count} clientes") + (SoAniversariantesDoMes ? " fazendo aniversário neste mês" : "");
         if (IdEditando is int id) Reselecionar(id);
     });
@@ -177,7 +202,11 @@ public partial class ClientesViewModel : ViewModelBase
     private void Reselecionar(int id)
     {
         _silenciar = true;
-        try { Selecionado = Clientes.FirstOrDefault(c => c.Id == id); }
+        try
+        {
+            Selecionado = Clientes.FirstOrDefault(c => c.Id == id);
+            LinhaSelecionada = Linhas.FirstOrDefault(l => l.Id == id);
+        }
         finally { _silenciar = false; }
     }
 
@@ -185,7 +214,7 @@ public partial class ClientesViewModel : ViewModelBase
     private void Novo()
     {
         _silenciar = true;
-        try { Selecionado = null; }
+        try { Selecionado = null; LinhaSelecionada = null; }
         finally { _silenciar = false; }
 
         IdEditando = null;
@@ -204,6 +233,16 @@ public partial class ClientesViewModel : ViewModelBase
         CreditoMotivo = "";
         HistoricoCredito.Clear();
         ClienteAtivo = true;
+        AtivoNaFicha = true;
+        CompraNoAtacado = false;
+        _creditoAtualCentavos = 0;
+        AbaFicha = "dados";
+        FichaComprou = FichaDeve = FichaDeveNivel = FichaLimite = CreditoNaLoja = "";
+        FichaCompras = CrediarioAbertos = 0;
+        TemDivida = false;
+        LinhasCompras.Clear();
+        TitulosAbertos.Clear();
+        ReceberAberto = false;
         ResumoDivida = "";
         PodeCobrar = false;
         Titulos.Clear();
@@ -222,13 +261,31 @@ public partial class ClientesViewModel : ViewModelBase
         if (!string.IsNullOrWhiteSpace(LimiteTexto) && !Dinheiro.TentarConverter(LimiteTexto, out limite))
             throw new RegraDeNegocioException("Limite de crédito inválido. Digite um valor como 500,00 (vazio = sem limite).");
         var dados = new DadosCliente(Nome, Documento, Telefone, Observacao, limite, RazaoSocial, Email, _clientes.ExigirDocumentoNaTela,
-            Cidade, Estado, Endereco, Numero, Bairro, Complemento, Cep, InscricaoEstadual, DataNascimento);
+            Cidade, Estado, Endereco, Numero, Bairro, Complemento, Cep, InscricaoEstadual, DataNascimento, CompraNoAtacado);
 
         if (IdEditando is int id)
         {
+            // Crédito na loja mudou na ficha: precisa do motivo (vai para o histórico), e é checado antes de gravar o resto.
+            if (!LerCredito(out var credito))
+                throw new RegraDeNegocioException("Crédito na loja inválido. Digite um valor como 50,00 (vazio = zero).");
+            var mudouCredito = credito != _creditoAtualCentavos;
+            if (mudouCredito && (CreditoMotivo ?? "").Trim().Length < 3)
+                throw new RegraDeNegocioException("O crédito na loja mudou: escreva o motivo do ajuste (mínimo 3 letras).");
+
             await _clientes.EditarAsync(id, dados);
+            if (mudouCredito)
+            {
+                await _clientes.AjustarCreditoAsync(id, credito, CreditoMotivo!);
+                CreditoMotivo = "";
+            }
+            if (AtivoNaFicha != ClienteAtivo)
+            {
+                if (AtivoNaFicha) await _clientes.ReativarAsync(id); else await _clientes.DesativarAsync(id);
+            }
             await BuscarAsync();
-            await CarregarHistoricoAsync(id);
+            var salvo = Clientes.FirstOrDefault(c => c.Id == id);
+            if (salvo is not null) await AbrirAsync(salvo);
+            else await CarregarHistoricoAsync(id);
             MostrarSucesso("Cliente atualizado.");
         }
         else
@@ -330,10 +387,16 @@ public partial class ClientesViewModel : ViewModelBase
         DataNascimento = cliente.DataNascimento;
         LimiteTexto = cliente.LimiteCreditoCentavos > 0 ? Dinheiro.FormatarParaEdicao(cliente.LimiteCreditoCentavos) : "";
         ClienteAtivo = cliente.Ativo;
+        AtivoNaFicha = cliente.Ativo;
+        CompraNoAtacado = cliente.CompraNoAtacado;
+        _creditoAtualCentavos = cliente.CreditoCentavos;
+        FichaLimite = cliente.LimiteCreditoCentavos > 0 ? SemCentavos(cliente.LimiteCreditoCentavos) : "—";
+        CreditoNaLoja = cliente.CreditoCentavos > 0 ? Dinheiro.Formatar(cliente.CreditoCentavos) : "";
         Mensagem = "";
         CreditoAtualTexto = Dinheiro.Formatar(cliente.CreditoCentavos);
-        NovoCreditoTexto = cliente.CreditoCentavos > 0 ? Dinheiro.FormatarParaEdicao(cliente.CreditoCentavos) : "";
+        NovoCreditoTexto = Dinheiro.FormatarParaEdicao(cliente.CreditoCentavos);
         CreditoMotivo = "";
+        OnPropertyChanged(nameof(CreditoMudou));
 
         await CarregarHistoricoAsync(cliente.Id);
         Reselecionar(cliente.Id);
@@ -345,6 +408,10 @@ public partial class ClientesViewModel : ViewModelBase
 
         Compras.Clear();
         foreach (var v in h.Vendas) Compras.Add(v);
+        LinhasCompras.Clear();
+        foreach (var v in h.Vendas.Where(v => !v.Cancelada)) LinhasCompras.Add(new LinhaCompraCliente(v));
+        FichaCompras = LinhasCompras.Count;
+        FichaComprou = SemCentavos(h.Vendas.Where(v => !v.Cancelada).Sum(v => v.TotalCentavos));
 
         ResumoCompras = h.Compras == 0
             ? "Ainda não comprou."
@@ -363,7 +430,7 @@ public partial class ClientesViewModel : ViewModelBase
         foreach (var t in conta.Titulos)
             Titulos.Add(new LinhaTitulo(t.VendaId, $"{t.DataVenda:dd/MM/yyyy}", $"{t.Vencimento:dd/MM/yyyy}",
                 Dinheiro.Formatar(t.TotalCentavos), Dinheiro.Formatar(t.PagoCentavos), Dinheiro.Formatar(t.SaldoCentavos),
-                t.Quitado ? "Pago" : t.VencidoEm(agora) ? "VENCIDO" : "Em aberto",
+                t.Quitado ? "Pago" : t.VencidoEm(agora) ? "Vencido" : "Em aberto",
                 t.Ajustado ? $"ajustado (venda: {Dinheiro.Formatar(t.ValorOriginalCentavos)})" : "", t.TotalCentavos, t.Vencimento));
         TituloSelecionado = Titulos.FirstOrDefault(t => t.VendaId == selecionadoId);
 
@@ -383,11 +450,21 @@ public partial class ClientesViewModel : ViewModelBase
         _vencidoCentavos = vencido;
         _vencimentoMaisAntigo = conta.Titulos.Where(t => t.VencidoEm(agora)).Select(t => (DateTime?)t.Vencimento).Min();
         PodeCobrar = vencido > 0;
+        TemDivida = conta.SaldoDevedorCentavos > 0;
+        FichaDeve = Dinheiro.Formatar(conta.SaldoDevedorCentavos);
+        FichaDeveNivel = vencido > 0 ? "perigo" : TemDivida ? "aviso" : "";
+        CrediarioAbertos = conta.Titulos.Count(t => !t.Quitado);
+        TitulosAbertos.Clear();
+        foreach (var t in conta.Titulos.Where(t => !t.Quitado).OrderBy(t => t.Vencimento))
+            TitulosAbertos.Add(new LinhaTituloAberto(t.VendaId, $"{t.Vencimento:dd/MM/yyyy}", t.VencidoEm(agora), Dinheiro.Formatar(t.SaldoCentavos)));
         ResumoDivida = conta.Titulos.Count == 0
             ? "Sem vendas a prazo."
             : $"Deve {Dinheiro.Formatar(conta.SaldoDevedorCentavos)} · Já pagou {Dinheiro.Formatar(conta.TotalPagoCentavos)}"
               + (vencido > 0 ? $"\nVENCIDO: {Dinheiro.Formatar(vencido)}" + TextoEncargos(conta, agora) : "");
     }
+
+    private static string SemCentavos(long centavos) =>
+        "R$ " + Math.Round(centavos / 100m, MidpointRounding.AwayFromZero).ToString("N0", TextoBr.Cultura);
 
     /// <summary>Quanto de multa e juros caberia cobrar pelo atraso, pelas taxas das Configurações. Vazio se não há taxa.</summary>
     private static string TextoEncargos(ContaCliente conta, DateTime agora)

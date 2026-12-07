@@ -116,8 +116,9 @@ public class IgualAConverter : IValueConverter
 /// <summary>Número maior que zero: Visible; senão Collapsed.</summary>
 public class MaiorQueZeroVisConverter : IValueConverter
 {
+    /// <summary>Com o parâmetro "inverso", aparece quando é zero.</summary>
     public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture) =>
-        value is int n && n > 0 ? System.Windows.Visibility.Visible : System.Windows.Visibility.Collapsed;
+        (value is int n && n > 0) != (parameter as string == "inverso") ? System.Windows.Visibility.Visible : System.Windows.Visibility.Collapsed;
 
     public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) =>
         throw new NotSupportedException();

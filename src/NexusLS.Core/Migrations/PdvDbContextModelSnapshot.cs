@@ -387,6 +387,9 @@ namespace NexusLS.Core.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("TEXT");
 
+                    b.Property<bool>("CompraNoAtacado")
+                        .HasColumnType("INTEGER");
+
                     b.Property<long>("CreditoCentavos")
                         .HasColumnType("INTEGER");
 

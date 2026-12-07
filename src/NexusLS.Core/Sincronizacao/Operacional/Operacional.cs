@@ -309,7 +309,8 @@ public sealed class MontadorOperacional : IMontadorDocumentos
             ["nome"] = c.Nome, ["documento"] = c.Documento, ["telefone"] = c.Telefone, ["observacao"] = c.Observacao,
             ["ativo"] = c.Ativo, ["cadastradoEm"] = Utc(c.DataCadastro), ["limiteCreditoCentavos"] = c.LimiteCreditoCentavos,
             ["cidade"] = c.Cidade, ["estado"] = c.Estado, ["endereco"] = c.Endereco, ["numero"] = c.Numero, ["bairro"] = c.Bairro,
-            ["complemento"] = c.Complemento, ["cep"] = c.Cep, ["inscricaoEstadual"] = c.InscricaoEstadual
+            ["complemento"] = c.Complemento, ["cep"] = c.Cep, ["inscricaoEstadual"] = c.InscricaoEstadual,
+            ["compraNoAtacado"] = c.CompraNoAtacado
         });
     }
 

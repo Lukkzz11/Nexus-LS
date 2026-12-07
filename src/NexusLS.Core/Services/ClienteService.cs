@@ -12,7 +12,8 @@ namespace NexusLS.Core.Services;
 public record DadosCliente(string Nome, string? Documento = null, string? Telefone = null, string? Observacao = null, long LimiteCreditoCentavos = 0,
     string? RazaoSocial = null, string? Email = null, bool ExigirDocumento = false,
     string? Cidade = null, string? Estado = null, string? Endereco = null, string? Numero = null, string? Bairro = null,
-    string? Complemento = null, string? Cep = null, string? InscricaoEstadual = null, DateTime? DataNascimento = null);
+    string? Complemento = null, string? Cep = null, string? InscricaoEstadual = null, DateTime? DataNascimento = null,
+    bool? CompraNoAtacado = null);
 
 /// <summary>Um ajuste de crédito com tudo que o histórico mostra.</summary>
 public record AjusteDeCredito(long SaldoAnteriorCentavos, long SaldoNovoCentavos, string Motivo, string? Operador, DateTime Quando);
@@ -150,6 +151,24 @@ public partial class ClienteService
         var ids = vendas.Select(v => v.Id).ToList();
         var ajustes = await db.AjustesTitulosPrazo.AsNoTracking().Where(a => ids.Contains(a.VendaId)).ToListAsync();
         return ContaCorrente.Calcular(vendas, pagamentos, ajustes);
+    }
+
+    /// <summary>
+    /// A conta a prazo de todos os clientes que já compraram a prazo, numa consulta só (a lista de Clientes mostra
+    /// quanto cada um deve e se tem parcela vencida). Quem nunca comprou a prazo fica de fora do dicionário.
+    /// </summary>
+    public async Task<Dictionary<int, ContaCliente>> ContasAsync()
+    {
+        await using var db = await _fabrica.CreateDbContextAsync();
+        var vendas = await db.Vendas.AsNoTracking()
+            .Where(v => v.ClienteId != null && v.FormaPagamento == FormaPagamento.APrazo).ToListAsync();
+        if (vendas.Count == 0) return new Dictionary<int, ContaCliente>();
+        var pagamentos = await db.PagamentosCliente.AsNoTracking().ToListAsync();
+        var ajustes = await db.AjustesTitulosPrazo.AsNoTracking().ToListAsync();
+        var ajustesPorVenda = ajustes.ToLookup(a => a.VendaId);
+        var pagamentosPorCliente = pagamentos.ToLookup(p => p.ClienteId);
+        return vendas.GroupBy(v => v.ClienteId!.Value).ToDictionary(g => g.Key, g =>
+            ContaCorrente.Calcular(g.ToList(), pagamentosPorCliente[g.Key].ToList(), g.SelectMany(v => ajustesPorVenda[v.Id]).ToList()));
     }
 
     /// <summary>Pagamentos recebidos do cliente, do mais recente para o mais antigo.</summary>
@@ -383,6 +402,7 @@ public partial class ClienteService
         cliente.Cep = Limpar(dados.Cep);
         cliente.InscricaoEstadual = Limpar(dados.InscricaoEstadual);
         cliente.DataNascimento = dados.DataNascimento?.Date;
+        if (dados.CompraNoAtacado is bool atacado) cliente.CompraNoAtacado = atacado;   // nulo (importação) não mexe
     }
 
     private static string? Limpar(string? texto) => string.IsNullOrWhiteSpace(texto) ? null : texto.Trim();

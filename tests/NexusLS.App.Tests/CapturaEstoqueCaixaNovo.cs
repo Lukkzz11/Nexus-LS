@@ -201,6 +201,63 @@ public sealed class CapturaEstoqueCaixaNovo : IDisposable
     }
 
     [Fact]
+    public async Task Gera_os_clientes()
+    {
+        var saida = Saida();
+        if (saida is null) return;
+        var hoje = new DateTime(2026, 12, 7, 9, 0, 0);
+        var clientes = new ClienteService(_banco.Fabrica, () => hoje);
+        var produtos = new ProdutoService(_banco.Fabrica);
+        var camiseta = await produtos.CadastrarAsync(new DadosProduto("Camiseta Logo Life Surf", null, 8990, 3000, 2), 80);
+        var maria = await clientes.CadastrarAsync(new DadosCliente("Maria Souza", "52998224725", "(11) 99999-0000", Email: "maria@email.com", LimiteCreditoCentavos: 100000,
+            Cidade: "Santos", DataNascimento: new DateTime(1990, 12, 14), CompraNoAtacado: true));
+        var marcos = await clientes.CadastrarAsync(new DadosCliente("Marcos Lima", null, "(11) 98888-7777", Cidade: "Guarujá"));
+        var ana = await clientes.CadastrarAsync(new DadosCliente("Ana Beatriz Rocha", "39053344705", "(13) 99712-4410", Cidade: "Santos", CompraNoAtacado: true));
+        await clientes.CadastrarAsync(new DadosCliente("Pedro Henrique Alves", null, "(13) 98123-5566", Cidade: "São Vicente"));
+        var surf = await clientes.CadastrarAsync(new DadosCliente("Surf Shop Itanhaém", "11222333000181", "(13) 3426-1100", Cidade: "Itanhaém", CompraNoAtacado: true));
+        var antigo = await clientes.CadastrarAsync(new DadosCliente("Carlos Antigo", null, "(13) 96666-0000", Cidade: "Santos"));
+        await clientes.DesativarAsync(antigo.Id);
+        await clientes.AjustarCreditoAsync(marcos.Id, 1500, "Troca por crédito");
+        async Task Venda(int cliente, int pecas, FormaPagamento forma, int diasAtras) =>
+            await new VendaService(_banco.Fabrica, () => hoje.AddDays(-diasAtras))
+                .FinalizarAsync(new PedidoVenda(new[] { new ItemCarrinho(camiseta.Id, pecas) }, 0, forma, ClienteId: cliente));
+        await Venda(maria.Id, 3, FormaPagamento.APrazo, 45);
+        await Venda(maria.Id, 2, FormaPagamento.APrazo, 10);
+        await Venda(maria.Id, 4, FormaPagamento.Pix, 20);
+        await Venda(maria.Id, 1, FormaPagamento.CartaoDebito, 3);
+        await Venda(ana.Id, 5, FormaPagamento.APrazo, 12);
+        await Venda(surf.Id, 4, FormaPagamento.APrazo, 50);
+
+        ClientesViewModel? vm = null;
+        Capturador.Rodar(() => vm = new ClientesViewModel(clientes, new TituloPrazoService(_banco.Fabrica, () => hoje), () => hoje)
+            { VenderPara = _ => { }, ImprimirTexto = _ => Task.CompletedTask });
+        await AteAsync(() => vm!.Linhas.Count == 6);
+        var tela = new ClientesTelaViewModel(vm!, () => null!);
+        NexusLS.App.Views.ClientesTelaView Tela() => new() { DataContext = tela };
+        Capturador.Desenhar(Tela, Path.Combine(saida, "clientes-lista.png"), 1500, 860);
+        Capturador.Rodar(() => vm!.LinhaSelecionada = vm.Linhas.First(l => l.Nome.StartsWith("Maria")));
+        await AteAsync(() => vm!.LinhasCompras.Count == 4);
+        Capturador.Desenhar(Tela, Path.Combine(saida, "clientes-ficha.png"), 1500, 860);
+        Capturador.Rodar(() => vm!.AbaFicha = "compras");
+        Capturador.Desenhar(Tela, Path.Combine(saida, "clientes-compras.png"), 1500, 860);
+        Capturador.Rodar(() => vm!.AbaFicha = "crediario");
+        Capturador.Desenhar(Tela, Path.Combine(saida, "clientes-crediario.png"), 1500, 860);
+        Capturador.Rodar(() => vm!.AbrirReceberCommand.Execute(null));
+        Capturador.Desenhar(Tela, Path.Combine(saida, "clientes-receber.png"), 1500, 860);
+        Capturador.Rodar(() => { vm!.ReceberAberto = false; vm.Filtro = "devem"; });
+        await Task.Delay(300);
+        Capturador.Desenhar(Tela, Path.Combine(saida, "clientes-devem.png"), 1500, 860);
+        Capturador.Rodar(() => { vm!.Filtro = "todos"; vm.AbrirNovoClienteCommand.Execute(null); });
+        await Task.Delay(300);
+        Capturador.Desenhar(Tela, Path.Combine(saida, "clientes-novo.png"), 1500, 860);
+        Capturador.Rodar(() => { vm!.NovoClienteAberto = false; vm.LinhaSelecionada = vm.Linhas.First(l => l.Nome.StartsWith("Maria")); vm.AbaFicha = "dados"; });
+        await Task.Delay(300);
+        Capturador.Rodar(() => NexusLS.App.Aparencia.GerenciadorDeTema.Aplicar(true));
+        try { Capturador.Desenhar(Tela, Path.Combine(saida, "clientes-escuro.png"), 1500, 860); }
+        finally { Capturador.Rodar(() => NexusLS.App.Aparencia.GerenciadorDeTema.Aplicar(false)); }
+    }
+
+    [Fact]
     public async Task Gera_o_mais_vendidos_com_um_so_produto()
     {
         var saida = Saida();

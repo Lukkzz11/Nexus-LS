@@ -235,33 +235,41 @@ public partial class GestaoViewModel : ObservableObject
 
     [RelayCommand] private void IrParaClientes() => IrParaClientesHub("cadastro");
 
+    /// <summary>Leva o cliente para o PDV do balcão no modo cliente (a tela principal liga; nulo quando a Gestão roda sozinha).</summary>
+    public static Func<Cliente, Task>? VenderParaCliente { get; set; }
+
+    /// <summary>Fecha a janela da Gestão (a janela liga).</summary>
+    public Action? FecharJanela { get; set; }
+
     private void IrParaClientesHub(string abaInicial)
     {
-        var abas = new List<AbaDoHub>
+        var clientes = new ClientesViewModel(_servicos.Clientes, _servicos.TitulosPrazo)
         {
-            new("cadastro", "Cadastro e crediário", () =>
-            {
-                var clientes = new ClientesViewModel(_servicos.Clientes, _servicos.TitulosPrazo);
-                _ = CarregarNomeLojaAsync(clientes);
-                return clientes;
-            }),
-            new("mensagens", "Mensagens (WhatsApp)", () => new MensagensClientesViewModel(
-                _servicos.MensagensClientes,
-                _servicos.ModelosMensagens,
-                _servicos.Seguranca,
-                async () => (await _servicos.Configuracao.ObterAsync()).NomeLoja)
-            {
-                AbrirWhatsApp = (telefone, texto) => NexusLS.App.Views.WhatsAppWindow.Abrir(null, telefone, texto)
-            })
+            ImprimirTexto = texto => _servicos.Cupons.ImprimirTextoAsync(texto)
         };
-        Abrir(new GestaoHubViewModel("Clientes", "Cadastro, histórico de compras, crediário e mensagens manuais no WhatsApp.", abas, abaInicial), ItemMenu.Clientes);
+        if (VenderParaCliente is { } vender)
+            clientes.VenderPara = cliente => { FecharJanela?.Invoke(); _ = vender(cliente); };
+        _ = CarregarNomeLojaAsync(clientes);
+        Abrir(new ClientesTelaViewModel(clientes, () => new MensagensClientesViewModel(
+            _servicos.MensagensClientes,
+            _servicos.ModelosMensagens,
+            _servicos.Seguranca,
+            async () => (await _servicos.Configuracao.ObterAsync()).NomeLoja)
+        {
+            AbrirWhatsApp = (telefone, texto) => NexusLS.App.Views.WhatsAppWindow.Abrir(null, telefone, texto)
+        }, abaInicial), ItemMenu.Clientes);
     }
 
     [RelayCommand] private void IrParaMensagensClientes() => IrParaClientesHub("mensagens");
 
     private async Task CarregarNomeLojaAsync(ClientesViewModel clientes)
     {
-        try { clientes.NomeLoja = (await _servicos.Configuracao.ObterAsync()).NomeLoja; }
+        try
+        {
+            var loja = await _servicos.Configuracao.ObterAsync();
+            clientes.NomeLoja = loja.NomeLoja;
+            clientes.CidadePadrao = (loja.CidadeUf ?? "").Split(" - ")[0].Trim();
+        }
         catch (Exception ex) when (ex is not OutOfMemoryException) { /* sem o nome, a mensagem usa "nossa loja" */ RegistroDeLog.Falha("ler o nome da loja (clientes)", ex); }
     }
 
