@@ -142,14 +142,14 @@
                     </StackPanel>
                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center"
                                 Visibility="{Binding TemCaixa, Converter={StaticResource BoolVis}}">
-                        <Ellipse Style="{StaticResource PontoCaixaPdv}" />
                         <TextBlock Text="{Binding CaixaTexto}" FontSize="12.5" Foreground="{DynamicResource CorTextoSuave}"
                                    AutomationProperties.Name="Situação do caixa" />
                     </StackPanel>
                 </Grid>
 
                 <!-- Caixa fechado: abre aqui mesmo, sem sair do PDV -->
-                <Border Grid.Row="1" Style="{StaticResource FaixaAviso}" Margin="0,0,0,10"
+<StackPanel Grid.Row="1">
+                    <Border Style="{StaticResource FaixaAviso}" Margin="0,0,0,10"
                         Visibility="{Binding CaixaFechado, Converter={StaticResource BoolVis}}">
                     <StackPanel Orientation="Horizontal">
                         <TextBlock Text="O caixa está fechado. Troco na gaveta agora:" VerticalAlignment="Center" Margin="0,0,10,0" />
@@ -159,6 +159,29 @@
                                 Command="{Binding AbrirCaixaCommand}" />
                     </StackPanel>
                 </Border>
+                    <!-- Venda Cliente: quem compra, desconto por peça, trocar ou sair (como na web, em cima da busca) -->
+                    <Border Style="{StaticResource FaixaAviso}" BorderBrush="{DynamicResource CorAtencaoBorda}" Padding="12,8" Margin="0,0,0,10"
+                            Visibility="{Binding EmModoCliente, Converter={StaticResource BoolVis}}">
+                        <DockPanel>
+                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                                <TextBlock Text="Desconto por peça (R$)" VerticalAlignment="Center" Margin="12,0,8,0" FontSize="12.5" />
+                                <TextBox x:Name="CaixaDescontoPorPeca" Width="90" Height="32" FontWeight="Bold" TextAlignment="Right" MaxLength="9"
+                                         VerticalContentAlignment="Center"
+                                         AutomationProperties.Name="Desconto por peça em reais"
+                                         ToolTip="{Binding DescontoPorPecaResumo}"
+                                         Text="{Binding DescontoPorPecaTexto, UpdateSourceTrigger=PropertyChanged}" />
+                                <Button Content="Trocar cliente" Command="{Binding TrocarClienteCommand}" Focusable="False" Style="{StaticResource BotaoSecundario}"
+                                        Height="32" FontSize="12.5" Margin="8,0,6,0" />
+                                <Button Content="Sair" Command="{Binding SairDoModoClienteCommand}" Focusable="False" Style="{StaticResource BotaoSecundario}"
+                                        Height="32" FontSize="12.5" />
+                            </StackPanel>
+                            <TextBlock Text="&#xE779;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="16" VerticalAlignment="Center" Margin="0,0,10,0" />
+                            <TextBlock VerticalAlignment="Center" TextTrimming="CharacterEllipsis">
+                                <Run Text="Venda Cliente: " FontWeight="Bold" /><Run Text="{Binding ClienteFixoNome, Mode=OneWay}" FontWeight="Bold" /><Run Text=" · atacado, a prazo no nome dele" />
+                            </TextBlock>
+                        </DockPanel>
+                    </Border>
+                </StackPanel>
 
                 <!-- Busca: lupa, dica dentro do campo e "Enter para finalizar" à direita -->
                 <Grid Grid.Row="2">
@@ -255,11 +278,12 @@
                 </Border>
 
                 <!-- Carrinho -->
-                <Border Grid.Row="4" Style="{StaticResource Painel}" Padding="0" Margin="0,12,0,0">
+                <Border Grid.Row="4" Grid.RowSpan="2" Style="{StaticResource Painel}" Padding="0" Margin="0,12,0,0">
                     <Grid>
                         <Grid.RowDefinitions>
                             <RowDefinition Height="Auto" />
                             <RowDefinition Height="*" />
+                            <RowDefinition Height="Auto" />
                         </Grid.RowDefinitions>
 
                         <Border Background="{DynamicResource CorCabecalho}" BorderBrush="{DynamicResource CorBorda}" BorderThickness="0,0,0,1"
@@ -280,15 +304,21 @@
                                            ToolTip="Digite o total da linha (ex.: 3 por R$ 100). Apague o campo para voltar ao preço da tabela." />
                                 <Button Grid.Column="4" Content="Esvaziar" FontSize="12" Padding="8,0" MinHeight="0" Height="24" HorizontalAlignment="Right"
                                         Style="{StaticResource BotaoSecundario}" ToolTip="Esvaziar o carrinho (pede confirmação)"
-                                        Command="{Binding EsvaziarCommand}" />
+                                        Command="{Binding EsvaziarCommand}"
+                                        Visibility="{Binding CarrinhoVazio, Converter={StaticResource BoolInverso}}" />
                             </Grid>
                         </Border>
 
-                        <TextBlock Grid.Row="1" Text="Carrinho vazio. Leia o código de barras ou digite o nome do produto e tecle Enter."
-                                   HorizontalAlignment="Center" VerticalAlignment="Center" TextWrapping="Wrap"
-                                   TextAlignment="Center" Margin="40" FontSize="15"
-                                   Foreground="{DynamicResource CorTextoSuave}"
-                                   Visibility="{Binding CarrinhoVazio, Converter={StaticResource BoolVis}}" />
+                        <!-- Fio azul em cima do carrinho, como na web -->
+                        <Border Height="2" VerticalAlignment="Top" CornerRadius="8,8,0,0" Background="{DynamicResource CorPrimaria}" IsHitTestVisible="False" />
+
+                        <StackPanel Grid.Row="1" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="40,28,40,40"
+                                    Visibility="{Binding CarrinhoVazio, Converter={StaticResource BoolVis}}">
+                            <TextBlock Text="&#xE7BF;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="30" HorizontalAlignment="Center"
+                                       Foreground="{DynamicResource CorTextoSuave}" Opacity="0.6" Margin="0,0,0,10" />
+                            <TextBlock Text="Carrinho vazio. Leia o código de barras ou digite o nome do produto e tecle Enter."
+                                       TextWrapping="Wrap" TextAlignment="Center" FontSize="13.5" Foreground="{DynamicResource CorTextoSuave}" />
+                        </StackPanel>
 
                         <ListBox Grid.Row="1" x:Name="ListaItens" ItemsSource="{Binding Itens}"
                                  SelectedItem="{Binding ItemSelecionado}"
@@ -398,17 +428,21 @@
                                 </DataTemplate>
                             </ListBox.ItemTemplate>
                         </ListBox>
+                        <!-- Atalhos do teclado, no pé do carrinho -->
+                        <Border Grid.Row="2" BorderBrush="{DynamicResource CorBorda}" BorderThickness="0,1,0,0" Padding="12,8,12,4">
+                        <WrapPanel Margin="0" TextElement.FontSize="12" TextElement.Foreground="{DynamicResource CorTextoSuave}">
+                            <StackPanel Orientation="Horizontal" Margin="0,0,16,4"><Border Style="{StaticResource Tecla}"><TextBlock Text="F2" Style="{StaticResource TextoTecla}" /></Border><TextBlock Text="Buscar" VerticalAlignment="Center" /></StackPanel>
+                            <StackPanel Orientation="Horizontal" Margin="0,0,16,4"><Border Style="{StaticResource Tecla}"><TextBlock Text="Enter" Style="{StaticResource TextoTecla}" /></Border><TextBlock Text="Escolhe o produto · busca vazia fecha a venda" VerticalAlignment="Center" /></StackPanel>
+                            <StackPanel Orientation="Horizontal" Margin="0,0,16,4"><Border Style="{StaticResource Tecla}"><TextBlock Text="F10" Style="{StaticResource TextoTecla}" /></Border><TextBlock Text="Fecha a venda" VerticalAlignment="Center" /></StackPanel>
+                            <StackPanel Orientation="Horizontal" Margin="0,0,16,4"><Border Style="{StaticResource Tecla}"><TextBlock Text="F8 / Espaço" Style="{StaticResource TextoTecla}" /></Border><TextBlock Text="Varejo/Atacado" VerticalAlignment="Center" /></StackPanel>
+                            <StackPanel Orientation="Horizontal" Margin="0,0,16,4"><Border Style="{StaticResource Tecla}"><TextBlock Text="Del" Style="{StaticResource TextoTecla}" /></Border><TextBlock Text="Remove o item" VerticalAlignment="Center" /></StackPanel>
+                            <StackPanel Orientation="Horizontal" Margin="0,0,16,4"><Border Style="{StaticResource Tecla}"><TextBlock Text="F6" Style="{StaticResource TextoTecla}" /></Border><TextBlock Text="Vale-troca" VerticalAlignment="Center" /></StackPanel>
+                            <StackPanel Orientation="Horizontal" Margin="0,0,0,4"><Border Style="{StaticResource Tecla}"><TextBlock Text="Esc" Style="{StaticResource TextoTecla}" /></Border><TextBlock Text="Fecha a janela" VerticalAlignment="Center" /></StackPanel>
+                        </WrapPanel>
+                        </Border>
                     </Grid>
                 </Border>
 
-                <WrapPanel Grid.Row="5" Margin="0,10,0,0" TextElement.FontSize="12" TextElement.Foreground="{DynamicResource CorTextoSuave}">
-                    <StackPanel Orientation="Horizontal" Margin="0,0,16,4"><Border Style="{StaticResource Tecla}"><TextBlock Text="F2" Style="{StaticResource TextoTecla}" /></Border><TextBlock Text="Buscar" VerticalAlignment="Center" /></StackPanel>
-                    <StackPanel Orientation="Horizontal" Margin="0,0,16,4"><Border Style="{StaticResource Tecla}"><TextBlock Text="Enter" Style="{StaticResource TextoTecla}" /></Border><TextBlock Text="Escolhe o produto · busca vazia fecha a venda" VerticalAlignment="Center" /></StackPanel>
-                    <StackPanel Orientation="Horizontal" Margin="0,0,16,4"><Border Style="{StaticResource Tecla}"><TextBlock Text="F10" Style="{StaticResource TextoTecla}" /></Border><TextBlock Text="Fecha a venda" VerticalAlignment="Center" /></StackPanel>
-                    <StackPanel Orientation="Horizontal" Margin="0,0,16,4"><Border Style="{StaticResource Tecla}"><TextBlock Text="F8 / Espaço" Style="{StaticResource TextoTecla}" /></Border><TextBlock Text="Varejo/Atacado" VerticalAlignment="Center" /></StackPanel>
-                    <StackPanel Orientation="Horizontal" Margin="0,0,16,4"><Border Style="{StaticResource Tecla}"><TextBlock Text="Del" Style="{StaticResource TextoTecla}" /></Border><TextBlock Text="Remove o item" VerticalAlignment="Center" /></StackPanel>
-                    <StackPanel Orientation="Horizontal" Margin="0,0,0,4"><Border Style="{StaticResource Tecla}"><TextBlock Text="Esc" Style="{StaticResource TextoTecla}" /></Border><TextBlock Text="Fecha a janela" VerticalAlignment="Center" /></StackPanel>
-                </WrapPanel>
             </Grid>
 
             <!-- ===== Resumo da venda: cartões separados, como na web ===== -->
@@ -442,34 +476,19 @@
                         </Grid>
                     </Border>
 
-                    <!-- Venda Cliente: quem está comprando e quanto já deve -->
-                    <Border Visibility="{Binding EmModoCliente, Converter={StaticResource BoolVis}}" Style="{StaticResource FaixaAviso}"
-                            BorderBrush="{DynamicResource CorAtencaoBorda}" Padding="12,10" Margin="0,0,0,12">
+                    <!-- Total da venda: subtotal e desconto em cima, o total grande com os centavos pequenos -->
+                    <Border Style="{StaticResource Painel}" Padding="16,14" Margin="0,0,0,12">
                         <StackPanel>
-                            <TextBlock Text="Venda Cliente" Style="{StaticResource Rotulo}" />
-                            <TextBlock Text="{Binding ClienteFixoNome}" FontSize="15" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
-                            <TextBlock Text="{Binding ClienteFixoDivida}" FontSize="12" />
-                            <TextBlock Text="{Binding ClienteFixoInfo}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,8" />
-                            <DockPanel Margin="0,0,0,4">
-                                <TextBox x:Name="CaixaDescontoPorPeca" DockPanel.Dock="Right" Width="90" FontSize="15" FontWeight="Bold"
-                                         TextAlignment="Right" MaxLength="9"
-                                         AutomationProperties.Name="Desconto por peça em reais"
-                                         ToolTip="Desconto em reais em cada peça desta venda. Vazio = sem desconto."
-                                         Text="{Binding DescontoPorPecaTexto, UpdateSourceTrigger=PropertyChanged}" />
-                                <TextBlock Text="Desconto por peça (R$)" FontWeight="SemiBold" VerticalAlignment="Center" TextWrapping="Wrap" />
+                            <DockPanel>
+                                <TextBlock DockPanel.Dock="Right" Text="{Binding SubtotalTexto}" FontSize="12.5" />
+                                <TextBlock Text="Subtotal" FontSize="12.5" />
                             </DockPanel>
-                            <TextBlock Text="{Binding DescontoPorPecaResumo}" FontSize="12.5" TextWrapping="Wrap" Margin="0,0,0,10" />
-                            <StackPanel Orientation="Horizontal">
-                                <Button Content="Trocar cliente" Command="{Binding TrocarClienteCommand}" Focusable="False" Style="{StaticResource BotaoSecundario}" Margin="0,0,6,0" />
-                                <Button Content="Sair" Command="{Binding SairDoModoClienteCommand}" Focusable="False" Style="{StaticResource BotaoSecundario}" />
-                            </StackPanel>
-                        </StackPanel>
-                    </Border>
-
-                    <!-- Total da venda -->
-                    <Border Style="{StaticResource Painel}" Padding="18,16" Margin="0,0,0,12">
-                        <StackPanel>
-                            <TextBlock FontSize="12.5" Foreground="{DynamicResource CorTextoSuave}">
+                            <DockPanel Margin="0,3,0,0">
+                                <TextBlock DockPanel.Dock="Right" Text="{Binding DescontoLinhaTexto}" FontSize="12.5" AutomationProperties.Name="Desconto" />
+                                <TextBlock Text="Desconto" FontSize="12.5" />
+                            </DockPanel>
+                            <Border BorderBrush="{DynamicResource CorBorda}" BorderThickness="0,1,0,0" Margin="0,10,0,10" />
+                            <TextBlock FontSize="12" Foreground="{DynamicResource CorTextoSuave}">
                                 <TextBlock.Style>
                                     <Style TargetType="TextBlock">
                                         <Setter Property="Text" Value="Total da venda · varejo" />
@@ -482,16 +501,156 @@
                                 </TextBlock.Style>
                             </TextBlock>
                             <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Left" Margin="0,2,0,0">
-                                <TextBlock Text="{Binding SubtotalTexto}" FontSize="40" FontWeight="Bold"
-                                           Foreground="{DynamicResource CorPrimaria}" AutomationProperties.Name="Total da venda" />
+                                <TextBlock Foreground="{DynamicResource CorPrimaria}" FontWeight="Bold" AutomationProperties.Name="Total da venda">
+                                    <Run Text="{Binding TotalPainelInteiro, Mode=OneWay}" FontSize="36" /><Run Text="{Binding TotalPainelCentavosTexto, Mode=OneWay}" FontSize="18" BaselineAlignment="Superscript" />
+                                </TextBlock>
                             </Viewbox>
-                            <TextBlock Text="{Binding ResumoItensTexto}" FontSize="12.5" Foreground="{DynamicResource CorTextoSuave}" />
+                            <TextBlock Text="{Binding PecasPainelTexto}" FontSize="12" Foreground="{DynamicResource CorTextoSuave}" />
                         </StackPanel>
                     </Border>
 
-                    <Button Style="{StaticResource BotaoPrimario}" Height="50" FontSize="16" FontWeight="SemiBold"
+                    <!-- Cliente da venda (fora da Venda Cliente, que tem o cartão próprio acima) -->
+                    <Border Style="{StaticResource Painel}" Padding="14,12" Margin="0,0,0,12">
+                        <StackPanel>
+                            <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                                <TextBlock Text="&#xE77B;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="14" VerticalAlignment="Center"
+                                           Foreground="{DynamicResource CorTextoSuave}" Margin="0,0,8,0" />
+                                <TextBlock Text="Cliente" FontWeight="SemiBold" FontSize="13" VerticalAlignment="Center" />
+                            </StackPanel>
+                            <!-- Venda Cliente: o cliente fixo, com a dívida e os dados -->
+                            <StackPanel Visibility="{Binding EmModoCliente, Converter={StaticResource BoolVis}}">
+                                <TextBlock Text="{Binding ClienteFixoNome}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                                <TextBlock Text="{Binding ClienteFixoDivida}" FontSize="11.5" Foreground="{DynamicResource CorTextoSuave}" />
+                                <TextBlock Text="{Binding ClienteFixoInfo}" FontSize="11.5" Foreground="{DynamicResource CorTextoSuave}" TextWrapping="Wrap" />
+                            </StackPanel>
+                            <!-- Consumidor final -->
+                            <DockPanel>
+                                <DockPanel.Style>
+                                    <Style TargetType="DockPanel">
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding TemClienteDaVenda}" Value="True"><Setter Property="Visibility" Value="Collapsed" /></DataTrigger>
+                                            <DataTrigger Binding="{Binding EmModoCliente}" Value="True"><Setter Property="Visibility" Value="Collapsed" /></DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </DockPanel.Style>
+                                <Button DockPanel.Dock="Right" Content="Escolher cliente" Style="{StaticResource BotaoSecundario}" Height="28" FontSize="12" Padding="10,0"
+                                        Command="{Binding EscolherClienteCommand}" Focusable="False" />
+                                <TextBlock Text="Consumidor final" VerticalAlignment="Center" Foreground="{DynamicResource CorTextoSuave}" />
+                            </DockPanel>
+                            <!-- Cliente escolhido -->
+                            <Grid Visibility="{Binding TemClienteDaVenda, Converter={StaticResource BoolVis}}">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <Border Width="34" Height="34" CornerRadius="17" Background="{DynamicResource CorPrimaria}">
+                                    <TextBlock Text="{Binding ClienteDaVendaIniciais}" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource CorSobrePrimaria}"
+                                               HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                </Border>
+                                <StackPanel Grid.Column="1" Margin="10,0,8,0" VerticalAlignment="Center">
+                                    <TextBlock Text="{Binding ClienteDaVenda.Nome}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Text="{Binding ClienteDaVendaInfo}" FontSize="11.5" Foreground="{DynamicResource CorTextoSuave}" TextTrimming="CharacterEllipsis" />
+                                </StackPanel>
+                                <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                                    <Button Content="Trocar" Style="{StaticResource BotaoSecundario}" Height="28" FontSize="12" Padding="10,0" Margin="0,0,4,0"
+                                            Command="{Binding EscolherClienteCommand}" Focusable="False" />
+                                    <Button Content="&#xE711;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Style="{StaticResource BotaoSecundario}" Height="28" Width="28"
+                                            FontSize="10" Padding="0" Command="{Binding TirarClienteCommand}" Focusable="False"
+                                            ToolTip="Voltar para consumidor final" AutomationProperties.Name="Tirar o cliente" />
+                                </StackPanel>
+                            </Grid>
+                            <!-- Busca do cliente -->
+                            <StackPanel Margin="0,10,0,0" Visibility="{Binding EscolhendoCliente, Converter={StaticResource BoolVis}}">
+                                <TextBox x:Name="CaixaClientePainel" Tag="painel" Text="{Binding BuscaClientePainel, UpdateSourceTrigger=PropertyChanged}"
+                                         AutomationProperties.Name="Buscar cliente" ToolTip="Nome, telefone ou CPF. Enter escolhe o primeiro." />
+                                <ItemsControl ItemsSource="{Binding ClientesPainel}" Margin="0,4,0,0" Focusable="False">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Button Command="{Binding DataContext.UsarClienteCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                    CommandParameter="{Binding}" Style="{StaticResource BotaoFantasma}" Focusable="False"
+                                                    HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Padding="6,4" Height="Auto">
+                                                <StackPanel>
+                                                    <TextBlock Text="{Binding Nome}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                                                    <TextBlock Text="{Binding Telefone}" FontSize="11.5" Foreground="{DynamicResource CorTextoSuave}" />
+                                                </StackPanel>
+                                            </Button>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Desconto na venda: % ou R$ (vem preenchido na janela do F10) -->
+                    <Border Style="{StaticResource Painel}" Padding="14,12" Margin="0,0,0,12">
+                        <StackPanel>
+                            <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                                <TextBlock Text="%" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center"
+                                           Foreground="{DynamicResource CorTextoSuave}" Margin="1,0,9,0" />
+                                <TextBlock Text="Desconto na venda" FontWeight="SemiBold" FontSize="13" VerticalAlignment="Center" />
+                            </StackPanel>
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <Border Style="{StaticResource MolduraSegmento}" Height="32">
+                                    <StackPanel Orientation="Horizontal">
+                                        <RadioButton Content="%" Style="{StaticResource SegmentoPrimeiro}" Focusable="False" MinWidth="34"
+                                                     IsChecked="{Binding DescontoPainelPercentual, Mode=OneWay}" Command="{Binding DescontoPainelPorcentoCommand}"
+                                                     AutomationProperties.Name="Desconto em percentual" />
+                                        <RadioButton Content="R$" Style="{StaticResource Segmento}" Focusable="False" MinWidth="34"
+                                                     IsChecked="{Binding DescontoPainelEmReais, Mode=OneWay}" Command="{Binding DescontoPainelReaisCommand}"
+                                                     AutomationProperties.Name="Desconto em reais" />
+                                    </StackPanel>
+                                </Border>
+                                <TextBox Grid.Column="1" x:Name="CaixaDescontoPainel" Tag="painel" Margin="8,0,0,0" Height="32" TextAlignment="Right"
+                                         VerticalContentAlignment="Center" MaxLength="9"
+                                         Text="{Binding DescontoPainelTexto, UpdateSourceTrigger=PropertyChanged}"
+                                         AutomationProperties.Name="Desconto na venda" />
+                                <TextBlock Grid.Column="1" Text="0" IsHitTestVisible="False" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,10,0"
+                                           Foreground="{DynamicResource CorTextoSuave}">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="Visibility" Value="Collapsed" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding DescontoPainelTexto}" Value="">
+                                                    <Setter Property="Visibility" Value="Visible" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                            </Grid>
+                            <TextBlock Text="{Binding DescontoPainelNota}" FontSize="11.5" TextWrapping="Wrap" Margin="0,6,0,0">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock">
+                                        <Setter Property="Foreground" Value="{DynamicResource CorTextoSuave}" />
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding DescontoPainelInvalido}" Value="True">
+                                                <Setter Property="Foreground" Value="{DynamicResource CorPerigo}" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
+                        </StackPanel>
+                    </Border>
+
+                    <Button Height="50" FontSize="16" FontWeight="SemiBold"
                             HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
                             Command="{Binding FecharVendaCommand}" Focusable="False" AutomationProperties.Name="Fechar venda (F10)">
+                        <Button.Style>
+                            <Style TargetType="Button" BasedOn="{StaticResource BotaoPrimario}">
+                                <Style.Triggers>
+                                    <!-- Carrinho vazio: o botão fica apagado, como na web -->
+                                    <DataTrigger Binding="{Binding CarrinhoVazio}" Value="True">
+                                        <Setter Property="Opacity" Value="0.45" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Button.Style>
                         <StackPanel Orientation="Horizontal">
                             <TextBlock Text="Fechar venda" VerticalAlignment="Center" />
                             <Border Background="#33FFFFFF" CornerRadius="3" Padding="6,1" Margin="10,0,0,0" VerticalAlignment="Center">

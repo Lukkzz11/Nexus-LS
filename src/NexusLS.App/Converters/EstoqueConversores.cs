@@ -87,3 +87,52 @@ public class QualquerVerdadeiroConverter : IMultiValueConverter
     public object[] ConvertBack(object value, Type[] targetTypes, object? parameter, CultureInfo culture) =>
         throw new NotSupportedException();
 }
+
+/// <summary>Cabeçalho do grupo da lista do estoque: "3 produtos · 28 peças" (os itens do grupo são LinhaEstoque).</summary>
+public class ResumoGrupoEstoqueConverter : IValueConverter
+{
+    public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
+    {
+        if (value is not System.Collections.IEnumerable itens) return string.Empty;
+        var linhas = itens.OfType<NexusLS.App.ViewModels.LinhaEstoque>().ToList();
+        var pecas = linhas.Where(l => !l.SemBaixa).Sum(l => Math.Max(0, l.Estoque));
+        return $"{linhas.Count} {(linhas.Count == 1 ? "produto" : "produtos")} · {pecas} {(pecas == 1 ? "peça" : "peças")}";
+    }
+
+    public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) =>
+        throw new NotSupportedException();
+}
+
+/// <summary>Verdadeiro quando o valor (como texto) é igual ao parâmetro. Ex.: o filtro ativo da faixa de atenção.</summary>
+public class IgualAConverter : IValueConverter
+{
+    public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture) =>
+        string.Equals(value?.ToString(), parameter?.ToString(), StringComparison.Ordinal);
+
+    public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) =>
+        throw new NotSupportedException();
+}
+
+/// <summary>Número maior que zero: Visible; senão Collapsed.</summary>
+public class MaiorQueZeroVisConverter : IValueConverter
+{
+    public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture) =>
+        value is int n && n > 0 ? System.Windows.Visibility.Visible : System.Windows.Visibility.Collapsed;
+
+    public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) =>
+        throw new NotSupportedException();
+}
+
+/// <summary>Texto preenchido: Visible. Com o parâmetro "vazio", o contrário (aparece quando o texto está vazio).</summary>
+public class TextoVisConverter : IValueConverter
+{
+    public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
+    {
+        var temTexto = !string.IsNullOrWhiteSpace(value as string);
+        if (parameter as string == "vazio") temTexto = !temTexto;
+        return temTexto ? System.Windows.Visibility.Visible : System.Windows.Visibility.Collapsed;
+    }
+
+    public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) =>
+        throw new NotSupportedException();
+}

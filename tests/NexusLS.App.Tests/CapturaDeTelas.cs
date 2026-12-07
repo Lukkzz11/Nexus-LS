@@ -296,13 +296,7 @@ internal static class Capturador
         Desenhar(() => new PdvView { DataContext = vm }, caminho, largura, altura);
 
     public static void SalvarEstoque(EstoqueLojaViewModel vm, string caminho, int aba, int largura = 1400, int altura = 820) =>
-        Desenhar(() => new EstoqueLojaView { DataContext = vm }, caminho, largura, altura, tela =>
-        {
-            // escolhe a aba do painel direito pelo codigo (nao ha teclado nem mouse aqui)
-            if (tela is EstoqueLojaView v && v.Content is System.Windows.Controls.Grid g)
-                foreach (var filho in g.Children.OfType<System.Windows.Controls.Grid>().SelectMany(x => x.Children.OfType<System.Windows.Controls.TabControl>()))
-                    filho.SelectedIndex = aba;
-        });
+        Desenhar(() => new EstoqueLojaView { DataContext = vm }, caminho, largura, altura, _ => vm.AbaPainel = aba);
 
     private static FrameworkElement Ajustada(FrameworkElement tela, Action<FrameworkElement>? ajustar)
     {

@@ -36,9 +36,10 @@ public partial class EstoqueLojaViewModel : ViewModelBase
 
     private readonly TrocaService? _trocas;
 
-    public EstoqueLojaViewModel(ProdutoService produtos, EstoqueService estoque, FotoProdutoService? fotos = null, ConfiguracaoService? configuracao = null, Func<DateTime>? relogio = null, NexusLS.Core.Vitrine.AjustesProdutoStore? ajustesCatalogo = null, TrocaService? trocas = null)
+    public EstoqueLojaViewModel(ProdutoService produtos, EstoqueService estoque, FotoProdutoService? fotos = null, ConfiguracaoService? configuracao = null, Func<DateTime>? relogio = null, NexusLS.Core.Vitrine.AjustesProdutoStore? ajustesCatalogo = null, TrocaService? trocas = null, VendaService? vendas = null)
     {
         _trocas = trocas;
+        _vendas = vendas;
         _ajustesCatalogo = ajustesCatalogo;
         _hoje = relogio ?? (() => DateTime.Today);
         _fotos = fotos;
@@ -285,7 +286,8 @@ public partial class EstoqueLojaViewModel : ViewModelBase
         ContagemAtencao = todos.Count(p => p.Ativo && SituacaoDoProduto(p) != "ok");
         var pecas = comBaixa.Sum(p => Math.Max(0, p.EstoqueAtual));
         var custo = comBaixa.Sum(p => (long)Math.Max(0, p.EstoqueAtual) * p.PrecoCustoCentavos);
-        TextoResumo = $"{todos.Count} produto(s)  ·  {pecas} peça(s)  ·  {Dinheiro.Formatar(custo)} em estoque (a custo)";
+        var ativos = todos.Count(p => p.Ativo);
+        TextoResumo = $"{ativos} {(ativos == 1 ? "produto" : "produtos")} · {pecas} {(pecas == 1 ? "peça" : "peças")} · {Dinheiro.Formatar(custo)} em estoque (a custo)";
     }
 
     private static string SituacaoDoProduto(Produto p) => NexusLS.App.Converters.SituacaoProduto.De(p).Nivel;
@@ -321,6 +323,7 @@ public partial class EstoqueLojaViewModel : ViewModelBase
     [NotifyPropertyChangedFor(nameof(EstaEditando))]
     [NotifyPropertyChangedFor(nameof(EhNovo))]
     [NotifyPropertyChangedFor(nameof(TituloFormulario))]
+    [NotifyPropertyChangedFor(nameof(PainelAberto))]
     private int? _idEditando; // null = cadastrando um produto novo
 
     [ObservableProperty]
@@ -354,7 +357,7 @@ public partial class EstoqueLojaViewModel : ViewModelBase
 
     /// <summary>As grades prontas (letras, calça/bermuda, camisa de botão) e a escolhida para cadastrar de uma vez.</summary>
     public IReadOnlyList<GradeDeTamanho> GradesProntas => GradesDeTamanho.Todas;
-    [ObservableProperty] private GradeDeTamanho? _gradeEscolhida;
+    [ObservableProperty] private GradeDeTamanho? _gradeEscolhida = GradesDeTamanho.Todas.FirstOrDefault();
     [ObservableProperty] private ProdutoTamanho? _tamanhoSelecionado;
     [ObservableProperty] private OpcaoAjuste _tipoSelecionado;
     [ObservableProperty] private string _quantidadeTexto = "";
@@ -375,12 +378,17 @@ public partial class EstoqueLojaViewModel : ViewModelBase
     partial void OnMostrarInativosChanged(bool value) => _ = BuscarAsync();
     partial void OnSomenteAbaixoDoMinimoChanged(bool value) => _ = BuscarAsync();
 
-    partial void OnTipoSelecionadoChanged(OpcaoAjuste value) => OnPropertyChanged(nameof(RotuloQuantidade));
+    partial void OnTipoSelecionadoChanged(OpcaoAjuste value)
+    {
+        OnPropertyChanged(nameof(RotuloQuantidade));
+        AoMudarTipoDoAjuste();
+    }
 
     partial void OnTamanhoSelecionadoChanged(ProdutoTamanho? value)
     {
         OnPropertyChanged(nameof(TextoTamanhoAjuste));
         OnPropertyChanged(nameof(PodeRemoverTamanho));
+        AoMudarTamanhoDaFicha();
     }
 
     /// <summary>O operador escolheu um produto na lista: abre o cadastro, a grade e o histórico dele.</summary>
@@ -409,6 +417,8 @@ public partial class EstoqueLojaViewModel : ViewModelBase
             VisaoEstoque.Sobras => lista.Where(p => p.Sobra).ToList(),
             _ => lista
         };
+        if (CategoriaFiltro != TodasAsCategorias)
+            lista = lista.Where(p => (string.IsNullOrWhiteSpace(p.Categoria) ? "Sem categoria" : p.Categoria) == CategoriaFiltro).ToList();
 
         Produtos.Clear();
         foreach (var p in lista) Produtos.Add(p);
@@ -416,6 +426,7 @@ public partial class EstoqueLojaViewModel : ViewModelBase
         QuantidadeAbaixoDoMinimo = abaixo.Count;
         QuantidadeSobras = sobras;
         if (_trocas is not null) PecasComDefeito = await _trocas.ContarPecasComDefeitoAguardandoAsync();
+        await MontarLinhasAsync(lista, antesDosFiltros, versao);
 
         if (IdEditando is int id) Reselecionar(id);
     });
@@ -753,6 +764,7 @@ public partial class EstoqueLojaViewModel : ViewModelBase
 
         await AtualizarDetalhesAsync(produto.Id, escolherTamanhoPadrao: true);
         Reselecionar(produto.Id);
+        EscolherTamanhoPedido();
     }
 
     // ================= Grade de tamanhos =================
@@ -849,8 +861,10 @@ public partial class EstoqueLojaViewModel : ViewModelBase
         foreach (var t in grade) Grade.Add(t);
         Movimentacoes.Clear();
         foreach (var m in historico) Movimentacoes.Add(m);
+        OnPropertyChanged(nameof(QtdHistorico));
 
         EstoqueTotalEditando = grade.Sum(t => t.Estoque);
+        await MontarGradeFichaAsync(produtoId, grade);
 
         // mantém o tamanho que estava escolhido; se não houver, começa pelo primeiro tamanho de verdade (ou "Sem tamanho")
         TamanhoSelecionado = Grade.FirstOrDefault(t => t.Tamanho == anterior && !escolherTamanhoPadrao)

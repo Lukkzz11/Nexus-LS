@@ -334,6 +334,36 @@ public class VendaService
         return venda;
     }
 
+    /// <summary>
+    /// Quantas peças de cada produto saíram nos últimos <paramref name="dias"/> dias (vendas não canceladas), para a coluna
+    /// "Vendeu 30d" do estoque. Produto sem venda não aparece no dicionário.
+    /// </summary>
+    public async Task<Dictionary<int, int>> VendidosPorProdutoAsync(int dias = 30)
+    {
+        var desde = _agora().Date.AddDays(-dias);
+        await using var db = await _fabrica.CreateDbContextAsync();
+        var itens = await db.Vendas.AsNoTracking()
+            .Where(v => !v.Cancelada && v.DataHora >= desde)
+            .SelectMany(v => v.Itens)
+            .Select(i => new { i.ProdutoId, i.Quantidade })
+            .ToListAsync();
+        return itens.GroupBy(i => i.ProdutoId).ToDictionary(g => g.Key, g => g.Sum(i => i.Quantidade));
+    }
+
+    /// <summary>Peças vendidas de um produto nos últimos dias, por tamanho (vendas canceladas não contam).</summary>
+    public async Task<Dictionary<string, int>> VendidosPorTamanhoAsync(int produtoId, int dias = 30)
+    {
+        var desde = _agora().Date.AddDays(-dias);
+        await using var db = await _fabrica.CreateDbContextAsync();
+        var itens = await db.Vendas.AsNoTracking()
+            .Where(v => !v.Cancelada && v.DataHora >= desde)
+            .SelectMany(v => v.Itens)
+            .Where(i => i.ProdutoId == produtoId)
+            .Select(i => new { i.Tamanho, i.Quantidade })
+            .ToListAsync();
+        return itens.GroupBy(i => i.Tamanho).ToDictionary(g => g.Key, g => g.Sum(i => i.Quantidade));
+    }
+
     /// <summary>Vendas de um dia (padrão: hoje), da mais recente para a mais antiga, incluindo as canceladas.</summary>
     public async Task<List<Venda>> ListarDoDiaAsync(DateTime? dia = null)
     {

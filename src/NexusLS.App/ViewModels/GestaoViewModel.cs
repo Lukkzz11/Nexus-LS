@@ -178,7 +178,7 @@ public partial class GestaoViewModel : ObservableObject
     [RelayCommand]
     private void IrParaEstoqueGestao() => Abrir(
         new EstoqueLojaViewModel(_servicos.Produtos, _servicos.Estoque, _servicos.Fotos, _servicos.Configuracao,
-            ajustesCatalogo: new NexusLS.Core.Vitrine.AjustesProdutoStore(NexusLS.Core.Vitrine.AjustesProdutoStore.CaminhoPadrao()), trocas: _servicos.Trocas),
+            ajustesCatalogo: new NexusLS.Core.Vitrine.AjustesProdutoStore(NexusLS.Core.Vitrine.AjustesProdutoStore.CaminhoPadrao()), trocas: _servicos.Trocas, vendas: _servicos.Vendas),
         ItemMenu.EstoqueDaLoja);
 
     [RelayCommand] private void IrParaCompras() => Abrir(new ComprasViewModel(_servicos.Compras, _servicos.Produtos, _servicos.Fornecedores), ItemMenu.Compras);

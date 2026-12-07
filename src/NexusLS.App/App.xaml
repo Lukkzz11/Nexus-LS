@@ -23,6 +23,10 @@
             <conv:RefECodigoConverter x:Key="RefECodigo" />
             <conv:NomeItemVendaConverter x:Key="NomeItemVenda" />
             <conv:MaiorQueZeroConverter x:Key="MaiorQueZero" />
+            <conv:ResumoGrupoEstoqueConverter x:Key="ResumoGrupoEstoque" />
+            <conv:IgualAConverter x:Key="IgualA" />
+            <conv:MaiorQueZeroVisConverter x:Key="MaiorQueZeroVis" />
+            <conv:TextoVisConverter x:Key="TextoVis" />
             <conv:QualquerVerdadeiroConverter x:Key="QualquerVerdadeiro" />
             <conv:BoolInversoVisibilidadeConverter x:Key="BoolInverso" />
             <conv:FotoParaImagemConverter x:Key="FotoImg" />

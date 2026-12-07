@@ -66,9 +66,12 @@ public partial class PdvViewModel
             return;
         }
 
-        _descontoSel = new SelecaoDesconto();
-        DescontoTexto = DescontoInicial();
-        _descontoSel.Texto = DescontoTexto; // se o texto não mudou, o evento não dispara
+        if (!AplicarDescontoDoPainel())
+        {
+            _descontoSel = new SelecaoDesconto();
+            DescontoTexto = DescontoInicial();
+            _descontoSel.Texto = DescontoTexto; // se o texto não mudou, o evento não dispara
+        }
         AtualizarOpcoesDesconto();
         AtualizarResumoDesconto();
         Mensagem = "";
@@ -97,7 +100,7 @@ public partial class PdvViewModel
         }
 
         var total = _carrinho.SubtotalCentavos - _descontoResolvido.ValorEmCentavos;
-        _pagamento = new SelecaoPagamento(total);
+        _pagamento = new SelecaoPagamento(total) { ClienteDaVendaId = ClienteDaVenda?.Id };
         EscolhendoParcelas = false;
         if (_clienteFixo is not null) PrepararPagamentoDoCliente();
         TotalFinalTexto = Dinheiro.Formatar(total);
@@ -163,7 +166,7 @@ public partial class PdvViewModel
         }
         else if (EmAPrazo)
         {
-            ClienteBusca = "";
+            ClienteBusca = ClienteDaVenda?.Nome ?? ""; // o cliente escolhido no painel já vem na busca
             _ = AtualizarClientesAsync();
             FocoSolicitado?.Invoke(AlvoFoco.Cliente);
         }

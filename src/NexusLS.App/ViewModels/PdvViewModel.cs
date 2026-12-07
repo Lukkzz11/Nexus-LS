@@ -359,6 +359,7 @@ public partial class PdvViewModel : ViewModelBase, IEditorCarrinho
         OnPropertyChanged(nameof(SubtotalTexto));
         OnPropertyChanged(nameof(ResumoItensTexto));
         OnPropertyChanged(nameof(DescontoPorPecaResumo));
+        AtualizarPainel();
         SalvarRascunho();
     }
 
@@ -376,6 +377,7 @@ public partial class PdvViewModel : ViewModelBase, IEditorCarrinho
         OnPropertyChanged(nameof(TabelaTexto));
         OnPropertyChanged(nameof(EhAtacado));
         _rascunho.Descartar();
+        LimparPainel();
         if (_clienteFixo is not null) AplicarTabelaDoCliente(); // a próxima venda do cliente continua no atacado
     }
 

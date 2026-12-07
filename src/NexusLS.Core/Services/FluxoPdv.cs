@@ -214,6 +214,9 @@ public class SelecaoPagamento
     /// <summary>Cliente da venda a prazo.</summary>
     public int? ClienteId { get; set; }
 
+    /// <summary>Cliente escolhido no painel do PDV: vai na venda em qualquer forma (a prazo usa <see cref="ClienteId"/>).</summary>
+    public int? ClienteDaVendaId { get; set; }
+
     public static string Nome(FormaPagamento forma) => forma switch
     {
         FormaPagamento.Dinheiro => "Dinheiro",
@@ -301,7 +304,7 @@ public class SelecaoPagamento
         carrinho.Tabela,
         desconto.Percentual,
         Forma == FormaPagamento.CartaoCredito ? Parcelas : 1,
-        Forma == FormaPagamento.APrazo ? ClienteId : null,
+        Forma == FormaPagamento.APrazo ? ClienteId : ClienteDaVendaId,
         ValeTrocaCodigo: ValeCodigo);
 }
 

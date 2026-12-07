@@ -39,6 +39,13 @@ public partial class PdvView : UserControl
 
     private PdvViewModel? Vm => DataContext as PdvViewModel;
 
+    /// <summary>Abriu a busca de cliente do painel: o cursor vai para ela.</summary>
+    private void AoMudarPainel(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(PdvViewModel.EscolhendoCliente) && Vm is { EscolhendoCliente: true })
+            Dispatcher.BeginInvoke(DispatcherPriority.Input, () => CaixaClientePainel.Focus());
+    }
+
     private async void TelaDoCliente_Click(object sender, RoutedEventArgs e)
     {
         if (Vm is not { } vm) return;
@@ -57,6 +64,7 @@ public partial class PdvView : UserControl
                 MessageBox.Show(Window.GetWindow(this), mensagem, "Nexus",
                     MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes;
             vm.FocoSolicitado += AoPedirFoco;
+            vm.PropertyChanged += AoMudarPainel;
             vm.CobrarPix = (chave, valor) =>
             {
                 var janela = new PixCobrancaWindow(App.Servicos.Pix, chave, valor, App.Servicos.PagamentosConfig.Ler().PixEmOutroMonitor) { Owner = Window.GetWindow(this) };
@@ -74,7 +82,7 @@ public partial class PdvView : UserControl
     // Por isso desligamos o evento ao sair, senão Views antigas continuariam "escutando".
     private void AoDescarregar(object sender, RoutedEventArgs e)
     {
-        if (Vm is { } vm) vm.FocoSolicitado -= AoPedirFoco;
+        if (Vm is { } vm) { vm.FocoSolicitado -= AoPedirFoco; vm.PropertyChanged -= AoMudarPainel; }
     }
 
     private void AoPedirFoco(AlvoFoco alvo) =>
@@ -156,10 +164,29 @@ public partial class PdvView : UserControl
             case Key.System when e.SystemKey == Key.F10:
                 e.Handled = vm.ProcessarTecla(ComandoTecla.F10);
                 return;
-            case Key.Delete when vm.Etapa == EtapaPdv.Busca && vm.ItemSelecionado is not null && e.OriginalSource != CaixaDescontoPorPeca:
+            case Key.Delete when vm.Etapa == EtapaPdv.Busca && vm.ItemSelecionado is not null && e.OriginalSource != CaixaDescontoPorPeca
+                                 && e.OriginalSource is not TextBox { Tag: "painel" }:
                 vm.RemoverSelecionadoCommand.Execute(null);
                 e.Handled = true;
                 return;
+        }
+
+        // Campos do painel da direita (cliente e desconto): Enter confirma, Esc fecha a busca do cliente; as setas ficam com o campo.
+        if (e.OriginalSource is TextBox { Tag: "painel" } campoPainel)
+        {
+            if (e.Key == Key.Enter)
+            {
+                if (campoPainel == CaixaClientePainel) vm.UsarClienteCommand.Execute(null);
+                Focar(AlvoFoco.Busca);
+                e.Handled = true;
+            }
+            else if (e.Key == Key.Escape && campoPainel == CaixaClientePainel)
+            {
+                vm.EscolherClienteCommand.Execute(null);
+                Focar(AlvoFoco.Busca);
+                e.Handled = true;
+            }
+            return;
         }
 
         // Desconto por peça: Enter volta para a busca; as setas ficam com o campo.

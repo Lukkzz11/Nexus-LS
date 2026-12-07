@@ -1,0 +1,154 @@
+using System.IO;
+using NexusLS.App.Aparencia;
+using NexusLS.App.ViewModels;
+using NexusLS.Core.Models;
+using NexusLS.Core.Services;
+using NexusLS.Tests.Infra;
+
+namespace NexusLS.App.Tests;
+
+/// <summary>
+/// Estoque da loja no layout da web aprovada: a lista com grade, margem e vendas de 30 dias, a faixa de atenção
+/// que filtra e o painel do produto. Confere os números e, com NEXUSLS_PRINTS, desenha as telas (claro e escuro).
+/// </summary>
+[Collection("Sessao")]
+public sealed class CapturaEstoqueWeb : IDisposable
+{
+    private readonly BancoDeTeste _banco = new();
+
+    public void Dispose() => _banco.Dispose();
+
+    private static async Task AteAsync(Func<bool> condicao)
+    {
+        for (var i = 0; i < 400 && !condicao(); i++) await Task.Delay(10);
+    }
+
+    private async Task<EstoqueLojaViewModel> TelaAsync()
+    {
+        var p = new ProdutoService(_banco.Fabrica);
+        var est = new EstoqueService(_banco.Fabrica);
+        var vendas = new VendaService(_banco.Fabrica);
+        var trocas = new TrocaService(_banco.Fabrica);
+        var n = 0;
+        async Task<int> Novo(string nome, string cat, long preco, long custo, int min, string? grade, int[] qtds, bool comCodigo = true, bool sobra = false, bool semBaixa = false)
+        {
+            n++;
+            var cod = comCodigo ? "78900000" + n.ToString("00000") : null;
+            var prod = await p.CadastrarAsync(new DadosProduto(nome, cod, preco, custo, min, "10" + n.ToString("00"), 0, cat, VenderSemBaixa: semBaixa, Sobra: sobra, Cores: "Preto, Branco"), grade is null ? qtds.FirstOrDefault() : 0);
+            if (grade is not null)
+            {
+                var tams = grade.Split(',');
+                await p.AdicionarGradeAsync(prod.Id, tams);
+                for (var i = 0; i < tams.Length; i++)
+                    if (qtds[i] > 0) await est.AjustarAsync(prod.Id, TipoMovimentacao.Entrada, qtds[i], "chegou do fornecedor", tams[i]);
+            }
+            return prod.Id;
+        }
+        var camiseta = await Novo("Camiseta Onda Classic", "Camisetas", 7990, 3000, 6, "P,M,G,GG", new[] { 5, 8, 0, 3 });
+        await Novo("Camiseta Estampada Verão", "Camisetas", 6990, 0, 5, "P,M,G", new[] { 1, 2, 1 });
+        var bermuda = await Novo("Bermuda Maré Alta", "Bermudas", 8990, 3500, 4, "38,40,42,44", new[] { 3, 0, 0, 2 });
+        await Novo("Boné Aba Reta", "Acessórios", 2990, 800, 3, null, new[] { 25 }, comCodigo: false);
+        await Novo("Meia Esportiva (par)", "Acessórios", 1500, 400, 6, null, new[] { 0 });
+        await Novo("Jaqueta Corta-Vento", "Jaquetas", 17990, 6000, 0, "M,G", new[] { 2, 1 }, sobra: true);
+        await Novo("Bordado personalizado", "Serviços", 2500, 0, 0, null, new[] { 0 }, semBaixa: true);
+
+        for (var i = 0; i < 3; i++)
+            await vendas.FinalizarAsync(new PedidoVenda(new[] { new ItemCarrinho(camiseta, 2, "M"), new ItemCarrinho(bermuda, 1, "38") }, 0, FormaPagamento.Pix));
+        var v = await vendas.FinalizarAsync(new PedidoVenda(new[] { new ItemCarrinho(camiseta, 1, "P") }, 0, FormaPagamento.Pix));
+        await trocas.DevolverAsync(v.Id, new[] { new ItemADevolver(v.Itens.Single().Id, 1, Defeito: "Costura aberta") }, "Defeito: Costura aberta");
+
+        var vm = new EstoqueLojaViewModel(p, est, trocas: trocas, vendas: vendas);
+        await AteAsync(() => vm.Linhas.Count == 7);
+        return vm;
+    }
+
+    [Fact]
+    public async Task Lista_conta_atencao_filtra_e_abre_o_painel()
+    {
+        var vm = await TelaAsync();
+        var cam = vm.Linhas.Single(l => l.Nome == "Camiseta Onda Classic");
+        Assert.Equal(7, cam.Vendeu30d);                        // 3x2 M + 1 P (a devolução não apaga a venda)
+        Assert.Contains(cam.Problemas, x => x.Texto == "Sem G");
+        Assert.Contains(cam.Problemas, x => x.Texto == "1 com defeito");
+        var estampada = vm.Linhas.Single(l => l.Nome == "Camiseta Estampada Verão");
+        Assert.Equal("Abaixo do mínimo", estampada.SituacaoTexto);   // 4 peças, mínimo 5
+        Assert.Equal("+1", estampada.SituacaoMais);                    // e sem preço de custo
+        Assert.Equal("Esgotado", vm.Linhas.Single(l => l.Nome == "Meia Esportiva (par)").SituacaoTexto);
+        Assert.Equal("Sem código de barras", vm.Linhas.Single(l => l.Nome == "Boné Aba Reta").SituacaoTexto);
+        Assert.Equal("—", vm.Linhas.Single(l => l.SemBaixa).EstoqueTexto);
+        Assert.Equal(2, vm.ContagemTamanhoZerado);
+        Assert.Equal(1, vm.ContagemComDefeito);
+
+        vm.FiltrarAtencaoCommand.Execute("semtam");
+        await AteAsync(() => vm.Linhas.Count == 2);
+        Assert.Equal(2, vm.Linhas.Count);
+        vm.TirarFiltroCommand.Execute(null);
+        await AteAsync(() => vm.Linhas.Count == 7);
+
+        vm.CategoriaFiltro = "Acessórios";
+        await AteAsync(() => vm.Linhas.Count == 2);
+        Assert.All(vm.Linhas, l => Assert.Equal("Acessórios", l.Categoria));
+        vm.CategoriaFiltro = EstoqueLojaViewModel.TodasAsCategorias;
+        await AteAsync(() => vm.Linhas.Count == 7);
+
+        cam = vm.Linhas.Single(l => l.Nome == "Camiseta Onda Classic");
+        vm.AbrirTamanho(cam, "G");
+        await AteAsync(() => vm.TamanhoSelecionado?.Tamanho == "G");
+        Assert.True(vm.PainelAberto);
+        Assert.Equal("G", vm.TamanhoSelecionado!.Tamanho);
+        Assert.Equal(6, vm.GradeFicha.Single(t => t.Nome == "M").Vendeu30d);
+        Assert.Equal("Ajuste de estoque · tamanho G", vm.TituloAjuste);
+        vm.AjustePerda = true;
+        Assert.Equal(TipoMovimentacao.Perda, vm.TipoSelecionado.Tipo);
+        vm.AjusteEntrada = true;
+        vm.QuantidadeTexto = "4";
+        Assert.Equal("Vai ficar com 4 peças.", vm.PreviaAjuste);
+
+        vm.FecharPainelCommand.Execute(null);
+        Assert.False(vm.PainelAberto);
+    }
+
+    [Fact]
+    public async Task Enter_com_codigo_lido_abre_o_produto_no_tamanho()
+    {
+        var vm = await TelaAsync();
+        var bermuda = vm.Linhas.Single(l => l.Nome == "Bermuda Maré Alta");
+        var cod44 = (await new ProdutoService(_banco.Fabrica).ListarTamanhosAsync(bermuda.Id)).Single(t => t.Tamanho == "44").CodigoBarras!;
+
+        vm.Busca = cod44;
+        await vm.AbrirPeloCodigoCommand.ExecuteAsync(null);
+        await AteAsync(() => vm.TamanhoSelecionado?.Tamanho == "44");
+
+        Assert.Equal(bermuda.Id, vm.IdEditando);
+        Assert.Equal("44", vm.TamanhoSelecionado!.Tamanho);
+        Assert.Equal("", vm.Busca);
+    }
+
+    [Fact]
+    public async Task Desenha_o_estoque_igual_a_web()
+    {
+        var saida = Environment.GetEnvironmentVariable("NEXUSLS_PRINTS");
+        if (string.IsNullOrWhiteSpace(saida)) return;
+        Directory.CreateDirectory(saida);
+        var vm = await TelaAsync();
+
+        Capturador.SalvarEstoque(vm, Path.Combine(saida, "estoque-web-lista.png"), 1, largura: 1500, altura: 860);
+
+        var cam = vm.Linhas.Single(l => l.Nome == "Camiseta Onda Classic");
+        Capturador.Rodar(() => vm.AbrirTamanho(cam, "G"));
+        await AteAsync(() => vm.TamanhoSelecionado?.Tamanho == "G" && vm.Ficha is not null);
+        Capturador.Rodar(() => vm.QuantidadeTexto = "4");
+        Capturador.SalvarEstoque(vm, Path.Combine(saida, "estoque-web-tamanhos.png"), 1, largura: 1500, altura: 860);
+        Capturador.SalvarEstoque(vm, Path.Combine(saida, "estoque-web-produto.png"), 0, largura: 1500, altura: 860);
+        Capturador.SalvarEstoque(vm, Path.Combine(saida, "estoque-web-historico.png"), 2, largura: 1500, altura: 860);
+
+        Capturador.Rodar(() => vm.FiltrarAtencaoCommand.Execute("semtam"));
+        await AteAsync(() => vm.Linhas.Count == 2);
+        try
+        {
+            Capturador.Rodar(() => GerenciadorDeTema.Aplicar(true));
+            Capturador.SalvarEstoque(vm, Path.Combine(saida, "estoque-web-escuro.png"), 1, largura: 1500, altura: 860);
+        }
+        finally { Capturador.Rodar(() => GerenciadorDeTema.Aplicar(false)); }
+    }
+}
