@@ -43,7 +43,7 @@
     <Style TargetType="CheckBox" BasedOn="{StaticResource {x:Type CheckBox}}">
         <Setter Property="Foreground" Value="{DynamicResource CorTexto}" />
     </Style>
-    <!-- Abas sublinhadas (visual da web): texto simples, a aba ativa fica azul com um traço embaixo. -->
+    <!-- Abas sublinhadas iguais à web (.abas): 13 seminegrito, altura 38, a ativa azul com traço de 2 px embaixo. -->
     <Style x:Key="AbaSublinhada" TargetType="TabItem">
         <!-- Cor do texto do conteúdo da aba (o tema padrão do Windows deixaria preto no escuro). -->
         <Setter Property="Foreground" Value="{DynamicResource CorTexto}" />
@@ -51,8 +51,8 @@
             <Setter.Value>
                 <ControlTemplate TargetType="TabItem">
                     <Border x:Name="traco" Cursor="Hand" Background="Transparent" BorderBrush="Transparent" BorderThickness="0,0,0,2"
-                            Padding="2,8" Margin="0,0,22,-1"
-                            TextElement.Foreground="{DynamicResource CorTextoSuave}" TextElement.FontSize="13.5">
+                            Height="38" Padding="12,0" Margin="0,0,2,-1"
+                            TextElement.Foreground="{DynamicResource CorTextoSuave}" TextElement.FontSize="13" TextElement.FontWeight="SemiBold">
                         <StackPanel Orientation="Horizontal">
                             <ContentPresenter ContentSource="Header" RecognizesAccessKey="True" VerticalAlignment="Center" />
                             <!-- Tag = número ao lado do nome (some quando vazio ou zero) -->
@@ -73,7 +73,6 @@
                         <Trigger Property="IsSelected" Value="True">
                             <Setter TargetName="traco" Property="BorderBrush" Value="{DynamicResource CorPrimaria}" />
                             <Setter TargetName="traco" Property="TextElement.Foreground" Value="{DynamicResource CorPrimaria}" />
-                            <Setter TargetName="traco" Property="TextElement.FontWeight" Value="SemiBold" />
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>

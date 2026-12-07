@@ -70,4 +70,16 @@ public class ComissaoService
         }
         return ComissaoCalculo.Calcular(vendas, devolucoes, cfg);
     }
+
+    /// <summary>Quanto cada vendedor vendeu no período (total das vendas não canceladas), pelo nome. Para a lista de Funcionários.</summary>
+    public async Task<Dictionary<string, long>> VendidoPorVendedorAsync(DateTime inicio, DateTime fim)
+    {
+        var de = inicio.Date;
+        var ate = fim.Date.AddDays(1);
+        await using var db = await _fabrica.CreateDbContextAsync();
+        var vendas = await db.Vendas.AsNoTracking().Where(v => v.DataHora >= de && v.DataHora < ate && !v.Cancelada)
+            .Select(v => new { v.Operador, v.TotalCentavos }).ToListAsync();
+        return vendas.GroupBy(v => ComissaoCalculo.Nome(v.Operador), StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(g => g.Key, g => g.Sum(v => v.TotalCentavos), StringComparer.OrdinalIgnoreCase);
+    }
 }

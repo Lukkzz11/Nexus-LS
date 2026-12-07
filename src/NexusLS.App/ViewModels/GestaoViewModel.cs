@@ -320,7 +320,11 @@ public partial class GestaoViewModel : ObservableObject
         }
         Abrir(new GestaoHubViewModel("Relatórios e documentos", "Desempenho de vendas, lucro (DRE), análise de produtos, planilhas e PDFs.", abas, abaInicial), ItemMenu.Relatorios);
     }
-    [RelayCommand] private void IrParaFuncionarios() => Abrir(new FuncionariosViewModel(_servicos.Funcionarios), ItemMenu.Funcionarios);
+    [RelayCommand] private void IrParaFuncionarios() => Abrir(new FuncionariosViewModel(_servicos.Funcionarios, () =>
+    {
+        var hoje = DateTime.Today;
+        return _servicos.Comissoes.VendidoPorVendedorAsync(new DateTime(hoje.Year, hoje.Month, 1), hoje);
+    }), ItemMenu.Funcionarios);
     [RelayCommand] private void IrParaAtividades() => Abrir(new AtividadesViewModel(_servicos.Atividades), ItemMenu.Atividades);
 
     [RelayCommand]

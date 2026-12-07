@@ -34,7 +34,7 @@ public sealed class CapturaFuncionariosNovo : IDisposable
         await serv.CadastrarAsync(new DadosFuncionario("Rafael Costa", PerfilFuncionario.Vendedor, default, "Vendedor", "(13) 98888-2222"), "3333");
 
         FuncionariosViewModel? vm = null;
-        Capturador.Rodar(() => vm = new FuncionariosViewModel(serv));
+        Capturador.Rodar(() => vm = new FuncionariosViewModel(serv, () => Task.FromResult(new Dictionary<string, long>(StringComparer.OrdinalIgnoreCase) { ["Carla Mendes"] = 482_590, ["Rafael Costa"] = 1_215_040 })));
         await vm!.Carregamento;
 
         FuncionariosView Tela() => new() { DataContext = vm };

@@ -29,9 +29,12 @@ public partial class FuncionariosViewModel : ViewModelBase
     private readonly FuncionarioService _servico;
     private bool _silenciar;
 
-    public FuncionariosViewModel(FuncionarioService servico)
+    private readonly Func<Task<Dictionary<string, long>>>? _vendidoNoMes;
+
+    public FuncionariosViewModel(FuncionarioService servico, Func<Task<Dictionary<string, long>>>? vendidoNoMes = null)
     {
         _servico = servico;
+        _vendidoNoMes = vendidoNoMes;
         _perfilSelecionado = Perfis[1];
         foreach (var p in Permissoes.Lista) PermissoesLista.Add(new ItemPermissao(p));
         Novo();
@@ -53,6 +56,11 @@ public partial class FuncionariosViewModel : ViewModelBase
     public ObservableCollection<ItemPermissao> PermissoesLista { get; } = new();
 
     [ObservableProperty] private bool _mostrarInativos;
+    /// <summary>"Vendeu no mês" de cada funcionário, pelo nome (igual à web). Vazio quando a tela não recebe as vendas.</summary>
+    [ObservableProperty] private IReadOnlyDictionary<string, string> _vendidoNoMesTexto = new Dictionary<string, string>();
+
+    /// <summary>Botão "Editar" da linha: abre o funcionário no painel da direita.</summary>
+    [RelayCommand] private void Editar(Funcionario? f) { if (f is not null) Selecionado = f; }
     [ObservableProperty] private Funcionario? _selecionado;
 
     // ----- Formulário -----
@@ -222,6 +230,14 @@ public partial class FuncionariosViewModel : ViewModelBase
         foreach (var f in lista) Funcionarios.Add(f);
         Selecionado = Funcionarios.FirstOrDefault(f => f.Id == id);
         _silenciar = false;
+        if (_vendidoNoMes is not null)
+        {
+            var vendido = await _vendidoNoMes();
+            var textos = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var f in Funcionarios)
+                textos[f.Nome] = Dinheiro.Formatar(vendido.TryGetValue(f.Nome.Trim(), out var c) ? c : 0);
+            VendidoNoMesTexto = textos;
+        }
         if (!LoginAtivo) Novo();
     });
 

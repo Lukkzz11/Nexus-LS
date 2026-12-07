@@ -136,3 +136,12 @@ public class FotoParaImagemConverter : IValueConverter
     public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) =>
         throw new NotSupportedException();
 }
+
+/// <summary>Procura um texto num dicionário: valores[0] é a chave, valores[1] o dicionário (ex.: "Vendeu no mês" pelo nome).</summary>
+public class ValorDoDicionarioConverter : IMultiValueConverter
+{
+    public object Convert(object?[] values, Type targetType, object? parameter, CultureInfo culture) =>
+        values.Length >= 2 && values[0] is string chave && values[1] is IReadOnlyDictionary<string, string> d && d.TryGetValue(chave, out var v) ? v : "";
+
+    public object[] ConvertBack(object? value, Type[] targetTypes, object? parameter, CultureInfo culture) => throw new NotSupportedException();
+}
