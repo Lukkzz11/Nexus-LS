@@ -1,5 +1,6 @@
 <UserControl x:Class="NexusLS.App.Views.RelatorioFinanceiroView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:aparencia="clr-namespace:NexusLS.App.Aparencia"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
              Foreground="{DynamicResource CorTexto}">
@@ -52,7 +53,7 @@
                 </ItemsControl.ItemsPanel>
                 <ItemsControl.ItemTemplate>
                     <DataTemplate>
-                        <TextBlock FontSize="12.5" Foreground="{DynamicResource CorTextoSuave}" Margin="0,0,18,0" ToolTip="{Binding Detalhe}">
+                        <TextBlock FontSize="12.5" Foreground="{DynamicResource CorTextoSuave}" Margin="0,0,18,0" ToolTip="{Binding Detalhe}" aparencia:Painel.Efeito="Conta">
                             <Run Text="{Binding Titulo, Mode=OneWay}" /><Run Text=": " />
                             <Run Text="{Binding Valor, Mode=OneWay}" FontWeight="SemiBold">
                                 <Run.Style>

@@ -31,6 +31,47 @@ public class GraficoLinha : FrameworkElement
     public Brush? CorEixo { get => (Brush?)GetValue(CorEixoProperty); set => SetValue(CorEixoProperty, value); }
     public Brush? CorTexto { get => (Brush?)GetValue(CorTextoProperty); set => SetValue(CorTextoProperty, value); }
 
+    /// <summary>Quanto da linha já se desenhou (0 a 1). Anima ao chegar dados novos (seção 8.2, nº 6).</summary>
+    public static readonly DependencyProperty ProgressoProperty = DependencyProperty.Register(nameof(Progresso), typeof(double), typeof(GraficoLinha),
+        new FrameworkPropertyMetadata(1.0, FrameworkPropertyMetadataOptions.AffectsRender));
+
+    /// <summary>Pulso do ponto de hoje (0 a 2: duas batidas).</summary>
+    public static readonly DependencyProperty PulsoProperty = DependencyProperty.Register(nameof(Pulso), typeof(double), typeof(GraficoLinha),
+        new FrameworkPropertyMetadata(0.0, FrameworkPropertyMetadataOptions.AffectsRender));
+
+    public double Progresso { get => (double)GetValue(ProgressoProperty); set => SetValue(ProgressoProperty, value); }
+    public double Pulso { get => (double)GetValue(PulsoProperty); set => SetValue(PulsoProperty, value); }
+
+    public GraficoLinha() => Loaded += (_, _) => Desenhar();
+
+    protected override void OnPropertyChanged(DependencyPropertyChangedEventArgs e)
+    {
+        base.OnPropertyChanged(e);
+        if (e.Property == ValoresProperty && IsLoaded) Desenhar();
+    }
+
+    /// <summary>A linha se desenha da esquerda para a direita em 1,1 s e o último ponto pulsa duas vezes.</summary>
+    private void Desenhar()
+    {
+        if (!NexusLS.App.Aparencia.GerenciadorDeDesempenho.AnimacoesAtivas || Valores is not { Count: > 0 })
+        {
+            BeginAnimation(ProgressoProperty, null);
+            BeginAnimation(PulsoProperty, null);
+            return;
+        }
+        var linha = new System.Windows.Media.Animation.DoubleAnimation(0, 1, TimeSpan.FromSeconds(1.1))
+        {
+            EasingFunction = new System.Windows.Media.Animation.CubicEase { EasingMode = System.Windows.Media.Animation.EasingMode.EaseInOut },
+            FillBehavior = System.Windows.Media.Animation.FillBehavior.Stop,
+        };
+        BeginAnimation(ProgressoProperty, linha);
+        BeginAnimation(PulsoProperty, new System.Windows.Media.Animation.DoubleAnimation(0, 2, TimeSpan.FromSeconds(1.8))
+        {
+            BeginTime = TimeSpan.FromSeconds(1.15),
+            FillBehavior = System.Windows.Media.Animation.FillBehavior.Stop,
+        });
+    }
+
     private static double[] Numeros(IList? lista) => lista?.Cast<object>().Select(o => Convert.ToDouble(o, CultureInfo.InvariantCulture)).ToArray() ?? Array.Empty<double>();
 
     protected override void OnRender(DrawingContext dc)
@@ -72,9 +113,17 @@ public class GraficoLinha : FrameworkElement
             var pontos = atual.Select((v, i) => new Point(X(i), Y(v))).ToList();
             var area = cor.Clone();
             area.Opacity = 0.12;
+            var progresso = Math.Clamp(Progresso, 0, 1);
+            if (progresso < 1) dc.PushClip(new RectangleGeometry(new Rect(0, 0, 6 + (w - 12) * progresso, h)));
             dc.DrawGeometry(area, null, Linha(pontos, true, baseY));
             dc.DrawGeometry(null, new Pen(cor, 2.5) { LineJoin = PenLineJoin.Round }, Linha(pontos, false, baseY));
-            foreach (var p in pontos) dc.DrawEllipse(cor, null, p, 3, 3);
+            for (var i = 0; i < pontos.Count; i++)
+            {
+                // O ponto de hoje (o último) pulsa duas vezes depois que a linha chega nele.
+                var raio = i == pontos.Count - 1 ? 3 + 3 * Math.Abs(Math.Sin(Math.PI * Pulso)) : 3;
+                dc.DrawEllipse(cor, null, pontos[i], raio, raio);
+            }
+            if (progresso < 1) dc.Pop();
         }
 
         // Rótulos de baixo: no máximo uns 10, sempre o último.

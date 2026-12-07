@@ -1,0 +1,198 @@
+using System.ComponentModel;
+using System.Globalization;
+using System.Text.RegularExpressions;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Data;
+using System.Windows.Documents;
+using System.Windows.Media;
+using System.Windows.Media.Animation;
+
+namespace NexusLS.App.Aparencia;
+
+/// <summary>
+/// "Painel que acorda" (seção 8.2, nº 6 do VISUAL_NOVO), ligado no XAML com <c>aparencia:Painel.Efeito</c>:
+/// <list type="bullet">
+/// <item><c>Conta</c> (TextBlock): o número sobe contando até o valor em 1,1 s, desacelerando. Funciona com
+/// <c>Text</c> ligado ou com o primeiro <c>Run</c> que tem número (os centavos pequenos ficam parados).</item>
+/// <item><c>Barra</c> (em pé) e <c>BarraDeitada</c>: a barra cresce do zero; numa lista, uma depois da outra (60 ms).</item>
+/// <item><c>Depois</c>: aparece por último (a variação "▲ 12%"), quando a contagem termina.</item>
+/// </list>
+/// Anima ao abrir a tela e quando o valor muda (trocar o período). O texto ligado nunca é trocado: a contagem é uma
+/// animação por cima dele e, no fim, fica o valor de verdade. No modo leve aparece o valor direto.
+/// </summary>
+public static class Painel
+{
+    public static readonly TimeSpan Duracao = TimeSpan.FromSeconds(1.1);
+    private static readonly CultureInfo PtBr = new("pt-BR");
+    private static readonly Regex Numero = new(@"-?\d{1,3}(?:\.\d{3})+(?:,\d+)?|-?\d+(?:,\d+)?", RegexOptions.Compiled);
+
+    public static readonly DependencyProperty EfeitoProperty = DependencyProperty.RegisterAttached(
+        "Efeito", typeof(string), typeof(Painel), new PropertyMetadata(null, AoLigar));
+
+    public static string? GetEfeito(DependencyObject o) => (string?)o.GetValue(EfeitoProperty);
+    public static void SetEfeito(DependencyObject o, string? v) => o.SetValue(EfeitoProperty, v);
+
+    /// <summary>O último texto já contado, para a volta da animação (fim) não contar de novo.</summary>
+    private static readonly DependencyProperty ContadoProperty = DependencyProperty.RegisterAttached(
+        "Contado", typeof(string), typeof(Painel), new PropertyMetadata(null));
+
+    /// <summary>A escala do crescimento guardada na barra (para não empilhar outra a cada Loaded).</summary>
+    private static readonly DependencyProperty EscalaProperty = DependencyProperty.RegisterAttached(
+        "Escala", typeof(ScaleTransform), typeof(Painel), new PropertyMetadata(null));
+
+    private static readonly DependencyPropertyDescriptor DescTexto =
+        DependencyPropertyDescriptor.FromProperty(TextBlock.TextProperty, typeof(TextBlock));
+    private static readonly DependencyPropertyDescriptor DescRun =
+        DependencyPropertyDescriptor.FromProperty(Run.TextProperty, typeof(Run));
+
+    private static void AoLigar(DependencyObject d, DependencyPropertyChangedEventArgs e)
+    {
+        if (d is not FrameworkElement fe || e.OldValue is not null) return;
+        switch (e.NewValue as string)
+        {
+            case "Conta":
+                if (fe is not TextBlock tb) return;
+                tb.Loaded += (_, _) => LigarContagem(tb);
+                break;
+            case "Barra":
+            case "BarraDeitada":
+                fe.Loaded += (_, _) => Crescer(fe, (string)e.NewValue == "Barra");
+                break;
+            case "Depois":
+                fe.Loaded += (_, _) => AparecerDepois(fe);
+                DescritorVisivel(fe);
+                break;
+        }
+    }
+
+    // ===================== números =====================
+
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<TextBlock, object> Ligados = new();
+
+    private static void LigarContagem(TextBlock tb)
+    {
+        if (Ligados.TryAdd(tb, new object()))
+        {
+            if (BindingOperations.GetBindingExpressionBase(tb, TextBlock.TextProperty) is not null)
+                DescTexto.AddValueChanged(tb, (_, _) => Contar(tb, false));
+            else if (PrimeiroRun(tb) is { } run)
+                DescRun.AddValueChanged(run, (_, _) => Contar(tb, false));
+        }
+        Contar(tb, true); // abriu a tela (ou voltou a ela)
+    }
+
+    private static Run? PrimeiroRun(TextBlock tb) =>
+        tb.Inlines.OfType<Run>().FirstOrDefault(r =>
+            BindingOperations.GetBindingExpressionBase(r, Run.TextProperty) is not null && (r.Text ?? "").Any(char.IsDigit));
+
+    private static void Contar(TextBlock tb, bool forcar)
+    {
+        DependencyObject alvo;
+        DependencyProperty prop;
+        if (BindingOperations.GetBindingExpressionBase(tb, TextBlock.TextProperty) is not null) { alvo = tb; prop = TextBlock.TextProperty; }
+        else if (PrimeiroRun(tb) is { } run) { alvo = run; prop = Run.TextProperty; }
+        else return;
+
+        if (DependencyPropertyHelper.GetValueSource(alvo, prop).IsAnimated) return; // é a própria contagem mudando o texto
+        var texto = (string?)alvo.GetValue(prop) ?? "";
+        if (!forcar && Equals(tb.GetValue(ContadoProperty), texto)) return; // o mesmo valor (fim da contagem): não conta de novo
+        tb.SetValue(ContadoProperty, texto);
+
+        var quadros = Quadros(texto);
+        if (quadros is null || !GerenciadorDeDesempenho.AnimacoesAtivas || !tb.IsVisible)
+        {
+            Animar(alvo, prop, null);
+            return;
+        }
+        Animar(alvo, prop, quadros);
+    }
+
+    private static void Animar(DependencyObject alvo, DependencyProperty prop, AnimationTimeline? anim)
+    {
+        if (alvo is UIElement u) u.BeginAnimation(prop, anim);
+        else if (alvo is ContentElement c) c.BeginAnimation(prop, anim);
+    }
+
+    /// <summary>
+    /// A contagem de 0 até o número do texto, com o resto do texto ("R$ ", "%", " peças") parado em volta.
+    /// Nulo quando não há número para contar.
+    /// </summary>
+    public static StringAnimationUsingKeyFrames? Quadros(string texto)
+    {
+        var m = Numero.Match(texto);
+        if (!m.Success) return null;
+        var bruto = m.Value;
+        var casas = bruto.Contains(',') ? bruto.Length - bruto.IndexOf(',') - 1 : 0;
+        var comMilhar = bruto.Contains('.');
+        if (!decimal.TryParse(bruto.Replace(".", ""), NumberStyles.Number, PtBr, out var valor) || valor == 0) return null;
+
+        var formato = (comMilhar ? "N" : "F") + casas;
+        var antes = texto[..m.Index];
+        var depois = texto[(m.Index + m.Length)..];
+        var anim = new StringAnimationUsingKeyFrames { Duration = Duracao, FillBehavior = FillBehavior.Stop };
+        const int passos = 33;
+        for (var i = 0; i <= passos; i++)
+        {
+            var q = (double)i / passos;
+            var e = 1 - Math.Pow(1 - q, 3); // desacelera no fim, como na web
+            var v = (decimal)e * valor;
+            var mostra = comMilhar || Math.Abs(v) < 1000 ? v.ToString(formato, PtBr) : v.ToString("F" + casas, PtBr);
+            anim.KeyFrames.Add(new DiscreteStringKeyFrame(antes + mostra + depois, KeyTime.FromPercent(q)));
+        }
+        return anim;
+    }
+
+    // ===================== barras =====================
+
+    private static void Crescer(FrameworkElement barra, bool emPe)
+    {
+        if (!GerenciadorDeDesempenho.AnimacoesAtivas) return;
+        if (barra.GetValue(EscalaProperty) is not ScaleTransform escala)
+        {
+            escala = new ScaleTransform();
+            barra.SetValue(EscalaProperty, escala);
+            barra.RenderTransformOrigin = emPe ? new Point(0.5, 1) : new Point(0, 0.5);
+            // A barra pode já ter a própria escala (a altura da coluna): a do crescimento vai junto, por cima.
+            var atual = barra.RenderTransform;
+            barra.RenderTransform = atual is null || atual == Transform.Identity
+                ? escala
+                : new TransformGroup { Children = { atual, escala } };
+        }
+        var atraso = TimeSpan.FromMilliseconds(60 * Math.Min(PosicaoNaLista(barra), 20));
+        var cresce = new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(550))
+            { BeginTime = atraso, EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut } };
+        escala.BeginAnimation(emPe ? ScaleTransform.ScaleYProperty : ScaleTransform.ScaleXProperty, cresce);
+    }
+
+    /// <summary>Em que lugar da lista (ItemsControl) está o item da barra; 0 fora de lista.</summary>
+    private static int PosicaoNaLista(DependencyObject d)
+    {
+        var atual = d;
+        while (atual is not null)
+        {
+            var pai = VisualTreeHelper.GetParent(atual);
+            if (pai is Panel { IsItemsHost: true } p) return p.Children.IndexOf((UIElement)atual);
+            atual = pai;
+        }
+        return 0;
+    }
+
+    // ===================== por último =====================
+
+    private static void DescritorVisivel(FrameworkElement fe)
+    {
+        if (fe is TextBlock tb)
+            DescTexto.AddValueChanged(tb, (_, _) => { if (!DependencyPropertyHelper.GetValueSource(tb, TextBlock.TextProperty).IsAnimated) AparecerDepois(tb); });
+    }
+
+    private static void AparecerDepois(FrameworkElement fe)
+    {
+        if (!GerenciadorDeDesempenho.AnimacoesAtivas || !fe.IsVisible) return;
+        var a = new DoubleAnimationUsingKeyFrames { FillBehavior = FillBehavior.Stop };
+        a.KeyFrames.Add(new DiscreteDoubleKeyFrame(0, KeyTime.FromTimeSpan(TimeSpan.Zero)));
+        a.KeyFrames.Add(new LinearDoubleKeyFrame(0, KeyTime.FromTimeSpan(Duracao)));
+        a.KeyFrames.Add(new EasingDoubleKeyFrame(1, KeyTime.FromTimeSpan(Duracao + TimeSpan.FromMilliseconds(300))));
+        fe.BeginAnimation(UIElement.OpacityProperty, a);
+    }
+}

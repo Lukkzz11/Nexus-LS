@@ -387,6 +387,13 @@ internal static class Capturador
         var tamanho = Environment.GetEnvironmentVariable("NEXUSLS_PRINTS_TAMANHO")?.Split('x');
         if (tamanho is { Length: 2 } && int.TryParse(tamanho[0], out var l) && int.TryParse(tamanho[1], out var a))
             (largura, altura) = (l, a);
+        Interface.Invoke(() => NexusLS.App.Aparencia.GerenciadorDeDesempenho.Pausadas = true); // a captura mostra o estado final
+        try { DesenharSemAnimacao(criarTela, caminho, largura, altura, ajustar); }
+        finally { Interface.Invoke(() => NexusLS.App.Aparencia.GerenciadorDeDesempenho.Pausadas = false); }
+    }
+
+    private static void DesenharSemAnimacao(Func<FrameworkElement> criarTela, string caminho, int largura, int altura, Action<FrameworkElement>? ajustar)
+    {
         Interface.Invoke(() =>
         {
             var janela = new Window
@@ -425,6 +432,13 @@ internal static class Capturador
 
     /// <summary>Desenha uma janela inteira (fora da tela) num PNG, como o usuário a vê.</summary>
     internal static void DesenharJanela(Func<Window> criar, string caminho, int largura, int altura)
+    {
+        Interface.Invoke(() => NexusLS.App.Aparencia.GerenciadorDeDesempenho.Pausadas = true);
+        try { DesenharJanelaSemAnimacao(criar, caminho, largura, altura); }
+        finally { Interface.Invoke(() => NexusLS.App.Aparencia.GerenciadorDeDesempenho.Pausadas = false); }
+    }
+
+    private static void DesenharJanelaSemAnimacao(Func<Window> criar, string caminho, int largura, int altura)
     {
         Interface.Invoke(() =>
         {

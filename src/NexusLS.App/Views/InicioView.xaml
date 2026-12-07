@@ -1,7 +1,8 @@
 ﻿<UserControl x:Class="NexusLS.App.Views.InicioView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml">
+             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+             xmlns:aparencia="clr-namespace:NexusLS.App.Aparencia">
 
     <!--
         Tela Início (visual novo, igual à web aprovada). A página rola de cima a baixo:
@@ -290,12 +291,12 @@
                     <!-- Vendas de hoje, comparação com ontem, ticket médio e peças -->
                     <StackPanel Margin="22,20,22,20">
                         <TextBlock Text="Vendas de hoje" Style="{StaticResource RotuloPequeno}" />
-                        <TextBlock x:Name="ValorHoje" Margin="0,6,0,0" Foreground="{DynamicResource CorTexto}" FontWeight="Bold" FontSize="40"
+                        <TextBlock x:Name="ValorHoje" aparencia:Painel.Efeito="Conta" Margin="0,6,0,0" Foreground="{DynamicResource CorTexto}" FontWeight="Bold" FontSize="40"
                                    AutomationProperties.Name="Vendas de hoje" ToolTip="{Binding VendasHojeDetalhe}">
                             <Run Text="{Binding VendasHojeReais, Mode=OneWay}" /><Run Text="{Binding VendasHojeCentavos, Mode=OneWay}" FontSize="22" FontWeight="SemiBold" BaselineAlignment="TextTop" />
                         </TextBlock>
                         <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
-                            <TextBlock Text="{Binding VariacaoTexto}" FontWeight="Bold" FontSize="13" Margin="0,0,8,0"
+                            <TextBlock Text="{Binding VariacaoTexto}" aparencia:Painel.Efeito="Depois" FontWeight="Bold" FontSize="13" Margin="0,0,8,0"
                                        Visibility="{Binding VariacaoTexto, Converter={StaticResource TextoVis}}">
                                 <TextBlock.Style>
                                     <Style TargetType="TextBlock">
@@ -315,14 +316,14 @@
                                 <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="12" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
                                 <StackPanel>
                                     <TextBlock Text="Ticket médio" Style="{StaticResource RotuloPequeno}" />
-                                    <TextBlock FontSize="20" FontWeight="Bold" Foreground="{DynamicResource CorTexto}" Margin="0,2,0,2" AutomationProperties.Name="Ticket médio">
+                                    <TextBlock FontSize="20" FontWeight="Bold" Foreground="{DynamicResource CorTexto}" Margin="0,2,0,2" AutomationProperties.Name="Ticket médio" aparencia:Painel.Efeito="Conta">
                                         <Run Text="{Binding TicketMedioReais, Mode=OneWay}" /><Run Text="{Binding TicketMedioCentavos, Mode=OneWay}" FontSize="11" FontWeight="SemiBold" BaselineAlignment="TextTop" />
                                     </TextBlock>
                                     <TextBlock Text="valor médio por venda, hoje" FontSize="11.5" Foreground="{DynamicResource CorTextoSuave}" TextTrimming="CharacterEllipsis" />
                                 </StackPanel>
                                 <StackPanel Grid.Column="2">
                                     <TextBlock Text="Peças vendidas hoje" Style="{StaticResource RotuloPequeno}" TextTrimming="CharacterEllipsis" />
-                                    <TextBlock Text="{Binding PecasHojeTexto}" FontSize="20" FontWeight="Bold" Foreground="{DynamicResource CorTexto}" Margin="0,2,0,2"
+                                    <TextBlock Text="{Binding PecasHojeTexto}" aparencia:Painel.Efeito="Conta" FontSize="20" FontWeight="Bold" Foreground="{DynamicResource CorTexto}" Margin="0,2,0,2"
                                                AutomationProperties.Name="Peças vendidas hoje" />
                                     <TextBlock Text="{Binding PecasHojeDetalhe}" FontSize="11.5" Foreground="{DynamicResource CorTextoSuave}" />
                                 </StackPanel>
@@ -357,7 +358,7 @@
                                                 </Grid.RowDefinitions>
                                                 <TextBlock x:Name="Valor" Grid.Row="1" Text="{Binding ValorTexto}" FontSize="10.5"
                                                            Foreground="{DynamicResource CorTextoSuave}" HorizontalAlignment="Center" Margin="0,0,0,5" />
-                                                <Border x:Name="Barra" Grid.Row="2" Background="{DynamicResource CorSelecao}" CornerRadius="4,4,2,2"
+                                                <Border x:Name="Barra" Grid.Row="2" aparencia:Painel.Efeito="Barra" Background="{DynamicResource CorSelecao}" CornerRadius="4,4,2,2"
                                                         MaxWidth="38" MinHeight="3" />
                                                 <TextBlock x:Name="Dia" Grid.Row="3" Text="{Binding Rotulo}" FontSize="11.5" Margin="0,5,0,0"
                                                            Foreground="{DynamicResource CorTextoSuave}" HorizontalAlignment="Center" />
@@ -631,7 +632,7 @@
                                                         <ColumnDefinition Width="{Binding Vazio}" />
                                                     </Grid.ColumnDefinitions>
                                                     <Border Grid.ColumnSpan="2" Background="{DynamicResource CorBorda}" CornerRadius="2" />
-                                                    <Border Background="{DynamicResource CorPrimaria}" CornerRadius="2" />
+                                                    <Border Background="{DynamicResource CorPrimaria}" CornerRadius="2" aparencia:Painel.Efeito="BarraDeitada" />
                                                 </Grid>
                                             </StackPanel>
                                             <StackPanel Grid.Column="2" Margin="12,0,0,0" VerticalAlignment="Center">

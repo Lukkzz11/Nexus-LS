@@ -1,5 +1,6 @@
 ﻿<UserControl x:Class="NexusLS.App.Views.DesempenhoVendasView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:aparencia="clr-namespace:NexusLS.App.Aparencia"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:v="clr-namespace:NexusLS.App.Views"
              xmlns:conv="clr-namespace:NexusLS.App.Converters"
@@ -51,7 +52,7 @@
                             <ColumnDefinition Width="{Binding Cheia}" />
                             <ColumnDefinition Width="{Binding Vazia}" />
                         </Grid.ColumnDefinitions>
-                        <Border CornerRadius="4" Background="{Binding Tag, RelativeSource={RelativeSource AncestorType=ItemsControl}}" />
+                        <Border CornerRadius="4" Background="{Binding Tag, RelativeSource={RelativeSource AncestorType=ItemsControl}}" aparencia:Painel.Efeito="BarraDeitada" />
                     </Grid>
                 </Grid>
             </StackPanel>
@@ -65,7 +66,7 @@
                     <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
                 <Border BorderBrush="{DynamicResource CorBorda}" BorderThickness="0,0,0,1">
-                    <Border Width="46" CornerRadius="3,3,0,0" VerticalAlignment="Stretch" RenderTransformOrigin="0.5,1" Margin="0,12,0,0"
+                    <Border Width="46" CornerRadius="3,3,0,0" VerticalAlignment="Stretch" RenderTransformOrigin="0.5,1" Margin="0,12,0,0" aparencia:Painel.Efeito="Barra"
                             Background="{Binding Tag, RelativeSource={RelativeSource AncestorType=ItemsControl}}">
                         <Border.RenderTransform>
                             <ScaleTransform ScaleY="{Binding Fracao, Mode=OneWay}" />
@@ -135,8 +136,8 @@
             <Border BorderBrush="{DynamicResource CorBorda}" BorderThickness="1,0,0,0" Padding="16,12">
                 <StackPanel>
                     <TextBlock Text="{Binding Titulo}" FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource CorTextoSuave}" />
-                    <TextBlock x:Name="valor" Text="{Binding Valor}" FontSize="18" FontWeight="Bold" Margin="0,3,0,0" TextTrimming="CharacterEllipsis" />
-                    <TextBlock FontSize="11.5" Margin="0,1,0,0" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource CorTextoSuave}">
+                    <TextBlock x:Name="valor" Text="{Binding Valor}" aparencia:Painel.Efeito="Conta" FontSize="18" FontWeight="Bold" Margin="0,3,0,0" TextTrimming="CharacterEllipsis" />
+                    <TextBlock FontSize="11.5" Margin="0,1,0,0" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource CorTextoSuave}" aparencia:Painel.Efeito="Depois">
                         <Run x:Name="seta" Text="{Binding Seta, Mode=OneWay}" Foreground="{DynamicResource CorPerigo}" /><Run Text="{Binding Nota, Mode=OneWay}" />
                     </TextBlock>
                 </StackPanel>

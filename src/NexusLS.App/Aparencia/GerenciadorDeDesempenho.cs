@@ -25,7 +25,10 @@ public static class GerenciadorDeDesempenho
     public static bool Leve { get; private set; }
 
     /// <summary>Animações em código só rodam no visual completo e com os "efeitos de animação" do Windows ligados.</summary>
-    public static bool AnimacoesAtivas => !Leve && SystemParameters.ClientAreaAnimation;
+    public static bool AnimacoesAtivas => !Leve && !Pausadas && SystemParameters.ClientAreaAnimation;
+
+    /// <summary>Desliga as animações por um momento sem mudar o modo (capturas de tela mostram o estado final).</summary>
+    public static bool Pausadas { get; set; }
 
     /// <summary>O que foi achado neste computador (lido uma vez).</summary>
     public static InfoComputador Computador => _info ??= Detectar();
