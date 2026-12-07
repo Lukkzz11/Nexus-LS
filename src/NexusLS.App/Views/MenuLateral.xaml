@@ -1,0 +1,385 @@
+<UserControl x:Class="NexusLS.App.Views.MenuLateral"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml">
+    <!-- Menu lateral da janela principal (DataContext = MainViewModel), igual à web aprovada. -->
+    <UserControl.Resources>
+        <!-- Um estilo só para todos os itens do menu: o botão cujo Tag é igual ao item ativo fica azul claro. -->
+        <Style x:Key="ItemDoMenu" TargetType="Button" BasedOn="{StaticResource BotaoMenuEscuro}">
+            <!-- Recolhido, o nome aparece ao passar o mouse -->
+            <Setter Property="ToolTip" Value="{Binding (AutomationProperties.Name), RelativeSource={RelativeSource Self}}" />
+            <Style.Triggers>
+                <DataTrigger Value="True">
+                    <DataTrigger.Binding>
+                        <MultiBinding Converter="{StaticResource IgualTag}">
+                            <Binding Path="ItemAtivo" />
+                            <Binding Path="Tag" RelativeSource="{RelativeSource Self}" />
+                        </MultiBinding>
+                    </DataTrigger.Binding>
+                    <Setter Property="Background" Value="{DynamicResource CorMenuItemAtivo}" />
+                    <Setter Property="BorderBrush" Value="{DynamicResource CorMenuPilar}" />
+                    <Setter Property="FontWeight" Value="SemiBold" />
+                    <Setter Property="Foreground" Value="{DynamicResource CorMenuTextoForte}" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+
+        <!-- Texto do item: some com o menu recolhido -->
+        <Style x:Key="RotuloMenu" TargetType="TextBlock">
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="Visibility" Value="{Binding DataContext.MenuAberto, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource BoolVis}}" />
+        </Style>
+        <Style x:Key="SecaoDoMenu" TargetType="TextBlock" BasedOn="{StaticResource SecaoMenuEscuro}">
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding MenuRecolhido}" Value="True"><Setter Property="Foreground" Value="Transparent" /><Setter Property="Height" Value="1" /><Setter Property="Margin" Value="22,8,22,8" /><Setter Property="Background" Value="{DynamicResource CorMenuBorda}" /></DataTrigger>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="TeclaMenu" TargetType="Border">
+            <Setter Property="Margin" Value="10,0,0,0" />
+            <Setter Property="Padding" Value="5,0" />
+            <Setter Property="CornerRadius" Value="4" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="BorderBrush" Value="{DynamicResource CorMenuBorda}" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="TextElement.Foreground" Value="{DynamicResource CorMenuSuave}" />
+            <Setter Property="Visibility" Value="{Binding DataContext.MenuAberto, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource BoolVis}}" />
+        </Style>
+        <Style x:Key="BotaoRecolherMenu" TargetType="Button">
+            <Setter Property="Height" Value="28" />
+            <Setter Property="Margin" Value="12,2,12,6" />
+            <Setter Property="Foreground" Value="#94A3B8" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="b" Background="{TemplateBinding Background}" CornerRadius="8">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="b" Property="Background" Value="{DynamicResource CorMenuHover}" />
+                                <Setter Property="Foreground" Value="White" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <!-- Rodapé do menu: Versão, Nuvem, Tema, Usuário -->
+        <Style x:Key="InfoDoMenu" TargetType="Button">
+            <Setter Property="Padding" Value="8,6" />
+            <Setter Property="Margin" Value="0,2" />
+            <Setter Property="Foreground" Value="{DynamicResource CorMenuTexto}" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderBrush" Value="Transparent" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="b" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1"
+                                CornerRadius="8" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="b" Property="Background" Value="{DynamicResource CorMenuHover}" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding MenuRecolhido}" Value="True">
+                    <Setter Property="HorizontalContentAlignment" Value="Center" />
+                    <Setter Property="Padding" Value="0,6" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="TextoInfoMenu" TargetType="StackPanel">
+            <Setter Property="Margin" Value="10,0,0,0" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding MenuRecolhido}" Value="True"><Setter Property="Visibility" Value="Collapsed" /></DataTrigger>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="TituloInfoMenu" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="12.5" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Foreground" Value="#E2E8F0" />
+            <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+            <Setter Property="MaxWidth" Value="150" />
+        </Style>
+        <Style x:Key="SubInfoMenu" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="11.5" />
+            <Setter Property="Foreground" Value="{DynamicResource CorMenuSuave}" />
+            <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+            <Setter Property="MaxWidth" Value="150" />
+        </Style>
+
+        <!-- Ícone + texto de um item do menu -->
+        <Style x:Key="IconeDoMenu" TargetType="ui:SymbolIcon">
+            <Setter Property="FontSize" Value="{StaticResource TamIcone}" />
+            <Setter Property="Margin" Value="0,0,12,0" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding DataContext.MenuRecolhido, RelativeSource={RelativeSource AncestorType=UserControl}}" Value="True">
+                    <Setter Property="Margin" Value="5,0,0,0" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+    </UserControl.Resources>
+
+    <!-- Menu lateral como na web: marca e loja em cima, "Recolher menu", os itens e o rodapé
+         com Versão, Nuvem, Tema e Usuário. Recolhido mostra só os ícones. -->
+    <Border>
+        <Border.Style>
+            <Style TargetType="Border" BasedOn="{StaticResource PainelMenuEscuro}">
+                <Setter Property="Width" Value="228" />
+                <Style.Triggers>
+                    <DataTrigger Binding="{Binding MenuRecolhido}" Value="True"><Setter Property="Width" Value="74" /></DataTrigger>
+                </Style.Triggers>
+            </Style>
+        </Border.Style>
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+
+            <!-- Marca e loja -->
+            <StackPanel Orientation="Horizontal" Margin="16,14,16,8">
+                <Border Width="38" Height="38" CornerRadius="10" ClipToBounds="True">
+                    <Border.Background>
+                        <ImageBrush ImageSource="pack://application:,,,/NexusLS;component/Assets/icone.png" Stretch="UniformToFill" RenderOptions.BitmapScalingMode="HighQuality" />
+                    </Border.Background>
+                </Border>
+                <StackPanel Margin="10,0,0,0" VerticalAlignment="Center" Visibility="{Binding MenuAberto, Converter={StaticResource BoolVis}}">
+                    <TextBlock Text="Nexus LS" FontSize="15" FontWeight="Bold" Foreground="{DynamicResource CorMenuTextoForte}" />
+                    <TextBlock Text="{Binding MarcaLojaTexto}" FontSize="12" Foreground="{DynamicResource CorMenuSuave}" TextTrimming="CharacterEllipsis" MaxWidth="150"
+                               AutomationProperties.Name="Nome desta loja" ToolTip="Nome desta loja (mude em Configurações, página Loja)" />
+                </StackPanel>
+            </StackPanel>
+
+            <!-- Recolher menu -->
+            <Button Grid.Row="1" Style="{StaticResource BotaoRecolherMenu}" Command="{Binding AlternarMenuCommand}"
+                    ToolTip="Recolher ou abrir o menu" AutomationProperties.Name="Recolher ou abrir o menu">
+                <StackPanel Orientation="Horizontal">
+                    <ui:SymbolIcon FontSize="14" VerticalAlignment="Center">
+                        <ui:SymbolIcon.Style>
+                            <Style TargetType="ui:SymbolIcon">
+                                <Setter Property="Symbol" Value="ChevronLeft16" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding MenuRecolhido}" Value="True"><Setter Property="Symbol" Value="ChevronRight16" /></DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </ui:SymbolIcon.Style>
+                    </ui:SymbolIcon>
+                    <TextBlock Text="Recolher menu" Margin="6,0,0,0" FontSize="12" VerticalAlignment="Center"
+                               Visibility="{Binding MenuAberto, Converter={StaticResource BoolVis}}" />
+                </StackPanel>
+            </Button>
+
+            <!-- Itens -->
+            <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                <StackPanel Margin="0,0,0,8">
+    <Button Tag="Inicio" AutomationProperties.Name="Início" Style="{StaticResource ItemDoMenu}" Command="{Binding IrParaInicioCommand}" Margin="10,1,10,6">
+                    <StackPanel Orientation="Horizontal">
+                        <ui:SymbolIcon Symbol="Home24" Style="{StaticResource IconeDoMenu}" />
+                        <TextBlock Text="Início" Style="{StaticResource RotuloMenu}" />
+                    </StackPanel>
+                </Button>
+
+                <TextBlock Text="Vendas" Style="{StaticResource SecaoDoMenu}" Visibility="{Binding VerSecaoVendas, Converter={StaticResource BoolVis}}" />
+                <Button Tag="Pdv" Visibility="{Binding VerPdv, Converter={StaticResource BoolVis}}" AutomationProperties.Name="PDV" Style="{StaticResource ItemDoMenu}" Command="{Binding IrParaPdvCommand}"
+                        HorizontalContentAlignment="Stretch" ToolTip="PDV (F1)">
+                    <DockPanel LastChildFill="False">
+                        <ui:SymbolIcon Symbol="Cart24" Style="{StaticResource IconeDoMenu}" />
+                        <TextBlock Text="PDV" Style="{StaticResource RotuloMenu}" />
+                        <Border Style="{StaticResource TeclaMenu}" DockPanel.Dock="Right"><TextBlock Text="F1" FontSize="10.5" /></Border>
+                    </DockPanel>
+                </Button>
+                <Button Tag="VendaCliente" Visibility="{Binding VerPdv, Converter={StaticResource BoolVis}}" AutomationProperties.Name="Venda Cliente" Style="{StaticResource ItemDoMenu}" Command="{Binding IrParaVendaClienteCommand}">
+                    <StackPanel Orientation="Horizontal">
+                        <ui:SymbolIcon Symbol="PersonCircle24" Style="{StaticResource IconeDoMenu}" />
+                        <TextBlock Text="Venda Cliente" Style="{StaticResource RotuloMenu}" />
+                    </StackPanel>
+                </Button>
+                <Button Tag="Caixa" Visibility="{Binding VerCaixa, Converter={StaticResource BoolVis}}" AutomationProperties.Name="Caixa" Style="{StaticResource ItemDoMenu}" Command="{Binding IrParaCaixaCommand}">
+                    <StackPanel Orientation="Horizontal">
+                        <ui:SymbolIcon Symbol="Receipt24" Style="{StaticResource IconeDoMenu}" />
+                        <TextBlock Text="Caixa" Style="{StaticResource RotuloMenu}" />
+                    </StackPanel>
+                </Button>
+                <Button Tag="Trocas" Visibility="{Binding VerCaixa, Converter={StaticResource BoolVis}}" AutomationProperties.Name="Trocas" Style="{StaticResource ItemDoMenu}" Command="{Binding IrParaTrocasCommand}">
+                    <StackPanel Orientation="Horizontal">
+                        <ui:SymbolIcon Symbol="ArrowSwap24" Style="{StaticResource IconeDoMenu}" />
+                        <TextBlock Text="Trocas" Style="{StaticResource RotuloMenu}" />
+                    </StackPanel>
+                </Button>
+                <Button Tag="Orcamentos" Visibility="{Binding VerPdv, Converter={StaticResource BoolVis}}" AutomationProperties.Name="Orçamentos" Style="{StaticResource ItemDoMenu}" Command="{Binding IrParaOrcamentosCommand}">
+                    <StackPanel Orientation="Horizontal">
+                        <ui:SymbolIcon Symbol="DocumentText24" Style="{StaticResource IconeDoMenu}" />
+                        <TextBlock Text="Orçamentos" Style="{StaticResource RotuloMenu}" />
+                    </StackPanel>
+                </Button>
+                <Button Tag="Pedidos" Visibility="{Binding VerPdv, Converter={StaticResource BoolVis}}" AutomationProperties.Name="Pedidos" Style="{StaticResource ItemDoMenu}" Command="{Binding IrParaPedidosCommand}">
+                    <StackPanel Orientation="Horizontal">
+                        <ui:SymbolIcon Symbol="TaskListSquareLtr24" Style="{StaticResource IconeDoMenu}" />
+                        <TextBlock Text="Pedidos" Style="{StaticResource RotuloMenu}" />
+                    </StackPanel>
+                </Button>
+                <Button Tag="MaisVendidos" Visibility="{Binding VerRelatorios, Converter={StaticResource BoolVis}}" AutomationProperties.Name="Mais vendidos" Style="{StaticResource ItemDoMenu}" Command="{Binding IrParaMaisVendidosCommand}">
+                    <StackPanel Orientation="Horizontal">
+                        <ui:SymbolIcon Symbol="ArrowTrending24" Style="{StaticResource IconeDoMenu}" />
+                        <TextBlock Text="Mais vendidos" Style="{StaticResource RotuloMenu}" />
+                    </StackPanel>
+                </Button>
+                <Button Tag="Desempenho" Visibility="{Binding VerRelatorios, Converter={StaticResource BoolVis}}" AutomationProperties.Name="Desempenho de vendas" Style="{StaticResource ItemDoMenu}" Command="{Binding IrParaDesempenhoCommand}">
+                    <StackPanel Orientation="Horizontal">
+                        <ui:SymbolIcon Symbol="ChartMultiple24" Style="{StaticResource IconeDoMenu}" />
+                        <TextBlock Text="Desempenho" Style="{StaticResource RotuloMenu}" />
+                    </StackPanel>
+                </Button>
+
+                <TextBlock Text="Estoque" Style="{StaticResource SecaoDoMenu}" Visibility="{Binding VerSecaoEstoque, Converter={StaticResource BoolVis}}" />
+                <Button Tag="ResumoEstoque" Visibility="{Binding VerEstoque, Converter={StaticResource BoolVis}}" AutomationProperties.Name="Resumo" Style="{StaticResource ItemDoMenu}" Command="{Binding IrParaResumoEstoqueCommand}">
+                    <StackPanel Orientation="Horizontal">
+                        <ui:SymbolIcon Symbol="DataBarVertical24" Style="{StaticResource IconeDoMenu}" />
+                        <TextBlock Text="Resumo" Style="{StaticResource RotuloMenu}" />
+                    </StackPanel>
+                </Button>
+                <Button Tag="EstoqueDaLoja" Visibility="{Binding VerEstoque, Converter={StaticResource BoolVis}}" AutomationProperties.Name="Estoque da loja" Style="{StaticResource ItemDoMenu}" Command="{Binding IrParaEstoqueCommand}">
+                    <StackPanel Orientation="Horizontal">
+                        <ui:SymbolIcon Symbol="Box24" Style="{StaticResource IconeDoMenu}" />
+                        <TextBlock Text="Estoque da loja" Style="{StaticResource RotuloMenu}" />
+                    </StackPanel>
+                </Button>
+                <Button Tag="Fabrica" Visibility="{Binding VerEstoque, Converter={StaticResource BoolVis}}" AutomationProperties.Name="Estoque fábrica" Style="{StaticResource ItemDoMenu}" Command="{Binding IrParaFabricaCommand}">
+                    <StackPanel Orientation="Horizontal">
+                        <ui:SymbolIcon Symbol="Building24" Style="{StaticResource IconeDoMenu}" />
+                        <TextBlock Text="Estoque fábrica" Style="{StaticResource RotuloMenu}" />
+                    </StackPanel>
+                </Button>
+
+                <TextBlock Text="Gestão" Style="{StaticResource SecaoDoMenu}" Visibility="{Binding VerGestao, Converter={StaticResource BoolVis}}" />
+                <Button Tag="Gestao" Visibility="{Binding VerGestao, Converter={StaticResource BoolVis}}" AutomationProperties.Name="Gestão" ToolTip="Abre o app de Gestão: relatórios, financeiro, compras, funcionários, empresa e configurações. Pede o PIN de um gerente ou administrador." Style="{StaticResource ItemDoMenu}" Command="{Binding AbrirGestaoCommand}">
+                    <StackPanel Orientation="Horizontal">
+                        <ui:SymbolIcon Symbol="LockClosed24" Style="{StaticResource IconeDoMenu}" />
+                        <TextBlock Text="Gestão" Style="{StaticResource RotuloMenu}" />
+                    </StackPanel>
+                </Button>
+                <Button Tag="Configuracoes" Visibility="{Binding VerConfiguracoes, Converter={StaticResource BoolVis}}" AutomationProperties.Name="Configurações" ToolTip="Abre as configurações numa janela própria (Ctrl+,)" Style="{StaticResource ItemDoMenu}" Command="{Binding AbrirConfiguracoesCommand}">
+                    <StackPanel Orientation="Horizontal">
+                        <ui:SymbolIcon Symbol="Settings24" Style="{StaticResource IconeDoMenu}" />
+                        <TextBlock Text="Configurações" Style="{StaticResource RotuloMenu}" />
+                    </StackPanel>
+                </Button>
+                </StackPanel>
+            </ScrollViewer>
+
+            <!-- Rodapé: Versão, Nuvem, Tema, Usuário -->
+            <Border Grid.Row="3" BorderBrush="{DynamicResource CorMenuBorda}" BorderThickness="0,1,0,0" Padding="10,8,10,10">
+                <StackPanel>
+                    <Button Command="{Binding AbrirAtualizadorCommand}" ToolTip="{Binding LicencaTexto}" AutomationProperties.Name="Versão e licença">
+                        <Button.Style>
+                            <Style TargetType="Button" BasedOn="{StaticResource InfoDoMenu}">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding TemVersaoNova}" Value="True">
+                                        <Setter Property="Background" Value="#1AF59E0B" />
+                                        <Setter Property="BorderBrush" Value="#40F59E0B" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Button.Style>
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <ui:SymbolIcon Symbol="ArrowDownload16" FontSize="16" VerticalAlignment="Center" />
+                            <StackPanel Grid.Column="1" Style="{StaticResource TextoInfoMenu}">
+                                <TextBlock Text="{Binding VersaoCurta}" Style="{StaticResource TituloInfoMenu}" AutomationProperties.Name="Versão do programa" />
+                                <TextBlock Text="{Binding VersaoDetalhe}" Style="{StaticResource SubInfoMenu}" />
+                            </StackPanel>
+                            <Border Grid.Column="2" Background="#F59E0B" CornerRadius="9" Padding="7,1" VerticalAlignment="Center" Margin="6,0,0,0">
+                            <Border.Style>
+                                <Style TargetType="Border">
+                                    <Setter Property="Visibility" Value="Collapsed" />
+                                    <Style.Triggers>
+                                        <MultiDataTrigger>
+                                            <MultiDataTrigger.Conditions>
+                                                <Condition Binding="{Binding TemVersaoNova}" Value="True" />
+                                                <Condition Binding="{Binding MenuRecolhido}" Value="False" />
+                                            </MultiDataTrigger.Conditions>
+                                            <Setter Property="Visibility" Value="Visible" />
+                                        </MultiDataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Border.Style>
+                                <TextBlock Text="Novo" FontSize="10.5" FontWeight="Bold" Foreground="#1F2937" />
+                            </Border>
+                        </Grid>
+                    </Button>
+                    <Button Style="{StaticResource InfoDoMenu}" Command="{Binding AbrirConexaoBancoDeDadosCommand}" ToolTip="{Binding BancoTexto}"
+                            AutomationProperties.Name="Nuvem (Firebase)">
+                        <StackPanel Orientation="Horizontal">
+                            <Ellipse Width="8" Height="8" Margin="4,0,4,0" VerticalAlignment="Center">
+                                <Ellipse.Style>
+                                    <Style TargetType="Ellipse">
+                                        <Setter Property="Fill" Value="#64748B" />
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding NuvemConectada}" Value="True"><Setter Property="Fill" Value="#22C55E" /></DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Ellipse.Style>
+                            </Ellipse>
+                            <StackPanel Style="{StaticResource TextoInfoMenu}">
+                                <TextBlock Text="{Binding NuvemTitulo}" Style="{StaticResource TituloInfoMenu}" AutomationProperties.Name="Situação da nuvem" />
+                                <TextBlock Text="Conexão com a nuvem" Style="{StaticResource SubInfoMenu}" />
+                            </StackPanel>
+                        </StackPanel>
+                    </Button>
+                    <Button Style="{StaticResource InfoDoMenu}" Command="{Binding TrocarTemaCommand}" ToolTip="Trocar tema: Claro, Escuro ou Automático"
+                            AutomationProperties.Name="Trocar tema">
+                        <StackPanel Orientation="Horizontal">
+                            <ui:SymbolIcon FontSize="16" VerticalAlignment="Center">
+                                <ui:SymbolIcon.Style>
+                                    <Style TargetType="ui:SymbolIcon">
+                                        <Setter Property="Symbol" Value="WeatherSunny16" />
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding TemaEscuro}" Value="True"><Setter Property="Symbol" Value="WeatherMoon16" /></DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </ui:SymbolIcon.Style>
+                            </ui:SymbolIcon>
+                            <StackPanel Style="{StaticResource TextoInfoMenu}">
+                                <TextBlock Text="{Binding TemaTitulo}" Style="{StaticResource TituloInfoMenu}" />
+                                <TextBlock Text="Claro · Escuro · Automático" Style="{StaticResource SubInfoMenu}" />
+                            </StackPanel>
+                        </StackPanel>
+                    </Button>
+                    <Button Style="{StaticResource InfoDoMenu}" Command="{Binding TrocarUsuarioCommand}" ToolTip="{Binding UsuarioTexto}"
+                            Visibility="{Binding TemUsuario, Converter={StaticResource BoolVis}}" AutomationProperties.Name="Trocar usuário">
+                        <StackPanel Orientation="Horizontal">
+                            <Border Width="24" Height="24" CornerRadius="12" Background="{DynamicResource CorPrimaria}" Margin="-4,0,0,0">
+                                <TextBlock Text="{Binding UsuarioIniciais}" FontSize="10.5" FontWeight="Bold" Foreground="White"
+                                           HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            </Border>
+                            <StackPanel Style="{StaticResource TextoInfoMenu}">
+                                <TextBlock Text="{Binding UsuarioNome}" Style="{StaticResource TituloInfoMenu}" AutomationProperties.Name="Usuário atual" />
+                                <TextBlock Text="Trocar usuário" Style="{StaticResource SubInfoMenu}" />
+                            </StackPanel>
+                        </StackPanel>
+                    </Button>
+                </StackPanel>
+            </Border>
+        </Grid>
+    </Border>
+</UserControl>

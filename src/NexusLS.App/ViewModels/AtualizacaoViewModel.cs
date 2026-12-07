@@ -35,6 +35,8 @@ public partial class AtualizacaoViewModel : ViewModelBase
 
     [ObservableProperty] private bool _temNovaVersao;
     [ObservableProperty] private string _avisoTexto = "";
+    /// <summary>Número da versão nova encontrada ("" sem novidade). Fica no rodapé do menu mesmo depois do "Depois".</summary>
+    [ObservableProperty] private string _versaoNova = "";
     [ObservableProperty] private bool _verificando;
     [ObservableProperty] private bool _baixando;
     [ObservableProperty] private double _progressoPercentual;
@@ -67,12 +69,14 @@ public partial class AtualizacaoViewModel : ViewModelBase
             {
                 case EstadoVerificacao.Disponivel:
                     _nova = r.Nova;
+                    VersaoNova = r.Nova!.Versao.ToString();
                     AvisoTexto = $"Nova versão {r.Nova!.Versao} disponível (você está na {r.Atual}).";
                     TemNovaVersao = true;
                     if (manual) MostrarSucesso(r.Mensagem);
                     break;
                 case EstadoVerificacao.SemNovidade:
                     TemNovaVersao = false;
+                    VersaoNova = "";
                     if (manual) MostrarSucesso($"Você já está com a versão mais nova ({r.Atual}).");
                     break;
                 default:

@@ -2,6 +2,7 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+        xmlns:views="clr-namespace:NexusLS.App.Views"
         Title="Nexus" Icon="pack://application:,,,/Assets/nexus.ico" Height="760" Width="1280" MinHeight="600" MinWidth="1000"
         WindowStartupLocation="CenterScreen" WindowState="Maximized"
         ExtendsContentIntoTitleBar="True"
@@ -16,32 +17,6 @@
         <KeyBinding Key="OemComma" Modifiers="Ctrl" Command="{Binding AbrirConfiguracoesCommand}" />
     </ui:FluentWindow.InputBindings>
 
-    <ui:FluentWindow.Resources>
-        <!-- Um estilo só para todos os itens do menu: o botão cujo Tag é igual ao item ativo fica azul claro. -->
-        <Style x:Key="ItemDoMenu" TargetType="Button" BasedOn="{StaticResource BotaoMenuEscuro}">
-            <Style.Triggers>
-                <DataTrigger Value="True">
-                    <DataTrigger.Binding>
-                        <MultiBinding Converter="{StaticResource IgualTag}">
-                            <Binding Path="ItemAtivo" />
-                            <Binding Path="Tag" RelativeSource="{RelativeSource Self}" />
-                        </MultiBinding>
-                    </DataTrigger.Binding>
-                    <Setter Property="Background" Value="{DynamicResource CorMenuItemAtivo}" />
-                    <Setter Property="BorderBrush" Value="{DynamicResource CorMenuPilar}" />
-                    <Setter Property="FontWeight" Value="SemiBold" />
-                    <Setter Property="Foreground" Value="{DynamicResource CorMenuTextoForte}" />
-                </DataTrigger>
-            </Style.Triggers>
-        </Style>
-
-        <!-- Ícone + texto de um item do menu -->
-        <Style x:Key="IconeDoMenu" TargetType="ui:SymbolIcon">
-            <Setter Property="FontSize" Value="{StaticResource TamIcone}" />
-            <Setter Property="Margin" Value="0,0,12,0" />
-            <Setter Property="VerticalAlignment" Value="Center" />
-        </Style>
-    </ui:FluentWindow.Resources>
 
     <Grid>
         <Grid.RowDefinitions>
@@ -55,151 +30,12 @@
 
         <Grid Grid.Row="1">
             <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="230" />
+                <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="*" />
             </Grid.ColumnDefinitions>
 
-            <!-- Menu lateral, agrupado: Vendas, Estoque, Gestão -->
-            <Border Style="{StaticResource PainelMenuEscuro}">
-            <ScrollViewer VerticalScrollBarVisibility="Auto">
-                <StackPanel Margin="0,12,0,16">
-                    <Image Source="pack://application:,,,/Assets/logo.png" Width="96" Height="120" HorizontalAlignment="Center" Margin="0,4,0,4" RenderOptions.BitmapScalingMode="HighQuality" AutomationProperties.Name="Logo do Nexus" />
-                    <TextBlock Text="{Binding LojaNomeTexto}" HorizontalAlignment="Center" FontSize="12" Opacity="0.7" Margin="0,0,0,10" TextTrimming="CharacterEllipsis" MaxWidth="200"
-                               AutomationProperties.Name="Nome desta loja" ToolTip="Nome desta loja (mude em Configurações, página Loja)" /><Button Tag="Inicio" AutomationProperties.Name="Início" Style="{StaticResource ItemDoMenu}" Command="{Binding IrParaInicioCommand}" Margin="10,1,10,8">
-                        <StackPanel Orientation="Horizontal">
-                            <ui:SymbolIcon Symbol="Home24" Style="{StaticResource IconeDoMenu}" />
-                            <TextBlock Text="Início" VerticalAlignment="Center" />
-                        </StackPanel>
-                    </Button>
-
-                    <TextBlock Text="Vendas" Style="{StaticResource SecaoMenuEscuro}" Visibility="{Binding VerSecaoVendas, Converter={StaticResource BoolVis}}" />
-                    <Button Tag="Pdv" Visibility="{Binding VerPdv, Converter={StaticResource BoolVis}}" AutomationProperties.Name="PDV" Style="{StaticResource ItemDoMenu}" Command="{Binding IrParaPdvCommand}">
-                        <StackPanel Orientation="Horizontal">
-                            <ui:SymbolIcon Symbol="Cart24" Style="{StaticResource IconeDoMenu}" />
-                            <TextBlock Text="PDV  (F1)" VerticalAlignment="Center" />
-                        </StackPanel>
-                    </Button>
-                    <Button Tag="VendaCliente" Visibility="{Binding VerPdv, Converter={StaticResource BoolVis}}" AutomationProperties.Name="Venda Cliente" Style="{StaticResource ItemDoMenu}" Command="{Binding IrParaVendaClienteCommand}">
-                        <StackPanel Orientation="Horizontal">
-                            <ui:SymbolIcon Symbol="PersonCircle24" Style="{StaticResource IconeDoMenu}" />
-                            <TextBlock Text="Venda Cliente" VerticalAlignment="Center" />
-                        </StackPanel>
-                    </Button>
-                    <Button Tag="Caixa" Visibility="{Binding VerCaixa, Converter={StaticResource BoolVis}}" AutomationProperties.Name="Caixa" Style="{StaticResource ItemDoMenu}" Command="{Binding IrParaCaixaCommand}">
-                        <StackPanel Orientation="Horizontal">
-                            <ui:SymbolIcon Symbol="Receipt24" Style="{StaticResource IconeDoMenu}" />
-                            <TextBlock Text="Caixa" VerticalAlignment="Center" />
-                        </StackPanel>
-                    </Button>
-                    <Button Tag="Trocas" Visibility="{Binding VerCaixa, Converter={StaticResource BoolVis}}" AutomationProperties.Name="Trocas" Style="{StaticResource ItemDoMenu}" Command="{Binding IrParaTrocasCommand}">
-                        <StackPanel Orientation="Horizontal">
-                            <ui:SymbolIcon Symbol="ArrowSwap24" Style="{StaticResource IconeDoMenu}" />
-                            <TextBlock Text="Trocas" VerticalAlignment="Center" />
-                        </StackPanel>
-                    </Button>
-                    <Button Tag="Orcamentos" Visibility="{Binding VerPdv, Converter={StaticResource BoolVis}}" AutomationProperties.Name="Orçamentos" Style="{StaticResource ItemDoMenu}" Command="{Binding IrParaOrcamentosCommand}">
-                        <StackPanel Orientation="Horizontal">
-                            <ui:SymbolIcon Symbol="DocumentText24" Style="{StaticResource IconeDoMenu}" />
-                            <TextBlock Text="Orçamentos" VerticalAlignment="Center" />
-                        </StackPanel>
-                    </Button>
-                    <Button Tag="Pedidos" Visibility="{Binding VerPdv, Converter={StaticResource BoolVis}}" AutomationProperties.Name="Pedidos" Style="{StaticResource ItemDoMenu}" Command="{Binding IrParaPedidosCommand}">
-                        <StackPanel Orientation="Horizontal">
-                            <ui:SymbolIcon Symbol="TaskListSquareLtr24" Style="{StaticResource IconeDoMenu}" />
-                            <TextBlock Text="Pedidos" VerticalAlignment="Center" />
-                        </StackPanel>
-                    </Button>
-                    <Button Tag="MaisVendidos" Visibility="{Binding VerRelatorios, Converter={StaticResource BoolVis}}" AutomationProperties.Name="Mais vendidos" Style="{StaticResource ItemDoMenu}" Command="{Binding IrParaMaisVendidosCommand}">
-                        <StackPanel Orientation="Horizontal">
-                            <ui:SymbolIcon Symbol="ArrowTrending24" Style="{StaticResource IconeDoMenu}" />
-                            <TextBlock Text="Mais vendidos" VerticalAlignment="Center" />
-                        </StackPanel>
-                    </Button>
-                    <Button Tag="Desempenho" Visibility="{Binding VerRelatorios, Converter={StaticResource BoolVis}}" AutomationProperties.Name="Desempenho de vendas" Style="{StaticResource ItemDoMenu}" Command="{Binding IrParaDesempenhoCommand}">
-                        <StackPanel Orientation="Horizontal">
-                            <ui:SymbolIcon Symbol="ChartMultiple24" Style="{StaticResource IconeDoMenu}" />
-                            <TextBlock Text="Desempenho" VerticalAlignment="Center" />
-                        </StackPanel>
-                    </Button>
-
-                    <TextBlock Text="Estoque" Style="{StaticResource SecaoMenuEscuro}" Visibility="{Binding VerSecaoEstoque, Converter={StaticResource BoolVis}}" />
-                    <Button Tag="ResumoEstoque" Visibility="{Binding VerEstoque, Converter={StaticResource BoolVis}}" AutomationProperties.Name="Resumo" Style="{StaticResource ItemDoMenu}" Command="{Binding IrParaResumoEstoqueCommand}">
-                        <StackPanel Orientation="Horizontal">
-                            <ui:SymbolIcon Symbol="DataBarVertical24" Style="{StaticResource IconeDoMenu}" />
-                            <TextBlock Text="Resumo" VerticalAlignment="Center" />
-                        </StackPanel>
-                    </Button>
-                    <Button Tag="EstoqueDaLoja" Visibility="{Binding VerEstoque, Converter={StaticResource BoolVis}}" AutomationProperties.Name="Estoque da loja" Style="{StaticResource ItemDoMenu}" Command="{Binding IrParaEstoqueCommand}">
-                        <StackPanel Orientation="Horizontal">
-                            <ui:SymbolIcon Symbol="Box24" Style="{StaticResource IconeDoMenu}" />
-                            <TextBlock Text="Estoque da loja" VerticalAlignment="Center" />
-                        </StackPanel>
-                    </Button>
-                    <Button Tag="Fabrica" Visibility="{Binding VerEstoque, Converter={StaticResource BoolVis}}" AutomationProperties.Name="Estoque fábrica" Style="{StaticResource ItemDoMenu}" Command="{Binding IrParaFabricaCommand}">
-                        <StackPanel Orientation="Horizontal">
-                            <ui:SymbolIcon Symbol="Building24" Style="{StaticResource IconeDoMenu}" />
-                            <TextBlock Text="Estoque fábrica" VerticalAlignment="Center" />
-                        </StackPanel>
-                    </Button>
-
-                    <TextBlock Text="Gestão" Style="{StaticResource SecaoMenuEscuro}" Visibility="{Binding VerGestao, Converter={StaticResource BoolVis}}" />
-                    <Button Tag="Gestao" Visibility="{Binding VerGestao, Converter={StaticResource BoolVis}}" AutomationProperties.Name="Gestão" ToolTip="Abre o app de Gestão: relatórios, financeiro, compras, funcionários, empresa e configurações. Pede o PIN de um gerente ou administrador." Style="{StaticResource ItemDoMenu}" Command="{Binding AbrirGestaoCommand}">
-                        <StackPanel Orientation="Horizontal">
-                            <ui:SymbolIcon Symbol="LockClosed24" Style="{StaticResource IconeDoMenu}" />
-                            <TextBlock Text="Gestão" VerticalAlignment="Center" />
-                        </StackPanel>
-                    </Button>
-                    <Button Tag="Configuracoes" Visibility="{Binding VerConfiguracoes, Converter={StaticResource BoolVis}}" AutomationProperties.Name="Configurações" ToolTip="Abre as configurações numa janela própria (Ctrl+,)" Style="{StaticResource ItemDoMenu}" Command="{Binding AbrirConfiguracoesCommand}">
-                        <StackPanel Orientation="Horizontal">
-                            <ui:SymbolIcon Symbol="Settings24" Style="{StaticResource IconeDoMenu}" />
-                            <TextBlock Text="Configurações" VerticalAlignment="Center" />
-                        </StackPanel>
-                    </Button>
-
-                    <!-- Catálogo online: situação da fila de envio e conta do Firebase (escondido do menu a pedido; o envio continua funcionando) -->
-                    <StackPanel Margin="18,18,14,0" DataContext="{Binding Sincronizacao}" Visibility="Collapsed">
-                        <TextBlock Text="Catálogo online" Style="{StaticResource SecaoMenuEscuro}" Margin="0,0,0,2" />
-                        <TextBlock Text="{Binding Texto}" TextWrapping="Wrap" FontSize="13" AutomationProperties.Name="Situação da sincronização" ToolTip="{Binding Detalhe}" />
-                        <TextBlock Text="{Binding UsuarioTexto}" TextWrapping="Wrap" FontSize="12" Margin="0,2,0,0" Opacity="0.7"
-                                   Visibility="{Binding TemSessao, Converter={StaticResource BoolVis}}" />
-                        <WrapPanel Margin="0,8,0,0">
-                            <Button Content="Sincronizar agora" Style="{StaticResource BotaoRodapeMenu}" Padding="12,6" FontSize="13" Margin="0,0,6,6"
-                                    Command="{Binding SincronizarAgoraCommand}" />
-                            <Button Content="Reenviar com erro" Style="{StaticResource BotaoRodapeMenu}" Padding="12,6" FontSize="13" Margin="0,0,6,6"
-                                    Command="{Binding ReenviarErrosCommand}" Visibility="{Binding TemErros, Converter={StaticResource BoolVis}}" />
-                            <Button Content="Entrar" Style="{StaticResource BotaoRodapeMenu}" Padding="12,6" FontSize="13" Margin="0,0,6,6"
-                                    Command="{Binding EntrarCommand}" Visibility="{Binding PodeEntrar, Converter={StaticResource BoolVis}}" />
-                            <Button Content="Sair da conta" Style="{StaticResource BotaoRodapeMenu}" Padding="12,6" FontSize="13" Margin="0,0,6,6"
-                                    Command="{Binding SairCommand}" Visibility="{Binding TemSessao, Converter={StaticResource BoolVis}}" />
-                        </WrapPanel>
-                    </StackPanel>
-
-                    <StackPanel Margin="18,18,14,0">
-                        <TextBlock Text="Versão" Style="{StaticResource SecaoMenuEscuro}" Margin="0,0,0,2" />
-                        <TextBlock Text="{Binding VersaoTexto}" TextWrapping="Wrap" FontSize="13" AutomationProperties.Name="Versão do programa" />
-                        <TextBlock Text="{Binding LicencaTexto}" TextWrapping="Wrap" FontSize="12" Opacity="0.8" Margin="0,2,0,0" AutomationProperties.Name="Situação da licença" />
-                        <Button Content="Atualizador" Style="{StaticResource BotaoRodapeMenu}" Margin="0,8,0,0" Padding="12,6" FontSize="13"
-                                HorizontalAlignment="Left" Command="{Binding AbrirAtualizadorCommand}"
-                                ToolTip="Abrir o utilitário de atualização" />
-                    </StackPanel>
-
-                    <StackPanel Margin="18,18,14,0">
-                        <TextBlock Text="Nuvem (Firebase)" Style="{StaticResource SecaoMenuEscuro}" Margin="0,0,0,2" />
-                        <TextBlock Text="{Binding BancoTexto}" TextWrapping="Wrap" FontSize="13" AutomationProperties.Name="Situação do banco de dados" />
-                        <Button Content="Conexão com a nuvem" Style="{StaticResource BotaoRodapeMenu}" Margin="0,8,0,0" Padding="12,6" FontSize="13"
-                                HorizontalAlignment="Left" Command="{Binding AbrirConexaoBancoDeDadosCommand}"
-                                ToolTip="Configurar o projeto Firebase desta loja" />
-                    </StackPanel>
-
-                    <StackPanel Margin="18,18,14,0" Visibility="{Binding TemUsuario, Converter={StaticResource BoolVis}}">
-                        <TextBlock Text="Usuário" Style="{StaticResource SecaoMenuEscuro}" Margin="0,0,0,2" />
-                        <TextBlock Text="{Binding UsuarioTexto}" TextWrapping="Wrap" FontSize="13" AutomationProperties.Name="Usuário atual" />
-                        <Button Content="Trocar usuário" Style="{StaticResource BotaoRodapeMenu}" Margin="0,8,0,0" Padding="12,6" FontSize="13"
-                                HorizontalAlignment="Left" Command="{Binding TrocarUsuarioCommand}" />
-                    </StackPanel>
-                </StackPanel>
-            </ScrollViewer>
-            </Border>
+            <!-- Menu lateral como na web (Views/MenuLateral.xaml) -->
+            <views:MenuLateral />
 
             <!-- Área da tela atual. O ContentControl mostra o ViewModel e o WPF escolhe a View (veja App.xaml). -->
             <Grid Grid.Column="1" Margin="20,16,24,20">

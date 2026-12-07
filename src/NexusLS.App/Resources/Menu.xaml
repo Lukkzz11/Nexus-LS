@@ -96,7 +96,7 @@
                                 BorderThickness="1"
                                 CornerRadius="{StaticResource RaioMedio}"
                                 Padding="{TemplateBinding Padding}">
-                            <ContentPresenter HorizontalAlignment="Left" VerticalAlignment="Center" />
+                            <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="Center" />
                         </Border>
                         <!-- Barrinha do item aberto: aparece quando o BorderBrush do botão é a cor do pilar. -->
                         <Border x:Name="pilar" Width="3" HorizontalAlignment="Left" Margin="0,7" CornerRadius="0,3,3,0"

@@ -14,6 +14,9 @@ public class Preferencias
     /// <summary>Tema das cores: "Automatico" (segue o Windows), "Claro" ou "Escuro". Veja <see cref="RegrasDeTema"/>.</summary>
     public string Tema { get; set; } = nameof(ModoTema.Automatico);
 
+    /// <summary>Menu lateral recolhido (só os ícones).</summary>
+    public bool MenuRecolhido { get; set; }
+
     public static readonly int[] ZoomsPermitidos = { 90, 100, 110, 125, 150 };
 
     public void Normalizar()

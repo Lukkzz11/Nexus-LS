@@ -52,6 +52,7 @@ public partial class MainViewModel : ObservableObject
         if (abrirNoPdv && Sessao.Pode(Permissao.Vender)) IrParaPdv(); else IrParaInicio();
         _pdv.TrocarClienteSolicitado += IrParaVendaCliente;
         Sessao.Mudou += AtualizarPermissoes;
+        IniciarMenu();
         _ = _pdv.RestaurarRascunhoAsync(); // se a venda anterior ficou no meio, ela volta
     }
 
@@ -216,7 +217,7 @@ public partial class MainViewModel : ObservableObject
         {
             nameof(VerPdv), nameof(VerCaixa), nameof(VerEstoque), nameof(VerCompras), nameof(VerClientes), nameof(VerFinanceiro),
             nameof(VerRelatorios), nameof(VerConfiguracoes), nameof(VerFuncionarios), nameof(VerSecaoVendas), nameof(VerSecaoEstoque), nameof(LojaNomeTexto),
-            nameof(VerSecaoGestao), nameof(VerGestao), nameof(TemUsuario), nameof(UsuarioTexto)
+            nameof(VerSecaoGestao), nameof(VerGestao), nameof(TemUsuario), nameof(UsuarioTexto), nameof(UsuarioNome), nameof(UsuarioIniciais), nameof(MarcaLojaTexto)
         }) OnPropertyChanged(nome);
     }
 }

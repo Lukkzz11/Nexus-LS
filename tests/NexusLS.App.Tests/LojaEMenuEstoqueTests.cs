@@ -67,7 +67,9 @@ public sealed class LojaEMenuEstoqueTests : IDisposable
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);
         while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "NexusLS.slnx"))) dir = dir.Parent;
-        var xaml = File.ReadAllText(Path.Combine(dir!.FullName, "src", "NexusLS.App", "MainWindow.xaml"));
+        // o menu lateral fica no próprio controle (Views/MenuLateral.xaml), usado pela janela principal
+        var xaml = File.ReadAllText(Path.Combine(dir!.FullName, "src", "NexusLS.App", "Views", "MenuLateral.xaml"));
+        Assert.Contains("<views:MenuLateral", File.ReadAllText(Path.Combine(dir!.FullName, "src", "NexusLS.App", "MainWindow.xaml")));
         var ini = xaml.IndexOf("Text=\"Estoque\" Style", StringComparison.Ordinal);
         var fim = xaml.IndexOf("Text=\"Gestão\" Style", StringComparison.Ordinal);
         Assert.True(ini > 0 && fim > ini);
