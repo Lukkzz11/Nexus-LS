@@ -48,7 +48,7 @@ public partial class EstoqueLojaViewModel : ViewModelBase
         _estoque = estoque;
         _tipoSelecionado = Opcoes[0];
         Novo();
-        _ = BuscarAsync();
+        _ = CarregarTelaAsync(BuscarAsync);
         _ = CarregarPadroesAsync();
     }
 

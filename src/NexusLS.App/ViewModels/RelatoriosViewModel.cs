@@ -31,7 +31,7 @@ public partial class RelatoriosViewModel : ViewModelBase
         var dia = (hoje ?? DateTime.Today).Date;
         _de = new DateTime(dia.Year, dia.Month, 1); // campos diretos: não disparam o carregamento duas vezes
         _ate = dia;
-        _ = CarregarAsync();
+        _ = CarregarTelaAsync(CarregarAsync);
     }
 
     /// <summary>A tela define a caixa "Salvar como" (ver VendasViewModel).</summary>

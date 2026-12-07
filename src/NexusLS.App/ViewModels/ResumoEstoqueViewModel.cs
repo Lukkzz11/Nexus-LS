@@ -53,7 +53,7 @@ public partial class ResumoEstoqueViewModel : ViewModelBase
         _relatorio = relatorio;
         _estoque = estoque;
         _hoje = hoje ?? (() => DateTime.Today);
-        _ = CarregarAsync();
+        _ = CarregarTelaAsync(CarregarAsync);
     }
 
     /// <summary>"Ver estoque da loja" (o MainViewModel abre a tela).</summary>

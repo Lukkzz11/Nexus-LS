@@ -108,7 +108,7 @@ public partial class VendasViewModel : ViewModelBase
         _configuracao = configuracao;
         Fechamento = fechamento;
         _data = DateTime.Today; // campo direto: não dispara o carregamento duas vezes
-        _ = CarregarAsync();
+        _ = CarregarTelaAsync(CarregarAsync);
     }
 
     /// <summary>A tela define como perguntar "tem certeza?" (ver PdvViewModel).</summary>

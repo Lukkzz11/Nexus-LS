@@ -33,7 +33,7 @@ public partial class ClientesViewModel : ViewModelBase
         _titulosPrazo = titulosPrazo;
         _pagamentoForma = FormasDePagamento[0];
         Novo();
-        _ = BuscarAsync();
+        _ = CarregarTelaAsync(BuscarAsync);
     }
 
     public ObservableCollection<Cliente> Clientes { get; } = new();

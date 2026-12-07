@@ -17,7 +17,7 @@ public partial class MaisVendidosViewModel : ViewModelBase
         var dia = (hoje ?? DateTime.Today).Date;
         _de = dia.AddDays(-6); // como na web: começa em "7 dias" (campos diretos: não disparam o carregamento duas vezes)
         _ate = dia;
-        _ = CarregarAsync();
+        _ = CarregarTelaAsync(CarregarAsync);
     }
 
     /// <summary>A tela define a caixa "Salvar como" (ver VendasViewModel).</summary>

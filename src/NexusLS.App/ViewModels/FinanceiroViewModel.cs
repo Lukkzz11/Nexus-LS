@@ -312,7 +312,7 @@ public partial class FinanceiroViewModel : ViewModelBase
         De = de;
         Ate = ate;
         _definindoPeriodo = false;
-        _ = CarregarAsync();
+        _ = CarregarTelaAsync(CarregarAsync);
     }
 
     // ================= carregar =================

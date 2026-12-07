@@ -72,7 +72,7 @@ public partial class DesempenhoVendasViewModel : ViewModelBase
         _ate = _hoje().Date;
         _de = _ate.Value.AddDays(-29);
         _tipo = TipoPeriodo.Ultimos30Dias;
-        _ = AtualizarAsync();
+        _ = CarregarTelaAsync(AtualizarAsync);
     }
 
     public ObservableCollection<Indicador> Indicadores { get; } = new();

@@ -17,6 +17,24 @@ public abstract partial class ViewModelBase : ObservableObject
 
     private bool _mostrandoAviso;
 
+    /// <summary>Verdadeiro só na primeira carga da tela: enquanto isso aparece o esqueleto (Aparencia/Transicoes.cs).</summary>
+    [ObservableProperty] private bool _carregandoTela;
+
+    private bool _telaJaCarregou;
+
+    /// <summary>A primeira busca de dados da tela. As próximas (trocar período, atualizar) não mostram esqueleto.</summary>
+    protected async Task CarregarTelaAsync(Func<Task> carga)
+    {
+        if (_telaJaCarregou) { await carga(); return; }
+        CarregandoTela = true;
+        try { await carga(); }
+        finally
+        {
+            _telaJaCarregou = true;
+            CarregandoTela = false;
+        }
+    }
+
     partial void OnMensagemChanged(string value)
     {
         // Texto posto direto (orientação fixa da tela) continua aparecendo na linha.

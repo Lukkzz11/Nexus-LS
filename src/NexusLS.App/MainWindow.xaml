@@ -3,6 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
         xmlns:views="clr-namespace:NexusLS.App.Views"
+        xmlns:aparencia="clr-namespace:NexusLS.App.Aparencia"
         Title="Nexus" Icon="pack://application:,,,/Assets/nexus.ico" Height="760" Width="1280" MinHeight="600" MinWidth="1000"
         WindowStartupLocation="CenterScreen" WindowState="Maximized"
         ExtendsContentIntoTitleBar="True"
@@ -66,7 +67,7 @@
                     </StackPanel>
                 </Border>
 
-                <ContentControl Grid.Row="1" Content="{Binding TelaAtual}">
+                <ContentControl Grid.Row="1" Content="{Binding TelaAtual}" aparencia:Transicoes.TrocaDeTela="True">
                     <ContentControl.LayoutTransform>
                         <ScaleTransform ScaleX="{Binding Zoom}" ScaleY="{Binding Zoom}" />
                     </ContentControl.LayoutTransform>

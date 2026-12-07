@@ -41,7 +41,7 @@ public partial class InicioViewModel : ViewModelBase
         Saudacao = _agora().Hour switch { < 12 => "Bom dia", < 18 => "Boa tarde", _ => "Boa noite" }
                    + (string.IsNullOrEmpty(primeiroNome) ? "" : ", " + primeiroNome);
         Atalhos = MontarAtalhos();
-        Carregamento = AtualizarAsync();
+        Carregamento = CarregarTelaAsync(AtualizarAsync);
     }
 
     /// <summary>A primeira carga dos indicadores (os testes esperam por ela).</summary>
