@@ -53,9 +53,20 @@
                     <Border x:Name="traco" Cursor="Hand" Background="Transparent" BorderBrush="Transparent" BorderThickness="0,0,0,2"
                             Padding="2,8" Margin="0,0,22,-1"
                             TextElement.Foreground="{DynamicResource CorTextoSuave}" TextElement.FontSize="13.5">
-                        <ContentPresenter ContentSource="Header" RecognizesAccessKey="True" />
+                        <StackPanel Orientation="Horizontal">
+                            <ContentPresenter ContentSource="Header" RecognizesAccessKey="True" VerticalAlignment="Center" />
+                            <!-- Tag = número ao lado do nome (some quando vazio ou zero) -->
+                            <TextBlock x:Name="conta" Text="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}" FontSize="11.5"
+                                       FontWeight="Normal" Margin="6,0,0,0" VerticalAlignment="Center" Foreground="{DynamicResource CorTextoSuave}" />
+                        </StackPanel>
                     </Border>
                     <ControlTemplate.Triggers>
+                        <Trigger SourceName="conta" Property="Text" Value="">
+                            <Setter TargetName="conta" Property="Visibility" Value="Collapsed" />
+                        </Trigger>
+                        <Trigger SourceName="conta" Property="Text" Value="0">
+                            <Setter TargetName="conta" Property="Visibility" Value="Collapsed" />
+                        </Trigger>
                         <Trigger Property="IsMouseOver" Value="True">
                             <Setter TargetName="traco" Property="TextElement.Foreground" Value="{DynamicResource CorTexto}" />
                         </Trigger>

@@ -138,7 +138,7 @@ public sealed class TrocaTelaTests : IDisposable
         Assert.Equal("Com defeito (1)", vm.TituloDefeitos);
         vm.FiltroCupom = TrocaService.CodigoDeDefeito(peca.Id);      // o leitor lê a etiqueta
         await vm.PesquisarVendasCommand.ExecuteAsync(null);
-        Assert.Equal(2, vm.AbaLateral);
+        Assert.Equal(3, vm.Aba);
         Assert.Equal(peca.Id, vm.DefeitoSelecionado!.Peca.Id);
 
         await vm.DefeitoConsertadoCommand.ExecuteAsync(null);

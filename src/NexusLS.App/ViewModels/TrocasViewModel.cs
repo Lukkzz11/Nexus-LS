@@ -64,7 +64,7 @@ public class LinhaVendaViewModel
     public string TotalTexto => Dinheiro.Formatar(Venda.TotalCentavos);
     public string FormaTexto => SelecaoPagamento.Nome(Venda.Forma);
     public string ClienteTexto => Venda.Cliente ?? "";
-    public string SituacaoTexto => Venda.Cancelada ? "Cancelada" : Venda.TemTroca ? "Com troca" : "";
+    public string SituacaoTexto => Venda.Cancelada ? "Cancelada" : Venda.TemTroca ? "Teve troca" : "Concluída";
 }
 
 /// <summary>A venda aberta na janela de detalhe, com os textos prontos.</summary>
@@ -264,8 +264,12 @@ public partial class TrocasViewModel : ViewModelBase
     public ObservableCollection<LinhaDefeito> Defeitos { get; } = new();
     [ObservableProperty] private LinhaDefeito? _defeitoSelecionado;
     [ObservableProperty] private string _tituloDefeitos = "Com defeito";
-    /// <summary>A aba aberta à direita (0 vales, 1 trocas, 2 defeitos).</summary>
-    [ObservableProperty] private int _abaLateral;
+    /// <summary>A aba aberta (0 procurar venda, 1 vales, 2 trocas, 3 defeitos).</summary>
+    [ObservableProperty] private int _aba;
+    /// <summary>Números ao lado do nome das abas.</summary>
+    [ObservableProperty] private int _qtdDefeitos;
+    [ObservableProperty] private int _qtdValesComSaldo;
+    [ObservableProperty] private int _qtdTrocas;
 
     private async Task CarregarDefeitosAsync()
     {
@@ -276,6 +280,7 @@ public partial class TrocasViewModel : ViewModelBase
         DefeitoSelecionado = Defeitos.FirstOrDefault(d => d.Peca.Id == escolhido);
         var aguardando = lista.Count(p => p.Situacao == SituacaoDefeito.Aguardando);
         TituloDefeitos = aguardando == 0 ? "Com defeito" : $"Com defeito ({aguardando})";
+        QtdDefeitos = aguardando;
     }
 
     /// <summary>O leitor leu a etiqueta: abre a aba dos defeitos na peça.</summary>
@@ -284,7 +289,7 @@ public partial class TrocasViewModel : ViewModelBase
         await CarregarDefeitosAsync();
         DefeitoSelecionado = Defeitos.FirstOrDefault(d => d.Peca.Id == id);
         if (DefeitoSelecionado is not { } d) { MostrarErro("Peça com defeito não encontrada."); return; }
-        AbaLateral = 2;
+        Aba = 3;
         MostrarSucesso($"{d.Codigo}: {d.Titulo}. Defeito: {d.Defeito}.");
     }
 
@@ -490,6 +495,8 @@ public partial class TrocasViewModel : ViewModelBase
         Vales.Clear();
         foreach (var v in vales) Vales.Add(v);
         var abertos = vales.Where(v => v.SaldoCentavos > 0).ToList();
+        QtdValesComSaldo = abertos.Count;
+        QtdTrocas = devolucoes.Count(d => !d.Cancelada);
         ResumoVales = $"{abertos.Count} vale(s) com saldo · {Dinheiro.Formatar(abertos.Sum(v => v.SaldoCentavos))} a usar";
 
         await CarregarDefeitosAsync();
