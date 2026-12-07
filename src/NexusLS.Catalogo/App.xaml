@@ -1,0 +1,24 @@
+<Application x:Class="NexusLS.Catalogo.App"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+             xmlns:conv="clr-namespace:NexusLS.Catalogo.Converters"
+             StartupUri="Views/MainWindow.xaml">
+    <Application.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ui:ThemesDictionary Theme="Light" />
+                <ui:ControlsDictionary />
+                <ResourceDictionary Source="Resources/Tokens.xaml" />
+                <ResourceDictionary Source="Resources/Estilos.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+
+            <conv:HexParaBrushConverter x:Key="HexBrush" />
+            <conv:IgualParaVisibilidadeConverter x:Key="IgualVis" />
+            <conv:IgualParaTagAtivoConverter x:Key="IgualAtivo" />
+            <conv:BoolParaVisibilidadeConverter x:Key="BoolVis" />
+            <conv:MoedaBrConverter x:Key="MoedaBr" />
+            <conv:IntParaCornerRadiusConverter x:Key="IntCorner" />
+        </ResourceDictionary>
+    </Application.Resources>
+</Application>

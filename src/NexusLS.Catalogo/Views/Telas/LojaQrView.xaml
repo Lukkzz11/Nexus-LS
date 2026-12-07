@@ -1,0 +1,86 @@
+<UserControl x:Class="NexusLS.Catalogo.Views.Telas.LojaQrView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="22,18">
+        <Grid MaxWidth="1120">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="14" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+
+            <!-- Formulário identidade e domínio -->
+            <Border Grid.Column="0" Style="{StaticResource CartaoPainel}">
+                <StackPanel>
+                    <Border BorderBrush="{DynamicResource CorBorda}" BorderThickness="0,0,0,1" Padding="16,12">
+                        <TextBlock Text="Identidade e domínio público" FontSize="14" FontWeight="Bold" Foreground="{DynamicResource CorTexto}" />
+                    </Border>
+                    <StackPanel Margin="16">
+                        <TextBlock Text="Nome da loja no catálogo" Style="{StaticResource RotuloCampo}" />
+                        <TextBox Text="{Binding Loja.Nome, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource CampoTexto}" Margin="0,0,0,10" />
+
+                        <TextBlock Text="Domínio próprio ou link do site" Style="{StaticResource RotuloCampo}" />
+                        <TextBox Text="{Binding Loja.Dominio, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource CampoTexto}" Margin="0,0,0,10" />
+
+                        <UniformGrid Columns="2" Margin="0,0,0,10">
+                            <StackPanel Margin="0,0,6,0">
+                                <TextBlock Text="WhatsApp" Style="{StaticResource RotuloCampo}" />
+                                <TextBox Text="{Binding Loja.Whatsapp, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource CampoTexto}" />
+                            </StackPanel>
+                            <StackPanel Margin="6,0,0,0">
+                                <TextBlock Text="Instagram" Style="{StaticResource RotuloCampo}" />
+                                <TextBox Text="{Binding Loja.Instagram, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource CampoTexto}" />
+                            </StackPanel>
+                        </UniformGrid>
+
+                        <TextBlock Text="Faixa de aviso no topo" Style="{StaticResource RotuloCampo}" />
+                        <TextBox Text="{Binding Loja.Anuncio, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource CampoTexto}" Margin="0,0,0,10" />
+
+                        <TextBlock Text="Endereço" Style="{StaticResource RotuloCampo}" />
+                        <TextBox Text="{Binding Loja.Endereco, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource CampoTexto}" Margin="0,0,0,10" />
+
+                        <TextBlock Text="Rodapé" Style="{StaticResource RotuloCampo}" />
+                        <TextBox Text="{Binding Loja.Rodape, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource CampoTexto}" />
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+
+            <!-- Placa de balcão QR Code -->
+            <Border Grid.Column="2" Style="{StaticResource CartaoPainel}">
+                <StackPanel>
+                    <Border BorderBrush="{DynamicResource CorBorda}" BorderThickness="0,0,0,1" Padding="16,12">
+                        <DockPanel>
+                            <Button DockPanel.Dock="Right" Content="Imprimir Placa A5" Style="{StaticResource BotaoPrimario}" Height="28" FontSize="12" Click="AoImprimirPlaca" />
+                            <TextBlock Text="Placa de balcão com QR Code" FontSize="14" FontWeight="Bold" VerticalAlignment="Center" Foreground="{DynamicResource CorTexto}" />
+                        </DockPanel>
+                    </Border>
+                    <Border Background="{DynamicResource CorCabecalho}" Padding="20">
+                        <StackPanel HorizontalAlignment="Stretch">
+                        <Border x:Name="PlacaBalcao" Width="340" Background="White" BorderBrush="#CBD5E1" BorderThickness="1" CornerRadius="10" Padding="24" HorizontalAlignment="Center">
+                            <StackPanel HorizontalAlignment="Center">
+                                <Border Width="42" Height="42" CornerRadius="10" Background="{Binding Cores.Destaque, Converter={StaticResource HexBrush}}" HorizontalAlignment="Center" Margin="0,0,0,8">
+                                    <TextBlock Text="N" Foreground="White" FontWeight="Bold" FontSize="18" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                </Border>
+                                <TextBlock Text="{Binding Loja.Nome}" FontSize="18" FontWeight="Bold" Foreground="#0F172A" HorizontalAlignment="Center" />
+                                <TextBlock Text="Aponte a câmera do celular e veja nosso catálogo completo" FontSize="12" Foreground="#475569" TextWrapping="Wrap" TextAlignment="Center" Margin="0,4,0,14" />
+                                <Border BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="8" Padding="8" Background="White" HorizontalAlignment="Center">
+                                    <Image Source="{Binding QrCodeImagem}" Width="156" Height="156" />
+                                </Border>
+                                <TextBlock Text="{Binding Loja.Dominio}" FontSize="12.5" FontWeight="Bold" Foreground="{Binding Cores.Destaque, Converter={StaticResource HexBrush}}" HorizontalAlignment="Center" Margin="0,12,0,2" />
+                                <TextBlock FontSize="11.5" Foreground="#64748B" HorizontalAlignment="Center">
+                                    <Run Text="{Binding Loja.Whatsapp}" /><Run Text="  ·  " /><Run Text="{Binding Loja.Instagram}" />
+                                </TextBlock>
+                            </StackPanel>
+                        </Border>
+
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,14,0,0">
+                            <Button Content="Baixar QR Code (PNG)" Style="{StaticResource BotaoSecundario}" Margin="0,0,8,0" Command="{Binding BaixarQrCodePngCommand}" />
+                            <Button Content="Salvar Placa (PNG)" Style="{StaticResource BotaoSecundario}" Click="AoSalvarPlacaPng" />
+                        </StackPanel>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </Border>
+        </Grid>
+    </ScrollViewer>
+</UserControl>

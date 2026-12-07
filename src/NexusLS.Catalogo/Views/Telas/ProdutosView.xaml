@@ -1,0 +1,97 @@
+<UserControl x:Class="NexusLS.Catalogo.Views.Telas.ProdutosView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <DockPanel Margin="22,18">
+        <!-- Filtros rápidos -->
+        <Border DockPanel.Dock="Top" Style="{StaticResource FaixaInfo}" BorderBrush="{DynamicResource CorPrimaria}" BorderThickness="3,1,1,1" Margin="0,0,0,12">
+            <DockPanel>
+                <CheckBox DockPanel.Dock="Right" IsChecked="{Binding OcultarZerados}" Content="Ocultar estoque zerado automaticamente"
+                          VerticalAlignment="Center" Foreground="{DynamicResource CorTextoSuave}" />
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <TextBlock Text="Filtros:" FontWeight="Bold" VerticalAlignment="Center" Margin="0,0,10,0" Foreground="{DynamicResource CorTexto}" />
+                    <Button Content="Todos" Style="{StaticResource BotaoPequeno}" Margin="0,0,4,0" Command="{Binding FiltrarProdutosCommand}" CommandParameter="Todos" />
+                    <Button Content="★ Destaques" Style="{StaticResource BotaoPequeno}" Margin="0,0,4,0" Command="{Binding FiltrarProdutosCommand}" CommandParameter="Destaques" />
+                    <Button Content="Promoção" Style="{StaticResource BotaoPequeno}" Margin="0,0,4,0" Command="{Binding FiltrarProdutosCommand}" CommandParameter="Promocao" />
+                    <Button Content="Sem foto" Style="{StaticResource BotaoPequeno}" Margin="0,0,4,0" Command="{Binding FiltrarProdutosCommand}" CommandParameter="SemFoto" />
+                    <Button Content="Estoque 0" Style="{StaticResource BotaoPequeno}" Command="{Binding FiltrarProdutosCommand}" CommandParameter="Zerados" />
+                </StackPanel>
+            </DockPanel>
+        </Border>
+
+        <!-- Barra de busca e modo Lista/Grade -->
+        <DockPanel DockPanel.Dock="Top" Margin="0,0,0,12">
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                <Button Content="Lista" Style="{StaticResource BotaoPequeno}" Margin="0,0,4,0" Command="{Binding TrocarModoProdutosCommand}" CommandParameter="Lista" />
+                <Button Content="Grade visual" Style="{StaticResource BotaoPequeno}" Command="{Binding TrocarModoProdutosCommand}" CommandParameter="Grade" />
+            </StackPanel>
+            <TextBox Width="340" HorizontalAlignment="Left" Style="{StaticResource CampoTexto}"
+                     Text="{Binding BuscaProdutos, UpdateSourceTrigger=PropertyChanged}"
+                     ToolTip="Buscar produto por nome ou referência" />
+        </DockPanel>
+
+        <!-- Barra de edição em massa -->
+        <Border DockPanel.Dock="Top" Background="{DynamicResource CorSelecao}" BorderBrush="{DynamicResource CorPrimaria}" BorderThickness="1" CornerRadius="8" Padding="12,8" Margin="0,0,0,12"
+                Visibility="{Binding TemSelecionados, Converter={StaticResource BoolVis}}">
+            <DockPanel>
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                    <Button Content="-10% promo" Style="{StaticResource BotaoPequeno}" Margin="0,0,6,0" Command="{Binding AcaoMassaCommand}" CommandParameter="Promo10" />
+                    <Button Content="Remover promo" Style="{StaticResource BotaoPequeno}" Margin="0,0,6,0" Command="{Binding AcaoMassaCommand}" CommandParameter="LimparPromo" />
+                    <Button Content="Marcar destaque" Style="{StaticResource BotaoPequeno}" Margin="0,0,6,0" Command="{Binding AcaoMassaCommand}" CommandParameter="Destaque" />
+                    <Button Content="Ocultar" Style="{StaticResource BotaoPequeno}" Command="{Binding AcaoMassaCommand}" CommandParameter="Ocultar" />
+                </StackPanel>
+                <TextBlock Text="{Binding TotalSelecionados, StringFormat='{}{0} produto(s) selecionado(s)'}" VerticalAlignment="Center" FontWeight="SemiBold" Foreground="{DynamicResource CorPrimariaTexto}" />
+            </DockPanel>
+        </Border>
+
+        <!-- Modo Lista (DataGrid) -->
+        <Border Style="{StaticResource CartaoPainel}" Visibility="{Binding ModoProdutos, Converter={StaticResource IgualVis}, ConverterParameter=Lista}">
+            <DataGrid ItemsSource="{Binding ProdutosFiltrados}" AutoGenerateColumns="False" CanUserAddRows="False"
+                      HeadersVisibility="Column" GridLinesVisibility="Horizontal" BorderThickness="0"
+                      Background="Transparent" RowHeight="40">
+                <DataGrid.Columns>
+                    <DataGridCheckBoxColumn Header="Sel." Binding="{Binding Selecionado, UpdateSourceTrigger=PropertyChanged}" Width="44" />
+                    <DataGridCheckBoxColumn Header="Exibir" Binding="{Binding Visivel, UpdateSourceTrigger=PropertyChanged}" Width="54" />
+                    <DataGridTextColumn Header="Produto" Binding="{Binding Nome}" IsReadOnly="True" Width="*" />
+                    <DataGridTextColumn Header="Ref." Binding="{Binding Referencia}" IsReadOnly="True" Width="100" />
+                    <DataGridTextColumn Header="Categoria" Binding="{Binding Categoria}" IsReadOnly="True" Width="120" />
+                    <DataGridTextColumn Header="Estoque" Binding="{Binding Estoque}" IsReadOnly="True" Width="74" />
+                    <DataGridTextColumn Header="Varejo" Binding="{Binding PrecoVarejo, Converter={StaticResource MoedaBr}}" IsReadOnly="True" Width="96" />
+                    <DataGridTextColumn Header="Promo (R$)" Binding="{Binding PrecoPromocional, Converter={StaticResource MoedaBr}, UpdateSourceTrigger=LostFocus}" Width="100" />
+                    <DataGridCheckBoxColumn Header="Destaque" Binding="{Binding Destaque, UpdateSourceTrigger=PropertyChanged}" Width="74" />
+                </DataGrid.Columns>
+            </DataGrid>
+        </Border>
+
+        <!-- Modo Grade visual -->
+        <ScrollViewer VerticalScrollBarVisibility="Auto" Visibility="{Binding ModoProdutos, Converter={StaticResource IgualVis}, ConverterParameter=Grade}">
+            <ItemsControl ItemsSource="{Binding ProdutosFiltrados}">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <WrapPanel />
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <Border Width="220" Margin="0,0,12,12" Style="{StaticResource CartaoPainel}" ClipToBounds="True">
+                            <StackPanel>
+                                <Border Height="110" Background="{DynamicResource CorCabecalho}" BorderBrush="{DynamicResource CorBorda}" BorderThickness="0,0,0,1">
+                                    <TextBlock Text="{Binding Categoria}" Foreground="{DynamicResource CorTextoLeve}" HorizontalAlignment="Center" VerticalAlignment="Center" FontWeight="SemiBold" />
+                                </Border>
+                                <StackPanel Margin="10">
+                                    <TextBlock Text="{Binding Nome}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource CorTexto}" />
+                                    <DockPanel Margin="0,4,0,8">
+                                        <TextBlock DockPanel.Dock="Right" Text="{Binding Estoque, StringFormat='Est: {0}'}" FontSize="12" Foreground="{DynamicResource CorTextoLeve}" />
+                                        <TextBlock Text="{Binding PrecoEfetivoVarejo, Converter={StaticResource MoedaBr}}" FontWeight="Bold" Foreground="{DynamicResource CorPrimariaTexto}" />
+                                    </DockPanel>
+                                    <Button Content="Criar Card WhatsApp" Style="{StaticResource BotaoPequeno}"
+                                            Command="{Binding DataContext.CriarArteDoProdutoCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                            CommandParameter="{Binding}" />
+                                </StackPanel>
+                            </StackPanel>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </ScrollViewer>
+    </DockPanel>
+</UserControl>

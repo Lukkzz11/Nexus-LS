@@ -37,7 +37,7 @@ $projetos = @(
     @{ P = "src/NexusLS.App";        Exe = "NexusLS.exe" },
     @{ P = "src/NexusLS.Atualizador"; Exe = "atualizador.exe" },
     @{ P = "src/NexusLS.BarTender";  Exe = "NexusBarTender.exe" },
-    @{ P = "src/NexusLS.LojaOnline"; Exe = "NexusLojaOnline.exe" },
+    @{ P = "src/NexusLS.Catalogo";   Exe = "NexusLojaOnline.exe" },
     @{ P = "src/NexusLS.Setup";      Exe = "Nexus-Setup.exe" },
     @{ P = "src/NexusLS.Movel";      Exe = "NexusMovel.exe" }
 )

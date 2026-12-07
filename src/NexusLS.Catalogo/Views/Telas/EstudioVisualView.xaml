@@ -1,0 +1,264 @@
+<UserControl x:Class="NexusLS.Catalogo.Views.Telas.EstudioVisualView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="370" />
+            <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+
+        <!-- Coluna esquerda: Inspetor -->
+        <Border Grid.Column="0" Background="{DynamicResource CorPainel}" BorderBrush="{DynamicResource CorBorda}" BorderThickness="0,0,1,0">
+            <DockPanel>
+                <!-- Sub-abas do inspetor -->
+                <Border DockPanel.Dock="Top" BorderBrush="{DynamicResource CorBorda}" BorderThickness="0,0,0,1" Padding="10,6">
+                    <UniformGrid Rows="1">
+                        <Button Content="Modelos" Style="{StaticResource BotaoPequeno}" Margin="2" Command="{Binding TrocarAbaEditorCommand}" CommandParameter="Modelos" />
+                        <Button Content="Cores" Style="{StaticResource BotaoPequeno}" Margin="2" Command="{Binding TrocarAbaEditorCommand}" CommandParameter="Cores" />
+                        <Button Content="Layout" Style="{StaticResource BotaoPequeno}" Margin="2" Command="{Binding TrocarAbaEditorCommand}" CommandParameter="Layout" />
+                        <Button Content="Blocos" Style="{StaticResource BotaoPequeno}" Margin="2" Command="{Binding TrocarAbaEditorCommand}" CommandParameter="Blocos" />
+                        <Button Content="Versões" Style="{StaticResource BotaoPequeno}" Margin="2" Command="{Binding TrocarAbaEditorCommand}" CommandParameter="Versoes" />
+                    </UniformGrid>
+                </Border>
+
+                <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="14">
+                    <StackPanel>
+                        <!-- 1. MODELOS -->
+                        <ItemsControl ItemsSource="{Binding Modelos}" Visibility="{Binding AbaEditor, Converter={StaticResource IgualVis}, ConverterParameter=Modelos}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Button Margin="0,0,0,8" Padding="0" Background="Transparent" BorderThickness="0" HorizontalContentAlignment="Stretch" Cursor="Hand"
+                                            Command="{Binding DataContext.AplicarModeloCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                            CommandParameter="{Binding Id}">
+                                        <Border Style="{StaticResource CartaoSecundario}">
+                                            <StackPanel>
+                                                <UniformGrid Rows="1" Height="22" Margin="0,0,0,6">
+                                                    <Border Background="{Binding Cores.Fundo, Converter={StaticResource HexBrush}}" CornerRadius="4,0,0,4" />
+                                                    <Border Background="{Binding Cores.Cartao, Converter={StaticResource HexBrush}}" />
+                                                    <Border Background="{Binding Cores.Titulo, Converter={StaticResource HexBrush}}" />
+                                                    <Border Background="{Binding Cores.Destaque, Converter={StaticResource HexBrush}}" />
+                                                    <Border Background="{Binding Cores.Botao, Converter={StaticResource HexBrush}}" CornerRadius="0,4,4,0" />
+                                                </UniformGrid>
+                                                <TextBlock Text="{Binding Nome}" FontWeight="SemiBold" FontSize="13" Foreground="{DynamicResource CorTexto}" />
+                                                <TextBlock Text="{Binding Descricao}" FontSize="11.5" Foreground="{DynamicResource CorTextoLeve}" TextWrapping="Wrap" />
+                                            </StackPanel>
+                                        </Border>
+                                    </Button>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+
+                        <!-- 2. CORES -->
+                        <StackPanel Visibility="{Binding AbaEditor, Converter={StaticResource IgualVis}, ConverterParameter=Cores}">
+                            <Border Style="{StaticResource CartaoSecundario}" Margin="0,0,0,10">
+                                <StackPanel>
+                                    <TextBlock Text="Fundo da página (Hex)" Style="{StaticResource RotuloCampo}" />
+                                    <TextBox Text="{Binding Cores.Fundo, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource CampoTexto}" Margin="0,0,0,8" />
+                                    <TextBlock Text="Fundo dos cartões" Style="{StaticResource RotuloCampo}" />
+                                    <TextBox Text="{Binding Cores.Cartao, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource CampoTexto}" Margin="0,0,0,8" />
+                                    <TextBlock Text="Títulos" Style="{StaticResource RotuloCampo}" />
+                                    <TextBox Text="{Binding Cores.Titulo, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource CampoTexto}" Margin="0,0,0,8" />
+                                    <TextBlock Text="Cor de destaque" Style="{StaticResource RotuloCampo}" />
+                                    <TextBox Text="{Binding Cores.Destaque, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource CampoTexto}" Margin="0,0,0,8" />
+                                    <TextBlock Text="Botões" Style="{StaticResource RotuloCampo}" />
+                                    <TextBox Text="{Binding Cores.Botao, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource CampoTexto}" Margin="0,0,0,8" />
+                                    <TextBlock Text="Etiqueta promoção" Style="{StaticResource RotuloCampo}" />
+                                    <TextBox Text="{Binding Cores.Promo, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource CampoTexto}" />
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+
+                        <!-- 3. LAYOUT -->
+                        <StackPanel Visibility="{Binding AbaEditor, Converter={StaticResource IgualVis}, ConverterParameter=Layout}">
+                            <Border Style="{StaticResource CartaoSecundario}" Margin="0,0,0,12">
+                                <StackPanel>
+                                    <TextBlock Text="Grade e cartões" FontWeight="Bold" FontSize="13" Foreground="{DynamicResource CorTexto}" Margin="0,0,0,10" />
+                                    <DockPanel Margin="0,0,0,4">
+                                        <TextBlock DockPanel.Dock="Right" Text="{Binding Layout.ColunasPc}" FontWeight="Bold" />
+                                        <TextBlock Text="Colunas (computador)" Style="{StaticResource RotuloCampo}" />
+                                    </DockPanel>
+                                    <Slider Minimum="2" Maximum="5" TickFrequency="1" IsSnapToTickEnabled="True" Value="{Binding Layout.ColunasPc}" Margin="0,0,0,10" />
+
+                                    <DockPanel Margin="0,0,0,4">
+                                        <TextBlock DockPanel.Dock="Right" Text="{Binding Layout.Raio, StringFormat='{}{0} px'}" FontWeight="Bold" />
+                                        <TextBlock Text="Arredondamento dos cartões" Style="{StaticResource RotuloCampo}" />
+                                    </DockPanel>
+                                    <Slider Minimum="0" Maximum="20" TickFrequency="1" IsSnapToTickEnabled="True" Value="{Binding Layout.Raio}" Margin="0,0,0,10" />
+
+                                    <TextBlock Text="Fonte principal" Style="{StaticResource RotuloCampo}" />
+                                    <ComboBox ItemsSource="{Binding FontesOpcoes}" SelectedItem="{Binding Layout.Fonte}" Height="32" />
+                                </StackPanel>
+                            </Border>
+
+                            <Border Style="{StaticResource CartaoSecundario}">
+                                <StackPanel>
+                                    <TextBlock Text="Banner principal" FontWeight="Bold" FontSize="13" Foreground="{DynamicResource CorTexto}" Margin="0,0,0,10" />
+                                    <TextBlock Text="Título do banner" Style="{StaticResource RotuloCampo}" />
+                                    <TextBox Text="{Binding Loja.BannerTitulo, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource CampoTexto}" Margin="0,0,0,8" />
+                                    <TextBlock Text="Subtítulo" Style="{StaticResource RotuloCampo}" />
+                                    <TextBox Text="{Binding Loja.BannerSubtitulo, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource CampoTexto}" Margin="0,0,0,8" />
+                                    <TextBlock Text="Texto do botão" Style="{StaticResource RotuloCampo}" />
+                                    <TextBox Text="{Binding Loja.BannerCta, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource CampoTexto}" />
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+
+                        <!-- 4. BLOCOS -->
+                        <ItemsControl ItemsSource="{Binding Blocos}" Visibility="{Binding AbaEditor, Converter={StaticResource IgualVis}, ConverterParameter=Blocos}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border Style="{StaticResource CartaoSecundario}" Margin="0,0,0,6" Padding="10,8">
+                                        <DockPanel>
+                                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                                                <Button Content="↑" Style="{StaticResource BotaoPequeno}" Width="28" Margin="2,0"
+                                                        Command="{Binding DataContext.MoverBlocoCimaCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" />
+                                                <Button Content="↓" Style="{StaticResource BotaoPequeno}" Width="28" Margin="2,0"
+                                                        Command="{Binding DataContext.MoverBlocoBaixoCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" />
+                                            </StackPanel>
+                                            <CheckBox IsChecked="{Binding Visivel}" Content="{Binding Nome}" VerticalAlignment="Center" Foreground="{DynamicResource CorTexto}" />
+                                        </DockPanel>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+
+                        <!-- 5. VERSÕES (SNAPSHOTS) -->
+                        <StackPanel Visibility="{Binding AbaEditor, Converter={StaticResource IgualVis}, ConverterParameter=Versoes}">
+                            <Border Style="{StaticResource CartaoSecundario}" Margin="0,0,0,12">
+                                <StackPanel>
+                                    <TextBlock Text="Salvar ponto de restauração" FontWeight="Bold" FontSize="13" Margin="0,0,0,8" Foreground="{DynamicResource CorTexto}" />
+                                    <DockPanel>
+                                        <Button DockPanel.Dock="Right" Content="Salvar" Style="{StaticResource BotaoPrimario}" Margin="6,0,0,0" Command="{Binding SalvarSnapshotCommand}" />
+                                        <TextBox Text="{Binding NovoSnapshotNome, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource CampoTexto}" />
+                                    </DockPanel>
+                                </StackPanel>
+                            </Border>
+                            <ItemsControl ItemsSource="{Binding Snapshots}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border Style="{StaticResource CartaoSecundario}" Margin="0,0,0,6" Padding="10,8">
+                                            <DockPanel>
+                                                <Button DockPanel.Dock="Right" Content="Restaurar" Style="{StaticResource BotaoPequeno}"
+                                                        Command="{Binding DataContext.RestaurarSnapshotCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" />
+                                                <StackPanel>
+                                                    <TextBlock Text="{Binding Nome}" FontWeight="SemiBold" Foreground="{DynamicResource CorTexto}" />
+                                                    <TextBlock Text="{Binding CriadoEm}" FontSize="11" Foreground="{DynamicResource CorTextoLeve}" />
+                                                </StackPanel>
+                                            </DockPanel>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </StackPanel>
+                </ScrollViewer>
+            </DockPanel>
+        </Border>
+
+        <!-- Coluna direita: Pré-visualização ao vivo -->
+        <DockPanel Grid.Column="1" Background="{DynamicResource CorFundo}">
+            <Border DockPanel.Dock="Top" Height="44" Background="{DynamicResource CorPainel}" BorderBrush="{DynamicResource CorBorda}" BorderThickness="0,0,0,1" Padding="16,0">
+                <DockPanel VerticalAlignment="Center">
+                    <StackPanel Orientation="Horizontal" DockPanel.Dock="Left">
+                        <Button Content="Computador" Style="{StaticResource BotaoPequeno}" Margin="0,0,4,0" Command="{Binding TrocarDispositivoCommand}" CommandParameter="PC" />
+                        <Button Content="Tablet" Style="{StaticResource BotaoPequeno}" Margin="0,0,4,0" Command="{Binding TrocarDispositivoCommand}" CommandParameter="Tablet" />
+                        <Button Content="Celular" Style="{StaticResource BotaoPequeno}" Margin="0,0,14,0" Command="{Binding TrocarDispositivoCommand}" CommandParameter="Celular" />
+                        <Button Content="Visão Varejo" Style="{StaticResource BotaoPequeno}" Margin="0,0,4,0" Command="{Binding TrocarVisaoPreviaCommand}" CommandParameter="Varejo" />
+                        <Button Content="Visão Atacado" Style="{StaticResource BotaoPequeno}" Command="{Binding TrocarVisaoPreviaCommand}" CommandParameter="Atacado" />
+                    </StackPanel>
+                    <TextBlock Text="{Binding DispositivoPrevia, StringFormat='Prévia: {0}'}" HorizontalAlignment="Right" VerticalAlignment="Center" FontSize="12" Foreground="{DynamicResource CorTextoLeve}" />
+                </DockPanel>
+            </Border>
+
+            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto" Padding="20">
+                <Border Width="{Binding LarguraPrevia}" HorizontalAlignment="Center" CornerRadius="8"
+                        BorderBrush="{DynamicResource CorBorda}" BorderThickness="1"
+                        Background="{Binding Cores.Fundo, Converter={StaticResource HexBrush}}" ClipToBounds="True">
+                    <StackPanel>
+                        <!-- Aviso topo -->
+                        <Border Background="{Binding Cores.Destaque, Converter={StaticResource HexBrush}}" Padding="12,7">
+                            <TextBlock Text="{Binding Loja.Anuncio}" Foreground="White" FontSize="11.5" FontWeight="SemiBold" HorizontalAlignment="Center" TextWrapping="Wrap" />
+                        </Border>
+
+                        <!-- Cabeçalho loja -->
+                        <Border Background="{Binding Cores.Cartao, Converter={StaticResource HexBrush}}" BorderBrush="#18000000" BorderThickness="0,0,0,1" Padding="20,14">
+                            <DockPanel>
+                                <Border DockPanel.Dock="Right" Background="{Binding Cores.Botao, Converter={StaticResource HexBrush}}" CornerRadius="6" Padding="12,6" VerticalAlignment="Center">
+                                    <TextBlock Text="WhatsApp" Foreground="White" FontSize="12" FontWeight="Bold" />
+                                </Border>
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <Border Width="32" Height="32" CornerRadius="6" Background="{Binding Cores.Destaque, Converter={StaticResource HexBrush}}" Margin="0,0,10,0">
+                                        <TextBlock Text="N" Foreground="White" FontWeight="Bold" FontSize="15" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                    </Border>
+                                    <TextBlock Text="{Binding Loja.Nome}" FontSize="16" FontWeight="Bold" Foreground="{Binding Cores.Titulo, Converter={StaticResource HexBrush}}" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </DockPanel>
+                        </Border>
+
+                        <!-- Banner -->
+                        <Border Background="{Binding Cores.Cartao, Converter={StaticResource HexBrush}}" BorderBrush="#14000000" BorderThickness="0,0,0,1" Padding="24,22">
+                            <StackPanel>
+                                <TextBlock Text="{Binding Loja.TituloVitrine}" FontSize="11" FontWeight="Bold" Foreground="{Binding Cores.Destaque, Converter={StaticResource HexBrush}}" />
+                                <TextBlock Text="{Binding Loja.BannerTitulo}" FontSize="22" FontWeight="Bold" Foreground="{Binding Cores.Titulo, Converter={StaticResource HexBrush}}" Margin="0,4,0,0" TextWrapping="Wrap" />
+                                <TextBlock Text="{Binding Loja.BannerSubtitulo}" FontSize="13" Foreground="{Binding Cores.Texto, Converter={StaticResource HexBrush}}" Margin="0,4,0,12" TextWrapping="Wrap" />
+                                <Border Background="{Binding Cores.Botao, Converter={StaticResource HexBrush}}" CornerRadius="6" Padding="14,7" HorizontalAlignment="Left">
+                                    <TextBlock Text="{Binding Loja.BannerCta}" Foreground="White" FontSize="12" FontWeight="Bold" />
+                                </Border>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Benefícios -->
+                        <Border Background="{Binding Cores.Cartao, Converter={StaticResource HexBrush}}" BorderBrush="#12000000" BorderThickness="0,0,0,1" Padding="16,10">
+                            <UniformGrid Rows="1">
+                                <TextBlock Text="⚡ Envio rápido" HorizontalAlignment="Center" FontSize="11" FontWeight="SemiBold" Foreground="{Binding Cores.Texto, Converter={StaticResource HexBrush}}" />
+                                <TextBlock Text="❖ Pix imediato" HorizontalAlignment="Center" FontSize="11" FontWeight="SemiBold" Foreground="{Binding Cores.Texto, Converter={StaticResource HexBrush}}" />
+                                <TextBlock Text="↺ Troca facilitada" HorizontalAlignment="Center" FontSize="11" FontWeight="SemiBold" Foreground="{Binding Cores.Texto, Converter={StaticResource HexBrush}}" />
+                                <TextBlock Text="★ Estoque real" HorizontalAlignment="Center" FontSize="11" FontWeight="SemiBold" Foreground="{Binding Cores.Texto, Converter={StaticResource HexBrush}}" />
+                            </UniformGrid>
+                        </Border>
+
+                        <!-- Grade de produtos -->
+                        <StackPanel Margin="18">
+                            <TextBlock Text="Vitrine de Produtos" FontSize="14" FontWeight="Bold" Foreground="{Binding Cores.Titulo, Converter={StaticResource HexBrush}}" Margin="0,0,0,12" />
+                            <ItemsControl ItemsSource="{Binding ProdutosPrevia}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <UniformGrid Columns="{Binding Layout.ColunasPc}" />
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border Margin="5" CornerRadius="{Binding DataContext.Layout.Raio, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource IntCorner}}"
+                                                Background="{Binding DataContext.Cores.Cartao, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource HexBrush}}"
+                                                BorderBrush="#22000000" BorderThickness="1" ClipToBounds="True">
+                                            <StackPanel>
+                                                <Border Height="100" Background="#E2E8F0">
+                                                    <TextBlock Text="{Binding Categoria}" Foreground="#64748B" FontSize="11" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                                </Border>
+                                                <StackPanel Margin="10">
+                                                    <TextBlock Text="{Binding Nome}" FontSize="12.5" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"
+                                                               Foreground="{Binding DataContext.Cores.Titulo, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource HexBrush}}" />
+                                                    <TextBlock Text="{Binding PrecoEfetivoVarejo, Converter={StaticResource MoedaBr}}" FontSize="13.5" FontWeight="Bold" Margin="0,4,0,0"
+                                                               Foreground="{Binding DataContext.Cores.Destaque, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource HexBrush}}" />
+                                                    <TextBlock Text="{Binding TamanhosTexto}" FontSize="10.5" Foreground="{Binding DataContext.Cores.Texto, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource HexBrush}}" Margin="0,3,0,0" />
+                                                </StackPanel>
+                                            </StackPanel>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+
+                        <!-- Rodapé -->
+                        <Border Background="{Binding Cores.Cartao, Converter={StaticResource HexBrush}}" BorderBrush="#14000000" BorderThickness="0,1,0,0" Padding="20,14">
+                            <DockPanel>
+                                <TextBlock DockPanel.Dock="Right" Text="{Binding Loja.Whatsapp}" FontSize="11.5" Foreground="{Binding Cores.Texto, Converter={StaticResource HexBrush}}" />
+                                <TextBlock Text="{Binding Loja.Rodape}" FontSize="11.5" Foreground="{Binding Cores.Texto, Converter={StaticResource HexBrush}}" />
+                            </DockPanel>
+                        </Border>
+                    </StackPanel>
+                </Border>
+            </ScrollViewer>
+        </DockPanel>
+    </Grid>
+</UserControl>

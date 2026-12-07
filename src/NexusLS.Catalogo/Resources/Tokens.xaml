@@ -1,0 +1,42 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=System.Runtime">
+
+    <!-- Tokens oficiais do tema atualizado do Nexus (espelhando NexusLS.App/Resources/Tokens.xaml) -->
+    <SolidColorBrush x:Key="CorFundo" Color="#F4F6F9" />
+    <SolidColorBrush x:Key="CorPainel" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="CorMenu" Color="#0D1526" />
+    <SolidColorBrush x:Key="CorTexto" Color="#0F172A" />
+    <SolidColorBrush x:Key="CorTextoSuave" Color="#475569" />
+    <SolidColorBrush x:Key="CorTextoLeve" Color="#64748B" />
+    <SolidColorBrush x:Key="CorBorda" Color="#E3E7ED" />
+    <SolidColorBrush x:Key="CorBordaCampo" Color="#C9D1DB" />
+    <SolidColorBrush x:Key="CorBordaForte" Color="#94A3B8" />
+    <SolidColorBrush x:Key="CorHover" Color="#F1F5F9" />
+    <SolidColorBrush x:Key="CorCabecalho" Color="#F8FAFC" />
+
+    <SolidColorBrush x:Key="CorPrimaria" Color="#0067B8" />
+    <SolidColorBrush x:Key="CorPrimariaHover" Color="#005A9E" />
+    <SolidColorBrush x:Key="CorPrimariaPressionada" Color="#004C87" />
+    <SolidColorBrush x:Key="CorPrimariaTexto" Color="#005A9E" />
+    <SolidColorBrush x:Key="CorSelecao" Color="#E0EDF8" />
+    <SolidColorBrush x:Key="CorSelecaoSuave" Color="#F0F6FC" />
+
+    <SolidColorBrush x:Key="CorMenuBorda" Color="#1C2638" />
+    <SolidColorBrush x:Key="CorMenuTexto" Color="#C7D0DD" />
+    <SolidColorBrush x:Key="CorMenuSuave" Color="#7F8B9E" />
+    <SolidColorBrush x:Key="CorMenuHover" Color="#0DFFFFFF" />
+    <SolidColorBrush x:Key="CorMenuItemAtivo" Color="#14FFFFFF" />
+    <SolidColorBrush x:Key="CorMenuPilar" Color="#4FA3F7" />
+
+    <SolidColorBrush x:Key="CorSucesso" Color="#15803D" />
+    <SolidColorBrush x:Key="CorAviso" Color="#B45309" />
+    <SolidColorBrush x:Key="CorPerigo" Color="#DC2626" />
+    <SolidColorBrush x:Key="CorRoxo" Color="#6D28D9" />
+
+    <FontFamily x:Key="FonteTexto">Segoe UI Variable Text, Segoe UI</FontFamily>
+    <CornerRadius x:Key="RaioPequeno">4</CornerRadius>
+    <CornerRadius x:Key="RaioMedio">6</CornerRadius>
+    <CornerRadius x:Key="RaioGrande">8</CornerRadius>
+    <sys:Double x:Key="AlturaControle">32</sys:Double>
+</ResourceDictionary>
