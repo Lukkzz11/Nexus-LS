@@ -68,6 +68,9 @@ public partial class App : Application
         // Antes de qualquer coisa que possa falhar: erros não tratados passam a ir para o log local.
         ConfigurarDiagnostico();
 
+        // Conferência visual sem abrir janela: desenha a abertura e a tela de entrada em PNG e sai.
+        if (CapturarVisual(e.Args)) { Shutdown(0); return; }
+
         // A Gestão é um app à parte (mesmo arquivo, processo próprio): abre junto com o balcão ou sozinha.
         EhGestao = PediuGestao(e.Args.Concat(Environment.GetCommandLineArgs().Skip(1)));
         NexusLS.Core.Diagnostico.RegistroDeLog.Info(EhGestao ? "Nexus Gestão iniciando." : "Nexus iniciando.");
@@ -98,6 +101,9 @@ public partial class App : Application
             UIElement.GotKeyboardFocusEvent,
             new System.Windows.Input.KeyboardFocusChangedEventHandler((s, _) => ((System.Windows.Controls.TextBox)s).SelectAll()));
 
+        // Abertura animada do balcão (clique pula), antes de pedir o PIN.
+        if (!EhGestao && Views.AberturaPdv.DeveMostrar(e.Args)) MostrarAbertura();
+
         // A Gestão pede o PIN na própria abertura dela.
         if (!EhGestao && !EntrarNoSistema()) { Shutdown(); return; }
 
@@ -124,6 +130,45 @@ public partial class App : Application
         }
         IniciarBackupAutomatico();
         IniciarRetencao();
+    }
+
+    /// <summary>Mostra a abertura animada. Se der qualquer problema, só registra e segue abrindo o programa.</summary>
+    private void MostrarAbertura()
+    {
+        var modo = ShutdownMode;
+        try
+        {
+            // Enquanto só a abertura existe, fechá-la não pode encerrar o programa.
+            ShutdownMode = ShutdownMode.OnExplicitShutdown;
+            Views.AberturaPdv.Mostrar();
+        }
+        catch (Exception ex)
+        {
+            NexusLS.Core.Diagnostico.RegistroDeLog.Erro("Falha ao mostrar a abertura.", ex);
+        }
+        finally
+        {
+            ShutdownMode = modo;
+        }
+    }
+
+    /// <summary>--capturar-abertura [pasta]: salva os quadros da abertura e a tela de entrada em PNG.</summary>
+    private static bool CapturarVisual(string[] args)
+    {
+        var i = Array.FindIndex(args, a => a.Equals("--capturar-abertura", StringComparison.OrdinalIgnoreCase));
+        if (i < 0) return false;
+        try
+        {
+            var pasta = i < args.Length - 1 ? args[i + 1] : System.IO.Path.Combine(System.IO.Path.GetTempPath(), "NexusAbertura");
+            Views.AberturaPdv.SalvarQuadros(pasta);
+            Views.LoginWindow.SalvarPrint(System.IO.Path.Combine(pasta, "entrada.png"));
+            Views.LoginWindow.SalvarPrint(System.IO.Path.Combine(pasta, "entrada-recuperar.png"), recuperacao: true);
+        }
+        catch (Exception ex)
+        {
+            NexusLS.Core.Diagnostico.RegistroDeLog.Erro("Falha ao gerar os quadros da abertura.", ex);
+        }
+        return true;
     }
 
     /// <summary>Loja nova (sem nome, produtos nem vendas): pergunta os dados uma vez ao abrir.</summary>

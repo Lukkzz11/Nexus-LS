@@ -8,6 +8,7 @@
     <EmbeddedResource Include="Web\catalogo.zip" LogicalName="catalogo.zip" />
     <Resource Include="Assets\logo.png" />
     <Resource Include="Assets\icone.png" />
+    <Resource Include="Assets\logo-pdv.png" />
     <Resource Include="Assets\nexus.ico" />
     <Resource Include="Assets\gestao.ico" />
     <Resource Include="Assets\Ilustracoes\*.png" />
