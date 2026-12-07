@@ -120,6 +120,21 @@ public partial class ClienteService
             validas.Count == 0 ? null : validas.Max(v => v.DataHora));
     }
 
+    /// <summary>
+    /// Data da última compra (não cancelada) de cada cliente pedido, numa consulta só. Cliente que nunca comprou
+    /// fica de fora do dicionário. Usado nos cartões da Venda Cliente.
+    /// </summary>
+    public async Task<Dictionary<int, DateTime>> UltimasComprasAsync(IReadOnlyCollection<int> clienteIds)
+    {
+        if (clienteIds.Count == 0) return new Dictionary<int, DateTime>();
+        await using var db = await _fabrica.CreateDbContextAsync();
+        var vendas = await db.Vendas.AsNoTracking()
+            .Where(v => v.ClienteId != null && clienteIds.Contains(v.ClienteId.Value) && !v.Cancelada)
+            .Select(v => new { Cliente = v.ClienteId!.Value, v.DataHora })
+            .ToListAsync();
+        return vendas.GroupBy(v => v.Cliente).ToDictionary(g => g.Key, g => g.Max(v => v.DataHora));
+    }
+
     /// <summary>A dívida a prazo do cliente: títulos (vencimento em 30 dias) já abatidos pelos pagamentos, do mais antigo ao mais novo.</summary>
     public async Task<ContaCliente> ContaAsync(int clienteId)
     {

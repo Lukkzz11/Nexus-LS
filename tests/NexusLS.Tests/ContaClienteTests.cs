@@ -180,4 +180,25 @@ public class ContaClienteTests
         Assert.Equal(500, resumo.EsperadoPixCentavos);
         Assert.Equal(300, resumo.EsperadoCartaoCentavos);
     }
+
+    [Fact]
+    public async Task Ultima_compra_de_cada_cliente_ignora_cancelada_e_quem_nunca_comprou()
+    {
+        using var c = await Cenario.CriarAsync();
+        var maria = await c.NovoClienteAsync();
+        var joao = await c.Clientes.CadastrarAsync(new DadosCliente("João"));
+        var ana = await c.Clientes.CadastrarAsync(new DadosCliente("Ana"));
+        await c.VenderAPrazoAsync(maria.Id, 1);
+        var segunda = await c.VenderAPrazoAsync(maria.Id, 1);
+        var cancelada = await c.VenderAPrazoAsync(maria.Id, 1);
+        await c.Vendas.CancelarAsync(cancelada.Id, "teste");
+        var doJoao = await c.VenderAPrazoAsync(joao.Id, 2);
+
+        var ultimas = await c.Clientes.UltimasComprasAsync(new[] { maria.Id, joao.Id, ana.Id });
+
+        Assert.Equal(segunda.DataHora, ultimas[maria.Id]);
+        Assert.Equal(doJoao.DataHora, ultimas[joao.Id]);
+        Assert.False(ultimas.ContainsKey(ana.Id));
+        Assert.Empty(await c.Clientes.UltimasComprasAsync(Array.Empty<int>()));
+    }
 }

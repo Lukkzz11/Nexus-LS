@@ -1,6 +1,24 @@
 <UserControl x:Class="NexusLS.App.Views.VendaClienteView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:v="clr-namespace:NexusLS.App.Views"
+             Foreground="{DynamicResource CorTexto}">
+
+    <!-- Venda Cliente no layout da web aprovada: busca com lupa e "Vender para este cliente" ao lado,
+         e os clientes em cartões (iniciais, quanto deve, limite, última compra e a barrinha do limite). -->
+    <UserControl.Resources>
+        <Style x:Key="RotuloCartao" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="11.5" />
+            <Setter Property="Foreground" Value="{DynamicResource CorTextoSuave}" />
+        </Style>
+        <Style x:Key="ValorCartao" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="FontWeight" Value="Bold" />
+            <Setter Property="Margin" Value="0,1,0,0" />
+            <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+        </Style>
+    </UserControl.Resources>
+
     <Grid>
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
@@ -10,49 +28,176 @@
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
-        <TextBlock Text="Venda Cliente" Style="{StaticResource TituloTela}" Margin="0,0,0,4" />
-        <TextBlock Grid.Row="1" Opacity="0.75" Margin="0,0,0,12" TextWrapping="Wrap"
-                   Text="Escolha o cliente. O PDV abre no atacado, com a venda a prazo no nome dele e desconto em cada peça (você muda o valor na própria venda)." />
+        <TextBlock Text="Venda Cliente" Style="{StaticResource TituloTela}" Margin="0,0,0,2" />
+        <TextBlock Grid.Row="1" Margin="0,0,0,12" TextWrapping="Wrap" FontSize="12.5" Foreground="{DynamicResource CorTextoSuave}">
+            <Run Text="Escolha o cliente. O PDV abre no " /><Run Text="atacado" FontWeight="SemiBold" /><Run Text=", com a venda " /><Run Text="a prazo" FontWeight="SemiBold" /><Run Text=" no nome dele e " /><Run Text="desconto em cada peça" FontWeight="SemiBold" /><Run Text=" (você muda o valor na própria venda)." />
+        </TextBlock>
 
-        <TextBox Grid.Row="2" x:Name="CampoBusca" Text="{Binding Busca, UpdateSourceTrigger=PropertyChanged}"
-                 AutomationProperties.Name="Buscar cliente" Margin="0,0,0,8" Loaded="CampoBusca_Loaded"
-                 PreviewKeyDown="CampoBusca_PreviewKeyDown" />
+        <!-- Busca com lupa e o botão de vender ao lado -->
+        <Grid Grid.Row="2" Margin="0,0,0,14">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <TextBox x:Name="CampoBusca" Text="{Binding Busca, UpdateSourceTrigger=PropertyChanged}" Height="38" Padding="34,0,10,0"
+                     VerticalContentAlignment="Center" FontSize="14"
+                     AutomationProperties.Name="Buscar cliente" Loaded="CampoBusca_Loaded"
+                     PreviewKeyDown="CampoBusca_PreviewKeyDown" />
+            <TextBlock Text="&#xE721;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="14" IsHitTestVisible="False"
+                       HorizontalAlignment="Left" VerticalAlignment="Center" Margin="12,0,0,0" Foreground="{DynamicResource CorTextoSuave}" />
+            <TextBlock Text="Buscar cliente por nome, telefone ou CPF" FontSize="14" IsHitTestVisible="False"
+                       HorizontalAlignment="Left" VerticalAlignment="Center" Margin="36,0,0,0" Foreground="{DynamicResource CorTextoSuave}" Opacity="0.85">
+                <TextBlock.Style>
+                    <Style TargetType="TextBlock">
+                        <Setter Property="Visibility" Value="Collapsed" />
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding Busca}" Value="">
+                                <Setter Property="Visibility" Value="Visible" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </TextBlock.Style>
+            </TextBlock>
+            <Button Grid.Column="1" Command="{Binding VenderCommand}" Style="{StaticResource BotaoPrimario}" Height="38" Margin="12,0,0,0"
+                    AutomationProperties.Name="Vender para este cliente">
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock Text="&#xE7BF;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="14" VerticalAlignment="Center" Margin="0,0,8,0" />
+                    <TextBlock Text="Vender para este cliente" VerticalAlignment="Center" />
+                </StackPanel>
+            </Button>
+        </Grid>
 
+        <!-- Cartões dos clientes: clique escolhe, duplo clique (ou Enter na busca) abre o PDV -->
         <ListBox Grid.Row="3" ItemsSource="{Binding Clientes}" SelectedItem="{Binding Selecionado}"
-                 AutomationProperties.Name="Clientes" MouseDoubleClick="Lista_DuploClique">
+                 AutomationProperties.Name="Clientes" MouseDoubleClick="Lista_DuploClique"
+                 BorderThickness="0" Background="Transparent" Padding="0"
+                 ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+            <ListBox.ItemsPanel>
+                <ItemsPanelTemplate>
+                    <v:GradeDeCartoes LarguraMinima="250" MaximoColunas="6" Espaco="12" IgualarAltura="True" />
+                </ItemsPanelTemplate>
+            </ListBox.ItemsPanel>
+            <ListBox.ItemContainerStyle>
+                <Style TargetType="ListBoxItem">
+                    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                    <Setter Property="VerticalContentAlignment" Value="Stretch" />
+                    <Setter Property="Cursor" Value="Hand" />
+                    <Setter Property="AutomationProperties.Name" Value="{Binding Cliente.Nome}" />
+                    <Setter Property="Template">
+                        <Setter.Value>
+                            <ControlTemplate TargetType="ListBoxItem">
+                                <Border x:Name="cartao" Background="{DynamicResource CorPainel}" BorderBrush="{DynamicResource CorBorda}"
+                                        BorderThickness="1" CornerRadius="8" Padding="14,12">
+                                    <ContentPresenter />
+                                </Border>
+                                <ControlTemplate.Triggers>
+                                    <Trigger Property="IsMouseOver" Value="True">
+                                        <Setter TargetName="cartao" Property="BorderBrush" Value="{DynamicResource CorBordaCampo}" />
+                                    </Trigger>
+                                    <Trigger Property="IsSelected" Value="True">
+                                        <Setter TargetName="cartao" Property="BorderBrush" Value="{DynamicResource CorPrimaria}" />
+                                        <Setter TargetName="cartao" Property="Background" Value="{DynamicResource CorSelecaoSuave}" />
+                                    </Trigger>
+                                </ControlTemplate.Triggers>
+                            </ControlTemplate>
+                        </Setter.Value>
+                    </Setter>
+                </Style>
+            </ListBox.ItemContainerStyle>
             <ListBox.ItemTemplate>
                 <DataTemplate>
-                    <Grid Margin="4,3">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
-                        <StackPanel>
-                            <TextBlock Text="{Binding Cliente.Nome}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
-                            <TextBlock Text="{Binding Contato}" FontSize="12" Opacity="0.7" />
+                    <StackPanel>
+                        <!-- Iniciais, nome e contato -->
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <Border Width="36" Height="36" CornerRadius="18" Background="{DynamicResource CorPrimaria}" VerticalAlignment="Top">
+                                <TextBlock Text="{Binding Iniciais}" FontSize="12.5" FontWeight="SemiBold" Foreground="{DynamicResource CorSobrePrimaria}"
+                                           HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            </Border>
+                            <StackPanel Grid.Column="1" Margin="10,0,0,0">
+                                <TextBlock Text="{Binding Cliente.Nome}" FontWeight="SemiBold" FontSize="14" TextTrimming="CharacterEllipsis"
+                                           ToolTip="{Binding Cliente.Nome}" />
+                                <TextBlock Text="{Binding Local}" FontSize="12" Foreground="{DynamicResource CorTextoSuave}" TextTrimming="CharacterEllipsis" />
+                            </StackPanel>
+                        </Grid>
+
+                        <!-- Deve | Limite | Última compra -->
+                        <Grid Margin="0,12,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel>
+                                <TextBlock Text="Deve" Style="{StaticResource RotuloCartao}" />
+                                <TextBlock Text="{Binding DeveTexto}">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock" BasedOn="{StaticResource ValorCartao}">
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding PassouLimite}" Value="True">
+                                                    <Setter Property="Foreground" Value="{DynamicResource CorPerigo}" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                            </StackPanel>
+                            <StackPanel Grid.Column="1">
+                                <TextBlock Text="Limite" Style="{StaticResource RotuloCartao}" />
+                                <TextBlock Text="{Binding LimiteTexto}" Style="{StaticResource ValorCartao}" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="2">
+                                <TextBlock Text="Última compra" Style="{StaticResource RotuloCartao}" />
+                                <TextBlock Text="{Binding UltimaCompraTexto}" Style="{StaticResource ValorCartao}" />
+                            </StackPanel>
+                        </Grid>
+
+                        <!-- Barrinha do limite: verde até o limite, vermelha quando passou -->
+                        <StackPanel Margin="0,12,0,0" Visibility="{Binding TemLimite, Converter={StaticResource BoolVis}}">
+                            <Grid Height="5">
+                                <Border Background="{DynamicResource CorBorda}" CornerRadius="3" />
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="{Binding ColunaUsada}" />
+                                        <ColumnDefinition Width="{Binding ColunaLivre}" />
+                                    </Grid.ColumnDefinitions>
+                                    <Border CornerRadius="3">
+                                        <Border.Style>
+                                            <Style TargetType="Border">
+                                                <Setter Property="Background" Value="{DynamicResource CorPositivo}" />
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding PassouLimite}" Value="True">
+                                                        <Setter Property="Background" Value="{DynamicResource CorPerigo}" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </Border.Style>
+                                    </Border>
+                                </Grid>
+                            </Grid>
+                            <TextBlock Text="{Binding TextoLimite}" FontSize="11.5" Margin="0,5,0,0" TextTrimming="CharacterEllipsis">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock">
+                                        <Setter Property="Foreground" Value="{DynamicResource CorTextoSuave}" />
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding PassouLimite}" Value="True">
+                                                <Setter Property="Foreground" Value="{DynamicResource CorPerigo}" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
                         </StackPanel>
-                        <TextBlock Grid.Column="1" Text="{Binding Divida}" VerticalAlignment="Center">
-                            <TextBlock.Style>
-                                <Style TargetType="TextBlock">
-                                    <Setter Property="Opacity" Value="0.6" />
-                                    <Style.Triggers>
-                                        <DataTrigger Binding="{Binding Deve}" Value="True">
-                                            <Setter Property="Foreground" Value="{DynamicResource CorAtencaoBorda}" />
-                                            <Setter Property="Opacity" Value="1" />
-                                            <Setter Property="FontWeight" Value="SemiBold" />
-                                        </DataTrigger>
-                                    </Style.Triggers>
-                                </Style>
-                            </TextBlock.Style>
-                        </TextBlock>
-                    </Grid>
+                    </StackPanel>
                 </DataTemplate>
             </ListBox.ItemTemplate>
         </ListBox>
 
-        <StackPanel Grid.Row="4" Orientation="Horizontal" Margin="0,10,0,0">
-            <Button Content="Vender para este cliente" Command="{Binding VenderCommand}" Style="{StaticResource BotaoPrimario}" />
-            <TextBlock Text="{Binding Resumo}" VerticalAlignment="Center" Margin="14,0,0,0" Opacity="0.75" />
-        </StackPanel>
+        <TextBlock Grid.Row="4" Margin="0,10,0,0" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource CorTextoSuave}">
+            <Run Text="{Binding Resumo, Mode=OneWay}" /><Run Text=" · Clique num cliente para escolher; duplo clique ou Enter abre o PDV. Cliente novo? Cadastre em Clientes." />
+        </TextBlock>
     </Grid>
 </UserControl>
