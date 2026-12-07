@@ -20,4 +20,12 @@ public partial class FechamentoView : UserControl
                 };
         };
     }
+
+    /// <summary>Enter no troco abre o caixa, como o "Abrir caixa [Enter]" da web.</summary>
+    private void Troco_KeyDown(object sender, System.Windows.Input.KeyEventArgs e)
+    {
+        if (e.Key != System.Windows.Input.Key.Enter || DataContext is not NexusLS.App.ViewModels.FechamentoViewModel vm) return;
+        e.Handled = true;
+        if (vm.AbrirCaixaCommand.CanExecute(null)) vm.AbrirCaixaCommand.Execute(null);
+    }
 }

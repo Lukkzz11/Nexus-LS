@@ -55,21 +55,21 @@ public sealed class CaixaComFechamentoTests : IDisposable
         Assert.Equal("R$ 30,00", vm.TicketMedioTexto.Replace(' ', ' '));
         Assert.Contains("1 cancelada", vm.CanceladasTexto);
         Assert.Equal(2, vm.FormasDoDia.Count);
-        Assert.Contains(vm.FormasDoDia, f => f.Total.Replace(' ', ' ') == "R$ 40,00" && f.Vendas == 1);
+        Assert.Contains(vm.FormasDoDia, f => f.Total.Replace(' ', ' ') == "R$ 40" && f.Vendas == 1);
     }
 
     [Fact]
     public async Task Situacao_do_caixa_acompanha_abrir_e_fechar()
     {
         var vm = await NovoCaixaAsync(_ => true);
-        Assert.Equal("Caixa fechado", vm.Fechamento!.SituacaoTexto);
+        Assert.Equal("Fechado", vm.Fechamento!.SituacaoTexto);
 
         vm.Fechamento.TrocoInicialTexto = "50,00";
         await vm.Fechamento.AbrirCaixaCommand.ExecuteAsync(null);
-        Assert.StartsWith("Caixa nº", vm.Fechamento.SituacaoTexto);
+        Assert.StartsWith("Aberto desde", vm.Fechamento.SituacaoTexto);
 
         await vm.Fechamento.FecharRapidoCommand.ExecuteAsync(null);
-        Assert.Equal("Caixa fechado", vm.Fechamento.SituacaoTexto);
+        Assert.Equal("Fechado", vm.Fechamento.SituacaoTexto);
     }
 
     [Fact]

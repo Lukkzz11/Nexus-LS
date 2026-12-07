@@ -106,7 +106,7 @@ public sealed class CaixaEMaisVendidosTests : IDisposable
 
         Assert.Contains("Cliente desistiu", caixa.TextoCancelamento);
         Assert.Contains("NÃO foi devolvido", caixa.TextoCancelamento);
-        Assert.Contains("Operador: Caixa", caixa.TextoOperador);
+        Assert.Contains("vendedor Caixa", caixa.TextoOperador);
     }
 
     [Fact]

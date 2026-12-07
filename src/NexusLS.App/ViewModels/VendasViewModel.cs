@@ -146,6 +146,9 @@ public partial class VendasViewModel : ViewModelBase
     [NotifyPropertyChangedFor(nameof(PodeCancelar))]
     [NotifyPropertyChangedFor(nameof(TemSelecao))]
     [NotifyPropertyChangedFor(nameof(TextoOperador))]
+    [NotifyPropertyChangedFor(nameof(TextoFormaVenda))]
+    [NotifyPropertyChangedFor(nameof(TextoTroco))]
+    [NotifyPropertyChangedFor(nameof(TextoDesconto))]
     [NotifyPropertyChangedFor(nameof(TextoCliente))]
     [NotifyPropertyChangedFor(nameof(TextoCancelamento))]
     [NotifyCanExecuteChangedFor(nameof(CancelarVendaCommand))]
@@ -156,8 +159,22 @@ public partial class VendasViewModel : ViewModelBase
 
     public bool TemSelecao => Selecionada is not null;
 
-    /// <summary>Linha de texto sobre quem vendeu (vazia se a venda é antiga e não tem operador).</summary>
-    public string TextoOperador => Selecionada?.Operador is { Length: > 0 } o ? $"Operador: {o}" : "";
+    /// <summary>"· vendedor Lucas · Varejo", depois da data (sem o vendedor se a venda é antiga e não tem operador).</summary>
+    public string TextoOperador => Selecionada is not { } v ? ""
+        : (v.Operador is { Length: > 0 } o ? $" · vendedor {o}" : "") + (v.TabelaPreco == TabelaPreco.Atacado ? " · Atacado" : " · Varejo");
+
+    /// <summary>"Pix", "Cartão crédito em 3x" (embaixo do total).</summary>
+    public string TextoFormaVenda => Selecionada is not { } v ? ""
+        : SelecaoPagamento.Nome(v.FormaPagamento) + (v.Parcelas > 1 ? $" em {v.Parcelas}x" : "");
+
+    /// <summary>"troco R$ 10,00" só quando houve troco.</summary>
+    public string TextoTroco => Selecionada is { TrocoCentavos: > 0 } v ? "troco " + Dinheiro.Formatar(v.TrocoCentavos) : "";
+
+    /// <summary>"— " sem desconto; "− R$ 10,00" com desconto.</summary>
+    public string TextoDesconto => Selecionada is { DescontoCentavos: > 0 } v ? "− " + Dinheiro.Formatar(v.DescontoCentavos) : "—";
+
+    private static string SemCentavos(long centavos) =>
+        "R$ " + Math.Round(centavos / 100m, MidpointRounding.AwayFromZero).ToString("N0", new System.Globalization.CultureInfo("pt-BR"));
 
     /// <summary>Para quem foi a venda (a prazo ou com cliente). Venda sem cliente mostra "Consumidor final".</summary>
     public string TextoCliente
@@ -213,10 +230,11 @@ public partial class VendasViewModel : ViewModelBase
         TotalDiaTexto = Dinheiro.Formatar(totalValido);
         QuantidadeVendasTexto = validas.ToString();
         TicketMedioTexto = Dinheiro.Formatar(validas == 0 ? 0 : totalValido / validas);
-        CanceladasTexto = canceladas == 0 ? "" : $"{canceladas} cancelada(s), não somadas";
+        CanceladasTexto = canceladas == 0 ? "nenhuma cancelada" : $"{canceladas} cancelada(s)";
+        // Selos por forma, do maior para o menor, em reais sem centavos (como na web).
         FormasDoDia.Clear();
-        foreach (var r in RelatorioService.ResumoPorForma(lista))
-            FormasDoDia.Add(new LinhaFormaDoDia(SelecaoPagamento.Nome(r.Forma), Dinheiro.Formatar(r.TotalCentavos), r.Vendas));
+        foreach (var r in RelatorioService.ResumoPorForma(lista).OrderByDescending(r => r.TotalCentavos))
+            FormasDoDia.Add(new LinhaFormaDoDia(SelecaoPagamento.Nome(r.Forma), SemCentavos(r.TotalCentavos), r.Vendas));
 
         if (idSelecionado is int id) Selecionada = Vendas.FirstOrDefault(v => v.Id == id);
     });

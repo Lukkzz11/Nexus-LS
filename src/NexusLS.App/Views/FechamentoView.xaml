@@ -97,6 +97,75 @@
                 </Setter.Value>
             </Setter>
         </Style>
+        <!-- Título do painel com traço embaixo (.titulo da web) -->
+        <Style x:Key="BarraTitulo" TargetType="Border">
+            <Setter Property="BorderBrush" Value="{DynamicResource CorBorda}" />
+            <Setter Property="BorderThickness" Value="0,0,0,1" />
+            <Setter Property="Padding" Value="18,12" />
+        </Style>
+        <!-- Ícone redondo de 30 da tabela de conferência (.cx-forma .ini-ic) -->
+        <Style x:Key="IconeForma" TargetType="Border">
+            <Setter Property="Width" Value="30" />
+            <Setter Property="Height" Value="30" />
+            <Setter Property="CornerRadius" Value="15" />
+            <Setter Property="Background" Value="{DynamicResource CorCabecalho}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource CorBorda}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Margin" Value="0,0,10,0" />
+        </Style>
+        <!-- Selo da diferença: Tag "" = texto cinza "confere"; "ok" verde; "aviso" âmbar (sobrou); "perigo" vermelho (faltou) -->
+        <Style x:Key="SeloDiferenca" TargetType="TextBlock">
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="FontSize" Value="12.5" />
+            <Setter Property="Margin" Value="12,0,0,0" />
+            <Setter Property="Foreground" Value="{DynamicResource CorTextoSuave}" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource Self}}" Value="ok">
+                    <Setter Property="Foreground" Value="{DynamicResource CorPositivo}" />
+                    <Setter Property="FontWeight" Value="SemiBold" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource Self}}" Value="aviso">
+                    <Setter Property="Foreground" Value="{DynamicResource CorAtencaoTexto}" />
+                    <Setter Property="FontWeight" Value="SemiBold" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource Self}}" Value="perigo">
+                    <Setter Property="Foreground" Value="{DynamicResource CorPerigo}" />
+                    <Setter Property="FontWeight" Value="SemiBold" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+        <!-- Uma linha dos fechamentos anteriores: data, esperado e contado, o selo e "Conferir de novo" -->
+        <DataTemplate x:Key="LinhaHistorico">
+            <Border BorderBrush="{DynamicResource CorBorda}" BorderThickness="0,1,0,0" Padding="18,10">
+                <Grid ToolTip="{Binding Quando}">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock Text="{Binding Data}" FontSize="13" FontWeight="SemiBold" />
+                        <TextBlock Text="{Binding Detalhe}" FontSize="12" Foreground="{DynamicResource CorTextoSuave}" TextWrapping="Wrap" />
+                        <TextBlock Text="{Binding Observacao}" FontSize="12" Foreground="{DynamicResource CorTextoSuave}" TextWrapping="Wrap"
+                                   Visibility="{Binding Observacao, Converter={StaticResource TextoVis}}" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="8,0,0,0">
+                        <Ellipse x:Name="ponto" Width="7" Height="7" Margin="0,0,6,0" VerticalAlignment="Center" Fill="{DynamicResource CorPerigo}" />
+                        <TextBlock x:Name="sit" Text="{Binding Situacao}" FontSize="12.5" FontWeight="SemiBold" Foreground="{DynamicResource CorPerigo}" />
+                    </StackPanel>
+                    <Button Grid.Column="2" Content="Conferir de novo" Style="{StaticResource BotaoSecundario}" FontSize="12" Padding="10,3" MinHeight="0"
+                            VerticalAlignment="Center" Margin="10,0,0,0"
+                            Command="{Binding DataContext.ConferirDeNovoCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                            CommandParameter="{Binding}" />
+                </Grid>
+            </Border>
+            <DataTemplate.Triggers>
+                <DataTrigger Binding="{Binding Nivel}" Value="ok">
+                    <Setter TargetName="ponto" Property="Fill" Value="{DynamicResource CorPositivo}" />
+                    <Setter TargetName="sit" Property="Foreground" Value="{DynamicResource CorPositivo}" />
+                </DataTrigger>
+            </DataTemplate.Triggers>
+        </DataTemplate>
     </UserControl.Resources>
 
     <Grid>
@@ -109,316 +178,371 @@
         <ScrollViewer VerticalScrollBarVisibility="Auto">
             <StackPanel Margin="0,0,6,0">
 
-                <!-- Sem caixa aberto -->
-                <Border Style="{StaticResource Painel}" Margin="0,0,0,16" MaxWidth="460" HorizontalAlignment="Left"
+                <!-- ===== Caixa fechado: abrir aqui (como o cartão da web) ===== -->
+                <Border Style="{StaticResource Painel}" Padding="24,22" Margin="0,0,0,16"
                         Visibility="{Binding PodeAbrir, Converter={StaticResource BoolVis}}">
-                    <StackPanel Width="400">
-                        <TextBlock Text="Abrir o caixa" Style="{StaticResource TituloCartao}" FontSize="17" />
-                        <TextBlock Text="Quanto de troco há na gaveta agora?" Style="{StaticResource RotuloPequeno}" Margin="0,6,0,4" />
-                        <Grid>
-                            <TextBox Style="{StaticResource CampoReais}" FontSize="18" Height="40" AutomationProperties.Name="Troco inicial"
-                                     Text="{Binding TrocoInicialTexto, UpdateSourceTrigger=PropertyChanged}" />
-                            <TextBlock Style="{StaticResource PrefixoReais}" />
-                        </Grid>
-                        <Button Content="Abrir caixa" Style="{StaticResource BotaoPrimario}" Margin="0,14,0,0" HorizontalAlignment="Right"
-                                Command="{Binding AbrirCaixaCommand}" />
-                    </StackPanel>
-                </Border>
-
-                <!-- ===== Conferir e fechar ===== -->
-                <Border Style="{StaticResource Painel}" Padding="18,16" Margin="0,0,0,16"
-                        Visibility="{Binding PodeConferir, Converter={StaticResource BoolVis}}">
-                    <StackPanel>
-                        <Grid>
-                            <TextBlock Text="Conferir e fechar" Style="{StaticResource TituloCartao}" />
-                            <TextBlock Text="Conte e digite. Campo vazio = confere com o esperado." Style="{StaticResource RotuloPequeno}"
-                                       HorizontalAlignment="Right" VerticalAlignment="Center" />
-                        </Grid>
-                        <TextBlock Text="{Binding Cabecalho}" FontSize="12.5" Foreground="{DynamicResource CorTextoSuave}" TextWrapping="Wrap" Margin="0,4,0,10" />
-
-                        <!-- Os números do turno: uma faixa só, dividida em quatro -->
-                        <Border BorderBrush="{DynamicResource CorBorda}" BorderThickness="1" CornerRadius="6">
-                            <Grid>
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="1.4*" />
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="*" />
-                                </Grid.ColumnDefinitions>
-                                <Border Style="{StaticResource ParteDoTurno}">
-                                    <StackPanel>
-                                        <TextBlock Text="Vendas" Style="{StaticResource RotuloPequeno}" />
-                                        <TextBlock Text="{Binding QuantidadeVendasValor}" Style="{StaticResource NumeroDoTurno}" />
-                                    </StackPanel>
-                                </Border>
-                                <Border Grid.Column="1" Style="{StaticResource ParteDoTurno}">
-                                    <StackPanel>
-                                        <TextBlock Text="Dinheiro esperado" Style="{StaticResource RotuloPequeno}" />
-                                        <TextBlock Text="{Binding EsperadoDinheiroValor}" Style="{StaticResource NumeroDoTurno}" />
-                                        <TextBlock Text="{Binding ComposicaoDinheiro}" FontSize="11.5" Foreground="{DynamicResource CorTextoSuave}" TextWrapping="Wrap" />
-                                    </StackPanel>
-                                </Border>
-                                <Border Grid.Column="2" Style="{StaticResource ParteDoTurno}">
-                                    <StackPanel>
-                                        <TextBlock Text="Cartão esperado" Style="{StaticResource RotuloPequeno}" />
-                                        <TextBlock Text="{Binding EsperadoCartaoValor}" Style="{StaticResource NumeroDoTurno}" />
-                                    </StackPanel>
-                                </Border>
-                                <Border Grid.Column="3" Style="{StaticResource ParteDoTurno}" BorderThickness="0">
-                                    <StackPanel>
-                                        <TextBlock Text="Pix esperado" Style="{StaticResource RotuloPequeno}" />
-                                        <TextBlock Text="{Binding EsperadoPixValor}" Style="{StaticResource NumeroDoTurno}" />
-                                    </StackPanel>
-                                </Border>
-                            </Grid>
+                    <Grid>
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+                        <Border Width="52" Height="52" CornerRadius="26" Background="{DynamicResource CorCabecalho}" BorderBrush="{DynamicResource CorBorda}"
+                                BorderThickness="1" VerticalAlignment="Top" Margin="0,0,18,0">
+                            <ui:SymbolIcon Symbol="Money24" FontSize="26" Foreground="{DynamicResource CorAviso}" HorizontalAlignment="Center" VerticalAlignment="Center" />
                         </Border>
-                        <TextBlock Text="{Binding ResumoVendas}" Style="{StaticResource RotuloPequeno}" TextWrapping="Wrap" Margin="0,8,0,8" />
-
-                        <!-- Esperado | Contado | Diferença -->
-                        <Border BorderBrush="{DynamicResource CorBorda}" BorderThickness="0,0,0,1" Padding="0,0,0,6">
-                            <Grid TextElement.FontSize="12" TextElement.Foreground="{DynamicResource CorTextoSuave}">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="120" />
-                                    <ColumnDefinition Width="190" />
-                                    <ColumnDefinition Width="130" />
-                                </Grid.ColumnDefinitions>
-                                <TextBlock Grid.Column="1" Text="Esperado" HorizontalAlignment="Right" />
-                                <TextBlock Grid.Column="2" Text="Contado" Margin="16,0,0,0" />
-                                <TextBlock Grid.Column="3" Text="Diferença" Margin="12,0,0,0" />
-                            </Grid>
-                        </Border>
-
-                        <Border Style="{StaticResource LinhaConferencia}">
-                            <Grid>
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="120" />
-                                    <ColumnDefinition Width="190" />
-                                    <ColumnDefinition Width="130" />
-                                </Grid.ColumnDefinitions>
-                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                    <ui:SymbolIcon Symbol="Money24" FontSize="16" Width="28" HorizontalAlignment="Left" VerticalAlignment="Center" Foreground="{DynamicResource CorTextoSuave}" />
-                                    <TextBlock Text="Dinheiro na gaveta" FontWeight="SemiBold" VerticalAlignment="Center" />
-                                </StackPanel>
-                                <TextBlock Grid.Column="1" Text="{Binding EsperadoDinheiroValor}" HorizontalAlignment="Right" VerticalAlignment="Center" />
-                                <Grid Grid.Column="2" Margin="16,0,0,0">
-                                    <TextBox Style="{StaticResource CampoReais}" AutomationProperties.Name="Dinheiro conferido"
-                                             Text="{Binding ConferidoDinheiroTexto, UpdateSourceTrigger=PropertyChanged}" />
-                                    <TextBlock Style="{StaticResource PrefixoReais}" />
-                                </Grid>
-                                <TextBlock Grid.Column="3" Text="{Binding DiferencaDinheiro}" Style="{StaticResource TextoDiferencaLinha}" />
-                            </Grid>
-                        </Border>
-                        <Border Style="{StaticResource LinhaConferencia}">
-                            <Grid>
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="120" />
-                                    <ColumnDefinition Width="190" />
-                                    <ColumnDefinition Width="130" />
-                                </Grid.ColumnDefinitions>
-                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                    <ui:SymbolIcon Symbol="Payment24" FontSize="16" Width="28" HorizontalAlignment="Left" VerticalAlignment="Center" Foreground="{DynamicResource CorTextoSuave}" />
-                                    <TextBlock Text="Cartão (maquininha)" FontWeight="SemiBold" VerticalAlignment="Center" />
-                                </StackPanel>
-                                <TextBlock Grid.Column="1" Text="{Binding EsperadoCartaoValor}" HorizontalAlignment="Right" VerticalAlignment="Center" />
-                                <Grid Grid.Column="2" Margin="16,0,0,0">
-                                    <TextBox Style="{StaticResource CampoReais}" AutomationProperties.Name="Cartão conferido"
-                                             Text="{Binding ConferidoCartaoTexto, UpdateSourceTrigger=PropertyChanged}" />
-                                    <TextBlock Style="{StaticResource PrefixoReais}" />
-                                </Grid>
-                                <TextBlock Grid.Column="3" Text="{Binding DiferencaCartao}" Style="{StaticResource TextoDiferencaLinha}" />
-                            </Grid>
-                        </Border>
-                        <Border Style="{StaticResource LinhaConferencia}">
-                            <Grid>
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="120" />
-                                    <ColumnDefinition Width="190" />
-                                    <ColumnDefinition Width="130" />
-                                </Grid.ColumnDefinitions>
-                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                    <ui:SymbolIcon Symbol="QrCode24" FontSize="16" Width="28" HorizontalAlignment="Left" VerticalAlignment="Center" Foreground="{DynamicResource CorTextoSuave}" />
-                                    <TextBlock Text="Pix" FontWeight="SemiBold" VerticalAlignment="Center" />
-                                </StackPanel>
-                                <TextBlock Grid.Column="1" Text="{Binding EsperadoPixValor}" HorizontalAlignment="Right" VerticalAlignment="Center" />
-                                <Grid Grid.Column="2" Margin="16,0,0,0">
-                                    <TextBox Style="{StaticResource CampoReais}" AutomationProperties.Name="Pix conferido"
-                                             Text="{Binding ConferidoPixTexto, UpdateSourceTrigger=PropertyChanged}" />
-                                    <TextBlock Style="{StaticResource PrefixoReais}" />
-                                </Grid>
-                                <TextBlock Grid.Column="3" Text="{Binding DiferencaPix}" Style="{StaticResource TextoDiferencaLinha}" />
-                            </Grid>
-                        </Border>
-
-                        <TextBlock Text="Observação (obrigatória se houver diferença ou conferência refeita)" Style="{StaticResource RotuloPequeno}"
-                                   TextWrapping="Wrap" Margin="0,14,0,4" />
-                        <TextBox AutomationProperties.Name="Observação do fechamento" Height="56" TextWrapping="Wrap" AcceptsReturn="True"
-                                 VerticalContentAlignment="Top" Padding="8,6"
-                                 Text="{Binding Observacao, UpdateSourceTrigger=PropertyChanged}" />
-
-                        <Grid Margin="0,12,0,0">
-                            <TextBlock Text="{Binding TextoDiferenca}" FontSize="12.5" FontWeight="SemiBold" VerticalAlignment="Center"
-                                       TextWrapping="Wrap" Margin="0,0,140,0" Foreground="{DynamicResource CorTextoSuave}" />
-                            <Button Content="Fechar caixa" Style="{StaticResource BotaoPrimario}" HorizontalAlignment="Right"
-                                    Command="{Binding FecharRapidoCommand}" ToolTip="Mostra o resumo e pede a confirmação" />
-                        </Grid>
-                    </StackPanel>
-                </Border>
-
-                <!-- ===== Movimentar o caixa: sangria, reforço, despesa, entrada ===== -->
-                <Border Style="{StaticResource Painel}" Padding="18,16"
-                        Visibility="{Binding TurnoAberto, Converter={StaticResource BoolVis}}">
-                    <StackPanel>
-                        <TextBlock Text="Movimentar o caixa" Style="{StaticResource TituloCartao}" />
-                        <ListBox ItemsSource="{Binding OpcoesMovimento}" SelectedItem="{Binding MovimentoSelecionado}"
-                                 DisplayMemberPath="Texto" ItemContainerStyle="{StaticResource SegmentoMovimento}"
-                                 BorderThickness="0" Background="Transparent" Margin="0,10,0,0" HorizontalAlignment="Left"
-                                 ScrollViewer.HorizontalScrollBarVisibility="Disabled"
-                                 AutomationProperties.Name="Tipo de movimento">
-                            <ListBox.ItemsPanel>
-                                <ItemsPanelTemplate>
-                                    <WrapPanel />
-                                </ItemsPanelTemplate>
-                            </ListBox.ItemsPanel>
-                        </ListBox>
-                        <Grid Margin="0,10,0,0">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="160" />
-                                <ColumnDefinition Width="12" />
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="12" />
-                                <ColumnDefinition Width="Auto" />
-                            </Grid.ColumnDefinitions>
-                            <StackPanel>
-                                <TextBlock Text="Valor" Style="{StaticResource RotuloPequeno}" Margin="0,0,0,4" />
-                                <Grid>
-                                    <TextBox Style="{StaticResource CampoReais}" AutomationProperties.Name="Valor do movimento"
-                                             Text="{Binding MovimentoValorTexto, UpdateSourceTrigger=PropertyChanged}" />
-                                    <TextBlock Style="{StaticResource PrefixoReais}" />
-                                </Grid>
+                        <StackPanel Grid.Column="1">
+                            <StackPanel Orientation="Horizontal">
+                                <Ellipse Width="7" Height="7" Fill="{DynamicResource CorAviso}" Margin="0,0,6,0" VerticalAlignment="Center" />
+                                <TextBlock Text="Caixa fechado" FontSize="12.5" Foreground="{DynamicResource CorAviso}" />
                             </StackPanel>
-                            <StackPanel Grid.Column="2">
-                                <TextBlock Text="Descrição (obrigatória em despesa e entrada avulsa)" Style="{StaticResource RotuloPequeno}"
-                                           TextTrimming="CharacterEllipsis" Margin="0,0,0,4" />
-                                <TextBox AutomationProperties.Name="Descrição do movimento"
-                                         Text="{Binding MovimentoDescricao, UpdateSourceTrigger=PropertyChanged}" />
+                            <TextBlock Text="Abrir o caixa" FontSize="18" FontWeight="SemiBold" Margin="0,6,0,4" />
+                            <TextBlock Text="Conte o dinheiro da gaveta e digite o troco. As vendas só podem ser finalizadas com o caixa aberto."
+                                       FontSize="13" Foreground="{DynamicResource CorTextoSuave}" TextWrapping="Wrap" Margin="0,0,0,14" />
+                            <TextBlock Text="Quanto de troco há na gaveta agora?" Style="{StaticResource RotuloPequeno}" Margin="0,0,0,4" />
+                            <StackPanel Orientation="Horizontal">
+                                <Grid Width="220">
+                                    <TextBox Style="{StaticResource CampoReais}" FontSize="22" FontWeight="SemiBold" Height="48" Padding="40,0,10,0"
+                                             AutomationProperties.Name="Troco inicial" KeyDown="Troco_KeyDown"
+                                             Text="{Binding TrocoInicialTexto, UpdateSourceTrigger=PropertyChanged}" />
+                                    <TextBlock Style="{StaticResource PrefixoReais}" FontSize="15" Margin="12,0,0,0" />
+                                </Grid>
+                                <Button Style="{StaticResource BotaoPrimario}" Height="48" Padding="18,0" Margin="10,0,0,0" FontSize="14"
+                                        AutomationProperties.Name="Abrir caixa" Command="{Binding AbrirCaixaCommand}">
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="Abrir caixa" VerticalAlignment="Center" />
+                                        <Border Margin="8,0,0,0" Padding="5,0" CornerRadius="4" BorderThickness="1" BorderBrush="#66FFFFFF" Background="#1FFFFFFF"
+                                                VerticalAlignment="Center">
+                                            <TextBlock Text="Enter" FontSize="11" />
+                                        </Border>
+                                    </StackPanel>
+                                </Button>
                             </StackPanel>
-                            <Button Grid.Column="4" Content="Registrar" Style="{StaticResource BotaoSecundario}" VerticalAlignment="Bottom"
-                                    Command="{Binding RegistrarMovimentoCommand}" />
-                        </Grid>
-                        <ItemsControl ItemsSource="{Binding Lancamentos}" Margin="0,12,0,0">
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate>
-                                    <Border BorderBrush="{DynamicResource CorLinhaGrade}" BorderThickness="0,1,0,0" Padding="0,7">
-                                        <TextBlock Text="{Binding}" FontSize="12.5" TextWrapping="Wrap" />
-                                    </Border>
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
-                    </StackPanel>
-                </Border>
-            </StackPanel>
-        </ScrollViewer>
-
-        <!-- ===== Relatório e histórico ===== -->
-        <DockPanel Grid.Column="2">
-            <!-- Relatório em PDF: sempre no alto, à vista -->
-            <Border DockPanel.Dock="Top" Style="{StaticResource Painel}" Margin="0,0,0,16" Padding="18,16"
-                    Visibility="{Binding TemRelatorioPeriodo, Converter={StaticResource BoolVis}}">
-                <StackPanel>
-                    <TextBlock Text="Relatório por período (PDF)" Style="{StaticResource TituloCartao}"
-                               ToolTip="Turnos, vendas por forma de pagamento, sangrias, reforços, despesas e diferenças. Canceladas não entram." />
-                    <Grid Margin="0,10,0,10">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="10" />
-                            <ColumnDefinition Width="*" />
-                        </Grid.ColumnDefinitions>
-                        <StackPanel>
-                            <TextBlock Text="De" Style="{StaticResource RotuloPequeno}" Margin="0,0,0,4" />
-                            <DatePicker SelectedDateFormat="Short" SelectedDate="{Binding RelatorioDe}" AutomationProperties.Name="Relatório de" />
-                        </StackPanel>
-                        <StackPanel Grid.Column="2">
-                            <TextBlock Text="Até" Style="{StaticResource RotuloPequeno}" Margin="0,0,0,4" />
-                            <DatePicker SelectedDateFormat="Short" SelectedDate="{Binding RelatorioAte}" AutomationProperties.Name="Relatório até" />
+                            <Border Margin="0,12,0,0" Padding="12,9" CornerRadius="6" BorderThickness="1" BorderBrush="{DynamicResource CorBorda}"
+                                    Background="{DynamicResource CorCabecalho}">
+                                <StackPanel Orientation="Horizontal">
+                                    <ui:SymbolIcon Symbol="Money24" FontSize="15" Foreground="{DynamicResource CorTextoSuave}" Margin="0,0,8,0" />
+                                    <TextBlock Text="{Binding UltimoFechamentoTexto}" FontSize="12.5" Foreground="{DynamicResource CorTextoSuave}" TextWrapping="Wrap" />
+                                </StackPanel>
+                            </Border>
                         </StackPanel>
                     </Grid>
-                    <Button Content="Gerar PDF" Style="{StaticResource BotaoSecundario}" HorizontalAlignment="Right"
-                            AutomationProperties.Name="Gerar PDF do caixa" Command="{Binding GerarRelatorioPdfCommand}" />
-                </StackPanel>
-            </Border>
+                </Border>
 
-            <Border Style="{StaticResource Painel}" Padding="0">
-                <DockPanel>
-                    <TextBlock DockPanel.Dock="Top" Text="Fechamentos anteriores" Style="{StaticResource TituloCartao}" Margin="18,16,18,6" />
-                    <Grid>
-                        <v:EstadoVazio Ilustracao="caixa" Tamanho="80" Titulo="Nenhum fechamento feito ainda"
-                                       Texto="Quando você fechar o caixa, o fechamento aparece aqui." VerticalAlignment="Top" Margin="0,0,0,16">
-                            <v:EstadoVazio.Style>
-                                <Style TargetType="v:EstadoVazio">
+                <!-- Caixa fechado: os fechamentos anteriores ficam aqui embaixo (como na web) -->
+                <Border Style="{StaticResource Painel}" Padding="0" Margin="0,0,0,16"
+                        Visibility="{Binding PodeAbrir, Converter={StaticResource BoolVis}}">
+                    <StackPanel>
+                        <Border Style="{StaticResource BarraTitulo}">
+                            <TextBlock Text="Fechamentos anteriores" Style="{StaticResource TituloCartao}" />
+                        </Border>
+                        <TextBlock Text="Nenhum fechamento feito ainda." FontSize="13" Margin="18,12,18,16">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock">
                                     <Setter Property="Visibility" Value="Collapsed" />
+                                    <Setter Property="Foreground" Value="{DynamicResource CorTextoSuave}" />
                                     <Style.Triggers>
                                         <DataTrigger Binding="{Binding Historico.Count}" Value="0">
                                             <Setter Property="Visibility" Value="Visible" />
                                         </DataTrigger>
                                     </Style.Triggers>
                                 </Style>
-                            </v:EstadoVazio.Style>
-                        </v:EstadoVazio>
-                        <ListBox x:Name="ListaHistorico" ItemsSource="{Binding Historico}" BorderThickness="0" Background="Transparent"
-                                 HorizontalContentAlignment="Stretch" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
-                                 AutomationProperties.Name="Histórico de fechamentos">
-                            <ListBox.ItemContainerStyle>
-                                <Style TargetType="ListBoxItem">
-                                    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
-                                    <Setter Property="Template">
-                                        <Setter.Value>
-                                            <ControlTemplate TargetType="ListBoxItem">
-                                                <Border BorderBrush="{DynamicResource CorLinhaGrade}" BorderThickness="0,1,0,0" Padding="18,10">
-                                                    <ContentPresenter />
-                                                </Border>
-                                            </ControlTemplate>
-                                        </Setter.Value>
-                                    </Setter>
-                                </Style>
-                            </ListBox.ItemContainerStyle>
-                            <ListBox.ItemTemplate>
-                                <DataTemplate>
-                                    <Grid>
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="*" />
-                                            <ColumnDefinition Width="Auto" />
-                                        </Grid.ColumnDefinitions>
+                            </TextBlock.Style>
+                        </TextBlock>
+                        <ItemsControl ItemsSource="{Binding Historico}" ItemTemplate="{StaticResource LinhaHistorico}" Focusable="False" />
+                    </StackPanel>
+                </Border>
+
+                <!-- ===== Conferir e fechar ===== -->
+                <Border Style="{StaticResource Painel}" Padding="0" Margin="0,0,0,16"
+                        Visibility="{Binding PodeConferir, Converter={StaticResource BoolVis}}">
+                    <StackPanel>
+                        <Border Style="{StaticResource BarraTitulo}">
+                            <Grid>
+                                <TextBlock Text="Conferir e fechar" Style="{StaticResource TituloCartao}" ToolTip="{Binding Cabecalho}" />
+                                <TextBlock Text="Conte e digite. Campo vazio = confere com o esperado." Style="{StaticResource RotuloPequeno}"
+                                           HorizontalAlignment="Right" VerticalAlignment="Center" />
+                            </Grid>
+                        </Border>
+                        <StackPanel Margin="18,16">
+                            <!-- Os números do turno: uma faixa só, dividida em quatro -->
+                            <Border BorderBrush="{DynamicResource CorBorda}" BorderThickness="1" CornerRadius="6">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="1.4*" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <Border Style="{StaticResource ParteDoTurno}">
                                         <StackPanel>
-                                            <TextBlock Text="{Binding Quando}" FontSize="13" FontWeight="SemiBold" TextWrapping="Wrap" />
-                                            <StackPanel Orientation="Horizontal" Margin="0,2,0,0">
-                                                <Ellipse x:Name="ponto" Width="7" Height="7" Margin="0,0,6,0" VerticalAlignment="Center"
-                                                         Fill="{DynamicResource CorPerigo}" />
-                                                <TextBlock x:Name="dif" Text="{Binding Diferenca}" FontSize="12.5" FontWeight="SemiBold"
-                                                           Foreground="{DynamicResource CorPerigo}" />
-                                            </StackPanel>
-                                            <TextBlock Text="{Binding Observacao}" FontSize="12" Foreground="{DynamicResource CorTextoSuave}" TextWrapping="Wrap" />
+                                            <TextBlock Text="Vendas" Style="{StaticResource RotuloPequeno}" />
+                                            <TextBlock Text="{Binding QuantidadeVendasValor}" Style="{StaticResource NumeroDoTurno}" />
+                                            <TextBlock Text="{Binding VendasDetalhe}" FontSize="11.5" Foreground="{DynamicResource CorTextoSuave}" TextWrapping="Wrap" />
                                         </StackPanel>
-                                        <Button Grid.Column="1" Content="Conferir de novo" Style="{StaticResource BotaoSecundario}" FontSize="12"
-                                                VerticalAlignment="Center" Margin="8,0,0,0"
-                                                Command="{Binding DataContext.ConferirDeNovoCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                                CommandParameter="{Binding}" />
+                                    </Border>
+                                    <Border Grid.Column="1" Style="{StaticResource ParteDoTurno}">
+                                        <StackPanel>
+                                            <TextBlock Text="Dinheiro esperado" Style="{StaticResource RotuloPequeno}" />
+                                            <TextBlock Style="{StaticResource NumeroDoTurno}" AutomationProperties.Name="Dinheiro esperado">
+                                                <Run Text="{Binding EsperadoDinheiroReais, Mode=OneWay}" /><Run Text="{Binding EsperadoDinheiroCentavos, Mode=OneWay}" FontSize="10" BaselineAlignment="TextTop" />
+                                            </TextBlock>
+                                            <TextBlock Text="{Binding ComposicaoDinheiro}" FontSize="11.5" Foreground="{DynamicResource CorTextoSuave}" TextWrapping="Wrap"
+                                                       ToolTip="troco + vendas em dinheiro + reforços/entradas − sangrias/despesas" />
+                                        </StackPanel>
+                                    </Border>
+                                    <Border Grid.Column="2" Style="{StaticResource ParteDoTurno}">
+                                        <StackPanel>
+                                            <TextBlock Text="Cartão esperado" Style="{StaticResource RotuloPequeno}" />
+                                            <TextBlock Style="{StaticResource NumeroDoTurno}" AutomationProperties.Name="Cartão esperado">
+                                                <Run Text="{Binding EsperadoCartaoReais, Mode=OneWay}" /><Run Text="{Binding EsperadoCartaoCentavos, Mode=OneWay}" FontSize="10" BaselineAlignment="TextTop" />
+                                            </TextBlock>
+                                        </StackPanel>
+                                    </Border>
+                                    <Border Grid.Column="3" Style="{StaticResource ParteDoTurno}" BorderThickness="0">
+                                        <StackPanel>
+                                            <TextBlock Text="Pix esperado" Style="{StaticResource RotuloPequeno}" />
+                                            <TextBlock Style="{StaticResource NumeroDoTurno}" AutomationProperties.Name="Pix esperado">
+                                                <Run Text="{Binding EsperadoPixReais, Mode=OneWay}" /><Run Text="{Binding EsperadoPixCentavos, Mode=OneWay}" FontSize="10" BaselineAlignment="TextTop" />
+                                            </TextBlock>
+                                        </StackPanel>
+                                    </Border>
+                                </Grid>
+                            </Border>
+                            <TextBlock Text="{Binding ForaDaGaveta}" FontSize="12" Foreground="{DynamicResource CorTextoSuave}" TextWrapping="Wrap" Margin="0,8,0,0"
+                                       Visibility="{Binding ForaDaGaveta, Converter={StaticResource TextoVis}}" />
+
+                            <!-- Esperado | Contado | Diferença, numa tabela com borda -->
+                            <Border BorderBrush="{DynamicResource CorBorda}" BorderThickness="1" CornerRadius="6" Margin="0,12,0,0">
+                                <StackPanel>
+                                    <Border Background="{DynamicResource CorCabecalho}" BorderBrush="{DynamicResource CorBorda}" BorderThickness="0,0,0,1"
+                                            Padding="12,8" CornerRadius="6,6,0,0">
+                                        <Grid TextElement.FontSize="12" TextElement.FontWeight="SemiBold" TextElement.Foreground="{DynamicResource CorTextoSuave}">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*" /><ColumnDefinition Width="140" /><ColumnDefinition Width="190" /><ColumnDefinition Width="170" />
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock Grid.Column="1" Text="Esperado" HorizontalAlignment="Right" Margin="0,0,20,0" />
+                                            <TextBlock Grid.Column="2" Text="Contado" />
+                                            <TextBlock Grid.Column="3" Text="Diferença" Margin="12,0,0,0" />
+                                        </Grid>
+                                    </Border>
+                                    <Border BorderBrush="{DynamicResource CorBorda}" BorderThickness="0,0,0,1" Padding="12,0" Height="52">
+                                    <Grid VerticalAlignment="Center">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" /><ColumnDefinition Width="140" /><ColumnDefinition Width="190" /><ColumnDefinition Width="170" />
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                            <Border Style="{StaticResource IconeForma}">
+                                                <ui:SymbolIcon Symbol="Money24" FontSize="16" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{DynamicResource CorTextoSuave}" />
+                                            </Border>
+                                            <TextBlock Text="Dinheiro na gaveta" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                        </StackPanel>
+                                        <TextBlock Grid.Column="1" Text="{Binding EsperadoDinheiroValor}" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,20,0" />
+                                        <Grid Grid.Column="2">
+                                            <TextBox Style="{StaticResource CampoReais}" AutomationProperties.Name="Dinheiro conferido"
+                                                     Text="{Binding ConferidoDinheiroTexto, UpdateSourceTrigger=PropertyChanged}" />
+                                            <TextBlock Style="{StaticResource PrefixoReais}" />
+                                        </Grid>
+                                        <TextBlock Grid.Column="3" Text="{Binding DiferencaDinheiro}" Tag="{Binding NivelDinheiro}" Style="{StaticResource SeloDiferenca}" />
                                     </Grid>
-                                    <DataTemplate.Triggers>
-                                        <DataTrigger Binding="{Binding Diferenca}" Value="Sem diferença">
-                                            <Setter TargetName="ponto" Property="Fill" Value="{DynamicResource CorSucesso}" />
-                                            <Setter TargetName="dif" Property="Foreground" Value="{DynamicResource CorSucesso}" />
-                                        </DataTrigger>
-                                    </DataTemplate.Triggers>
-                                </DataTemplate>
-                            </ListBox.ItemTemplate>
-                        </ListBox>
-                    </Grid>
-                </DockPanel>
+                                </Border>
+                                    <Border BorderBrush="{DynamicResource CorBorda}" BorderThickness="0,0,0,1" Padding="12,0" Height="52">
+                                    <Grid VerticalAlignment="Center">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" /><ColumnDefinition Width="140" /><ColumnDefinition Width="190" /><ColumnDefinition Width="170" />
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                            <Border Style="{StaticResource IconeForma}">
+                                                <ui:SymbolIcon Symbol="Payment24" FontSize="16" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{DynamicResource CorTextoSuave}" />
+                                            </Border>
+                                            <TextBlock Text="Cartão (maquininha)" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                        </StackPanel>
+                                        <TextBlock Grid.Column="1" Text="{Binding EsperadoCartaoValor}" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,20,0" />
+                                        <Grid Grid.Column="2">
+                                            <TextBox Style="{StaticResource CampoReais}" AutomationProperties.Name="Cartão conferido"
+                                                     Text="{Binding ConferidoCartaoTexto, UpdateSourceTrigger=PropertyChanged}" />
+                                            <TextBlock Style="{StaticResource PrefixoReais}" />
+                                        </Grid>
+                                        <TextBlock Grid.Column="3" Text="{Binding DiferencaCartao}" Tag="{Binding NivelCartao}" Style="{StaticResource SeloDiferenca}" />
+                                    </Grid>
+                                </Border>
+                                    <Border BorderBrush="{DynamicResource CorBorda}" BorderThickness="0" Padding="12,0" Height="52">
+                                    <Grid VerticalAlignment="Center">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" /><ColumnDefinition Width="140" /><ColumnDefinition Width="190" /><ColumnDefinition Width="170" />
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                            <Border Style="{StaticResource IconeForma}">
+                                                <ui:SymbolIcon Symbol="QrCode24" FontSize="16" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{DynamicResource CorTextoSuave}" />
+                                            </Border>
+                                            <TextBlock Text="Pix" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                        </StackPanel>
+                                        <TextBlock Grid.Column="1" Text="{Binding EsperadoPixValor}" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,20,0" />
+                                        <Grid Grid.Column="2">
+                                            <TextBox Style="{StaticResource CampoReais}" AutomationProperties.Name="Pix conferido"
+                                                     Text="{Binding ConferidoPixTexto, UpdateSourceTrigger=PropertyChanged}" />
+                                            <TextBlock Style="{StaticResource PrefixoReais}" />
+                                        </Grid>
+                                        <TextBlock Grid.Column="3" Text="{Binding DiferencaPix}" Tag="{Binding NivelPix}" Style="{StaticResource SeloDiferenca}" />
+                                    </Grid>
+                                </Border>
+                                </StackPanel>
+                            </Border>
+
+                            <TextBlock Text="Observação (obrigatória se houver diferença ou conferência refeita)" Style="{StaticResource RotuloPequeno}"
+                                       TextWrapping="Wrap" Margin="0,14,0,4" />
+                            <TextBox AutomationProperties.Name="Observação do fechamento" Height="56" TextWrapping="Wrap" AcceptsReturn="True"
+                                     VerticalContentAlignment="Top" Padding="8,6"
+                                     Text="{Binding Observacao, UpdateSourceTrigger=PropertyChanged}" />
+
+                            <Grid Margin="0,12,0,0">
+                                <StackPanel VerticalAlignment="Center" Margin="0,0,140,0">
+                                    <TextBlock Text="{Binding TextoDiferenca}" FontSize="12.5" FontWeight="SemiBold" TextWrapping="Wrap"
+                                               Foreground="{DynamicResource CorTextoSuave}" Visibility="{Binding TextoDiferenca, Converter={StaticResource TextoVis}}" />
+                                    <TextBlock Text="Ao fechar, o relatório do dia vai para a Gaveta de PDFs." FontSize="12" Foreground="{DynamicResource CorTextoSuave}" />
+                                </StackPanel>
+                                <Button Content="Fechar caixa" Style="{StaticResource BotaoPrimario}" HorizontalAlignment="Right"
+                                        Command="{Binding FecharRapidoCommand}" ToolTip="Mostra o resumo e pede a confirmação" />
+                            </Grid>
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+
+                <!-- ===== Movimentar o caixa: sangria, reforço, despesa, entrada ===== -->
+                <Border Style="{StaticResource Painel}" Padding="0"
+                        Visibility="{Binding TurnoAberto, Converter={StaticResource BoolVis}}">
+                    <StackPanel>
+                        <Border Style="{StaticResource BarraTitulo}">
+                            <TextBlock Text="Movimentar o caixa" Style="{StaticResource TituloCartao}" />
+                        </Border>
+                        <StackPanel Margin="18,14,18,16">
+                            <ListBox ItemsSource="{Binding OpcoesMovimento}" SelectedItem="{Binding MovimentoSelecionado}"
+                                     DisplayMemberPath="Texto" ItemContainerStyle="{StaticResource SegmentoMovimento}"
+                                     BorderThickness="0" Background="Transparent" HorizontalAlignment="Left"
+                                     ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                                     AutomationProperties.Name="Tipo de movimento">
+                                <ListBox.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <WrapPanel />
+                                    </ItemsPanelTemplate>
+                                </ListBox.ItemsPanel>
+                            </ListBox>
+                            <Grid Margin="0,10,0,0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="160" />
+                                    <ColumnDefinition Width="12" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="12" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel>
+                                    <TextBlock Text="Valor" Style="{StaticResource RotuloPequeno}" Margin="0,0,0,4" />
+                                    <Grid>
+                                        <TextBox Style="{StaticResource CampoReais}" AutomationProperties.Name="Valor do movimento"
+                                                 Text="{Binding MovimentoValorTexto, UpdateSourceTrigger=PropertyChanged}" />
+                                        <TextBlock Style="{StaticResource PrefixoReais}" />
+                                    </Grid>
+                                </StackPanel>
+                                <StackPanel Grid.Column="2">
+                                    <TextBlock Text="Descrição (obrigatória em despesa e entrada avulsa)" Style="{StaticResource RotuloPequeno}"
+                                               TextTrimming="CharacterEllipsis" Margin="0,0,0,4" />
+                                    <TextBox AutomationProperties.Name="Descrição do movimento"
+                                             Text="{Binding MovimentoDescricao, UpdateSourceTrigger=PropertyChanged}" />
+                                </StackPanel>
+                                <Button Grid.Column="4" Content="Registrar" Style="{StaticResource BotaoSecundario}" VerticalAlignment="Bottom"
+                                        Command="{Binding RegistrarMovimentoCommand}" />
+                            </Grid>
+                            <!-- Lançamentos deste caixa: hora, tipo, descrição e o valor (+ verde entra, − vermelho sai) -->
+                            <StackPanel Margin="0,14,0,0" Visibility="{Binding TemLancamentos, Converter={StaticResource BoolVis}}">
+                                <Border BorderBrush="{DynamicResource CorBorda}" BorderThickness="0,1,0,0" Padding="0,10,0,2">
+                                    <TextBlock Text="Lançamentos deste caixa" Style="{StaticResource RotuloPequeno}" />
+                                </Border>
+                                <ItemsControl ItemsSource="{Binding LancamentosDoCaixa}" Focusable="False">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Border BorderBrush="{DynamicResource CorBorda}" BorderThickness="0,0,0,1" Padding="0,7">
+                                                <Grid TextElement.FontSize="13">
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="Auto" /><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" />
+                                                    </Grid.ColumnDefinitions>
+                                                    <TextBlock Text="{Binding Hora}" Foreground="{DynamicResource CorTextoSuave}" Margin="0,0,12,0" />
+                                                    <TextBlock Grid.Column="1" Text="{Binding Tipo}" FontWeight="SemiBold" Margin="0,0,12,0" />
+                                                    <TextBlock Grid.Column="2" Text="{Binding Descricao}" Foreground="{DynamicResource CorTextoSuave}" TextTrimming="CharacterEllipsis" />
+                                                    <TextBlock x:Name="valor" Grid.Column="3" Text="{Binding ValorTexto}" FontWeight="SemiBold"
+                                                               Foreground="{DynamicResource CorPerigo}" Margin="12,0,0,0" />
+                                                </Grid>
+                                            </Border>
+                                            <DataTemplate.Triggers>
+                                                <DataTrigger Binding="{Binding Entra}" Value="True">
+                                                    <Setter TargetName="valor" Property="Foreground" Value="{DynamicResource CorPositivo}" />
+                                                </DataTrigger>
+                                            </DataTemplate.Triggers>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </ScrollViewer>
+
+        <!-- ===== Relatório e histórico ===== -->
+        <StackPanel Grid.Column="2">
+            <!-- Relatório em PDF: sempre no alto, à vista -->
+            <Border Style="{StaticResource Painel}" Margin="0,0,0,16" Padding="0"
+                    Visibility="{Binding TemRelatorioPeriodo, Converter={StaticResource BoolVis}}">
+                <StackPanel>
+                    <Border Style="{StaticResource BarraTitulo}">
+                        <TextBlock Text="Relatório por período (PDF)" Style="{StaticResource TituloCartao}"
+                                   ToolTip="Turnos, vendas por forma de pagamento, sangrias, reforços, despesas e diferenças. Canceladas não entram." />
+                    </Border>
+                    <StackPanel Margin="18,12,18,16">
+                        <Grid Margin="0,0,0,10">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="10" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel>
+                                <TextBlock Text="De" Style="{StaticResource RotuloPequeno}" Margin="0,0,0,4" />
+                                <DatePicker SelectedDateFormat="Short" SelectedDate="{Binding RelatorioDe}" AutomationProperties.Name="Relatório de" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="2">
+                                <TextBlock Text="Até" Style="{StaticResource RotuloPequeno}" Margin="0,0,0,4" />
+                                <DatePicker SelectedDateFormat="Short" SelectedDate="{Binding RelatorioAte}" AutomationProperties.Name="Relatório até" />
+                            </StackPanel>
+                        </Grid>
+                        <Button Style="{StaticResource BotaoSecundario}" HorizontalAlignment="Right"
+                                AutomationProperties.Name="Gerar PDF do caixa" Command="{Binding GerarRelatorioPdfCommand}">
+                            <StackPanel Orientation="Horizontal">
+                                <ui:SymbolIcon Symbol="DocumentPdf24" FontSize="15" Margin="0,0,6,0" />
+                                <TextBlock Text="Gerar PDF" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Button>
+                    </StackPanel>
+                </StackPanel>
             </Border>
-        </DockPanel>
+
+            <!-- Caixa aberto: os fechamentos anteriores ficam à direita (como na web) -->
+            <Border Style="{StaticResource Painel}" Padding="0" Visibility="{Binding TurnoAberto, Converter={StaticResource BoolVis}}">
+                <StackPanel>
+                    <Border Style="{StaticResource BarraTitulo}">
+                        <TextBlock Text="Fechamentos anteriores" Style="{StaticResource TituloCartao}" />
+                    </Border>
+                    <v:EstadoVazio Ilustracao="caixa" Tamanho="80" Titulo="Nenhum fechamento feito ainda"
+                                   Texto="Quando você fechar o caixa, o fechamento aparece aqui." Margin="0,8,0,16">
+                        <v:EstadoVazio.Style>
+                            <Style TargetType="v:EstadoVazio">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding Historico.Count}" Value="0">
+                                        <Setter Property="Visibility" Value="Visible" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </v:EstadoVazio.Style>
+                    </v:EstadoVazio>
+                    <ItemsControl x:Name="ListaHistorico" ItemsSource="{Binding Historico}" ItemTemplate="{StaticResource LinhaHistorico}"
+                                  Focusable="False" AutomationProperties.Name="Histórico de fechamentos" />
+                </StackPanel>
+            </Border>
+        </StackPanel>
     </Grid>
 </UserControl>

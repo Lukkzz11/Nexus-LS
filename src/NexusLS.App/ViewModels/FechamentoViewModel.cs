@@ -14,7 +14,22 @@ public record LinhaFechamento(FechamentoCaixa Fechamento, string Quando, string 
 {
     public int TurnoId => Fechamento.TurnoId;
     public int Versao => Fechamento.Versao;
+
+    /// <summary>"06/12/2026", em negrito na lista (o resto do <see cref="Quando"/> vai na dica).</summary>
+    public string Data => Fechamento.DataHora.ToString("dd/MM/yyyy");
+
+    /// <summary>"Esperado R$ 930,00 · contado R$ 930,00" (somando dinheiro, cartão e Pix).</summary>
+    public string Detalhe =>
+        $"Esperado {Dinheiro.Formatar(Fechamento.EsperadoDinheiroCentavos + Fechamento.EsperadoCartaoCentavos + Fechamento.EsperadoPixCentavos)}"
+        + $" · contado {Dinheiro.Formatar(Fechamento.ConferidoDinheiroCentavos + Fechamento.ConferidoCartaoCentavos + Fechamento.ConferidoPixCentavos)}";
+
+    /// <summary>Selo da direita: "Conferiu" (verde) ou "Faltou R$ 5,00"/"Sobrou R$ 2,00" (vermelho/âmbar).</summary>
+    public string Situacao => Fechamento.DiferencaTotalCentavos == 0 ? "Conferiu" : Diferenca;
+    public string Nivel => Fechamento.DiferencaTotalCentavos switch { 0 => "ok", > 0 => "aviso", _ => "perigo" };
 }
+
+/// <summary>Um lançamento do caixa aberto: "10:20  Sangria  troco do banco   − R$ 50,00".</summary>
+public record LinhaLancamentoCaixa(string Hora, string Tipo, string Descricao, string ValorTexto, bool Entra);
 
 /// <summary>
 /// Abrir o caixa (troco inicial), registrar sangria/reforço/despesa/entrada e fechar conferindo o que deveria ter
@@ -75,6 +90,27 @@ public partial class FechamentoViewModel : ViewModelBase
     };
 
     public ObservableCollection<string> Lancamentos { get; } = new();
+    /// <summary>Os mesmos lançamentos, separados em partes para a tela (como na web).</summary>
+    public ObservableCollection<LinhaLancamentoCaixa> LancamentosDoCaixa { get; } = new();
+    public bool TemLancamentos => LancamentosDoCaixa.Count > 0;
+
+    /// <summary>"Último fechamento: 06/12/2026 · contado R$ 930,00 · sem diferença" (no cartão de abrir o caixa).</summary>
+    public string UltimoFechamentoTexto => Historico.Count == 0
+        ? "Nenhum fechamento feito ainda."
+        : $"Último fechamento: {Historico[0].Data} · contado {Dinheiro.Formatar(Historico[0].Fechamento.ConferidoDinheiroCentavos + Historico[0].Fechamento.ConferidoCartaoCentavos + Historico[0].Fechamento.ConferidoPixCentavos)} · "
+          + (Historico[0].Fechamento.DiferencaTotalCentavos == 0 ? "sem diferença" : Historico[0].Diferenca.ToLowerInvariant());
+
+    /// <summary>Embaixo do número de vendas: o total delas e quantas canceladas não contam.</summary>
+    [ObservableProperty] private string _vendasDetalhe = "";
+    /// <summary>"Cheque: R$ 52,15 · A prazo: R$ 379,80 (não entram na gaveta)"; vazio quando não há.</summary>
+    [ObservableProperty] private string _foraDaGaveta = "";
+    // Valores esperados em duas partes, para os centavos saírem pequenos (como na web).
+    [ObservableProperty] private string _esperadoDinheiroReais = "";
+    [ObservableProperty] private string _esperadoDinheiroCentavos = "";
+    [ObservableProperty] private string _esperadoCartaoReais = "";
+    [ObservableProperty] private string _esperadoCartaoCentavos = "";
+    [ObservableProperty] private string _esperadoPixReais = "";
+    [ObservableProperty] private string _esperadoPixCentavos = "";
     public ObservableCollection<LinhaFechamento> Historico { get; } = new();
 
     [ObservableProperty] [NotifyPropertyChangedFor(nameof(PodeConferir))] [NotifyPropertyChangedFor(nameof(PodeAbrir))]
@@ -103,9 +139,9 @@ public partial class FechamentoViewModel : ViewModelBase
     [ObservableProperty] private string _esperadoPixValor = "";
     [ObservableProperty] private string _composicaoDinheiro = "";
 
-    [ObservableProperty] [NotifyPropertyChangedFor(nameof(TextoDiferenca))] [NotifyPropertyChangedFor(nameof(DiferencaDinheiro))] private string _conferidoDinheiroTexto = "";
-    [ObservableProperty] [NotifyPropertyChangedFor(nameof(TextoDiferenca))] [NotifyPropertyChangedFor(nameof(DiferencaCartao))] private string _conferidoCartaoTexto = "";
-    [ObservableProperty] [NotifyPropertyChangedFor(nameof(TextoDiferenca))] [NotifyPropertyChangedFor(nameof(DiferencaPix))] private string _conferidoPixTexto = "";
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(TextoDiferenca))] [NotifyPropertyChangedFor(nameof(DiferencaDinheiro))] [NotifyPropertyChangedFor(nameof(NivelDinheiro))] private string _conferidoDinheiroTexto = "";
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(TextoDiferenca))] [NotifyPropertyChangedFor(nameof(DiferencaCartao))] [NotifyPropertyChangedFor(nameof(NivelCartao))] private string _conferidoCartaoTexto = "";
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(TextoDiferenca))] [NotifyPropertyChangedFor(nameof(DiferencaPix))] [NotifyPropertyChangedFor(nameof(NivelPix))] private string _conferidoPixTexto = "";
     [ObservableProperty] private string _observacao = "";
 
     private ResumoTurno? _resumo;
@@ -139,8 +175,10 @@ public partial class FechamentoViewModel : ViewModelBase
 
     /// <summary>Texto curto da situação do caixa, para o cabeçalho do Caixa.</summary>
     public string SituacaoTexto => !TurnoAberto || _resumo is null
-        ? "Caixa fechado"
-        : $"Caixa nº {_resumo.Turno.Id} aberto desde {_resumo.Turno.DataAbertura:dd/MM HH:mm}";
+        ? "Fechado"
+        : "Aberto desde " + (_resumo.Turno.DataAbertura.Date == DateTime.Today
+            ? _resumo.Turno.DataAbertura.ToString("HH:mm")
+            : _resumo.Turno.DataAbertura.ToString("dd/MM HH:mm"));
 
     public bool PodeAbrir => !TurnoAberto;
     public bool PodeConferir => TurnoEmConferencia is not null;
@@ -171,14 +209,29 @@ public partial class FechamentoViewModel : ViewModelBase
         if (string.IsNullOrWhiteSpace(texto)) return "confere";
         if (!Dinheiro.TentarConverter(texto, out var conferido)) return "";
         var dif = conferido - esperado.Value;
-        return dif == 0 ? "confere" : $"{(dif > 0 ? "sobra" : "falta")} {Dinheiro.Formatar(Math.Abs(dif))}";
+        return dif == 0 ? "confere" : $"{(dif > 0 ? "sobrou" : "faltou")} {Dinheiro.Formatar(Math.Abs(dif))}";
     }
+
+    // Cor do selo da diferença, como na web: "" (campo vazio, texto cinza), "ok" (bateu), "aviso" (sobrou), "perigo" (faltou).
+    public string NivelDinheiro => NivelDaLinha(ConferidoDinheiroTexto, _resumo?.EsperadoDinheiroCentavos);
+    public string NivelCartao => NivelDaLinha(ConferidoCartaoTexto, _resumo?.EsperadoCartaoCentavos);
+    public string NivelPix => NivelDaLinha(ConferidoPixTexto, _resumo?.EsperadoPixCentavos);
+
+    public static string NivelDaLinha(string texto, long? esperado)
+    {
+        if (esperado is null || string.IsNullOrWhiteSpace(texto) || !Dinheiro.TentarConverter(texto, out var conferido)) return "";
+        var dif = conferido - esperado.Value;
+        return dif == 0 ? "ok" : dif > 0 ? "aviso" : "perigo";
+    }
+
+    private static string SemCentavos(long centavos) =>
+        "R$ " + Math.Round(centavos / 100m, MidpointRounding.AwayFromZero).ToString("N0", new System.Globalization.CultureInfo("pt-BR"));
 
     private static void Parte(List<string> partes, string nome, string texto, long esperado)
     {
         if (!Dinheiro.TentarConverter(texto, out var conferido)) return;
         var dif = conferido - esperado;
-        partes.Add(dif == 0 ? $"{nome}: confere" : $"{nome}: {(dif > 0 ? "sobra" : "falta")} {Dinheiro.Formatar(Math.Abs(dif))}");
+        partes.Add(dif == 0 ? $"{nome}: confere" : $"{nome}: {(dif > 0 ? "sobrou" : "faltou")} {Dinheiro.Formatar(Math.Abs(dif))}");
     }
 
     [RelayCommand]
@@ -205,6 +258,7 @@ public partial class FechamentoViewModel : ViewModelBase
                 dif == 0 ? "Sem diferença" : $"{(dif > 0 ? "Sobrou" : "Faltou")} {Dinheiro.Formatar(Math.Abs(dif))}",
                 f.Observacao ?? ""));
         }
+        OnPropertyChanged(nameof(UltimoFechamentoTexto));
     });
 
     private async Task CarregarResumoAsync()
@@ -212,11 +266,14 @@ public partial class FechamentoViewModel : ViewModelBase
         _resumo = null;
         OnPropertyChanged(nameof(SituacaoTexto));
         Lancamentos.Clear();
+        LancamentosDoCaixa.Clear();
+        OnPropertyChanged(nameof(TemLancamentos));
         if (TurnoEmConferencia is not int id)
         {
             Cabecalho = "Nenhum caixa aberto.";
             ResumoVendas = ""; EsperadoDinheiro = EsperadoCartao = EsperadoPix = "";
             QuantidadeVendasValor = EsperadoDinheiroValor = EsperadoCartaoValor = EsperadoPixValor = ComposicaoDinheiro = "";
+            VendasDetalhe = ForaDaGaveta = "";
             OnPropertyChanged(nameof(TextoDiferenca)); OnPropertyChanged(nameof(DiferencaDinheiro)); OnPropertyChanged(nameof(DiferencaCartao)); OnPropertyChanged(nameof(DiferencaPix));
             return;
         }
@@ -240,13 +297,30 @@ public partial class FechamentoViewModel : ViewModelBase
         EsperadoDinheiroValor = Dinheiro.Formatar(r.EsperadoDinheiroCentavos);
         EsperadoCartaoValor = Dinheiro.Formatar(r.EsperadoCartaoCentavos);
         EsperadoPixValor = Dinheiro.Formatar(r.EsperadoPixCentavos);
+        // Como na web: "troco R$ 200 + vendas R$ 260 + entradas R$ 0 − saídas R$ 150".
         ComposicaoDinheiro =
-            $"Dinheiro na gaveta = troco {Dinheiro.Formatar(r.Turno.TrocoInicialCentavos)} + vendas {Dinheiro.Formatar(r.VendasDinheiroCentavos)}"
-            + $" + entradas {Dinheiro.Formatar(r.ReforcosCentavos + r.EntradasAvulsasCentavos)} − saídas {Dinheiro.Formatar(r.SangriasCentavos + r.DespesasCentavos)}";
+            $"troco {SemCentavos(r.Turno.TrocoInicialCentavos)} + vendas {SemCentavos(r.VendasDinheiroCentavos + r.RecebimentosDinheiroCentavos)}"
+            + $" + entradas {SemCentavos(r.ReforcosCentavos + r.EntradasAvulsasCentavos)} − saídas {SemCentavos(r.SangriasCentavos + r.DespesasCentavos)}";
+        var totalVendas = r.VendasDinheiroCentavos + r.VendasCartaoCentavos + r.VendasPixCentavos + r.VendasChequeCentavos + r.VendasAPrazoCentavos;
+        VendasDetalhe = Dinheiro.Formatar(totalVendas) + (r.VendasCanceladas > 0 ? $" · {r.VendasCanceladas} cancelada(s) não contam" : "");
+        var fora = new List<string>();
+        if (r.VendasChequeCentavos > 0) fora.Add($"Cheque: {Dinheiro.Formatar(r.VendasChequeCentavos)}");
+        if (r.VendasAPrazoCentavos > 0) fora.Add($"A prazo: {Dinheiro.Formatar(r.VendasAPrazoCentavos)}");
+        ForaDaGaveta = fora.Count == 0 ? "" : string.Join(" · ", fora) + " (não entram na gaveta)";
+        (EsperadoDinheiroReais, EsperadoDinheiroCentavos) = InicioViewModel.Partes(r.EsperadoDinheiroCentavos);
+        (EsperadoCartaoReais, EsperadoCartaoCentavos) = InicioViewModel.Partes(r.EsperadoCartaoCentavos);
+        (EsperadoPixReais, EsperadoPixCentavos) = InicioViewModel.Partes(r.EsperadoPixCentavos);
 
         foreach (var m in r.Movimentos)
+        {
             Lancamentos.Add($"{m.DataHora:HH:mm} · {Nome(m.Tipo)} · {Dinheiro.Formatar(m.ValorCentavos)}"
                             + (string.IsNullOrWhiteSpace(m.Descricao) ? "" : $" · {m.Descricao}"));
+            var entra = m.Tipo is TipoMovimentoCaixa.Reforco or TipoMovimentoCaixa.EntradaAvulsa;
+            LancamentosDoCaixa.Add(new LinhaLancamentoCaixa(m.DataHora.ToString("HH:mm"), Nome(m.Tipo), m.Descricao ?? "",
+                $"{(entra ? "+" : "−")} {Dinheiro.Formatar(m.ValorCentavos)}", entra));
+        }
+        OnPropertyChanged(nameof(TemLancamentos));
+        OnPropertyChanged(nameof(NivelDinheiro)); OnPropertyChanged(nameof(NivelCartao)); OnPropertyChanged(nameof(NivelPix));
         OnPropertyChanged(nameof(TextoDiferenca)); OnPropertyChanged(nameof(DiferencaDinheiro)); OnPropertyChanged(nameof(DiferencaCartao)); OnPropertyChanged(nameof(DiferencaPix));
     }
 

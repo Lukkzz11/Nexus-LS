@@ -80,7 +80,7 @@ public sealed class FechamentoTests : IDisposable
         await vm.AbrirCaixaCommand.ExecuteAsync(null);
 
         vm.ConferidoDinheiroTexto = "8,00";
-        Assert.Contains("falta R$ 2,00", vm.TextoDiferenca.Replace(' ', ' '));
+        Assert.Contains("faltou R$ 2,00", vm.TextoDiferenca.Replace(' ', ' '));
         await vm.FecharCommand.ExecuteAsync(null);
 
         Assert.True(vm.MensagemEhErro);
@@ -173,8 +173,8 @@ public sealed class FechamentoTests : IDisposable
     [Theory]
     [InlineData("", 10000, "confere")]
     [InlineData("100,00", 10000, "confere")]
-    [InlineData("95", 10000, "falta R$ 5,00")]
-    [InlineData("102,50", 10000, "sobra R$ 2,50")]
+    [InlineData("95", 10000, "faltou R$ 5,00")]
+    [InlineData("102,50", 10000, "sobrou R$ 2,50")]
     [InlineData("abc", 10000, "")]
     public void Diferenca_de_cada_linha_da_conferencia(string digitado, long esperado, string texto) =>
         Assert.Equal(texto, FechamentoViewModel.DiferencaDaLinha(digitado, esperado));

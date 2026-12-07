@@ -143,5 +143,8 @@ public sealed class CapturaCaixaPdvNovo : IDisposable
             new FechamentoViewModel(servicoCaixa, new ConfiguracaoService(_banco.Fabrica))));
         await AteAsync(() => vm!.Fechamento!.Cabecalho.Length > 0);
         Capturador.Desenhar(() => new VendasView { DataContext = vm }, Path.Combine(saida, $"caixa-fechado-{Sufixo()}.png"), 1400, 820);
+        // Aba Conferência com o caixa fechado: o cartão "Abrir o caixa" e os fechamentos embaixo (como na web).
+        Capturador.Desenhar(() => new VendasView { DataContext = vm }, Path.Combine(saida, $"caixa-fechado-conferencia-{Sufixo()}.png"), 1400, 820,
+            tela => ((System.Windows.Controls.TabControl)((VendasView)tela).FindName("Abas")).SelectedIndex = 1);
     }
 }
