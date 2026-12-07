@@ -799,6 +799,8 @@ public sealed class ImportadorErp
         "balcao" => OrigemPedido.Balcao,
         "catalogo" => OrigemPedido.Catalogo,
         "encomenda" => OrigemPedido.Encomenda,
+        "instagram" => OrigemPedido.Instagram,
+        "telefone" => OrigemPedido.Telefone,
         _ => OrigemPedido.WhatsApp // whatsapp, venda_prazo e desconhecidos
     };
 

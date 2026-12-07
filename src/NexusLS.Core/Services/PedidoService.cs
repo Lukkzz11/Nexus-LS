@@ -40,7 +40,9 @@ public static class RegrasPedido
     {
         OrigemPedido.Balcao => "Balcão",
         OrigemPedido.WhatsApp => "WhatsApp",
-        OrigemPedido.Catalogo => "Catálogo",
+        OrigemPedido.Catalogo => "Catálogo online",
+        OrigemPedido.Instagram => "Instagram",
+        OrigemPedido.Telefone => "Telefone",
         _ => "Encomenda"
     };
 

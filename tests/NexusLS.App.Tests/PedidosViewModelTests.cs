@@ -1,4 +1,4 @@
-using NexusLS.App.ViewModels;
+﻿using NexusLS.App.ViewModels;
 using NexusLS.Core.Models;
 using NexusLS.Core.Services;
 using NexusLS.Tests.Infra;
@@ -40,7 +40,7 @@ public sealed class PedidosViewModelTests : IDisposable
 
         var vm = await CriarAsync();
 
-        Assert.Equal(new[] { "Novo", "Em separação", "Separado", "Pronto para retirada", "Entregue" }, vm.Colunas.Select(c => c.Titulo));
+        Assert.Equal(new[] { "Novo", "Em separação", "Separado", "Pronto p/ retirada", "Entregue" }, vm.Colunas.Select(c => c.Titulo));
         Assert.Equal("Maria", Assert.Single(Coluna(vm, StatusPedido.Novo).Cartoes).Cliente);
         Assert.Equal("João", Assert.Single(Coluna(vm, StatusPedido.EmSeparacao).Cartoes).Cliente);
         Assert.Equal("Novo (1)", Coluna(vm, StatusPedido.Novo).TituloComContagem);
@@ -57,9 +57,18 @@ public sealed class PedidosViewModelTests : IDisposable
 
         Assert.True(vm.TemSelecao);
         Assert.Contains(p.Numero, vm.DetalheTitulo);
-        Assert.Contains("2 × Camiseta", Assert.Single(vm.DetalheItens));
+        var item = Assert.Single(vm.DetalheItens);
+        Assert.Equal("Camiseta", item.Produto);
+        Assert.Equal(2, item.Quantidade);
+        Assert.Equal(5, vm.DetalheEtapas.Count);
+        Assert.Equal("atual", vm.DetalheEtapas[0].Estado);
+        Assert.Equal("1 pedido", vm.ContagemTexto);
+        var cartao = Coluna(vm, StatusPedido.Novo).Cartoes.Single();
+        Assert.Equal("Em separação ›", cartao.ProximoTexto);
+        Assert.Equal("2 peça(s) · R$ 100,00", cartao.PecasETotal);
+        Assert.StartsWith("WhatsApp · ", cartao.OrigemEData);
         Assert.Single(vm.DetalheHistorico);
-        Assert.Equal("Avançar para Em separação", vm.TextoAvancar);
+        Assert.Equal("Em separação ›", vm.TextoAvancar);
         Assert.True(vm.PodeAvancar);
         Assert.False(vm.PodeVoltar);
     }
@@ -144,7 +153,7 @@ public sealed class PedidosViewModelTests : IDisposable
         Assert.False(vm.MensagemEhErro, vm.Mensagem);
         Assert.False(vm.FormAberto);
         var cartao = Assert.Single(Coluna(vm, StatusPedido.Novo).Cartoes);
-        Assert.Equal(("Maria", "4 peça(s) · WhatsApp"), (cartao.Cliente, cartao.Resumo));
+        Assert.Equal(("Maria", "4 peça(s) · Balcão"), (cartao.Cliente, cartao.Resumo));   // origem padrão: Balcão, como na web
         Assert.Equal(cartao.Id, vm.Selecionado!.Id);
     }
 
@@ -190,12 +199,12 @@ public sealed class PedidosViewModelTests : IDisposable
 
         await vm.AvancarCartaoCommand.ExecuteAsync(Coluna(vm, StatusPedido.Novo).Cartoes.Single());
         var cartao = Coluna(vm, StatusPedido.EmSeparacao).Cartoes.Single();
-        Assert.Equal("Separado ▸", cartao.ProximoTexto);
+        Assert.Equal("Separado ›", cartao.ProximoTexto);
 
         await vm.ProntoParaRetiradaCommand.ExecuteAsync(cartao);
         var pronto = Coluna(vm, StatusPedido.ProntoRetirada).Cartoes.Single();
         Assert.False(pronto.PodePularParaRetirada);
-        Assert.Equal("Entregar ✓", pronto.ProximoTexto);
+        Assert.Equal("Entregue ›", pronto.ProximoTexto);
         Assert.Equal(4, (await _pedidos.ObterAsync(p.Id)).Historico.Count);
     }
 

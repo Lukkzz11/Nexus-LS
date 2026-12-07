@@ -1,4 +1,4 @@
-using System.Collections.ObjectModel;
+﻿using System.Collections.ObjectModel;
 using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -30,6 +30,17 @@ public record CartaoPedido(Pedido Pedido)
     }
     public string Quando => Pedido.CriadoEm.ToString("dd/MM HH:mm", PtBr);
 
+    /// <summary>Linhas do cartão da web: "PED-... · Cliente", "2 peça(s) · R$ 179,80" e "WhatsApp · 07/12".</summary>
+    public string Titulo => $"{Numero} · {Cliente}";
+    public string PecasETotal => $"{Pedido.Itens.Sum(i => i.Quantidade)} peça(s) · {Total}";
+    public string OrigemEData => $"{RegrasPedido.Nome(Pedido.Origem)} · {Pedido.CriadoEm.ToString("dd/MM", PtBr)}";
+    public bool Cancelado => Status == StatusPedido.Cancelado;
+    /// <summary>Os botões só aparecem antes de "Entregue" (e nunca no cancelado), como na web.</summary>
+    public bool TemBotoes => TemProximo;
+
+    /// <summary>Nome curto da etapa, como no quadro da web ("Pronto p/ retirada").</summary>
+    public static string NomeCurto(StatusPedido s) => s == StatusPedido.ProntoRetirada ? "Pronto p/ retirada" : RegrasPedido.Nome(s);
+
     /// <summary>Os itens em poucas linhas: "2 × Camiseta (M)", e "+ N item(ns)" se passar de três.</summary>
     public string ItensResumo
     {
@@ -57,17 +68,10 @@ public record CartaoPedido(Pedido Pedido)
 
     public bool TemProximo => RegrasPedido.Proximo(Status) is not null;
 
-    public string ProximoTexto => Status switch
-    {
-        StatusPedido.Novo => "Separar ▸",
-        StatusPedido.EmSeparacao => "Separado ▸",
-        StatusPedido.Separado => "Pronto ▸",
-        StatusPedido.ProntoRetirada => "Entregar ✓",
-        _ => ""
-    };
+    public string ProximoTexto => RegrasPedido.Proximo(Status) is { } p ? NomeCurto(p) + " ›" : "";
 
-    /// <summary>Atalho para quem já está com tudo na mão (de "Separado" o botão normal já leva para a retirada).</summary>
-    public bool PodePularParaRetirada => Status is StatusPedido.Novo or StatusPedido.EmSeparacao;
+    /// <summary>Atalho para quem já está com tudo na mão: "Já pronto p/ retirada" nas três primeiras etapas, como na web.</summary>
+    public bool PodePularParaRetirada => Status is StatusPedido.Novo or StatusPedido.EmSeparacao or StatusPedido.Separado;
 
     /// <summary>Texto lido pelo leitor de tela ao chegar no cartão.</summary>
     public string DescricaoAcessivel => $"{Numero}, {Cliente}, {Total}, {RegrasPedido.Nome(Status)}, {HaQuanto}";
@@ -75,12 +79,14 @@ public record CartaoPedido(Pedido Pedido)
 
 public partial class ColunaPedido : ObservableObject
 {
-    public ColunaPedido(StatusPedido status) { Status = status; Titulo = RegrasPedido.Nome(status); }
+    public ColunaPedido(StatusPedido status) { Status = status; Titulo = status == StatusPedido.Cancelado ? "Cancelados" : CartaoPedido.NomeCurto(status); }
 
     public StatusPedido Status { get; }
     public string Titulo { get; }
     public ObservableCollection<CartaoPedido> Cartoes { get; } = new();
     public string TituloComContagem => $"{Titulo} ({Cartoes.Count})";
+    public int Contagem => Cartoes.Count;
+    public bool Vazia => Cartoes.Count == 0;
 
     /// <summary>Durante o arraste: esta etapa aceita o cartão que está sendo carregado.</summary>
     [ObservableProperty] private bool _destinoValido;
@@ -89,7 +95,12 @@ public partial class ColunaPedido : ObservableObject
     [ObservableProperty] private bool _destinoInvalido;
 
     /// <summary>Avisa a tela que o número de cartões (no título da coluna) mudou.</summary>
-    public void AtualizarTitulo() => OnPropertyChanged(nameof(TituloComContagem));
+    public void AtualizarTitulo()
+    {
+        OnPropertyChanged(nameof(TituloComContagem));
+        OnPropertyChanged(nameof(Contagem));
+        OnPropertyChanged(nameof(Vazia));
+    }
 }
 
 /// <summary>Uma linha do pedido em montagem.</summary>
@@ -128,6 +139,9 @@ public partial class ItemPedidoViewModel : ObservableObject
 
 public record OpcaoOrigem(OrigemPedido Origem, string Nome);
 
+/// <summary>Uma etapa na faixa do detalhe: "feita" (verde), "atual" (azul) ou "futura" (cinza).</summary>
+public record EtapaPedido(string Nome, string Estado);
+
 /// <summary>
 /// Tela "Pedidos": quadro por etapa (Novo → Em separação → Separado → Pronto → Entregue), detalhe do pedido escolhido,
 /// avançar/voltar/cancelar, lista de separação e criação de pedidos (WhatsApp, catálogo, encomenda, balcão).
@@ -149,7 +163,7 @@ public partial class PedidosViewModel : ViewModelBase
         _produtos = produtos;
         _clientes = clientes;
         _cupons = cupons;
-        _origemSelecionada = Origens[1];
+        _origemSelecionada = Origens[0];
         foreach (var s in RegrasPedido.Fluxo) Colunas.Add(new ColunaPedido(s));
         Carregamento = CarregarAsync();
     }
@@ -160,11 +174,19 @@ public partial class PedidosViewModel : ViewModelBase
 
     public ObservableCollection<ColunaPedido> Colunas { get; } = new();
     public ColunaPedido Cancelados { get; } = new(StatusPedido.Cancelado);
-    public ObservableCollection<string> DetalheItens { get; } = new();
+    public ObservableCollection<ItemOrcamentoDetalhe> DetalheItens { get; } = new();
     public ObservableCollection<string> DetalheHistorico { get; } = new();
+    public ObservableCollection<EtapaPedido> DetalheEtapas { get; } = new();
 
-    public IReadOnlyList<OpcaoOrigem> Origens { get; } = new[] { OrigemPedido.Balcao, OrigemPedido.WhatsApp, OrigemPedido.Catalogo, OrigemPedido.Encomenda }
+    /// <summary>Origens na ordem da web (Balcão, WhatsApp, Instagram, Telefone, Catálogo online); Encomenda fica no fim.</summary>
+    public IReadOnlyList<OpcaoOrigem> Origens { get; } = new[]
+        {
+            OrigemPedido.Balcao, OrigemPedido.WhatsApp, OrigemPedido.Instagram, OrigemPedido.Telefone, OrigemPedido.Catalogo, OrigemPedido.Encomenda
+        }
         .Select(o => new OpcaoOrigem(o, RegrasPedido.Nome(o))).ToList();
+
+    /// <summary>"5 pedidos" ao lado do título (os do quadro).</summary>
+    [ObservableProperty] private string _contagemTexto = "";
 
     // ----- Quadro -----
     [ObservableProperty] private string _busca = "";
@@ -179,6 +201,7 @@ public partial class PedidosViewModel : ViewModelBase
     [ObservableProperty] private string _detalheCliente = "";
     [ObservableProperty] private string _detalheTotal = "";
     [ObservableProperty] private string _detalheObservacao = "";
+    [ObservableProperty] private string _detalheNota = "";
     [ObservableProperty] private string _textoAvancar = "Avançar";
     [ObservableProperty] private string _textoVoltar = "Voltar";
 
@@ -200,27 +223,34 @@ public partial class PedidosViewModel : ViewModelBase
     {
         DetalheItens.Clear();
         DetalheHistorico.Clear();
-        if (cartao is null) { DetalheTitulo = DetalheCliente = DetalheTotal = DetalheObservacao = ""; return; }
+        DetalheEtapas.Clear();
+        if (cartao is null) { DetalheTitulo = DetalheCliente = DetalheTotal = DetalheObservacao = DetalheNota = ""; return; }
 
         Pedido p;
         try { p = await _pedidos.ObterAsync(cartao.Id); }
         catch (RegraDeNegocioException) { return; }
         if (Selecionado?.Id != cartao.Id) return; // a seleção mudou enquanto carregava
 
-        DetalheTitulo = $"{p.Numero} · {RegrasPedido.Nome(p.Status)}";
+        DetalheTitulo = $"Pedido {p.Numero} · {p.ClienteNome}";
         DetalheCliente = p.ClienteNome + (string.IsNullOrWhiteSpace(p.ClienteTelefone) ? "" : $" · {p.ClienteTelefone}");
         DetalheTotal = Dinheiro.Formatar(p.TotalCentavos);
         DetalheObservacao = p.Status == StatusPedido.Cancelado && !string.IsNullOrWhiteSpace(p.MotivoCancelamento)
             ? $"Cancelado: {p.MotivoCancelamento}" : p.Observacao ?? "";
+        DetalheNota = string.Join(" · ", new[] { p.ClienteTelefone?.Trim() ?? "", DetalheObservacao.Trim() }.Where(t => t.Length > 0));
         foreach (var i in p.Itens)
-            DetalheItens.Add($"{i.Quantidade} × {i.Nome}{(i.Tamanho == Tamanhos.SemTamanho ? "" : " (" + i.Tamanho + ")")}  —  {Dinheiro.Formatar(i.TotalCentavos)}");
+            DetalheItens.Add(new ItemOrcamentoDetalhe(i.Nome + (i.Tamanho == Tamanhos.SemTamanho ? "" : " " + i.Tamanho), i.Quantidade,
+                Dinheiro.Formatar(i.TotalCentavos)));
+        var atual = RegrasPedido.Fluxo.ToList().IndexOf(p.Status);
+        for (var k = 0; k < RegrasPedido.Fluxo.Count; k++)
+            DetalheEtapas.Add(new EtapaPedido(CartaoPedido.NomeCurto(RegrasPedido.Fluxo[k]),
+                p.Status == StatusPedido.Cancelado ? "futura" : k < atual ? "feita" : k == atual ? "atual" : "futura"));
         foreach (var h in p.Historico.OrderBy(x => x.DataHora).ThenBy(x => x.Id))
             DetalheHistorico.Add($"{h.DataHora:dd/MM HH:mm} · {RegrasPedido.Nome(h.Status)}{(string.IsNullOrWhiteSpace(h.Operador) ? "" : " · " + h.Operador)}");
 
         var proximo = RegrasPedido.Proximo(p.Status);
         var anterior = RegrasPedido.Anterior(p.Status);
-        TextoAvancar = proximo is null ? "Avançar" : $"Avançar para {RegrasPedido.Nome(proximo.Value)}";
-        TextoVoltar = anterior is null ? "Voltar" : $"Voltar para {RegrasPedido.Nome(anterior.Value)}";
+        TextoAvancar = proximo is null ? "Avançar" : CartaoPedido.NomeCurto(proximo.Value) + " ›";
+        TextoVoltar = anterior is null ? "Voltar" : "‹ " + CartaoPedido.NomeCurto(anterior.Value);
     }
 
     [RelayCommand]
@@ -247,6 +277,8 @@ public partial class PedidosViewModel : ViewModelBase
         }
         foreach (var c in Colunas) c.AtualizarTitulo();
         Cancelados.AtualizarTitulo();
+        var total = Colunas.Sum(c => c.Cartoes.Count) + Cancelados.Cartoes.Count;
+        ContagemTexto = total == 1 ? "1 pedido" : $"{total} pedidos";
         Selecionado = Colunas.SelectMany(c => c.Cartoes).Concat(Cancelados.Cartoes).FirstOrDefault(c => c.Id == idSelecionado);
     });
 
@@ -373,17 +405,27 @@ public partial class PedidosViewModel : ViewModelBase
     public ObservableCollection<Produto> Resultados { get; } = new();
     public ObservableCollection<ItemPedidoViewModel> ItensForm { get; } = new();
     public bool TemItensForm => ItensForm.Count > 0;
-    public bool SemClienteCadastrado => ClienteCadastrado is null;
+    public bool SemClienteCadastrado => ClienteEscolhido is null;
+    public bool SemItensForm => ItensForm.Count == 0;
+    private Cliente? ClienteEscolhido => ClienteCadastrado is { Id: > 0 } c ? c : null;
 
     partial void OnBuscaProdutoChanged(string value) => _ = BuscarProdutosAsync();
-    partial void OnClienteCadastradoChanged(Cliente? value) => OnPropertyChanged(nameof(SemClienteCadastrado));
+    partial void OnClienteCadastradoChanged(Cliente? value)
+    {
+        OnPropertyChanged(nameof(SemClienteCadastrado));
+        if (value is not { Id: > 0 }) return;
+        ClienteNome = value.Nome;
+        ClienteTelefone = value.Telefone ?? "";
+    }
 
     [RelayCommand]
     private Task NovoPedidoAsync() => ExecutarAsync(async () =>
     {
         LimparForm();
         Clientes.Clear();
+        Clientes.Add(OrcamentosViewModel.Nenhum);
         foreach (var c in await _clientes.BuscarAsync(null)) Clientes.Add(c);
+        ClienteCadastrado = OrcamentosViewModel.Nenhum;
         FormAberto = true;
         Mensagem = "";
     });
@@ -398,9 +440,9 @@ public partial class PedidosViewModel : ViewModelBase
     private void LimparForm()
     {
         ItensForm.Clear();
-        ClienteCadastrado = null;
+        ClienteCadastrado = Clientes.Count > 0 ? OrcamentosViewModel.Nenhum : null;
         ClienteNome = ClienteTelefone = Observacao = BuscaProduto = "";
-        OrigemSelecionada = Origens[1];
+        OrigemSelecionada = Origens[0];
         Resultados.Clear();
         RecalcularForm();
     }
@@ -460,6 +502,7 @@ public partial class PedidosViewModel : ViewModelBase
     {
         TotalForm = Dinheiro.Formatar(ItensForm.Sum(i => i.TotalCentavos));
         OnPropertyChanged(nameof(TemItensForm));
+        OnPropertyChanged(nameof(SemItensForm));
     }
 
     [RelayCommand]
@@ -474,7 +517,7 @@ public partial class PedidosViewModel : ViewModelBase
         }
 
         var pedido = await _pedidos.CriarAsync(new DadosPedido(
-            OrigemSelecionada.Origem, itens, ClienteCadastrado?.Id, ClienteNome, ClienteTelefone, Observacao));
+            OrigemSelecionada.Origem, itens, ClienteEscolhido?.Id, ClienteNome, ClienteTelefone, Observacao));
 
         FormAberto = false;
         LimparForm();

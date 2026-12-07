@@ -6,7 +6,9 @@ public enum OrigemPedido
     Balcao = 1,
     WhatsApp = 2,
     Catalogo = 3,
-    Encomenda = 4
+    Encomenda = 4,
+    Instagram = 5,
+    Telefone = 6
 }
 
 /// <summary>Etapas do pedido, na ordem do quadro. Os números ficam gravados no banco.</summary>
