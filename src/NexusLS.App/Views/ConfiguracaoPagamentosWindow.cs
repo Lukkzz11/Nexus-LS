@@ -34,12 +34,14 @@ public sealed class ConfiguracaoPagamentosWindow : Window
         _repo = repo;
         _pix = pix;
         _config = store.Ler();
-        Title = "Configurações de Pagamento";
-        Width = 520;
+        Title = "Nexus LS · Pagamentos (Pix)";
+        Width = 640;
         SizeToContent = SizeToContent.Height;
-        MaxHeight = 760;
+        MaxHeight = 820;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
         ResizeMode = ResizeMode.NoResize;
+        SetResourceReference(BackgroundProperty, "CorFundo");
+        SetResourceReference(ForegroundProperty, "CorTexto");
 
         _ativo.IsChecked = _config.MercadoPagoAtivo;
         _outroMonitor.IsChecked = _config.PixEmOutroMonitor;
@@ -48,44 +50,158 @@ public sealed class ConfiguracaoPagamentosWindow : Window
         _percentual.Text = _config.MercadoPagoPercentual.ToString("0.##", CultureInfo.GetCultureInfo("pt-BR"));
         _validade.Text = _config.ValidadeMinutos.ToString(CultureInfo.InvariantCulture);
 
-        var salvar = new Button { Content = "Salvar", Padding = new Thickness(16, 6, 16, 6), Margin = new Thickness(0, 0, 8, 0), IsDefault = true };
+        _ativo.Margin = new Thickness(0);
+        _token.Margin = new Thickness(0, 4, 0, 12);
+        _email.Margin = new Thickness(0, 4, 0, 12);
+        _percentual.Margin = new Thickness(0, 4, 0, 0);
+        _validade.Margin = new Thickness(0, 4, 0, 0);
+        _outroMonitor.Margin = new Thickness(0, 12, 0, 12);
+        _porta.Margin = new Thickness(0, 4, 0, 4);
+        _porta.Width = 140;
+        _porta.HorizontalAlignment = HorizontalAlignment.Left;
+        _mensagem.Margin = new Thickness(0, 10, 0, 0);
+        _mensagem.FontSize = 12.5;
+        _mensagem.SetResourceReference(TextBlock.ForegroundProperty, "CorTextoSuave");
+        _historico.Height = 140;
+        _historico.Margin = new Thickness(0, 10, 0, 0);
+
+        TextBlock Rotulo(string texto, Thickness? margem = null)
+        {
+            var tb = new TextBlock { Text = texto, FontSize = 12.5, Margin = margem ?? new Thickness(0) };
+            tb.SetResourceReference(TextBlock.ForegroundProperty, "CorTextoSuave");
+            return tb;
+        }
+
+        Border Painel(UIElement conteudo, Thickness? margem = null)
+        {
+            var b = new Border
+            {
+                CornerRadius = new CornerRadius(10),
+                BorderThickness = new Thickness(1),
+                Padding = new Thickness(16),
+                Margin = margem ?? new Thickness(0, 0, 0, 14),
+                Child = conteudo
+            };
+            b.SetResourceReference(Border.BackgroundProperty, "CorPainel");
+            b.SetResourceReference(Border.BorderBrushProperty, "CorBorda");
+            return b;
+        }
+
+        Button Botao(string texto, string estilo, Thickness? margem = null)
+        {
+            var b = new Button { Content = texto, Margin = margem ?? new Thickness(0) };
+            b.SetResourceReference(StyleProperty, estilo);
+            return b;
+        }
+
+        // Cabeçalho (padrão C6a)
+        var cab = new Grid { Margin = new Thickness(0, 0, 0, 16) };
+        cab.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        cab.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        var titulos = new StackPanel();
+        var titulo = new TextBlock { Text = "Pagamentos (Pix)", FontSize = 22, FontWeight = FontWeights.SemiBold };
+        titulo.SetResourceReference(TextBlock.ForegroundProperty, "CorTexto");
+        var subtitulo = new TextBlock { Text = "Pix automático com QR Code no PDV.", FontSize = 13, Margin = new Thickness(0, 2, 0, 0) };
+        subtitulo.SetResourceReference(TextBlock.ForegroundProperty, "CorTextoSuave");
+        titulos.Children.Add(titulo);
+        titulos.Children.Add(subtitulo);
+        cab.Children.Add(titulos);
+
+        var salvar = Botao("Salvar", "BotaoPrimario", new Thickness(0, 0, 8, 0));
+        salvar.IsDefault = true;
         salvar.Click += (_, _) => Salvar();
-        var testar = new Button { Content = "Testar conexão", Padding = new Thickness(16, 6, 16, 6), Margin = new Thickness(0, 0, 8, 0) };
+        var fechar = Botao("Fechar", "BotaoSecundario");
+        fechar.IsCancel = true;
+        var acoesTopo = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Top };
+        acoesTopo.Children.Add(salvar);
+        acoesTopo.Children.Add(fechar);
+        Grid.SetColumn(acoesTopo, 1);
+        cab.Children.Add(acoesTopo);
+
+        // Cartão 1: essencial do Mercado Pago (Pix)
+        var corpoMp = new StackPanel();
+        var tituloMp = new TextBlock { Text = "Mercado Pago (Pix)", FontSize = 15, FontWeight = FontWeights.SemiBold };
+        tituloMp.SetResourceReference(TextBlock.ForegroundProperty, "CorTexto");
+        corpoMp.Children.Add(tituloMp);
+        corpoMp.Children.Add(Rotulo("O QR Code abre na tela e a venda fecha sozinha quando o pagamento chega.", new Thickness(0, 4, 0, 12)));
+        corpoMp.Children.Add(_ativo);
+
+        var divMp = new Border { BorderThickness = new Thickness(0, 1, 0, 0), Margin = new Thickness(0, 12, 0, 12) };
+        divMp.SetResourceReference(Border.BorderBrushProperty, "CorLinhaGrade");
+        corpoMp.Children.Add(divMp);
+
+        corpoMp.Children.Add(Rotulo(_config.TemToken ? "Access Token (salvo — deixe em branco para manter)" : "Access Token do Mercado Pago"));
+        corpoMp.Children.Add(_token);
+        corpoMp.Children.Add(Rotulo("E-mail do pagador (pode ser o da loja)"));
+        corpoMp.Children.Add(_email);
+
+        var testar = Botao("Testar conexão", "BotaoSecundario");
+        testar.HorizontalAlignment = HorizontalAlignment.Left;
         testar.Click += async (_, _) => await TestarAsync();
-        var fechar = new Button { Content = "Fechar", Padding = new Thickness(16, 6, 16, 6), IsCancel = true };
+        corpoMp.Children.Add(testar);
+        corpoMp.Children.Add(_mensagem);
 
-        var botoes = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 4, 0, 0) };
-        botoes.Children.Add(salvar);
-        botoes.Children.Add(testar);
-        botoes.Children.Add(fechar);
+        // Expander Avançado (taxa, validade, outro monitor e porta webhook)
+        var cabAv = new TextBlock { Text = "Avançado · Taxa, validade, segunda tela e porta", FontSize = 13.5, FontWeight = FontWeights.SemiBold };
+        cabAv.SetResourceReference(TextBlock.ForegroundProperty, "CorTexto");
 
-        var p = new StackPanel { Margin = new Thickness(20) };
-        p.Children.Add(new TextBlock { Text = "Mercado Pago (Pix)", FontSize = 18, FontWeight = FontWeights.Bold, Margin = new Thickness(0, 0, 0, 10) });
-        p.Children.Add(_ativo);
-        p.Children.Add(new TextBlock { Text = _config.TemToken ? "Access Token (já cadastrado; deixe em branco para manter)" : "Access Token do Mercado Pago" });
-        p.Children.Add(_token);
-        p.Children.Add(new TextBlock { Text = "E-mail do pagador (o Mercado Pago exige um; pode ser o da loja)" });
-        p.Children.Add(_email);
-        p.Children.Add(new TextBlock { Text = "Taxa do Mercado Pago no Pix (%): confirme na sua conta antes de usar" });
-        p.Children.Add(_percentual);
-        p.Children.Add(new TextBlock { Text = "Validade do QR Code (minutos)" });
-        p.Children.Add(_validade);
-        p.Children.Add(_outroMonitor);
-        p.Children.Add(new TextBlock { Text = "Porta local dos avisos do Mercado Pago (webhook); vale na próxima abertura do Nexus" });
-        p.Children.Add(_porta);
-        p.Children.Add(botoes);
-        p.Children.Add(_mensagem);
-        p.Children.Add(new TextBlock { Text = "Últimas cobranças Pix", FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 14, 0, 0) });
-        p.Children.Add(_historico);
-        var estornar = new Button { Content = "Estornar o selecionado", Padding = new Thickness(12, 5, 12, 5), Margin = new Thickness(0, 6, 8, 0) };
+        var gradeAv = new Grid();
+        gradeAv.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        gradeAv.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(16) });
+        gradeAv.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        var colTaxa = new StackPanel();
+        colTaxa.Children.Add(Rotulo("Taxa do Mercado Pago (%)"));
+        colTaxa.Children.Add(_percentual);
+        var colVal = new StackPanel();
+        colVal.Children.Add(Rotulo("Validade do QR Code (minutos)"));
+        colVal.Children.Add(_validade);
+        Grid.SetColumn(colVal, 2);
+        gradeAv.Children.Add(colTaxa);
+        gradeAv.Children.Add(colVal);
+
+        var corpoAv = new StackPanel();
+        corpoAv.Children.Add(gradeAv);
+        corpoAv.Children.Add(_outroMonitor);
+        corpoAv.Children.Add(Rotulo("Porta local dos avisos (webhook)"));
+        corpoAv.Children.Add(_porta);
+        corpoAv.Children.Add(Rotulo("Vale na próxima abertura do Nexus.", new Thickness(0, 2, 0, 0)));
+
+        var avancado = new Expander
+        {
+            Header = cabAv,
+            IsExpanded = false,
+            Margin = new Thickness(0, 0, 0, 14),
+            Content = Painel(corpoAv, new Thickness(0, 8, 0, 0))
+        };
+
+        // Cartão 2: últimas cobranças Pix
+        var corpoHist = new StackPanel();
+        var cabHist = new Grid();
+        cabHist.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        cabHist.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        var tituloHist = new TextBlock { Text = "Últimas cobranças Pix", FontSize = 15, FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center };
+        tituloHist.SetResourceReference(TextBlock.ForegroundProperty, "CorTexto");
+        cabHist.Children.Add(tituloHist);
+
+        var estornar = Botao("Estornar", "BotaoSecundario", new Thickness(0, 0, 8, 0));
         estornar.Click += async (_, _) => await EstornarAsync();
-        var conferir = new Button { Content = "Conferência (CSV)", Padding = new Thickness(12, 5, 12, 5), Margin = new Thickness(0, 6, 0, 0) };
+        var conferir = Botao("Conferência (CSV)", "BotaoSecundario");
         conferir.Click += async (_, _) => await ConferirAsync();
         var linha = new StackPanel { Orientation = Orientation.Horizontal };
         linha.Children.Add(estornar);
         linha.Children.Add(conferir);
-        p.Children.Add(linha);
-        Content = p;
+        Grid.SetColumn(linha, 1);
+        cabHist.Children.Add(linha);
+
+        corpoHist.Children.Add(cabHist);
+        corpoHist.Children.Add(_historico);
+
+        var p = new StackPanel { Margin = new Thickness(24, 20, 24, 20) };
+        p.Children.Add(cab);
+        p.Children.Add(Painel(corpoMp));
+        p.Children.Add(avancado);
+        p.Children.Add(Painel(corpoHist, new Thickness(0)));
+        Content = new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Content = p };
 
         Loaded += async (_, _) => await CarregarHistoricoAsync();
     }

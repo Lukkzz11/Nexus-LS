@@ -1,8 +1,11 @@
 using System.IO;
+using System.Windows;
 using NexusLS.App.ViewModels;
 using NexusLS.App.Views;
+using NexusLS.Core.Pagamentos;
 using NexusLS.Core.Seguranca;
 using NexusLS.Core.Services;
+using NexusLS.Core.Sincronizacao.Firebase;
 using NexusLS.Tests.Infra;
 using Xunit;
 
@@ -10,6 +13,11 @@ namespace NexusLS.App.Tests;
 
 public sealed class CapturaConfig814Novo : IDisposable
 {
+    private sealed class ProtetorFalso : IProtetorSegredo
+    {
+        public string Proteger(string t) => t;
+        public string? Desproteger(string t) => t;
+    }
     private readonly BancoDeTeste _banco = new();
     private readonly string _pastaTmp = Path.Combine(Path.GetTempPath(), "cfg-814-" + Guid.NewGuid().ToString("N"));
 
@@ -58,6 +66,34 @@ public sealed class CapturaConfig814Novo : IDisposable
         Capturar("claro");
         Capturador.Rodar(() => NexusLS.App.Aparencia.GerenciadorDeTema.Aplicar(true));
         try { Capturar("escuro"); }
+        finally { Capturador.Rodar(() => NexusLS.App.Aparencia.GerenciadorDeTema.Aplicar(false)); }
+    }
+
+    [Fact]
+    public void Gera_configuracoes_814_pagamentos()
+    {
+        var saida = Saida();
+        if (saida is null) return;
+
+        Directory.CreateDirectory(_pastaTmp);
+        var store = new ConfiguracaoPagamentosStore(Path.Combine(_pastaTmp, "pag.json"), new ProtetorFalso());
+        var repo = new RepositorioPixSqlite(_banco.Fabrica);
+        var pix = new ServicoPix(Array.Empty<IGatewayPix>(), repo);
+
+        void CapturarJanela(string nome)
+        {
+            Capturador.Desenhar(() =>
+            {
+                var w = new ConfiguracaoPagamentosWindow(store, repo, pix);
+                var conteudo = (FrameworkElement)w.Content;
+                w.Content = null;
+                return conteudo;
+            }, Path.Combine(saida, nome), 660, 740);
+        }
+
+        CapturarJanela("cfg-814-pagamentos-claro.png");
+        Capturador.Rodar(() => NexusLS.App.Aparencia.GerenciadorDeTema.Aplicar(true));
+        try { CapturarJanela("cfg-814-pagamentos-escuro.png"); }
         finally { Capturador.Rodar(() => NexusLS.App.Aparencia.GerenciadorDeTema.Aplicar(false)); }
     }
 }
