@@ -53,14 +53,33 @@ public partial class RelatoriosViewModel : ViewModelBase
     [ObservableProperty] private string _ticketMedioTexto = "";
     [ObservableProperty] private string _descontosTexto = "";
     [ObservableProperty] private string _canceladasTexto = "";
+    /// <summary>Quanto valiam as vendas canceladas (a web mostra embaixo do número); vazio quando não há.</summary>
+    [ObservableProperty] private string _canceladasValorTexto = "";
     [ObservableProperty] private string _lucroTexto = "";
     [ObservableProperty] private string _custoTexto = "";
     [ObservableProperty] private string _avisoLucro = "";
 
     private bool _definindoPeriodo; // true enquanto um atalho troca as duas datas de uma vez (carrega só no fim)
 
-    partial void OnDeChanged(DateTime? value) { if (!_definindoPeriodo) _ = CarregarAsync(); }
-    partial void OnAteChanged(DateTime? value) { if (!_definindoPeriodo) _ = CarregarAsync(); }
+    partial void OnDeChanged(DateTime? value) { AvisarSegmentos(); if (!_definindoPeriodo) _ = CarregarAsync(); }
+    partial void OnAteChanged(DateTime? value) { AvisarSegmentos(); if (!_definindoPeriodo) _ = CarregarAsync(); }
+
+    // Segmentos de período (Este mês | Hoje | 7 dias | Mês anterior): marcado quando as datas batem com o atalho.
+    private static DateTime PrimeiroDoMes => new(DateTime.Today.Year, DateTime.Today.Month, 1);
+    public bool PeriodoMes { get => De?.Date == PrimeiroDoMes && Ate?.Date == DateTime.Today; set { if (value) MesAtual(); } }
+    public bool PeriodoHoje { get => De?.Date == DateTime.Today && Ate?.Date == DateTime.Today; set { if (value) Hoje(); } }
+    public bool PeriodoSete { get => De?.Date == DateTime.Today.AddDays(-6) && Ate?.Date == DateTime.Today; set { if (value) UltimosSeteDias(); } }
+    public bool PeriodoAnterior
+    {
+        get => De?.Date == PrimeiroDoMes.AddMonths(-1) && Ate?.Date == PrimeiroDoMes.AddDays(-1);
+        set { if (value) MesAnterior(); }
+    }
+
+    private void AvisarSegmentos()
+    {
+        OnPropertyChanged(nameof(PeriodoMes)); OnPropertyChanged(nameof(PeriodoHoje));
+        OnPropertyChanged(nameof(PeriodoSete)); OnPropertyChanged(nameof(PeriodoAnterior));
+    }
 
     [RelayCommand]
     private Task CarregarAsync() => ExecutarAsync(async () =>
@@ -89,6 +108,8 @@ public partial class RelatoriosViewModel : ViewModelBase
         TicketMedioTexto = Dinheiro.Formatar(relatorio.TicketMedioCentavos);
         DescontosTexto = Dinheiro.Formatar(relatorio.DescontosCentavos);
         CanceladasTexto = relatorio.QuantidadeCanceladas.ToString();
+        var valorCanceladas = relatorio.Vendas.Where(v => v.Cancelada).Sum(v => v.TotalCentavos);
+        CanceladasValorTexto = relatorio.QuantidadeCanceladas > 0 ? Dinheiro.Formatar(valorCanceladas) : "";
 
         LucroTexto = Dinheiro.Formatar(relatorio.LucroBrutoCentavos);
         CustoTexto = Dinheiro.Formatar(relatorio.CustoTotalCentavos);

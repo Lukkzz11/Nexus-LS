@@ -120,72 +120,89 @@
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
-        <TextBlock Text="Relatórios" Style="{StaticResource TituloTela}" Margin="0,0,0,14" />
+        <!-- Período: segmentos, datas e exportação (a página já tem o título no cabeçalho do hub) -->
+        <DockPanel Grid.Row="1" Margin="0,0,0,12">
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                <Button Style="{StaticResource BotaoSecundario}" Command="{Binding ExportarVendasCommand}" AutomationProperties.Name="Exportar vendas (CSV)">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="&#xE896;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="14" VerticalAlignment="Center" Margin="0,0,8,0" />
+                        <TextBlock Text="Exportar vendas (CSV)" VerticalAlignment="Center" />
+                    </StackPanel>
+                </Button>
+                <Button Style="{StaticResource BotaoSecundario}" Command="{Binding ExportarItensCommand}" Margin="8,0,0,0" AutomationProperties.Name="Exportar itens (CSV)">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="&#xE896;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="14" VerticalAlignment="Center" Margin="0,0,8,0" />
+                        <TextBlock Text="Exportar itens (CSV)" VerticalAlignment="Center" />
+                    </StackPanel>
+                </Button>
+            </StackPanel>
+            <WrapPanel VerticalAlignment="Center">
+                <Border Style="{StaticResource MolduraSegmento}" VerticalAlignment="Center">
+                    <StackPanel Orientation="Horizontal">
+                        <RadioButton Content="Este mês" GroupName="PeriodoRel" Style="{StaticResource SegmentoPrimeiro}" IsChecked="{Binding PeriodoMes, Mode=TwoWay}"
+                                     AutomationProperties.Name="Período: este mês" />
+                        <RadioButton Content="Hoje" GroupName="PeriodoRel" Style="{StaticResource Segmento}" IsChecked="{Binding PeriodoHoje, Mode=TwoWay}"
+                                     AutomationProperties.Name="Período: hoje" />
+                        <RadioButton Content="7 dias" GroupName="PeriodoRel" Style="{StaticResource Segmento}" IsChecked="{Binding PeriodoSete, Mode=TwoWay}"
+                                     AutomationProperties.Name="Período: 7 dias" />
+                        <RadioButton Content="Mês anterior" GroupName="PeriodoRel" Style="{StaticResource Segmento}" IsChecked="{Binding PeriodoAnterior, Mode=TwoWay}"
+                                     AutomationProperties.Name="Período: mês anterior" />
+                    </StackPanel>
+                </Border>
+                <TextBlock Text="De" FontSize="12.5" Foreground="{DynamicResource CorTextoSuave}" VerticalAlignment="Center" Margin="12,0,8,0" />
+                <DatePicker SelectedDateFormat="Short" SelectedDate="{Binding De}" Width="150" VerticalContentAlignment="Center"
+                            AutomationProperties.Name="Data inicial do período" />
+                <TextBlock Text="até" FontSize="12.5" Foreground="{DynamicResource CorTextoSuave}" VerticalAlignment="Center" Margin="10,0,8,0" />
+                <DatePicker SelectedDateFormat="Short" SelectedDate="{Binding Ate}" Width="150" VerticalContentAlignment="Center"
+                            AutomationProperties.Name="Data final do período" />
+            </WrapPanel>
+        </DockPanel>
 
-        <!-- Período e exportação -->
-        <WrapPanel Grid.Row="1" Margin="0,0,0,12">
-            <TextBlock Text="De:" VerticalAlignment="Center" Margin="0,0,8,0" />
-            <DatePicker SelectedDateFormat="Short" SelectedDate="{Binding De}" Width="150" VerticalContentAlignment="Center" />
-            <TextBlock Text="até:" VerticalAlignment="Center" Margin="16,0,8,0" />
-            <DatePicker SelectedDateFormat="Short" SelectedDate="{Binding Ate}" Width="150" VerticalContentAlignment="Center" />
-
-            <Button Content="Hoje" Style="{StaticResource BotaoSecundario}" Margin="16,0,0,0" Padding="12,6"
-                    Command="{Binding HojeCommand}" />
-            <Button Content="7 dias" Style="{StaticResource BotaoSecundario}" Margin="8,0,0,0" Padding="12,6"
-                    Command="{Binding UltimosSeteDiasCommand}" />
-            <Button Content="Este mês" Style="{StaticResource BotaoSecundario}" Margin="8,0,0,0" Padding="12,6"
-                    Command="{Binding MesAtualCommand}" />
-            <Button Content="Mês anterior" Style="{StaticResource BotaoSecundario}" Margin="8,0,0,0" Padding="12,6"
-                    Command="{Binding MesAnteriorCommand}" />
-
-            <Button Content="Exportar vendas (CSV)" Style="{StaticResource BotaoSecundario}" Margin="24,0,0,0" Padding="12,6"
-                    Command="{Binding ExportarVendasCommand}" />
-            <Button Content="Exportar itens (CSV)" Style="{StaticResource BotaoSecundario}" Margin="8,0,0,0" Padding="12,6"
-                    Command="{Binding ExportarItensCommand}" />
-        </WrapPanel>
-
-        <!-- Números do período -->
-        <!-- os seis cartões se repartem na largura toda (6 lado a lado em tela larga, 2 linhas em tela estreita) -->
-        <v:GradeDeCartoes Grid.Row="2" Margin="0,0,0,14" LarguraMinima="175" MaximoColunas="6" Espaco="12" IgualarAltura="True">
-            <Border Style="{StaticResource CartaoNumero}">
+        <!-- Números do período numa faixa só, com divisórias -->
+        <Border Grid.Row="2" Margin="0,0,0,14" Background="{DynamicResource CorPainel}" BorderBrush="{DynamicResource CorBorda}" BorderThickness="1"
+                CornerRadius="14" ClipToBounds="True">
+            <UniformGrid Rows="1" Margin="-1,0,0,0">
+            <Border BorderBrush="{DynamicResource CorBorda}" BorderThickness="1,0,0,0" Padding="16,12">
                 <StackPanel>
-                    <TextBlock Text="TOTAL VENDIDO" Foreground="{DynamicResource CorTextoSuave}" FontSize="12" />
-                    <TextBlock Text="{Binding TotalTexto}" FontSize="26" FontWeight="Bold" Foreground="{DynamicResource CorPrimaria}" />
+                    <TextBlock Text="Total vendido" FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource CorTextoSuave}" />
+                    <TextBlock Text="{Binding TotalTexto}" FontSize="18" FontWeight="Bold" Margin="0,3,0,0" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource CorPrimaria}" />
                 </StackPanel>
             </Border>
-            <Border Style="{StaticResource CartaoNumero}">
+            <Border BorderBrush="{DynamicResource CorBorda}" BorderThickness="1,0,0,0" Padding="16,12">
                 <StackPanel>
-                    <TextBlock Text="LUCRO BRUTO" Foreground="{DynamicResource CorTextoSuave}" FontSize="12"
-                               ToolTip="Total vendido menos o custo das mercadorias. Não desconta taxas nem despesas." />
-                    <TextBlock Text="{Binding LucroTexto}" FontSize="26" FontWeight="Bold" Foreground="{DynamicResource CorSucesso}"
-                               AutomationProperties.Name="Lucro bruto" />
+                    <TextBlock Text="Lucro bruto" FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource CorTextoSuave}"
+                                   ToolTip="Total vendido menos o custo das mercadorias. Não desconta taxas nem despesas." />
+                    <TextBlock Text="{Binding LucroTexto}" FontSize="18" FontWeight="Bold" Margin="0,3,0,0" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource CorPositivo}" AutomationProperties.Name="Lucro bruto" />
                 </StackPanel>
             </Border>
-            <Border Style="{StaticResource CartaoNumero}">
+            <Border BorderBrush="{DynamicResource CorBorda}" BorderThickness="1,0,0,0" Padding="16,12">
                 <StackPanel>
-                    <TextBlock Text="VENDAS" Foreground="{DynamicResource CorTextoSuave}" FontSize="12" />
-                    <TextBlock Text="{Binding QuantidadeTexto}" FontSize="26" FontWeight="Bold" />
+                    <TextBlock Text="Vendas" FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource CorTextoSuave}" />
+                    <TextBlock Text="{Binding QuantidadeTexto}" FontSize="18" FontWeight="Bold" Margin="0,3,0,0" TextTrimming="CharacterEllipsis" />
                 </StackPanel>
             </Border>
-            <Border Style="{StaticResource CartaoNumero}">
+            <Border BorderBrush="{DynamicResource CorBorda}" BorderThickness="1,0,0,0" Padding="16,12">
                 <StackPanel>
-                    <TextBlock Text="TICKET MÉDIO" Foreground="{DynamicResource CorTextoSuave}" FontSize="12" />
-                    <TextBlock Text="{Binding TicketMedioTexto}" FontSize="26" FontWeight="Bold" />
+                    <TextBlock Text="Ticket médio" FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource CorTextoSuave}" />
+                    <TextBlock Text="{Binding TicketMedioTexto}" FontSize="18" FontWeight="Bold" Margin="0,3,0,0" TextTrimming="CharacterEllipsis" />
                 </StackPanel>
             </Border>
-            <Border Style="{StaticResource CartaoNumero}">
+            <Border BorderBrush="{DynamicResource CorBorda}" BorderThickness="1,0,0,0" Padding="16,12">
                 <StackPanel>
-                    <TextBlock Text="DESCONTOS" Foreground="{DynamicResource CorTextoSuave}" FontSize="12" />
-                    <TextBlock Text="{Binding DescontosTexto}" FontSize="26" FontWeight="Bold" />
+                    <TextBlock Text="Descontos" FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource CorTextoSuave}" />
+                    <TextBlock Text="{Binding DescontosTexto}" FontSize="18" FontWeight="Bold" Margin="0,3,0,0" TextTrimming="CharacterEllipsis" />
                 </StackPanel>
             </Border>
-            <Border Style="{StaticResource CartaoNumero}">
+            <Border BorderBrush="{DynamicResource CorBorda}" BorderThickness="1,0,0,0" Padding="16,12">
                 <StackPanel>
-                    <TextBlock Text="CANCELADAS" Foreground="{DynamicResource CorTextoSuave}" FontSize="12" />
-                    <TextBlock Text="{Binding CanceladasTexto}" FontSize="26" FontWeight="Bold" />
+                    <TextBlock Text="Canceladas" FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource CorTextoSuave}" />
+                    <TextBlock Text="{Binding CanceladasTexto}" FontSize="18" FontWeight="Bold" Margin="0,3,0,0" TextTrimming="CharacterEllipsis" />
+                    <TextBlock Text="{Binding CanceladasValorTexto}" FontSize="11.5" Margin="0,1,0,0" Foreground="{DynamicResource CorTextoSuave}"
+                               Visibility="{Binding CanceladasValorTexto, Converter={StaticResource TextoVis}}" />
                 </StackPanel>
             </Border>
-        </v:GradeDeCartoes>
+            </UniformGrid>
+        </Border>
 
         <TabControl Grid.Row="3" Style="{StaticResource AbasSublinhadas}" Padding="0,10,0,0">
         <TabItem Header="Gráficos">

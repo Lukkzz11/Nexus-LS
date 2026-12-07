@@ -12,7 +12,6 @@
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
-        <TextBlock Text="Relatório de produtos" Style="{StaticResource TituloTela}" Margin="0,0,0,4" />
         <TextBlock Grid.Row="1" Style="{StaticResource TextoApoio}" Margin="0,0,0,12"
                    Text="O que mais vende, por categoria e por tamanho, e o que está parado no estoque." />
 
@@ -34,17 +33,26 @@
             </ItemsControl.ItemsPanel>
         </ItemsControl>
 
-        <Grid Grid.Row="4" Visibility="{Binding SemPermissao, Converter={StaticResource BoolInverso}}">
-            <TabControl Style="{StaticResource AbasSublinhadas}" Padding="0,10,0,0" AutomationProperties.Name="Detalhes do relatório de produtos">
-                <TabItem Header="Mais vendidos (curva ABC)">
-                    <DockPanel>
-                        <WrapPanel DockPanel.Dock="Top" Margin="0,8,0,8">
-                            <Button Content="Exportar para Excel (CSV)" Style="{StaticResource BotaoSecundario}" Padding="14,8" Command="{Binding ExportarMaisVendidosCommand}"
-                                    AutomationProperties.Name="Exportar os mais vendidos em CSV" />
-                            <TextBlock Text="{Binding AvisoAbc}" Style="{StaticResource TextoApoio}" VerticalAlignment="Center" Margin="16,0,0,0" />
-                        </WrapPanel>
+        <!-- Como na web: tudo numa página só, em painéis (curva ABC; categoria e tamanho lado a lado; parados), cada um com o seu "Exportar para Excel (CSV)" -->
+        <ScrollViewer Grid.Row="4" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Visibility="{Binding SemPermissao, Converter={StaticResource BoolInverso}}">
+            <StackPanel Margin="0,0,6,0" AutomationProperties.Name="Detalhes do relatório de produtos">
+                <Border Style="{StaticResource Painel}" Padding="0" Margin="0,0,0,14">
+                    <StackPanel>
+                        <Border BorderBrush="{DynamicResource CorBorda}" BorderThickness="0,0,0,1" Padding="16,10">
+                            <DockPanel>
+                                <Button DockPanel.Dock="Right" Style="{StaticResource BotaoSecundario}" Command="{Binding ExportarMaisVendidosCommand}" AutomationProperties.Name="Exportar os mais vendidos em CSV">
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="&#xE896;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="14" VerticalAlignment="Center" Margin="0,0,8,0" />
+                                        <TextBlock Text="Exportar para Excel (CSV)" VerticalAlignment="Center" />
+                                    </StackPanel>
+                                </Button>
+                                <TextBlock Text="Mais vendidos (curva ABC)" FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center" />
+                            </DockPanel>
+                        </Border>
+                        <TextBlock Text="{Binding AvisoAbc}" Style="{StaticResource TextoApoio}" Margin="16,8,16,4"
+                                   Visibility="{Binding AvisoAbc, Converter={StaticResource TextoVis}}" />
                         <DataGrid ItemsSource="{Binding MaisVendidos}" AutoGenerateColumns="False" IsReadOnly="True" HeadersVisibility="Column"
-                                  BorderThickness="0" Background="Transparent" AutomationProperties.Name="Produtos mais vendidos">
+                                  BorderThickness="0" Background="Transparent" MaxHeight="420" AutomationProperties.Name="Produtos mais vendidos">
                             <DataGrid.Columns>
                                 <DataGridTextColumn Header="Nº" Binding="{Binding Posicao, Mode=OneWay}" Width="50" />
                                 <DataGridTextColumn Header="Produto" Binding="{Binding Nome, Mode=OneWay}" Width="3*" />
@@ -57,52 +65,77 @@
                                 <DataGridTextColumn Header="Classe" Binding="{Binding Classe, Mode=OneWay}" Width="70" />
                             </DataGrid.Columns>
                         </DataGrid>
-                    </DockPanel>
-                </TabItem>
-                <TabItem Header="Por categoria">
-                    <DockPanel>
-                        <WrapPanel DockPanel.Dock="Top" Margin="0,8,0,8">
-                            <Button Content="Exportar para Excel (CSV)" Style="{StaticResource BotaoSecundario}" Padding="14,8" Command="{Binding ExportarCategoriasCommand}"
-                                    AutomationProperties.Name="Exportar as categorias em CSV" />
-                        </WrapPanel>
-                        <DataGrid ItemsSource="{Binding PorCategoria}" AutoGenerateColumns="False" IsReadOnly="True" HeadersVisibility="Column"
-                                  BorderThickness="0" Background="Transparent" AutomationProperties.Name="Vendas por categoria">
-                            <DataGrid.Columns>
-                                <DataGridTextColumn Header="Categoria" Binding="{Binding Categoria, Mode=OneWay}" Width="3*" />
-                                <DataGridTextColumn Header="Peças" Binding="{Binding Pecas, Mode=OneWay}" Width="1*" />
-                                <DataGridTextColumn Header="Faturamento" Binding="{Binding Faturamento, Mode=OneWay}" Width="1.5*" />
-                                <DataGridTextColumn Header="% do total" Binding="{Binding Percentual, Mode=OneWay}" Width="1*" />
-                                <DataGridTextColumn Header="Margem" Binding="{Binding Margem, Mode=OneWay}" Width="1*" />
-                            </DataGrid.Columns>
-                        </DataGrid>
-                    </DockPanel>
-                </TabItem>
-                <TabItem Header="Por tamanho">
-                    <DockPanel>
-                        <WrapPanel DockPanel.Dock="Top" Margin="0,8,0,8">
-                            <Button Content="Exportar para Excel (CSV)" Style="{StaticResource BotaoSecundario}" Padding="14,8" Command="{Binding ExportarTamanhosCommand}"
-                                    AutomationProperties.Name="Exportar os tamanhos em CSV" />
-                            <TextBlock Text="O CSV traz o tamanho de cada produto, um por um." Style="{StaticResource TextoApoio}" VerticalAlignment="Center" Margin="16,0,0,0" />
-                        </WrapPanel>
-                        <DataGrid ItemsSource="{Binding PorTamanho}" AutoGenerateColumns="False" IsReadOnly="True" HeadersVisibility="Column"
-                                  BorderThickness="0" Background="Transparent" AutomationProperties.Name="Vendas por tamanho">
-                            <DataGrid.Columns>
-                                <DataGridTextColumn Header="Tamanho" Binding="{Binding Tamanho, Mode=OneWay}" Width="2*" />
-                                <DataGridTextColumn Header="Peças" Binding="{Binding Pecas, Mode=OneWay}" Width="1*" />
-                                <DataGridTextColumn Header="Faturamento" Binding="{Binding Faturamento, Mode=OneWay}" Width="1.5*" />
-                            </DataGrid.Columns>
-                        </DataGrid>
-                    </DockPanel>
-                </TabItem>
-                <TabItem Header="Parados">
-                    <DockPanel>
-                        <WrapPanel DockPanel.Dock="Top" Margin="0,8,0,8">
-                            <Button Content="Exportar para Excel (CSV)" Style="{StaticResource BotaoSecundario}" Padding="14,8" Command="{Binding ExportarParadosCommand}"
-                                    AutomationProperties.Name="Exportar os produtos parados em CSV" />
-                            <TextBlock Text="{Binding ResumoParados}" Style="{StaticResource TextoApoio}" VerticalAlignment="Center" Margin="16,0,0,0" />
-                        </WrapPanel>
+                    </StackPanel>
+                </Border>
+
+                <UniformGrid Rows="1" Margin="-6,0,-6,14">
+                    <Border Style="{StaticResource Painel}" Padding="0" Margin="6,0" VerticalAlignment="Top">
+                        <StackPanel>
+                            <Border BorderBrush="{DynamicResource CorBorda}" BorderThickness="0,0,0,1" Padding="16,10">
+                                <DockPanel>
+                                    <Button DockPanel.Dock="Right" Style="{StaticResource BotaoSecundario}" Command="{Binding ExportarCategoriasCommand}" AutomationProperties.Name="Exportar as categorias em CSV">
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Text="&#xE896;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="14" VerticalAlignment="Center" Margin="0,0,8,0" />
+                                            <TextBlock Text="Exportar para Excel (CSV)" VerticalAlignment="Center" />
+                                        </StackPanel>
+                                    </Button>
+                                    <TextBlock Text="Por categoria" FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                </DockPanel>
+                            </Border>
+                            <DataGrid ItemsSource="{Binding PorCategoria}" AutoGenerateColumns="False" IsReadOnly="True" HeadersVisibility="Column"
+                                      BorderThickness="0" Background="Transparent" MaxHeight="360" AutomationProperties.Name="Vendas por categoria">
+                                <DataGrid.Columns>
+                                    <DataGridTextColumn Header="Categoria" Binding="{Binding Categoria, Mode=OneWay}" Width="3*" />
+                                    <DataGridTextColumn Header="Peças" Binding="{Binding Pecas, Mode=OneWay}" Width="1*" />
+                                    <DataGridTextColumn Header="Faturamento" Binding="{Binding Faturamento, Mode=OneWay}" Width="1.5*" />
+                                    <DataGridTextColumn Header="% do total" Binding="{Binding Percentual, Mode=OneWay}" Width="1*" />
+                                    <DataGridTextColumn Header="Margem" Binding="{Binding Margem, Mode=OneWay}" Width="1*" />
+                                </DataGrid.Columns>
+                            </DataGrid>
+                        </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource Painel}" Padding="0" Margin="6,0" VerticalAlignment="Top">
+                        <StackPanel>
+                            <Border BorderBrush="{DynamicResource CorBorda}" BorderThickness="0,0,0,1" Padding="16,10">
+                                <DockPanel>
+                                    <Button DockPanel.Dock="Right" Style="{StaticResource BotaoSecundario}" Command="{Binding ExportarTamanhosCommand}" AutomationProperties.Name="Exportar os tamanhos em CSV">
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Text="&#xE896;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="14" VerticalAlignment="Center" Margin="0,0,8,0" />
+                                            <TextBlock Text="Exportar para Excel (CSV)" VerticalAlignment="Center" />
+                                        </StackPanel>
+                                    </Button>
+                                    <TextBlock Text="Por tamanho" FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                </DockPanel>
+                            </Border>
+                            <TextBlock Text="O CSV traz o tamanho de cada produto, um por um." Style="{StaticResource TextoApoio}" Margin="16,8,16,4" />
+                            <DataGrid ItemsSource="{Binding PorTamanho}" AutoGenerateColumns="False" IsReadOnly="True" HeadersVisibility="Column"
+                                      BorderThickness="0" Background="Transparent" MaxHeight="360" AutomationProperties.Name="Vendas por tamanho">
+                                <DataGrid.Columns>
+                                    <DataGridTextColumn Header="Tamanho" Binding="{Binding Tamanho, Mode=OneWay}" Width="2*" />
+                                    <DataGridTextColumn Header="Peças" Binding="{Binding Pecas, Mode=OneWay}" Width="1*" />
+                                    <DataGridTextColumn Header="Faturamento" Binding="{Binding Faturamento, Mode=OneWay}" Width="1.5*" />
+                                </DataGrid.Columns>
+                            </DataGrid>
+                        </StackPanel>
+                    </Border>
+                </UniformGrid>
+
+                <Border Style="{StaticResource Painel}" Padding="0" Margin="0,0,0,14">
+                    <StackPanel>
+                        <Border BorderBrush="{DynamicResource CorBorda}" BorderThickness="0,0,0,1" Padding="16,10">
+                            <DockPanel>
+                                <Button DockPanel.Dock="Right" Style="{StaticResource BotaoSecundario}" Command="{Binding ExportarParadosCommand}" AutomationProperties.Name="Exportar os produtos parados em CSV">
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="&#xE896;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="14" VerticalAlignment="Center" Margin="0,0,8,0" />
+                                        <TextBlock Text="Exportar para Excel (CSV)" VerticalAlignment="Center" />
+                                    </StackPanel>
+                                </Button>
+                                <TextBlock Text="Parados" FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center" />
+                            </DockPanel>
+                        </Border>
+                        <TextBlock Text="{Binding ResumoParados}" Style="{StaticResource TextoApoio}" Margin="16,8,16,4" />
                         <DataGrid ItemsSource="{Binding Parados}" AutoGenerateColumns="False" IsReadOnly="True" HeadersVisibility="Column"
-                                  BorderThickness="0" Background="Transparent" AutomationProperties.Name="Produtos parados">
+                                  BorderThickness="0" Background="Transparent" MaxHeight="420" AutomationProperties.Name="Produtos parados">
                             <DataGrid.Columns>
                                 <DataGridTextColumn Header="Produto" Binding="{Binding Nome, Mode=OneWay}" Width="3*" />
                                 <DataGridTextColumn Header="Referência" Binding="{Binding Referencia, Mode=OneWay}" Width="1.2*" />
@@ -113,10 +146,10 @@
                                 <DataGridTextColumn Header="Custo parado" Binding="{Binding CustoParado, Mode=OneWay}" Width="1.2*" />
                             </DataGrid.Columns>
                         </DataGrid>
-                    </DockPanel>
-                </TabItem>
-            </TabControl>
-        </Grid>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </ScrollViewer>
 
         <Border Grid.Row="4" Style="{StaticResource FaixaAviso}" VerticalAlignment="Top" Visibility="{Binding SemPermissao, Converter={StaticResource BoolVis}}">
             <TextBlock Text="Você não tem permissão para ver este relatório (ele mostra custo e lucro). Peça a um gerente ou administrador." TextWrapping="Wrap" />
