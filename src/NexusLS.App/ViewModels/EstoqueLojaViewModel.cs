@@ -1,4 +1,4 @@
-using NexusLS.Core.Diagnostico;
+﻿using NexusLS.Core.Diagnostico;
 using System.IO;
 using System.Collections.ObjectModel;
 using System.Globalization;
@@ -266,6 +266,30 @@ public partial class EstoqueLojaViewModel : ViewModelBase
         if (IdEditando is int id) await AtualizarDetalhesAsync(id);
     });
 
+    // ----- Visual novo: resumo do topo e linha de atenção com contadores -----
+    [ObservableProperty] private string _textoResumo = "";
+    [ObservableProperty] private int _contagemEsgotados;
+    [ObservableProperty] private int _contagemAcabando;
+    [ObservableProperty] private int _contagemSemCodigo;
+    [ObservableProperty] private int _contagemSemCusto;
+    [ObservableProperty] private int _contagemAtencao;
+
+    /// <summary>Conta o que precisa de atenção e monta o resumo do topo ("19 produtos · 177 peças · R$ 4.080,00 em estoque a custo").</summary>
+    private void AtualizarResumo(IReadOnlyCollection<Produto> todos)
+    {
+        var comBaixa = todos.Where(p => p.Ativo && !p.VenderSemBaixa).ToList();
+        ContagemEsgotados = comBaixa.Count(p => p.EstoqueAtual <= 0);
+        ContagemAcabando = comBaixa.Count(p => p.EstoqueAtual > 0 && p.EstoqueBaixo);
+        ContagemSemCodigo = todos.Count(p => p.Ativo && string.IsNullOrWhiteSpace(p.CodigoBarras));
+        ContagemSemCusto = todos.Count(p => p.Ativo && p.PrecoCustoCentavos <= 0);
+        ContagemAtencao = todos.Count(p => p.Ativo && SituacaoDoProduto(p) != "ok");
+        var pecas = comBaixa.Sum(p => Math.Max(0, p.EstoqueAtual));
+        var custo = comBaixa.Sum(p => (long)Math.Max(0, p.EstoqueAtual) * p.PrecoCustoCentavos);
+        TextoResumo = $"{todos.Count} produto(s)  ·  {pecas} peça(s)  ·  {Dinheiro.Formatar(custo)} em estoque (a custo)";
+    }
+
+    private static string SituacaoDoProduto(Produto p) => NexusLS.App.Converters.SituacaoProduto.De(p).Nivel;
+
     public bool TemAlerta => QuantidadeAbaixoDoMinimo > 0;
     public string TextoAlerta => $"Atenção: {QuantidadeAbaixoDoMinimo} produto(s) abaixo do estoque mínimo.";
 
@@ -377,6 +401,7 @@ public partial class EstoqueLojaViewModel : ViewModelBase
         if (versao != _versaoBusca) return;
 
         var sobras = await _produtos.ContarSobrasAsync();
+        var antesDosFiltros = lista; // o resumo e os contadores valem para a busca, não para a visão escolhida
         if (SomenteAbaixoDoMinimo) lista = lista.Where(p => p.EstoqueBaixo).ToList();
         lista = Visao switch
         {
@@ -387,6 +412,7 @@ public partial class EstoqueLojaViewModel : ViewModelBase
 
         Produtos.Clear();
         foreach (var p in lista) Produtos.Add(p);
+        AtualizarResumo(antesDosFiltros);
         QuantidadeAbaixoDoMinimo = abaixo.Count;
         QuantidadeSobras = sobras;
         if (_trocas is not null) PecasComDefeito = await _trocas.ContarPecasComDefeitoAguardandoAsync();

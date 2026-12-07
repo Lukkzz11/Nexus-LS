@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using System.Text;
 using Microsoft.EntityFrameworkCore;
 using NexusLS.Core.Data;
@@ -293,7 +293,8 @@ public class ProdutoService
     public async Task<List<Produto>> BuscarAsync(string? texto, bool incluirInativos = false)
     {
         await using var db = await _fabrica.CreateDbContextAsync();
-        IQueryable<Produto> consulta = db.Produtos.AsNoTracking();
+        // Com os tamanhos: a lista do Estoque mostra a grade compacta (P 5 · M 7 · G 0).
+        IQueryable<Produto> consulta = db.Produtos.AsNoTracking().Include(p => p.Tamanhos);
 
         if (!incluirInativos)
             consulta = consulta.Where(p => p.Ativo);

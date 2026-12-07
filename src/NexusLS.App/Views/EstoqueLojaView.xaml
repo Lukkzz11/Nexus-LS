@@ -6,7 +6,15 @@
     <UserControl.Resources>
         <Style x:Key="ColunaNumero" TargetType="TextBlock">
             <Setter Property="HorizontalAlignment" Value="Right" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="Margin" Value="4,0" />
         </Style>
+        <!-- Lista agrupada por categoria (a ordem dos produtos continua a da busca). -->
+        <CollectionViewSource x:Key="ProdutosAgrupados" Source="{Binding Produtos}">
+            <CollectionViewSource.GroupDescriptions>
+                <PropertyGroupDescription PropertyName="Categoria" />
+            </CollectionViewSource.GroupDescriptions>
+        </CollectionViewSource>
     </UserControl.Resources>
 
     <UserControl.InputBindings>
@@ -21,31 +29,38 @@
             <ColumnDefinition Width="430" />
         </Grid.ColumnDefinitions>
 
-        <!-- ===== Lista de produtos e histórico ===== -->
+        <!-- ===== Lista de produtos (visual novo, igual à web aprovada) ===== -->
         <Grid>
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="Auto" />
-                <RowDefinition Height="2*" />
-                <RowDefinition Height="Auto" />
                 <RowDefinition Height="*" />
             </Grid.RowDefinitions>
 
-            <StackPanel Margin="0,0,0,10">
-                <TextBlock Text="Estoque da loja" Style="{StaticResource TituloTela}" Margin="0,0,0,10" />
-                <WrapPanel Orientation="Horizontal">
-                    <Button Content="Novo produto (Ctrl+N)" Style="{StaticResource BotaoPrimario}" Margin="0,0,8,8"
+            <!-- Título com o resumo ao lado e as ações à direita -->
+            <Grid Margin="0,0,0,12">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
+                    <TextBlock Text="Estoque da loja" Style="{StaticResource TituloTela}" Margin="0" />
+                    <TextBlock Text="{Binding TextoResumo}" Foreground="{DynamicResource CorTextoSuave}" FontSize="12.5" Margin="0,2,0,0" TextWrapping="Wrap"
+                               AutomationProperties.Name="Resumo do estoque" />
+                </StackPanel>
+                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Button Content="Novo produto (Ctrl+N)" Style="{StaticResource BotaoPrimario}" Margin="0,0,8,0"
                             AutomationProperties.Name="Novo produto" ToolTip="Abre a tela de cadastro de produto novo."
                             Command="{Binding NovoProdutoTelaCommand}" />
-                    <Button Content="Adicionar sobra" Style="{StaticResource BotaoSecundario}" Margin="0,0,8,8"
+                    <Button Content="Adicionar sobra" Style="{StaticResource BotaoSecundario}" Margin="0,0,8,0"
                             AutomationProperties.Name="Adicionar sobra" ToolTip="Cadastra uma peça que sobrou: continua sendo estoque e vende no PDV, só fica separada na lista de Sobras."
                             Command="{Binding NovaSobraTelaCommand}" />
-                    <Button Content="{Binding TextoBotaoDefeitos}" Style="{StaticResource BotaoSecundario}" Margin="0,0,8,8"
+                    <Button Content="{Binding TextoBotaoDefeitos}" Style="{StaticResource BotaoSecundario}" Margin="0,0,8,0"
                             AutomationProperties.Name="Peças com defeito" Command="{Binding VerDefeitosCommand}"
                             Visibility="{Binding PodeVerDefeitos, Converter={StaticResource BoolVis}}"
                             ToolTip="Peças separadas por defeito: veja o que está com problema, mande ao fornecedor, conserte ou descarte. Também separa uma peça do estoque." />
-                    <Button x:Name="BotaoMais" Content="Mais ▾" Style="{StaticResource BotaoSecundario}" Margin="0,0,0,8"
+                    <Button x:Name="BotaoMais" Content="Mais ▾" Style="{StaticResource BotaoSecundario}"
                             AutomationProperties.Name="Mais ações do estoque" ToolTip="Planilhas, venda sem baixa e produtos duplicados"
                             Click="Mais_Click">
                         <Button.ContextMenu>
@@ -67,11 +82,20 @@
                             </ContextMenu>
                         </Button.ContextMenu>
                     </Button>
-                </WrapPanel>
-            </StackPanel>
+                </StackPanel>
+            </Grid>
 
-            <StackPanel Grid.Row="1" Margin="0,0,0,10">
-                <Grid Margin="0,0,0,8">
+            <!-- Filtros: busca e visão em segmentos; embaixo, as duas caixas -->
+            <Grid Grid.Row="1" Margin="0,0,0,10">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" MinWidth="200" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+                <Grid>
                     <TextBox x:Name="CaixaBuscaEstoque" Text="{Binding Busca, UpdateSourceTrigger=PropertyChanged}"
                              AutomationProperties.Name="Buscar produto" ToolTip="Buscar por nome, referência ou código de barras" />
                     <TextBlock Text="Buscar por nome, referência ou código de barras" IsHitTestVisible="False"
@@ -88,55 +112,85 @@
                         </TextBlock.Style>
                     </TextBlock>
                 </Grid>
-                <WrapPanel>
-                    <RadioButton Content="Todos" GroupName="VisaoEstoque" IsChecked="{Binding VisaoTodos, Mode=TwoWay}" Margin="0,0,12,4" VerticalAlignment="Center" />
-                    <RadioButton Content="Estoque" GroupName="VisaoEstoque" IsChecked="{Binding VisaoEstoqueNormal, Mode=TwoWay}" Margin="0,0,12,4" VerticalAlignment="Center" />
-                    <RadioButton Content="{Binding TextoSobras}" GroupName="VisaoEstoque" IsChecked="{Binding VisaoSobras, Mode=TwoWay}"
-                                 AutomationProperties.Name="Sobras" Margin="0,0,20,4" VerticalAlignment="Center" />
-                    <CheckBox Content="Abaixo do mínimo" Margin="0,0,16,4" VerticalAlignment="Center"
-                              IsChecked="{Binding SomenteAbaixoDoMinimo}" />
-                    <CheckBox Content="Mostrar inativos" Margin="0,0,0,4" VerticalAlignment="Center"
-                              IsChecked="{Binding MostrarInativos}" />
-                </WrapPanel>
-            </StackPanel>
+                <Border Grid.Column="1" Style="{StaticResource MolduraSegmento}" Margin="10,0,0,0" VerticalAlignment="Center">
+                    <StackPanel Orientation="Horizontal">
+                        <RadioButton Content="Todos" GroupName="VisaoEstoque" Style="{StaticResource SegmentoPrimeiro}" IsChecked="{Binding VisaoTodos, Mode=TwoWay}" />
+                        <RadioButton Content="Estoque" GroupName="VisaoEstoque" Style="{StaticResource Segmento}" IsChecked="{Binding VisaoEstoqueNormal, Mode=TwoWay}" />
+                        <RadioButton Content="{Binding TextoSobras}" GroupName="VisaoEstoque" Style="{StaticResource Segmento}" IsChecked="{Binding VisaoSobras, Mode=TwoWay}"
+                                     AutomationProperties.Name="Sobras" />
+                    </StackPanel>
+                </Border>
+                <StackPanel Grid.Row="1" Grid.ColumnSpan="2" Orientation="Horizontal" Margin="2,8,0,0">
+                    <CheckBox Content="Abaixo do mínimo" MinWidth="0" Margin="0,0,12,0" VerticalAlignment="Center" IsChecked="{Binding SomenteAbaixoDoMinimo}" />
+                    <CheckBox Content="Mostrar inativos" MinWidth="0" VerticalAlignment="Center" IsChecked="{Binding MostrarInativos}" />
+                </StackPanel>
+            </Grid>
 
-            <StackPanel Grid.Row="2">
-                <Border Style="{StaticResource FaixaAviso}" Padding="12,8"
-                        Margin="0,0,0,10"
-                        Visibility="{Binding TemAlerta, Converter={StaticResource BoolVis}}">
-                    <TextBlock Text="{Binding TextoAlerta}" FontWeight="SemiBold" />
-                </Border>
-                <Border Style="{StaticResource FaixaAviso}" Padding="12,8"
-                        Margin="0,0,0,10" Cursor="Hand"
-                        Visibility="{Binding TemDefeitos, Converter={StaticResource BoolVis}}">
-                    <Border.InputBindings>
-                        <MouseBinding MouseAction="LeftClick" Command="{Binding VerDefeitosCommand}" />
-                    </Border.InputBindings>
-                    <TextBlock Text="{Binding TextoDefeitos}" FontWeight="SemiBold" TextWrapping="Wrap" ToolTip="Clique para ver as peças" />
-                </Border>
-            </StackPanel>
+            <!-- Linha de atenção com contadores (no lugar dos quadros coloridos) -->
+            <Border Grid.Row="2" Style="{StaticResource FaixaAviso}" Padding="12,8" Margin="0,0,0,10">
+                <Border.Visibility>
+                    <MultiBinding Converter="{StaticResource QualquerVerdadeiro}">
+                        <Binding Path="ContagemAtencao" Converter="{StaticResource MaiorQueZero}" />
+                        <Binding Path="TemDefeitos" />
+                    </MultiBinding>
+                </Border.Visibility>
+                <WrapPanel>
+                    <TextBlock FontWeight="SemiBold" Margin="0,0,16,0" VerticalAlignment="Center">
+                        <Run Text="Precisam de atenção: " /><Run Text="{Binding ContagemAtencao, Mode=OneWay}" />
+                    </TextBlock>
+                    <TextBlock Margin="0,0,14,0" VerticalAlignment="Center" Foreground="{DynamicResource CorTextoSuave}">
+                        <Run Text="Esgotados " /><Run Text="{Binding ContagemEsgotados, Mode=OneWay}" Foreground="{DynamicResource CorNegativo}" FontWeight="SemiBold" />
+                    </TextBlock>
+                    <TextBlock Margin="0,0,14,0" VerticalAlignment="Center" Foreground="{DynamicResource CorTextoSuave}">
+                        <Run Text="Acabando " /><Run Text="{Binding ContagemAcabando, Mode=OneWay}" Foreground="{DynamicResource CorAviso}" FontWeight="SemiBold" />
+                    </TextBlock>
+                    <TextBlock Margin="0,0,14,0" VerticalAlignment="Center" Foreground="{DynamicResource CorTextoSuave}">
+                        <Run Text="Sem código " /><Run Text="{Binding ContagemSemCodigo, Mode=OneWay}" Foreground="{DynamicResource CorAviso}" FontWeight="SemiBold" />
+                    </TextBlock>
+                    <TextBlock Margin="0,0,14,0" VerticalAlignment="Center" Foreground="{DynamicResource CorTextoSuave}">
+                        <Run Text="Sem custo " /><Run Text="{Binding ContagemSemCusto, Mode=OneWay}" Foreground="{DynamicResource CorAviso}" FontWeight="SemiBold" />
+                    </TextBlock>
+                    <TextBlock VerticalAlignment="Center" Foreground="{DynamicResource CorTextoSuave}" Cursor="Hand"
+                               ToolTip="Clique para ver as peças com defeito" Visibility="{Binding TemDefeitos, Converter={StaticResource BoolVis}}">
+                        <TextBlock.InputBindings>
+                            <MouseBinding MouseAction="LeftClick" Command="{Binding VerDefeitosCommand}" />
+                        </TextBlock.InputBindings>
+                        <Run Text="Com defeito " /><Run Text="{Binding PecasComDefeito, Mode=OneWay}" Foreground="{DynamicResource CorPrimaria}" FontWeight="SemiBold" TextDecorations="Underline" />
+                    </TextBlock>
+                </WrapPanel>
+            </Border>
 
             <Border Grid.Row="3" Style="{StaticResource Painel}" Padding="0">
               <Grid>
-                <DataGrid ItemsSource="{Binding Produtos}"
+                <DataGrid ItemsSource="{Binding Source={StaticResource ProdutosAgrupados}}"
                           SelectedItem="{Binding Selecionado, Mode=TwoWay}"
                           AutoGenerateColumns="False" IsReadOnly="True"
                           SelectionMode="Single" SelectionUnit="FullRow"
                           CanUserAddRows="False" CanUserDeleteRows="False"
                           HeadersVisibility="Column" GridLinesVisibility="Horizontal"
                           HorizontalGridLinesBrush="{DynamicResource CorLinhaGrade}" BorderThickness="0"
-                          Background="{DynamicResource CorPainel}" RowHeight="36">
+                          Background="{DynamicResource CorPainel}" RowHeight="46"
+                          VirtualizingPanel.IsVirtualizingWhenGrouping="True"
+                          AutomationProperties.Name="Lista de produtos">
+                    <!-- Grupos por categoria, com o nome e a contagem -->
+                    <DataGrid.GroupStyle>
+                        <GroupStyle>
+                            <GroupStyle.HeaderTemplate>
+                                <DataTemplate>
+                                    <Border Background="{DynamicResource CorCabecalho}" BorderBrush="{DynamicResource CorLinhaGrade}" BorderThickness="0,0,0,1" Padding="12,6">
+                                        <TextBlock FontSize="12.5">
+                                            <Run Text="{Binding Name, Mode=OneWay, TargetNullValue='Sem categoria'}" FontWeight="SemiBold" />
+                                            <Run Text="{Binding ItemCount, Mode=OneWay, StringFormat='  {0} produto(s)'}" Foreground="{DynamicResource CorTextoSuave}" />
+                                        </TextBlock>
+                                    </Border>
+                                </DataTemplate>
+                            </GroupStyle.HeaderTemplate>
+                        </GroupStyle>
+                    </DataGrid.GroupStyle>
                     <DataGrid.RowStyle>
                         <Style TargetType="DataGridRow" BasedOn="{StaticResource {x:Type DataGridRow}}">
                             <Setter Property="Background" Value="{DynamicResource CorPainel}" />
-                            <!-- Toda linha reserva a barrinha (transparente) para as colunas não pularem. -->
-                            <Setter Property="BorderBrush" Value="Transparent" />
-                            <Setter Property="BorderThickness" Value="3,0,0,0" />
                             <Style.Triggers>
-                                <!-- Estoque baixo: barrinha âmbar à esquerda da linha (cor é sinal, não fundo). -->
-                                <DataTrigger Binding="{Binding EstoqueBaixo}" Value="True">
-                                    <Setter Property="BorderBrush" Value="{DynamicResource CorAviso}" />
-                                </DataTrigger>
                                 <DataTrigger Binding="{Binding Ativo}" Value="False">
                                     <Setter Property="Foreground" Value="{DynamicResource CorTextoSuave}" />
                                 </DataTrigger>
@@ -148,22 +202,120 @@
                         </Style>
                     </DataGrid.RowStyle>
                     <DataGrid.Columns>
-                        <DataGridTextColumn Header="Código" Binding="{Binding CodigoBarras, Mode=OneWay}" Width="1*" MinWidth="62" />
-                        <DataGridTextColumn Header="Ref." Binding="{Binding Referencia, Mode=OneWay}" Width="0.6*" MinWidth="46" />
-                        <DataGridTextColumn Header="Categoria" Binding="{Binding Categoria, Mode=OneWay}" Width="0.9*" MinWidth="80" />
-                        <DataGridTextColumn Header="Produto" Binding="{Binding Nome, Mode=OneWay}" Width="4*" MinWidth="150" />
-                        <DataGridTextColumn Header="Varejo" Width="1*" MinWidth="68" ElementStyle="{StaticResource ColunaNumero}"
+                        <DataGridTemplateColumn Header="Produto" Width="3*" MinWidth="170" SortMemberPath="Nome">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <StackPanel VerticalAlignment="Center" Margin="4,0">
+                                        <TextBlock Text="{Binding Nome}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                                        <TextBlock Text="{Binding Converter={StaticResource RefECodigo}}" FontSize="11.5"
+                                                   Foreground="{DynamicResource CorTextoSuave}" TextTrimming="CharacterEllipsis" />
+                                    </StackPanel>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                        <DataGridTemplateColumn Header="Grade" Width="2*" MinWidth="90">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <TextBlock Text="{Binding Converter={StaticResource GradeCompacta}}" FontSize="12.5" VerticalAlignment="Center"
+                                               Foreground="{DynamicResource CorTextoSuave}" TextTrimming="CharacterEllipsis" Margin="4,0"
+                                               ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}" />
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                        <DataGridTemplateColumn Header="Estoque" Width="0.8*" MinWidth="64" SortMemberPath="EstoqueAtual">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <StackPanel VerticalAlignment="Center" HorizontalAlignment="Right" Margin="4,0">
+                                        <TextBlock Text="{Binding EstoqueAtual}" FontWeight="SemiBold" HorizontalAlignment="Right">
+                                            <TextBlock.Style>
+                                                <Style TargetType="TextBlock">
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding EstoqueBaixo}" Value="True">
+                                                            <Setter Property="Foreground" Value="{DynamicResource CorAviso}" />
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </TextBlock.Style>
+                                        </TextBlock>
+                                        <TextBlock Text="{Binding EstoqueMinimo, StringFormat='mín. {0}'}" FontSize="11" HorizontalAlignment="Right"
+                                                   Foreground="{DynamicResource CorTextoSuave}" />
+                                    </StackPanel>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                        <DataGridTextColumn Header="Varejo" Width="0.9*" MinWidth="76" ElementStyle="{StaticResource ColunaNumero}"
                                             Binding="{Binding PrecoVendaCentavos, Mode=OneWay, Converter={StaticResource Centavos}}" />
-                        <DataGridTextColumn Header="Atacado" Width="1*" MinWidth="72" ElementStyle="{StaticResource ColunaNumero}"
+                        <DataGridTextColumn Header="Atacado" Width="0.9*" MinWidth="76" ElementStyle="{StaticResource ColunaNumero}"
                                             Binding="{Binding PrecoAtacadoCentavos, Mode=OneWay, Converter={StaticResource Centavos}}" />
-                        <DataGridTextColumn Header="Estoque" Binding="{Binding EstoqueAtual, Mode=OneWay}" Width="0.7*" MinWidth="60"
-                                            ElementStyle="{StaticResource ColunaNumero}" />
-                        <DataGridTextColumn Header="Mín." Binding="{Binding EstoqueMinimo, Mode=OneWay}" Width="0.6*" MinWidth="44"
-                                            ElementStyle="{StaticResource ColunaNumero}" />
-                        <DataGridTextColumn Header="Situação" Width="0.8*" MinWidth="64"
-                                            Binding="{Binding Ativo, Mode=OneWay, Converter={StaticResource BoolTexto}, ConverterParameter='Ativo|Inativo'}" />
-                        <DataGridTextColumn Header="Tipo" Width="0.6*" MinWidth="58"
-                                            Binding="{Binding Sobra, Mode=OneWay, Converter={StaticResource BoolTexto}, ConverterParameter='Sobra|'}" />
+                        <DataGridTemplateColumn Header="Custo" Width="0.9*" MinWidth="76" SortMemberPath="PrecoCustoCentavos">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <TextBlock HorizontalAlignment="Right" VerticalAlignment="Center" Margin="4,0"
+                                               Text="{Binding PrecoCustoCentavos, Converter={StaticResource Centavos}}">
+                                        <TextBlock.Style>
+                                            <Style TargetType="TextBlock">
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding PrecoCustoCentavos}" Value="0">
+                                                        <Setter Property="Text" Value="sem custo" />
+                                                        <Setter Property="Foreground" Value="{DynamicResource CorAviso}" />
+                                                        <Setter Property="FontSize" Value="12" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </TextBlock.Style>
+                                    </TextBlock>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                        <DataGridTemplateColumn Header="Situação" Width="1.5*" MinWidth="120">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="8,0,4,0">
+                                        <StackPanel.Style>
+                                            <Style TargetType="StackPanel">
+                                                <Setter Property="TextElement.Foreground" Value="{DynamicResource CorPositivo}" />
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding Converter={StaticResource SituacaoProduto}, ConverterParameter=nivel}" Value="aviso">
+                                                        <Setter Property="TextElement.Foreground" Value="{DynamicResource CorAviso}" />
+                                                    </DataTrigger>
+                                                    <DataTrigger Binding="{Binding Converter={StaticResource SituacaoProduto}, ConverterParameter=nivel}" Value="perigo">
+                                                        <Setter Property="TextElement.Foreground" Value="{DynamicResource CorNegativo}" />
+                                                    </DataTrigger>
+                                                    <DataTrigger Binding="{Binding Converter={StaticResource SituacaoProduto}, ConverterParameter=nivel}" Value="apagado">
+                                                        <Setter Property="TextElement.Foreground" Value="{DynamicResource CorTextoSuave}" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </StackPanel.Style>
+                                        <Ellipse Width="7" Height="7" Margin="0,1,7,0" VerticalAlignment="Center"
+                                                 Fill="{Binding (TextElement.Foreground), RelativeSource={RelativeSource AncestorType=StackPanel}}" />
+                                        <TextBlock Text="{Binding Converter={StaticResource SituacaoProduto}, ConverterParameter=texto}" FontSize="12.5"
+                                                   TextTrimming="CharacterEllipsis" />
+                                    </StackPanel>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                        <DataGridTemplateColumn Header="Tipo" Width="0.7*" MinWidth="62">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <Border HorizontalAlignment="Left" VerticalAlignment="Center" Margin="4,0" Padding="6,1"
+                                            CornerRadius="{StaticResource RaioPequeno}" BorderThickness="1"
+                                            BorderBrush="{DynamicResource CorBorda}" Background="{DynamicResource CorCabecalho}">
+                                        <Border.Style>
+                                            <Style TargetType="Border">
+                                                <Setter Property="Visibility" Value="Collapsed" />
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding Sobra}" Value="True">
+                                                        <Setter Property="Visibility" Value="Visible" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </Border.Style>
+                                        <TextBlock Text="Sobra" FontSize="11.5" Foreground="{DynamicResource CorTextoSuave}" />
+                                    </Border>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
                     </DataGrid.Columns>
                 </DataGrid>
                 <local:EstadoVazio Ilustracao="estoque" Titulo="Nenhum produto por aqui"
@@ -182,31 +334,9 @@
                 </local:EstadoVazio>
               </Grid>
             </Border>
-
-            <TextBlock Grid.Row="4" Text="Histórico do produto selecionado" FontWeight="SemiBold" Margin="0,14,0,6" />
-
-            <Border Grid.Row="5" Style="{StaticResource Painel}" Padding="0">
-                <DataGrid ItemsSource="{Binding Movimentacoes}"
-                          AutoGenerateColumns="False" IsReadOnly="True"
-                          SelectionMode="Single" CanUserAddRows="False"
-                          HeadersVisibility="Column" GridLinesVisibility="Horizontal"
-                          HorizontalGridLinesBrush="{DynamicResource CorLinhaGrade}" BorderThickness="0"
-                          Background="{DynamicResource CorPainel}" RowHeight="32">
-                    <DataGrid.Columns>
-                        <DataGridTextColumn Header="Data" Width="132"
-                                            Binding="{Binding DataHora, Mode=OneWay, StringFormat='dd/MM/yyyy HH:mm'}" />
-                        <DataGridTextColumn Header="Tipo" Width="96"
-                                            Binding="{Binding Tipo, Mode=OneWay, Converter={StaticResource TipoMov}}" />
-                        <DataGridTextColumn Header="Tam." Width="125" Binding="{Binding Tamanho, Mode=OneWay}" />
-                        <DataGridTextColumn Header="Qtd." Width="52" ElementStyle="{StaticResource ColunaNumero}"
-                                            Binding="{Binding Quantidade, Mode=OneWay, StringFormat='{}{0:+#;-#;0}'}" />
-                        <DataGridTextColumn Header="Motivo" Binding="{Binding Motivo, Mode=OneWay}" Width="*" MinWidth="80" />
-                    </DataGrid.Columns>
-                </DataGrid>
-            </Border>
         </Grid>
 
-        <!-- ===== Painel do produto: duas abas ===== -->
+        <!-- ===== Painel do produto: três abas ===== -->
         <Grid Grid.Column="2">
             <Grid.RowDefinitions>
                 <RowDefinition Height="*" />
@@ -518,6 +648,28 @@
                             </StackPanel>
                         </ScrollViewer>
                     </Border>
+                </TabItem>
+                <!-- Aba 3: histórico do produto escolhido (antes ficava embaixo da lista) -->
+                <TabItem Header="Histórico" Padding="14,6">
+            <Border Style="{StaticResource Painel}" Padding="0" Margin="0,8,0,0">
+                <DataGrid ItemsSource="{Binding Movimentacoes}"
+                          AutoGenerateColumns="False" IsReadOnly="True"
+                          SelectionMode="Single" CanUserAddRows="False"
+                          HeadersVisibility="Column" GridLinesVisibility="Horizontal"
+                          HorizontalGridLinesBrush="{DynamicResource CorLinhaGrade}" BorderThickness="0"
+                          Background="{DynamicResource CorPainel}" RowHeight="32">
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="Data" Width="132"
+                                            Binding="{Binding DataHora, Mode=OneWay, StringFormat='dd/MM/yyyy HH:mm'}" />
+                        <DataGridTextColumn Header="Tipo" Width="96"
+                                            Binding="{Binding Tipo, Mode=OneWay, Converter={StaticResource TipoMov}}" />
+                        <DataGridTextColumn Header="Tam." Width="125" Binding="{Binding Tamanho, Mode=OneWay}" />
+                        <DataGridTextColumn Header="Qtd." Width="52" ElementStyle="{StaticResource ColunaNumero}"
+                                            Binding="{Binding Quantidade, Mode=OneWay, StringFormat='{}{0:+#;-#;0}'}" />
+                        <DataGridTextColumn Header="Motivo" Binding="{Binding Motivo, Mode=OneWay}" Width="*" MinWidth="80" />
+                    </DataGrid.Columns>
+                </DataGrid>
+            </Border>
                 </TabItem>
             </TabControl>
 

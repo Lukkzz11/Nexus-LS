@@ -18,6 +18,11 @@
             <conv:TipoMovimentacaoConverter x:Key="TipoMov" />
             <conv:FormaPagamentoConverter x:Key="FormaPag" />
             <conv:IgualAoTagConverter x:Key="IgualTag" />
+            <conv:SituacaoProdutoConverter x:Key="SituacaoProduto" />
+            <conv:GradeCompactaConverter x:Key="GradeCompacta" />
+            <conv:RefECodigoConverter x:Key="RefECodigo" />
+            <conv:MaiorQueZeroConverter x:Key="MaiorQueZero" />
+            <conv:QualquerVerdadeiroConverter x:Key="QualquerVerdadeiro" />
             <conv:BoolInversoVisibilidadeConverter x:Key="BoolInverso" />
             <conv:FotoParaImagemConverter x:Key="FotoImg" />
             <BooleanToVisibilityConverter x:Key="BoolVis" />
