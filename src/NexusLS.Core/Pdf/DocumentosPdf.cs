@@ -309,4 +309,145 @@ public static class DocumentosPdf
         doc.Assinaturas(new[] { "Contado por", "Conferido por" });
         return doc.Gerar();
     }
+
+    // ------------------------------------------------------------------ cliente (8.4)
+
+    public static string NomeDoArquivoDoCliente(string tipo, Cliente c) => $"{tipo}-cliente-{c.Id}.pdf";
+
+    private static IReadOnlyList<(string, string)> DadosDoCliente(Cliente c) => new (string, string)[]
+    {
+        ("NOME", c.Nome), ("CPF/CNPJ", string.IsNullOrWhiteSpace(c.Documento) ? "—" : c.DocumentoFormatado),
+        ("TELEFONE", string.IsNullOrWhiteSpace(c.Telefone) ? "—" : c.Telefone!), ("E-MAIL", string.IsNullOrWhiteSpace(c.Email) ? "—" : c.Email!),
+        ("ENDEREÇO", string.IsNullOrWhiteSpace(c.EnderecoCompleto) ? "—" : c.EnderecoCompleto),
+        ("CLIENTE DESDE", c.DataCadastro == default ? "—" : c.DataCadastro.ToString("dd/MM/yyyy", Br))
+    };
+
+    /// <summary>Ficha do cliente: dados, resumo das compras, o que deve e as últimas compras.</summary>
+    public static byte[] FichaDoCliente(Cliente c, HistoricoCliente h, ContaCliente conta, ConfiguracaoLoja loja, DateTime hoje, byte[]? logoJpeg = null)
+    {
+        var doc = new PdfDocumento("Ficha do cliente", Empresa(loja, logoJpeg), hoje, c.Nome);
+        doc.Secao("Dados").Campos(DadosDoCliente(c), 2);
+        doc.Secao("Resumo").Campos(new (string, string)[]
+        {
+            ("COMPRAS", h.Compras.ToString(Br)), ("TOTAL COMPRADO", Dinheiro.Formatar(h.TotalCompradoCentavos)),
+            ("ÚLTIMA COMPRA", h.UltimaCompra?.ToString("dd/MM/yyyy", Br) ?? "—"),
+            ("DEVE", Dinheiro.Formatar(conta.SaldoDevedorCentavos)), ("LIMITE", Dinheiro.Formatar(c.LimiteCreditoCentavos)),
+            ("CRÉDITO NA LOJA", Dinheiro.Formatar(c.CreditoCentavos))
+        }, 3);
+        if (!string.IsNullOrWhiteSpace(c.Observacao)) doc.Secao("Observação").Paragrafo(c.Observacao!);
+        var recentes = h.Vendas.Take(15).ToList();
+        if (recentes.Count > 0)
+            doc.Secao("Últimas compras").Tabela(
+                new[] { new ColunaPdf("Nº", 0.8), new ColunaPdf("Data", 1.6), new ColunaPdf("Pagamento", 2.4), new ColunaPdf("Total", 1.6, AlinhamentoPdf.Direita) },
+                recentes.Select(v => new[] { "#" + v.Id, v.DataHora.ToString("dd/MM/yyyy", Br),
+                    SelecaoPagamento.Nome(v.FormaPagamento) + (v.Cancelada ? " (CANCELADA)" : ""), Dinheiro.Formatar(v.TotalCentavos) }));
+        return doc.Gerar();
+    }
+
+    /// <summary>Extrato da conta: cada venda a prazo com vencimento e saldo, e os pagamentos recebidos.</summary>
+    public static byte[] ExtratoDaConta(Cliente c, ContaCliente conta, IReadOnlyList<PagamentoCliente> pagamentos, ConfiguracaoLoja loja,
+        DateTime hoje, byte[]? logoJpeg = null)
+    {
+        var doc = new PdfDocumento("Extrato da conta", Empresa(loja, logoJpeg), hoje, c.Nome);
+        var vencido = conta.Titulos.Where(t => t.VencidoEm(hoje)).Sum(t => t.SaldoCentavos);
+        doc.Secao("Situação").Campos(new (string, string)[]
+        {
+            ("DEVE HOJE", Dinheiro.Formatar(conta.SaldoDevedorCentavos)), ("VENCIDO", Dinheiro.Formatar(vencido)),
+            ("JÁ PAGO", Dinheiro.Formatar(conta.TotalPagoCentavos))
+        }, 3);
+        if (conta.Titulos.Count == 0) doc.Paragrafo("Este cliente não tem vendas a prazo.");
+        else
+            doc.Secao("Vendas a prazo").Tabela(
+                new[]
+                {
+                    new ColunaPdf("Venda", 0.9), new ColunaPdf("Data", 1.5), new ColunaPdf("Vence", 1.5),
+                    new ColunaPdf("Valor", 1.4, AlinhamentoPdf.Direita), new ColunaPdf("Pago", 1.4, AlinhamentoPdf.Direita),
+                    new ColunaPdf("Saldo", 1.4, AlinhamentoPdf.Direita)
+                },
+                conta.Titulos.Select(t => new[] { "#" + t.VendaId, t.DataVenda.ToString("dd/MM/yyyy", Br),
+                    t.Vencimento.ToString("dd/MM/yyyy", Br) + (t.VencidoEm(hoje) ? " !" : ""),
+                    Dinheiro.Formatar(t.TotalCentavos), Dinheiro.Formatar(t.PagoCentavos), Dinheiro.Formatar(t.SaldoCentavos) }),
+                new[] { "Total", "", "", "", Dinheiro.Formatar(conta.TotalPagoCentavos), Dinheiro.Formatar(conta.SaldoDevedorCentavos) });
+        if (pagamentos.Count > 0)
+            doc.Secao("Pagamentos recebidos").Tabela(
+                new[] { new ColunaPdf("Data", 1.8), new ColunaPdf("Forma", 2), new ColunaPdf("Valor", 1.6, AlinhamentoPdf.Direita) },
+                pagamentos.OrderBy(p => p.DataHora).Select(p => new[] { p.DataHora.ToString("dd/MM/yyyy HH:mm", Br), SelecaoPagamento.Nome(p.Forma), Dinheiro.Formatar(p.ValorCentavos) }));
+        return doc.Gerar();
+    }
+
+    /// <summary>Lembrete de pagamento: uma folha curta e educada com o que está em aberto, para entregar ou mandar.</summary>
+    public static byte[] LembreteDePagamento(Cliente c, ContaCliente conta, ConfiguracaoLoja loja, DateTime hoje, byte[]? logoJpeg = null)
+    {
+        var abertos = conta.Titulos.Where(t => !t.Quitado).ToList();
+        var doc = new PdfDocumento("Lembrete de pagamento", Empresa(loja, logoJpeg), hoje, c.Nome);
+        doc.Paragrafo($"Olá, {c.Nome}! Passamos para lembrar, com carinho, do que está em aberto na sua conta.");
+        if (abertos.Count == 0) { doc.Paragrafo("No momento não há nenhum valor pendente. Obrigado!", negrito: true); return doc.Gerar(); }
+        doc.Secao("Em aberto").Tabela(
+            new[] { new ColunaPdf("Venda", 1), new ColunaPdf("Compra", 1.6), new ColunaPdf("Vence", 1.6), new ColunaPdf("Saldo", 1.6, AlinhamentoPdf.Direita) },
+            abertos.Select(t => new[] { "#" + t.VendaId, t.DataVenda.ToString("dd/MM/yyyy", Br),
+                t.Vencimento.ToString("dd/MM/yyyy", Br) + (t.VencidoEm(hoje) ? " (vencido)" : ""), Dinheiro.Formatar(t.SaldoCentavos) }),
+            new[] { "Total", "", "", Dinheiro.Formatar(conta.SaldoDevedorCentavos) });
+        doc.Paragrafo("Se já pagou, desconsidere este aviso. Qualquer dúvida, é só falar com a gente. Obrigado pela confiança!");
+        return doc.Gerar();
+    }
+
+    // ------------------------------------------------------------------ funcionário (8.4)
+
+    public static string NomeDoArquivoDoFuncionario(string tipo, Funcionario f) => $"{tipo}-funcionario-{f.Id}.pdf";
+
+    private static string Ou(string? v) => string.IsNullOrWhiteSpace(v) ? "—" : v!.Trim();
+
+    /// <summary>Ficha do funcionário. Nunca leva o PIN nem o código de recuperação; o salário só sai se <paramref name="comSalario"/>.</summary>
+    public static byte[] FichaDoFuncionario(Funcionario f, ConfiguracaoLoja loja, DateTime hoje, bool comSalario, byte[]? logoJpeg = null)
+    {
+        var doc = new PdfDocumento("Ficha do funcionário", Empresa(loja, logoJpeg), hoje, f.Nome);
+        var endereco = string.Join(", ", new[] { f.Endereco, f.Numero, f.Complemento, f.Bairro, f.Cidade, f.Estado }.Where(x => !string.IsNullOrWhiteSpace(x)).Select(x => x!.Trim()));
+        var dados = new List<(string, string)>
+        {
+            ("NOME", f.Nome), ("CARGO", Ou(f.Cargo)), ("PERFIL", f.PerfilTexto), ("SITUAÇÃO", f.Ativo ? "Ativo" : "Desativado"),
+            ("CPF", Ou(f.Cpf) == "—" ? "—" : f.CpfFormatado), ("RG", Ou(f.Rg)),
+            ("NASCIMENTO", f.DataNascimento?.ToString("dd/MM/yyyy", Br) ?? "—"), ("ADMISSÃO", f.DataAdmissao?.ToString("dd/MM/yyyy", Br) ?? "—"),
+            ("TELEFONE", Ou(f.Telefone)), ("E-MAIL", Ou(f.Email)), ("ENDEREÇO", endereco.Length == 0 ? "—" : endereco)
+        };
+        if (comSalario) dados.Add(("SALÁRIO COMBINADO", f.SalarioCentavos is long sal ? Dinheiro.Formatar(sal) : "—"));
+        doc.Secao("Dados").Campos(dados, 2);
+        if (!string.IsNullOrWhiteSpace(f.ContatoEmergenciaNome) || !string.IsNullOrWhiteSpace(f.ContatoEmergenciaTelefone))
+            doc.Secao("Contato de emergência").Campos(new (string, string)[] { ("NOME", Ou(f.ContatoEmergenciaNome)), ("TELEFONE", Ou(f.ContatoEmergenciaTelefone)) }, 2);
+        if (!string.IsNullOrWhiteSpace(f.Observacao)) doc.Secao("Observação").Paragrafo(f.Observacao!);
+        doc.Assinaturas(new[] { "Funcionário", "Responsável" });
+        return doc.Gerar();
+    }
+
+    /// <summary>Desempenho e comissão do vendedor no período (a linha é a do cálculo de comissões da loja).</summary>
+    public static byte[] DesempenhoEComissao(Funcionario f, LinhaComissao? linha, DateTime de, DateTime ate, ConfiguracaoLoja loja, DateTime hoje, byte[]? logoJpeg = null)
+    {
+        var periodo = $"{de:dd/MM/yyyy} a {ate:dd/MM/yyyy}";
+        var doc = new PdfDocumento("Desempenho e comissão", Empresa(loja, logoJpeg), hoje, $"{f.Nome} — {periodo}");
+        if (linha is null) { doc.Paragrafo("Este funcionário não registrou vendas no período."); return doc.Gerar(); }
+        doc.Secao("Resultado").Campos(new (string, string)[]
+        {
+            ("VENDAS", linha.Vendas.ToString(Br)), ("VENDIDO", Dinheiro.Formatar(linha.VendidoCentavos)),
+            ("TICKET MÉDIO", Dinheiro.Formatar(linha.Vendas == 0 ? 0 : linha.VendidoCentavos / linha.Vendas)),
+            ("DEVOLVIDO", Dinheiro.Formatar(linha.DevolvidoCentavos)), ("BASE DA COMISSÃO", Dinheiro.Formatar(linha.BaseCentavos)),
+            ("PERCENTUAL", linha.Percentual.ToString("0.##", Br) + "%")
+        }, 3);
+        doc.Secao("Comissão a pagar").Resumo(new (string, string)[] { ("Comissão do período", Dinheiro.Formatar(linha.ComissaoCentavos)) });
+        doc.Assinaturas(new[] { "Responsável", "Funcionário" });
+        return doc.Gerar();
+    }
+
+    /// <summary>Recibo de pagamento: salário combinado e comissão do período. Não há adiantamentos nem descontos no Nexus; o total é a soma.</summary>
+    public static byte[] ReciboDePagamento(Funcionario f, long comissaoCentavos, DateTime de, DateTime ate, ConfiguracaoLoja loja, DateTime hoje, byte[]? logoJpeg = null)
+    {
+        var salario = f.SalarioCentavos ?? 0;
+        var doc = new PdfDocumento("Recibo de pagamento", Empresa(loja, logoJpeg), hoje, $"{f.Nome} — {de:dd/MM/yyyy} a {ate:dd/MM/yyyy}");
+        doc.Secao("Funcionário").Campos(new (string, string)[] { ("NOME", f.Nome), ("CARGO", Ou(f.Cargo)), ("CPF", Ou(f.Cpf) == "—" ? "—" : f.CpfFormatado) }, 3);
+        doc.Secao("Valores").Tabela(
+            new[] { new ColunaPdf("Descrição", 4), new ColunaPdf("Valor", 2, AlinhamentoPdf.Direita) },
+            new[] { new[] { "Salário combinado", Dinheiro.Formatar(salario) }, new[] { "Comissão sobre vendas", Dinheiro.Formatar(comissaoCentavos) } },
+            new[] { "Total recebido", Dinheiro.Formatar(salario + comissaoCentavos) });
+        doc.Assinaturas(new[] { "Funcionário", "Responsável" },
+            $"Recebi de {Empresa(loja).Nome} a quantia de {Dinheiro.Formatar(salario + comissaoCentavos)}, referente ao período acima.");
+        return doc.Gerar();
+    }
 }

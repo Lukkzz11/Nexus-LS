@@ -35,11 +35,25 @@ public partial class ClientesView : UserControl
                 };
                 return dialogo.ShowDialog(Window.GetWindow(this)) == true ? dialogo.FileName : null;
             };
+            vm.ObterLoja = () => App.Servicos.Configuracao.ObterAsync();
+            vm.EscolherPdfParaSalvar = nome =>
+            {
+                var dialogo = new Microsoft.Win32.SaveFileDialog { FileName = nome, DefaultExt = ".pdf", Filter = "Documento PDF|*.pdf" };
+                return dialogo.ShowDialog(Window.GetWindow(this)) == true ? dialogo.FileName : null;
+            };
             vm.EscolherArquivoParaSalvar = nome =>
             {
                 var dialogo = new Microsoft.Win32.SaveFileDialog { FileName = nome, DefaultExt = ".csv", Filter = "Planilha CSV (Excel)|*.csv|Relatório em PDF (padrão Nexus)|*.pdf" };
                 return dialogo.ShowDialog(Window.GetWindow(this)) == true ? dialogo.FileName : null;
             };
         };
+    }
+
+    private void PdfDoCliente_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Button { ContextMenu: { } menu } botao) return;
+        menu.PlacementTarget = botao;
+        menu.Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom;
+        menu.IsOpen = true;
     }
 }

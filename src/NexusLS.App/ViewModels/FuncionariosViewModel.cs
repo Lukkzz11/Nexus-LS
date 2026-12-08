@@ -265,6 +265,43 @@ public partial class FuncionariosViewModel : ViewModelBase
         MostrarSucesso($"Funcionários exportados: {lista.Count}{(comSalario ? "" : " (sem salários)")}. Arquivo salvo: {caminho}");
     });
 
+    /// <summary>A tela define a caixa "Salvar como" dos PDFs (nulo = cancelou).</summary>
+    public Func<string, string?> EscolherPdfParaSalvar { get; set; } = _ => null;
+    public Func<Task<ConfiguracaoLoja>>? ObterLoja { get; set; }
+    /// <summary>A tela entrega o cálculo de comissões do período (mesmo da tela de Comissões).</summary>
+    public Func<DateTime, DateTime, Task<List<LinhaComissao>>>? CalcularComissoes { get; set; }
+
+    private Task PdfDoFuncionarioAsync(string tipo, bool soComPermissaoDeSalario, Func<Funcionario, ConfiguracaoLoja, DateTime, DateTime, DateTime, Task<byte[]>> gerar) => ExecutarAsync(async () =>
+    {
+        if (!Sessao.Pode(Permissao.Funcionarios)) throw new RegraDeNegocioException("Você não tem permissão para gerar PDFs de funcionários.");
+        if (soComPermissaoDeSalario && !PodeExportarSalario) throw new RegraDeNegocioException("Só o administrador gera este documento (ele traz valores de pagamento).");
+        var f = Selecionado ?? throw new RegraDeNegocioException("Escolha um funcionário na lista primeiro.");
+        var caminho = EscolherPdfParaSalvar(NexusLS.Core.Pdf.DocumentosPdf.NomeDoArquivoDoFuncionario(tipo, f));
+        if (caminho is null) return;
+        var loja = ObterLoja is null ? new ConfiguracaoLoja() : await ObterLoja();
+        var hoje = DateTime.Today;
+        var bytes = await gerar(f, loja, new DateTime(hoje.Year, hoje.Month, 1), hoje, hoje);
+        await System.IO.File.WriteAllBytesAsync(caminho, bytes);
+        NexusLS.Core.Pdf.DocumentosPdf.Registrar(System.IO.Path.GetFileName(caminho), bytes);
+        MostrarSucesso($"PDF salvo: {caminho}");
+    });
+
+    private async Task<LinhaComissao?> LinhaDeAsync(Funcionario f, DateTime de, DateTime ate) =>
+        CalcularComissoes is null ? null
+            : (await CalcularComissoes(de, ate)).FirstOrDefault(l => string.Equals(l.Vendedor, f.Nome, StringComparison.OrdinalIgnoreCase));
+
+    [RelayCommand]
+    private Task FichaPdfAsync() => PdfDoFuncionarioAsync("ficha", false, (f, l, de, ate, h) =>
+        Task.FromResult(NexusLS.Core.Pdf.DocumentosPdf.FichaDoFuncionario(f, l, h, PodeExportarSalario)));
+
+    [RelayCommand]
+    private Task DesempenhoPdfAsync() => PdfDoFuncionarioAsync("desempenho", true, async (f, l, de, ate, h) =>
+        NexusLS.Core.Pdf.DocumentosPdf.DesempenhoEComissao(f, await LinhaDeAsync(f, de, ate), de, ate, l, h));
+
+    [RelayCommand]
+    private Task ReciboPdfAsync() => PdfDoFuncionarioAsync("recibo", true, async (f, l, de, ate, h) =>
+        NexusLS.Core.Pdf.DocumentosPdf.ReciboDePagamento(f, (await LinhaDeAsync(f, de, ate))?.ComissaoCentavos ?? 0, de, ate, l, h));
+
     private Permissao PermissoesMarcadas() =>
         PermissoesLista.Where(i => i.Marcada).Aggregate(Permissao.Nenhuma, (soma, i) => soma | i.Permissao);
 

@@ -318,6 +318,38 @@ public partial class ClientesViewModel : ViewModelBase
     /// <summary>A tela pergunta antes de anonimizar (não tem volta).</summary>
     public Func<string, bool> Confirmar { get; set; } = _ => false;
 
+    /// <summary>A tela define a caixa "Salvar como" dos PDFs do cliente (nulo = cancelou).</summary>
+    public Func<string, string?> EscolherPdfParaSalvar { get; set; } = _ => null;
+
+    /// <summary>A tela entrega os dados da loja (cabeçalho dos PDFs).</summary>
+    public Func<Task<NexusLS.Core.Models.ConfiguracaoLoja>>? ObterLoja { get; set; }
+
+    private Task PdfDoClienteAsync(string tipo, Func<Cliente, NexusLS.Core.Models.ConfiguracaoLoja, DateTime, Task<byte[]>> gerar) => ExecutarAsync(async () =>
+    {
+        if (IdEditando is not int id) return;
+        var cliente = (await _clientes.BuscarAsync("", incluirInativos: true)).FirstOrDefault(x => x.Id == id)
+            ?? throw new RegraDeNegocioException("Cliente não encontrado.");
+        var caminho = EscolherPdfParaSalvar(NexusLS.Core.Pdf.DocumentosPdf.NomeDoArquivoDoCliente(tipo, cliente));
+        if (caminho is null) return;
+        var loja = ObterLoja is null ? new NexusLS.Core.Models.ConfiguracaoLoja() : await ObterLoja();
+        var bytes = await gerar(cliente, loja, _hoje());
+        await System.IO.File.WriteAllBytesAsync(caminho, bytes);
+        NexusLS.Core.Pdf.DocumentosPdf.Registrar(System.IO.Path.GetFileName(caminho), bytes);
+        MostrarSucesso($"PDF salvo: {caminho}");
+    });
+
+    [RelayCommand]
+    private Task FichaPdfAsync() => PdfDoClienteAsync("ficha", async (c, l, h) =>
+        NexusLS.Core.Pdf.DocumentosPdf.FichaDoCliente(c, await _clientes.HistoricoAsync(c.Id), await _clientes.ContaAsync(c.Id), l, h));
+
+    [RelayCommand]
+    private Task ExtratoPdfAsync() => PdfDoClienteAsync("extrato", async (c, l, h) =>
+        NexusLS.Core.Pdf.DocumentosPdf.ExtratoDaConta(c, await _clientes.ContaAsync(c.Id), await _clientes.PagamentosAsync(c.Id), l, h));
+
+    [RelayCommand]
+    private Task LembretePdfAsync() => PdfDoClienteAsync("lembrete", async (c, l, h) =>
+        NexusLS.Core.Pdf.DocumentosPdf.LembreteDePagamento(c, await _clientes.ContaAsync(c.Id), l, h));
+
     [RelayCommand]
     private Task ExportarDadosDoClienteAsync() => ExecutarAsync(async () =>
     {

@@ -87,6 +87,16 @@
             </StackPanel>
             <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center"
                         Visibility="{Binding LoginAtivo, Converter={StaticResource BoolVis}}">
+                <Button Content="PDF…" Style="{StaticResource BotaoSecundario}" Margin="0,0,8,0" Click="PdfDoFuncionario_Click"
+                        ToolTip="Do funcionário escolhido na lista: ficha, desempenho e comissão, ou recibo de pagamento.">
+                    <Button.ContextMenu>
+                        <ContextMenu DataContext="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}">
+                            <MenuItem Header="Ficha do funcionário" Command="{Binding FichaPdfCommand}" />
+                            <MenuItem Header="Desempenho e comissão (mês)" Command="{Binding DesempenhoPdfCommand}" />
+                            <MenuItem Header="Recibo de pagamento (mês)" Command="{Binding ReciboPdfCommand}" />
+                        </ContextMenu>
+                    </Button.ContextMenu>
+                </Button>
                 <Button Content="Exportar CSV" Style="{StaticResource BotaoSecundario}" Margin="0,0,8,0"
                         Command="{Binding ExportarCommand}" AutomationProperties.Name="Exportar funcionários para CSV" />
                 <Button Style="{StaticResource BotaoPrimario}" Command="{Binding NovoCommand}"

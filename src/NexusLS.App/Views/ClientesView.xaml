@@ -426,6 +426,16 @@
                         </Button>
                         <Button Content="Vender para este cliente" Style="{StaticResource AcaoFicha}" Command="{Binding VenderCommand}"
                                 Visibility="{Binding PodeVender, Converter={StaticResource BoolVis}}" />
+                        <Button Content="PDF…" Style="{StaticResource AcaoFicha}" ToolTip="Ficha, extrato da conta ou lembrete de pagamento em PDF."
+                                Click="PdfDoCliente_Click">
+                            <Button.ContextMenu>
+                                <ContextMenu DataContext="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}">
+                                    <MenuItem Header="Ficha do cliente" Command="{Binding FichaPdfCommand}" />
+                                    <MenuItem Header="Extrato da conta" Command="{Binding ExtratoPdfCommand}" />
+                                    <MenuItem Header="Lembrete de pagamento" Command="{Binding LembretePdfCommand}" />
+                                </ContextMenu>
+                            </Button.ContextMenu>
+                        </Button>
                         <Button Style="{StaticResource AcaoFicha}" Command="{Binding WhatsAppCommand}">
                             <StackPanel Orientation="Horizontal">
                                 <ui:SymbolIcon Symbol="Chat20" FontSize="15" Margin="0,0,6,0" />

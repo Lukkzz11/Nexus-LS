@@ -76,3 +76,50 @@ public class EstoquePdfTests
         Assert.True(f(NexusLS.Core.Pdf.DocumentosPdf.ListaDeReposicao(new List<NexusLS.Core.Models.Produto>(), loja)));
     }
 }
+
+public class ClientePdfTests
+{
+    [Fact]
+    public void Gera_ficha_extrato_e_lembrete_com_e_sem_divida()
+    {
+        var hoje = new DateTime(2026, 12, 8);
+        var c = new NexusLS.Core.Models.Cliente { Id = 3, Nome = "Maria", Documento = "12345678909", Telefone = "11912345678" };
+        var h = new NexusLS.Core.Services.HistoricoCliente(new List<NexusLS.Core.Models.Venda>(), 0, 0, 0, null);
+        var devendo = new NexusLS.Core.Services.ContaCliente(new[]
+        {
+            new NexusLS.Core.Services.TituloAReceber(7, hoje.AddDays(-40), hoje.AddDays(-10), 10_000, 2_000)
+        }, 2_000);
+        var quite = new NexusLS.Core.Services.ContaCliente(new List<NexusLS.Core.Services.TituloAReceber>(), 0);
+        var loja = new NexusLS.Core.Models.ConfiguracaoLoja();
+        var pag = new List<NexusLS.Core.Models.PagamentoCliente> { new() { DataHora = hoje, ValorCentavos = 2_000 } };
+        var ok = new Func<byte[], bool>(b => System.Text.Encoding.ASCII.GetString(b, 0, 4) == "%PDF");
+        foreach (var conta in new[] { devendo, quite })
+        {
+            Assert.True(ok(NexusLS.Core.Pdf.DocumentosPdf.FichaDoCliente(c, h, conta, loja, hoje)));
+            Assert.True(ok(NexusLS.Core.Pdf.DocumentosPdf.ExtratoDaConta(c, conta, pag, loja, hoje)));
+            Assert.True(ok(NexusLS.Core.Pdf.DocumentosPdf.LembreteDePagamento(c, conta, loja, hoje)));
+        }
+    }
+}
+
+public class FuncionarioPdfTests
+{
+    [Fact]
+    public void Gera_os_tres_pdfs_e_a_ficha_nunca_leva_o_pin()
+    {
+        var hoje = new DateTime(2026, 12, 8);
+        var f = new NexusLS.Core.Models.Funcionario { Id = 2, Nome = "Ana", Cargo = "Vendedora", PinHash = "SEGREDO-HASH", RecuperacaoHash = "OUTRO-HASH", SalarioCentavos = 200_000 };
+        var loja = new NexusLS.Core.Models.ConfiguracaoLoja();
+        var linha = new NexusLS.Core.Services.LinhaComissao("Ana", 10, 500_000, 20_000, 2m);
+        var ok = new Func<byte[], bool>(b => System.Text.Encoding.ASCII.GetString(b, 0, 4) == "%PDF");
+        var ficha = NexusLS.Core.Pdf.DocumentosPdf.FichaDoFuncionario(f, loja, hoje, comSalario: false);
+        Assert.True(ok(ficha));
+        var texto = System.Text.Encoding.Latin1.GetString(ficha);
+        Assert.DoesNotContain("SEGREDO-HASH", texto);
+        Assert.DoesNotContain("OUTRO-HASH", texto);
+        Assert.True(ok(NexusLS.Core.Pdf.DocumentosPdf.FichaDoFuncionario(f, loja, hoje, comSalario: true)));
+        Assert.True(ok(NexusLS.Core.Pdf.DocumentosPdf.DesempenhoEComissao(f, linha, hoje.AddDays(-7), hoje, loja, hoje)));
+        Assert.True(ok(NexusLS.Core.Pdf.DocumentosPdf.DesempenhoEComissao(f, null, hoje.AddDays(-7), hoje, loja, hoje)));
+        Assert.True(ok(NexusLS.Core.Pdf.DocumentosPdf.ReciboDePagamento(f, linha.ComissaoCentavos, hoje.AddDays(-7), hoje, loja, hoje)));
+    }
+}
