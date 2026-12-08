@@ -123,3 +123,33 @@ public class FuncionarioPdfTests
         Assert.True(ok(NexusLS.Core.Pdf.DocumentosPdf.ReciboDePagamento(f, linha.ComissaoCentavos, hoje.AddDays(-7), hoje, loja, hoje)));
     }
 }
+
+public class ComprovanteEstreitoTests
+{
+    private static NexusLS.Core.Models.Venda Venda(bool cancelada = false) => new()
+    {
+        Id = 41, DataHora = new DateTime(2026, 12, 8, 15, 30, 0), TotalCentavos = 15_000, SubtotalCentavos = 16_000, DescontoCentavos = 1_000,
+        FormaPagamento = NexusLS.Core.Models.FormaPagamento.Pix, Operador = "Ana", Cancelada = cancelada, MotivoCancelamento = cancelada ? "Cliente desistiu" : null,
+        Itens = { new() { NomeProduto = "Bermuda jeans com nome bem comprido para quebrar linha", Tamanho = "42", Quantidade = 2, PrecoUnitarioCentavos = 8_000, TotalCentavos = 16_000 } }
+    };
+
+    [Fact]
+    public void Pagina_de_100mm_com_altura_livre_e_codigo_estavel()
+    {
+        var loja = new NexusLS.Core.Models.ConfiguracaoLoja { NomeLoja = "Loja" };
+        var bytes = NexusLS.Core.Pdf.ComprovanteEstreito.Gerar(Venda(), loja);
+        var txt = System.Text.Encoding.Latin1.GetString(bytes);
+        Assert.StartsWith("%PDF", txt);
+        Assert.Contains("/MediaBox [0 0 283.46 ", txt);
+        if (Environment.GetEnvironmentVariable("NEXUSLS_PRINTS") is { Length: > 0 } pasta)
+        {
+            File.WriteAllBytes(Path.Combine(pasta, "estreito.pdf"), bytes);
+            File.WriteAllBytes(Path.Combine(pasta, "estreito-cancelado.pdf"), NexusLS.Core.Pdf.ComprovanteEstreito.Gerar(Venda(true), loja));
+        }
+        var codigo = NexusLS.Core.Pdf.ComprovanteEstreito.CodigoDeConferencia(Venda());
+        Assert.Equal(6, codigo.Length);
+        Assert.Equal(codigo, NexusLS.Core.Pdf.ComprovanteEstreito.CodigoDeConferencia(Venda()));
+        Assert.NotEqual(codigo, NexusLS.Core.Pdf.ComprovanteEstreito.CodigoDeConferencia(Venda(cancelada: true)));
+        Assert.StartsWith("%PDF", System.Text.Encoding.ASCII.GetString(NexusLS.Core.Pdf.ComprovanteEstreito.Gerar(Venda(true), loja), 0, 4));
+    }
+}

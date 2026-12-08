@@ -382,7 +382,7 @@ public sealed class PdfDocumento
         ['“'] = '\u0093', ['”'] = '\u0094', ['•'] = '\u0095', ['€'] = '\u0080', ['…'] = '\u0085'
     };
 
-    private static string Escapar(string linha)
+    internal static string Escapar(string linha)
     {
         var sb = new StringBuilder();
         foreach (var c in linha)
@@ -403,7 +403,7 @@ public sealed class PdfDocumento
     private static byte[] Ascii(string s) => Encoding.Latin1.GetBytes(s);
     private static byte[] Concat(params byte[][] partes) => partes.SelectMany(p => p).ToArray();
 
-    private static byte[] Comprimir(byte[] dados)
+    internal static byte[] Comprimir(byte[] dados)
     {
         using var ms = new MemoryStream();
         using (var z = new ZLibStream(ms, CompressionLevel.Optimal, leaveOpen: true)) z.Write(dados, 0, dados.Length);

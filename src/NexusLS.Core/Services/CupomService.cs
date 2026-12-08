@@ -1,4 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using NexusLS.Core.Data;
 using NexusLS.Core.Models;
 
@@ -84,7 +84,9 @@ public class CupomService
     public async Task<(string Telefone, string Mensagem, string Caminho)> PrepararWhatsAppAsync(int vendaId)
     {
         var (venda, loja) = await CarregarVendaAsync(vendaId);
-        var caminho = await GuardarPdfNaGavetaAsync(vendaId);
+        // O PDF do WhatsApp é o estreito (100 mm), que cabe na tela do celular; a gaveta recebe o mesmo arquivo.
+        if (_gaveta is null) throw new RegraDeNegocioException("A gaveta de documentos não está disponível.");
+        var caminho = _gaveta.Salvar(Gaveta.CategoriaGaveta.Cupons, Pdf.DocumentosPdf.NomeComprovante(venda), Pdf.ComprovanteEstreito.Gerar(venda, loja));
         return (venda.Cliente?.Telefone ?? "", Comunicacao.RegrasWhatsApp.MensagemComprovante(venda, loja.NomeLoja), caminho);
     }
 
