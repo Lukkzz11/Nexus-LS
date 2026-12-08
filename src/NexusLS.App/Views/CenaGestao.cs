@@ -119,10 +119,10 @@ public sealed class CenaGestao : Canvas
         // engrenagem grande, de fundo, girando devagar
         var eng = NovaPeca(CentroX, CentroY, 0.0, 0, 14, 0.55);
         eng.Children.Add(Forma(Engrenagem(CentroX, CentroY, 215, 190, 14), Cor("#DCEBF3")));
-        eng.Children.Add(Bola(CentroX, CentroY, 165, Cor("#E4F4EB")));
+        eng.Children.Add(Bola(CentroX, CentroY, 165, Cor("#E3F1F7")));
         var eng2 = NovaPeca(470, 120, 0.2, 0, -45, 0.9);
         eng2.Children.Add(Forma(Engrenagem(470, 120, 34, 27, 8), AzulClaro));
-        eng2.Children.Add(Bola(470, 120, 10, Cor("#E4F4EB")));
+        eng2.Children.Add(Bola(470, 120, 10, Cor("#E3F1F7")));
 
         // painel de faturamento
         var painel = NovaPeca(CentroX, 235, 0.1, 0.0);

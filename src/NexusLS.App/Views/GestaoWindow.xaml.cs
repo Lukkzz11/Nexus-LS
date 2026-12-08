@@ -35,7 +35,7 @@ public partial class GestaoWindow : Window
     }
 
     /// <summary>
-    /// 8.13: o menu da Gestão tem outra cor, um verde suave, para a pessoa perceber de cara que está na Gestão
+    /// 8.13: o menu da Gestão tem outra cor, o azul-petróleo da logo da Gestão (#08769E), para a pessoa perceber de cara que está na Gestão
     /// (no balcão o menu é azul escuro). As chaves CorMenu* valem só nesta janela e acompanham o tema claro/escuro.
     /// </summary>
     private void UsarMenuClaro()
@@ -51,8 +51,8 @@ public partial class GestaoWindow : Window
     {
         // (fundo, borda, texto, texto forte, texto suave, hover, item ativo, pilar)
         var cores = escuro
-            ? new[] { "#0F231C", "#1C3A2F", "#B7D9C8", "#7FE0B5", "#7FA897", "#14FFFFFF", "#1C4636", "#34D399" }
-            : new[] { "#E4F4EB", "#C2E3D1", "#33584A", "#0B6B45", "#5C8374", "#14000000", "#C8E8D7", "#16A36B" };
+            ? new[] { "#0A2A38", "#124154", "#B6D9E8", "#6CC6E8", "#7FA9BB", "#14FFFFFF", "#0F4D66", "#08769E" }
+            : new[] { "#E3F1F7", "#BDDCEA", "#24566B", "#08769E", "#5B8799", "#14000000", "#C4E2EF", "#08769E" };
         var chaves = new[] { "CorMenu", "CorMenuBorda", "CorMenuTexto", "CorMenuTextoForte", "CorMenuSuave", "CorMenuHover", "CorMenuItemAtivo", "CorMenuPilar" };
         for (var i = 0; i < chaves.Length; i++)
         {
