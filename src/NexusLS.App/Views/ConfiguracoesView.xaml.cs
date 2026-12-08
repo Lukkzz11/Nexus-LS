@@ -1,4 +1,4 @@
-using System.ComponentModel;
+﻿using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls;
 using NexusLS.App.ViewModels;
@@ -14,6 +14,11 @@ public partial class ConfiguracoesView : UserControl
         InitializeComponent();
         MontarMenu();
         Ir("loja");
+        if (ConfiguracoesViewModel.EmSimulacao)
+        {
+            TextoSimulacao.Text = "Você está na simulação: nada do que você faz aqui é salvo. Para voltar ao Nexus de verdade, use \"Sair da simulação\" na faixa de cima.";
+            BotaoSimulacao.Visibility = Visibility.Collapsed;
+        }
 
         // O PasswordBox não aceita binding (de propósito): passa o segredo ao ViewModel por aqui e limpa a caixa quando ele zera.
         CaixaSegredoGoogle.PasswordChanged += (_, _) =>
@@ -206,6 +211,29 @@ public partial class ConfiguracoesView : UserControl
     private void AbrirConfigPagamento(object sender, System.Windows.RoutedEventArgs e) =>
         new ConfiguracaoPagamentosWindow(App.Servicos.PagamentosConfig, App.Servicos.PixRepo, App.Servicos.Pix)
         { Owner = System.Windows.Window.GetWindow(this) }.ShowDialog();
+
+    /// <summary>8.11: só quem tem acesso à Gestão (gerente ou administrador) liga a simulação.</summary>
+    private void AbrirSimulacao_Click(object sender, RoutedEventArgs e)
+    {
+        var dono = Window.GetWindow(this);
+        if (Seguranca.Sessao.LoginAtivo && !(Seguranca.Sessao.Atual?.PodeAlguma(NexusLS.Core.Models.Permissoes.Gestao) ?? false))
+        {
+            MessageBox.Show(dono, "Só um gerente ou administrador pode abrir o modo Simulação.", "Modo Simulação", MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+        var certeza = MessageBox.Show(dono,
+            "O Nexus vai abrir numa cópia dos seus dados, numa janela à parte, com uma faixa laranja avisando que é simulação.\n\n" +
+            "Nada do que você fizer lá será salvo, enviado para a internet ou cobrado. O Nexus de verdade continua aberto, sem mudar.\n\nAbrir a simulação?",
+            "Modo Simulação", MessageBoxButton.YesNo, MessageBoxImage.Question);
+        if (certeza == MessageBoxResult.Yes) App.IniciarSimulacao();
+    }
+
+    /// <summary>8.12: escolhe a imagem da logo do menu.</summary>
+    private void EscolherLogoMarca_Click(object sender, RoutedEventArgs e)
+    {
+        var d = new Microsoft.Win32.OpenFileDialog { Filter = "Imagens|*.png;*.jpg;*.jpeg;*.bmp", Title = "Escolha a logo da loja" };
+        if (d.ShowDialog(Window.GetWindow(this)) == true && DataContext is ConfiguracoesViewModel vm) vm.DefinirLogoMarca(d.FileName);
+    }
 
     private void OQueMudou_Click(object sender, RoutedEventArgs e) =>
         NovidadesWindow.Abrir(Window.GetWindow(this), NexusLS.Core.Atualizacao.VersaoPrograma.Atual().ToString());

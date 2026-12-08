@@ -1,4 +1,4 @@
-<UserControl x:Class="NexusLS.App.Views.MenuLateral"
+﻿<UserControl x:Class="NexusLS.App.Views.MenuLateral"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:aparencia="clr-namespace:NexusLS.App.Aparencia"
@@ -168,15 +168,13 @@
 
             <!-- Marca e loja -->
             <StackPanel Orientation="Horizontal" Margin="16,14,16,8">
-                <Border Width="38" Height="38" CornerRadius="10" ClipToBounds="True">
-                    <Border.Background>
-                        <ImageBrush ImageSource="pack://application:,,,/NexusLS;component/Assets/icone.png" Stretch="UniformToFill" RenderOptions.BitmapScalingMode="HighQuality" />
-                    </Border.Background>
+                <Border Width="38" Height="38" CornerRadius="10" ClipToBounds="True" AutomationProperties.Name="Logo da loja">
+                    <Image Source="{Binding MarcaLogo}" Stretch="UniformToFill" RenderOptions.BitmapScalingMode="HighQuality" />
                 </Border>
                 <StackPanel Margin="10,0,0,0" VerticalAlignment="Center" Visibility="{Binding MenuAberto, Converter={StaticResource BoolVis}}">
-                    <TextBlock Text="Nexus LS" FontSize="15" FontWeight="Bold" Foreground="{DynamicResource CorMenuTextoForte}" />
+                    <TextBlock Text="{Binding MarcaNomeTexto}" FontSize="15" FontWeight="Bold" Foreground="{DynamicResource CorMenuTextoForte}" TextTrimming="CharacterEllipsis" MaxWidth="150" />
                     <TextBlock Text="{Binding MarcaLojaTexto}" FontSize="12" Foreground="{DynamicResource CorMenuSuave}" TextTrimming="CharacterEllipsis" MaxWidth="150"
-                               AutomationProperties.Name="Nome desta loja" ToolTip="Nome desta loja (mude em Configurações, página Loja)" />
+                               AutomationProperties.Name="Nome desta loja" ToolTip="Mude o nome e a logo em Configurações, página Aparência" />
                 </StackPanel>
             </StackPanel>
 

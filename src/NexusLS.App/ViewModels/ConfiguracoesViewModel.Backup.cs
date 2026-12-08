@@ -1,4 +1,4 @@
-using System.Collections.ObjectModel;
+﻿using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using NexusLS.Core.Backup;
@@ -279,6 +279,9 @@ public partial class ConfiguracoesViewModel
 
     /// <summary>O programa preenche: o balcão e a Gestão podem estar abertos juntos.</summary>
     public static Func<string?> OutraParteAberta { get; set; } = () => null;
+
+    /// <summary>Verdadeiro quando o programa está no Modo Simulação (8.11); ligado pelo App ao abrir.</summary>
+    public static bool EmSimulacao { get; set; }
 
     private static void ExigirSoEstaJanelaDoNexus()
     {

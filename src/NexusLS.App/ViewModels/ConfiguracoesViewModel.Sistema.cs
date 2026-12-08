@@ -111,6 +111,59 @@ public partial class ConfiguracoesViewModel
     [ObservableProperty] private string _licencaTexto = "";
     public bool TemPreferencias => _preferencias is not null;
 
+    // ----- Marca do topo do menu (8.12) -----
+    [ObservableProperty] private string _marcaNome = "";
+    [ObservableProperty] private string _marcaSubtitulo = "";
+    [ObservableProperty] private string _marcaLogoArquivo = "";
+    [ObservableProperty] private string _mensagemMarca = "";
+    [ObservableProperty] private bool _mensagemMarcaEhErro;
+    public string MarcaLogoTexto => string.IsNullOrEmpty(MarcaLogoArquivo) ? "Logo do Nexus (padrão)" : "Logo da loja escolhida";
+    partial void OnMarcaLogoArquivoChanged(string value) => OnPropertyChanged(nameof(MarcaLogoTexto));
+
+    /// <summary>A tela escolheu um arquivo de imagem: confere, guarda e já mostra no menu.</summary>
+    public void DefinirLogoMarca(string arquivo)
+    {
+        try
+        {
+            MarcaLogoArquivo = NexusLS.App.Aparencia.MarcaDoMenu.GuardarLogo(arquivo);
+            SalvarMarca();
+        }
+        catch (RegraDeNegocioException ex) { MensagemMarcaEhErro = true; MensagemMarca = ex.Message; }
+    }
+
+    [RelayCommand]
+    private void SalvarMarca()
+    {
+        if (_preferencias is null) return;
+        try
+        {
+            var p = _preferencias.Carregar();
+            p.MarcaNome = (MarcaNome ?? "").Trim();
+            p.MarcaSubtitulo = (MarcaSubtitulo ?? "").Trim();
+            p.MarcaLogo = MarcaLogoArquivo;
+            _preferencias.Salvar(p);
+            NexusLS.App.Aparencia.MarcaDoMenu.LimparAntigas(MarcaLogoArquivo);
+            NexusLS.App.Aparencia.MarcaDoMenu.Aplicar(p);
+            MensagemMarcaEhErro = false;
+            MensagemMarca = "Marca do menu salva.";
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or RegraDeNegocioException)
+        {
+            MensagemMarcaEhErro = true;
+            MensagemMarca = "Não consegui salvar: " + ex.Message;
+        }
+    }
+
+    [RelayCommand]
+    private void UsarMarcaPadrao()
+    {
+        MarcaNome = "";
+        MarcaSubtitulo = "";
+        MarcaLogoArquivo = "";
+        SalvarMarca();
+        MensagemMarca = "Voltou para a marca padrão do Nexus.";
+    }
+
     /// <summary>A tela abre a pasta no Explorer (o ViewModel não conhece processos do Windows).</summary>
     public Action<string> AbrirPasta { get; set; } = _ => { };
 
@@ -125,6 +178,9 @@ public partial class ConfiguracoesViewModel
         TemaSelecionado = Temas.First(t => t.Modo == RegrasDeTema.Ler(p.Tema));
         DesempenhoSelecionado = Desempenhos.First(d => d.Modo == RegrasDeDesempenho.Ler(p.Desempenho));
         MenuRecolhido = p.MenuRecolhido;
+        MarcaNome = p.MarcaNome ?? "";
+        MarcaSubtitulo = p.MarcaSubtitulo ?? "";
+        MarcaLogoArquivo = p.MarcaLogo ?? "";
         DescontoPorPeca = Dinheiro.FormatarParaEdicao(p.DescontoPorPecaCentavos);
         _carregandoPreferencias = false;
         OnPropertyChanged(nameof(TemPreferencias));

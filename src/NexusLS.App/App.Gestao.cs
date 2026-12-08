@@ -1,4 +1,4 @@
-using System.Diagnostics;
+﻿using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Windows;
 using NexusLS.App.ViewModels;
@@ -18,6 +18,33 @@ public partial class App
 
     /// <summary>Este processo é o app de Gestão.</summary>
     public static bool EhGestao { get; private set; }
+
+    /// <summary>Modo Simulação (8.11): o programa está rodando numa cópia temporária dos dados; nada é salvo de verdade.</summary>
+    public static bool EmSimulacao { get; private set; }
+    private static string? _raizSimulacao;
+
+    public static bool PediuSimulacao(IEnumerable<string> args) =>
+        args.Any(a => (a ?? "").Trim().Trim('"').Equals("--simulacao", StringComparison.OrdinalIgnoreCase));
+
+    /// <summary>Abre o Nexus em modo Simulação, num processo à parte (o Nexus de verdade continua como está).</summary>
+    public static void IniciarSimulacao()
+    {
+        try
+        {
+            if (Environment.ProcessPath is not { } exe) return;
+            AllowSetForegroundWindow(-1);
+            Process.Start(new ProcessStartInfo(exe, "--simulacao")
+            {
+                UseShellExecute = false,
+                WorkingDirectory = System.IO.Path.GetDirectoryName(exe)!
+            });
+        }
+        catch (Exception ex)
+        {
+            NexusLS.Core.Diagnostico.RegistroDeLog.Erro("Falha ao abrir a simulação.", ex);
+            MessageBox.Show("Não foi possível abrir a simulação: " + ex.Message, "Nexus", MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+    }
 
     /// <summary>Reconhece --gestao (com ou sem acento, maiúsculas ou /gestao) nos argumentos recebidos.</summary>
     public static bool PediuGestao(IEnumerable<string> args)

@@ -1,4 +1,4 @@
-using System.IO;
+﻿using System.IO;
 using System.Windows;
 using NexusLS.App.Seguranca;
 using NexusLS.App.ViewModels;
@@ -21,26 +21,105 @@ public partial class GestaoWindow : Window
         try { Icon = System.Windows.Media.Imaging.BitmapFrame.Create(new Uri("pack://application:,,,/Assets/gestao.ico")); }
         catch (Exception e) when (e is IOException or UriFormatException or NotSupportedException) { }
         DataContext = dataContext;
+        FaixaSimulacao.Envolver(this); // 8.11: faixa "SIMULAÇÃO" no topo, só quando a simulação está ligada
         Closed += (_, _) => (dataContext as GestaoViewModel)?.Encerrar();
         if (dataContext is GestaoViewModel gestao) gestao.FecharJanela = Close;
+        Loaded += (_, _) =>
+        {
+            try
+            {
+                if ((dataContext as GestaoViewModel)?.Servicos?.Preferencias.Carregar().GestaoMenuRecolhido == true) DefinirRecolhido(true, guardar: false);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+        };
     }
 
     /// <summary>
-    /// Na web aprovada a Gestão tem o menu CLARO (cor do painel, item ativo azul suave com pilar), diferente do menu escuro do balcão.
-    /// Os estilos do menu escuro leem as chaves CorMenu*; aqui elas apontam, só nesta janela, para os pincéis claros do tema
-    /// (os mesmos objetos, então a troca de tema continua valendo na hora).
+    /// 8.13: o menu da Gestão tem outra cor, um verde suave, para a pessoa perceber de cara que está na Gestão
+    /// (no balcão o menu é azul escuro). As chaves CorMenu* valem só nesta janela e acompanham o tema claro/escuro.
     /// </summary>
     private void UsarMenuClaro()
     {
-        var app = Application.Current;
-        if (app is null) return;
-        foreach (var (chave, origem) in new[]
+        PintarMenu(Aparencia.GerenciadorDeTema.EscuroAtivo);
+        Aparencia.GerenciadorDeTema.Mudou += AoMudarTema;
+        Closed += (_, _) => Aparencia.GerenciadorDeTema.Mudou -= AoMudarTema;
+    }
+
+    private void AoMudarTema(bool escuro) => Dispatcher.Invoke(() => PintarMenu(escuro));
+
+    private void PintarMenu(bool escuro)
+    {
+        // (fundo, borda, texto, texto forte, texto suave, hover, item ativo, pilar)
+        var cores = escuro
+            ? new[] { "#0F231C", "#1C3A2F", "#B7D9C8", "#7FE0B5", "#7FA897", "#14FFFFFF", "#1C4636", "#34D399" }
+            : new[] { "#E4F4EB", "#C2E3D1", "#33584A", "#0B6B45", "#5C8374", "#14000000", "#C8E8D7", "#16A36B" };
+        var chaves = new[] { "CorMenu", "CorMenuBorda", "CorMenuTexto", "CorMenuTextoForte", "CorMenuSuave", "CorMenuHover", "CorMenuItemAtivo", "CorMenuPilar" };
+        for (var i = 0; i < chaves.Length; i++)
         {
-            ("CorMenu", "CorPainel"), ("CorMenuBorda", "CorBorda"), ("CorMenuTexto", "CorTextoSuave"),
-            ("CorMenuTextoForte", "CorMenuAtivoTexto"), ("CorMenuSuave", "CorTextoSuave"), ("CorMenuHover", "CorHover"),
-            ("CorMenuItemAtivo", "CorSelecaoSuave"), ("CorMenuPilar", "CorPrimaria")
-        })
-            if (app.TryFindResource(origem) is System.Windows.Media.Brush pincel) Resources[chave] = pincel;
+            var pincel = new System.Windows.Media.SolidColorBrush((System.Windows.Media.Color)System.Windows.Media.ColorConverter.ConvertFromString(cores[i]));
+            pincel.Freeze();
+            Resources[chaves[i]] = pincel;
+        }
+    }
+
+    // ----- Recolher menu (8.13): a Gestão ganha o mesmo recolher do balcão, só com os ícones -----
+    private bool _recolhido;
+    private readonly Dictionary<FrameworkElement, Thickness> _margensOriginais = new();
+
+    private void RecolherMenu_Click(object sender, RoutedEventArgs e) => DefinirRecolhido(!_recolhido, guardar: true);
+
+    private void DefinirRecolhido(bool recolhido, bool guardar)
+    {
+        if (_recolhido == recolhido && IsLoaded) return;
+        _recolhido = recolhido;
+        var alvo = recolhido ? 74.0 : 230.0;
+        if (Aparencia.GerenciadorDeDesempenho.AnimacoesAtivas && IsLoaded)
+        {
+            var anim = new System.Windows.Media.Animation.DoubleAnimation(PainelMenu.ActualWidth, alvo, TimeSpan.FromMilliseconds(200))
+            {
+                EasingFunction = new System.Windows.Media.Animation.CubicEase { EasingMode = System.Windows.Media.Animation.EasingMode.EaseInOut }
+            };
+            anim.Completed += (_, _) => { PainelMenu.BeginAnimation(WidthProperty, null); PainelMenu.Width = alvo; };
+            PainelMenu.BeginAnimation(WidthProperty, anim);
+        }
+        else PainelMenu.Width = alvo;
+
+        var vis = recolhido ? Visibility.Collapsed : Visibility.Visible;
+        BuscaMenuCaixa.Visibility = vis;
+        RodapeMenu.Visibility = vis;
+        TextoRecolher.Visibility = vis;
+        SetaRecolher.Symbol = recolhido ? Wpf.Ui.Controls.SymbolRegular.ChevronRight16 : Wpf.Ui.Controls.SymbolRegular.ChevronLeft16;
+        BotaoRecolher.HorizontalContentAlignment = recolhido ? HorizontalAlignment.Center : HorizontalAlignment.Left;
+
+        foreach (var item in PainelMenuLateral.Children.OfType<FrameworkElement>())
+        {
+            if (item is System.Windows.Controls.TextBlock titulo)
+            {
+                titulo.Opacity = recolhido ? 0 : 1; // só o espaço; o título some
+                continue;
+            }
+            if (item is not System.Windows.Controls.Button botao || botao.Content is not System.Windows.Controls.Panel linha) continue;
+            botao.HorizontalContentAlignment = recolhido ? HorizontalAlignment.Center : HorizontalAlignment.Left;
+            if (recolhido && botao.ToolTip is null)
+                botao.ToolTip = botao.GetValue(System.Windows.Automation.AutomationProperties.NameProperty) as string;
+            foreach (var filho in linha.Children.OfType<FrameworkElement>())
+            {
+                if (filho is System.Windows.Controls.TextBlock texto) { texto.Visibility = vis; continue; }
+                if (recolhido) { _margensOriginais.TryAdd(filho, filho.Margin); filho.Margin = new Thickness(0); }
+                else if (_margensOriginais.TryGetValue(filho, out var m)) filho.Margin = m;
+            }
+        }
+
+        if (!guardar) return;
+        try
+        {
+            var servicos = (DataContext as GestaoViewModel)?.Servicos;
+            if (servicos is null) return;
+            var p = servicos.Preferencias.Carregar();
+            p.GestaoMenuRecolhido = recolhido;
+            servicos.Preferencias.Salvar(p);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or NexusLS.Core.Services.RegraDeNegocioException) { /* fica só nesta sessão */ }
     }
 
     private void Fechar_Click(object sender, RoutedEventArgs e) => Close();

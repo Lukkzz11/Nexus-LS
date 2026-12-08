@@ -1,4 +1,4 @@
-<UserControl x:Class="NexusLS.App.Views.ConfiguracoesView"
+﻿<UserControl x:Class="NexusLS.App.Views.ConfiguracoesView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:v="clr-namespace:NexusLS.App.Views"
@@ -1403,6 +1403,40 @@
                                 </CheckBox>
                             </StackPanel>
                         </Border>
+                        <!-- 8.12: marca do topo do menu, editável -->
+                        <Border Style="{StaticResource Painel}" Margin="0,0,0,16" Visibility="{Binding TemPreferencias, Converter={StaticResource BoolVis}}">
+                            <StackPanel>
+                                <TextBlock Text="Marca do menu" FontSize="18" FontWeight="SemiBold" Margin="0,0,0,4" />
+                                <TextBlock Text="A logo e o nome que aparecem no alto do menu lateral. Sem nada escolhido, fica o padrão do Nexus."
+                                           Foreground="{DynamicResource CorTextoSuave}" FontSize="13" TextWrapping="Wrap" Margin="0,0,0,12" />
+                                <TextBlock Text="Nome" Style="{StaticResource Rotulo}" />
+                                <TextBox Text="{Binding MarcaNome, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Nome da marca do menu" MaxLength="24" />
+                                <TextBlock Text="Texto de baixo (por exemplo, o nome da loja)" Style="{StaticResource Rotulo}" />
+                                <TextBox Text="{Binding MarcaSubtitulo, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Subtítulo da marca do menu" MaxLength="32" />
+                                <TextBlock Text="Logo" Style="{StaticResource Rotulo}" />
+                                <StackPanel Orientation="Horizontal">
+                                    <Button Content="Escolher imagem..." Style="{StaticResource BotaoSecundario}" Click="EscolherLogoMarca_Click" />
+                                    <TextBlock Text="{Binding MarcaLogoTexto}" Foreground="{DynamicResource CorTextoSuave}" FontSize="13" VerticalAlignment="Center" Margin="12,0,0,0" />
+                                </StackPanel>
+                                <StackPanel Orientation="Horizontal" Margin="0,14,0,0">
+                                    <Button Content="Salvar marca" Style="{StaticResource BotaoPrimario}" Command="{Binding SalvarMarcaCommand}" />
+                                    <Button Content="Usar a padrão" Style="{StaticResource BotaoSecundario}" Margin="8,0,0,0" Command="{Binding UsarMarcaPadraoCommand}" />
+                                </StackPanel>
+                                <TextBlock Text="{Binding MensagemMarca}" TextWrapping="Wrap" Margin="0,10,0,0"
+                                           Visibility="{Binding MensagemMarca, Converter={StaticResource TextoVis}}">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="Foreground" Value="{DynamicResource CorPositivo}" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding MensagemMarcaEhErro}" Value="True">
+                                                    <Setter Property="Foreground" Value="{DynamicResource CorNegativo}" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                            </StackPanel>
+                        </Border>
                         <Border Style="{StaticResource Painel}">
                             <StackPanel>
                                 <TextBlock Text="Desempenho" FontSize="18" FontWeight="SemiBold" Margin="0,0,0,10" />
@@ -1891,6 +1925,17 @@
                                         </Style>
                                     </TextBlock.Style>
                                 </TextBlock>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- 8.11: Modo Simulação / Treinamento -->
+                        <Border x:Name="CartaoSimulacao" Style="{StaticResource Painel}" Margin="0,14,0,0">
+                            <StackPanel>
+                                <TextBlock Text="Modo Simulação" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource CorTexto}" />
+                                <TextBlock x:Name="TextoSimulacao" Foreground="{DynamicResource CorTextoSuave}" FontSize="12.5" TextWrapping="Wrap" Margin="0,4,0,0"
+                                           Text="Para treinar ou testar sem medo: abre o Nexus numa cópia dos seus dados. Dá para vender, cancelar e mexer em estoque e caixa à vontade, mas nada é salvo de verdade, nada vai para a internet e nenhum Pix é cobrado. Ao sair, tudo o que foi feito some." />
+                                <Button x:Name="BotaoSimulacao" Content="Abrir em modo Simulação" Style="{StaticResource BotaoSecundario}" Margin="0,12,0,0" HorizontalAlignment="Left"
+                                        Click="AbrirSimulacao_Click" />
                             </StackPanel>
                         </Border>
                     </StackPanel>

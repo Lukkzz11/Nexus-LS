@@ -1,4 +1,4 @@
-using NexusLS.Core.Diagnostico;
+﻿using NexusLS.Core.Diagnostico;
 using NexusLS.App.ViewModels;
 using Wpf.Ui.Controls;
 
@@ -64,7 +64,7 @@ public partial class MainWindow : FluentWindow
             return d.ShowDialog(this) == true ? d.FileName : null;
         };
         vm.AbrirJanelaGestao = item => Views.GestaoWindow.Abrir(App.Servicos, this, item, vm.Zoom, z => vm.Zoom = z, () => vm.LicencaTexto);
-        vm.AbrirGestaoComoApp = App.IniciarAppDaGestao;
+        vm.AbrirGestaoComoApp = App.EmSimulacao ? null : App.IniciarAppDaGestao; // na simulação a Gestão abre aqui dentro, nos mesmos dados
         vm.AbrirBuscaUniversal = () => Views.BuscaUniversalWindow.Abrir(this, vm.CriarBuscaUniversal(chave =>
         {
             vm.AbrirConfiguracoesCommand.Execute(null);
@@ -124,6 +124,7 @@ public partial class MainWindow : FluentWindow
         // ficava escondida, sem ícone na barra, travando o Nexus como se não tivesse aberto.
         ContentRendered += async (_, _) =>
         {
+            if (App.EmSimulacao) return; // simulação: sem novidades, atalhos nem avisos de abertura
             MostrarNovidadesSeForPreciso();
             _ = ArrumarAtalhosSeAtualizouAsync();
             await AvisarAoAbrirAsync(vm);
@@ -134,7 +135,17 @@ public partial class MainWindow : FluentWindow
             System.Windows.MessageBox.Show(this, texto, "Atualizar o Nexus", System.Windows.MessageBoxButton.YesNo, System.Windows.MessageBoxImage.Question) == System.Windows.MessageBoxResult.Yes;
         vm.Atualizacao.MostrarNotas = (titulo, texto) =>
             System.Windows.MessageBox.Show(this, texto, titulo, System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Information);
-        Loaded += async (_, _) => await vm.Atualizacao.VerificarAoAbrirAsync();
+        Loaded += async (_, _) => { if (!App.EmSimulacao) await vm.Atualizacao.VerificarAoAbrirAsync(); };
+        if (App.EmSimulacao) { FaixaSim.Visibility = System.Windows.Visibility.Visible; Title += " — SIMULAÇÃO"; } // 8.11
+        // 8.10: o aviso entra subindo e aparecendo, sem empurrar a tela.
+        AvisoAtualizacao.IsVisibleChanged += (_, e) =>
+        {
+            if (e.NewValue is not true || !NexusLS.App.Aparencia.GerenciadorDeDesempenho.AnimacoesAtivas) return;
+            var sobe = new System.Windows.Media.Animation.DoubleAnimation(24, 0, TimeSpan.FromMilliseconds(350))
+            { EasingFunction = new System.Windows.Media.Animation.CubicEase { EasingMode = System.Windows.Media.Animation.EasingMode.EaseOut } };
+            DeslocaAviso.BeginAnimation(System.Windows.Media.TranslateTransform.YProperty, sobe);
+            AvisoAtualizacao.BeginAnimation(OpacityProperty, new System.Windows.Media.Animation.DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(300)));
+        };
 
         // Sincronização: o login do Firebase é opcional ("Continuar sem entrar"); a fila espera até alguém entrar.
         vm.Sincronizacao.PedirLogin = () => Views.LoginFirebaseWindow.Pedir(App.Servicos.Login, this);

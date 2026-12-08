@@ -1,4 +1,4 @@
-using System.Text.Json;
+﻿using System.Text.Json;
 
 namespace NexusLS.Core.Services;
 
@@ -19,6 +19,15 @@ public class Preferencias
 
     /// <summary>Menu lateral recolhido (só os ícones).</summary>
     public bool MenuRecolhido { get; set; }
+
+    /// <summary>Menu lateral da Gestão recolhido (só os ícones). Guardado à parte do balcão (8.13).</summary>
+    public bool GestaoMenuRecolhido { get; set; }
+
+    /// <summary>Marca do topo do menu (8.12): nome, subtítulo e logo da loja. Vazio = o padrão do Nexus.</summary>
+    public string MarcaNome { get; set; } = "";
+    public string MarcaSubtitulo { get; set; } = "";
+    /// <summary>Nome do arquivo da logo própria, guardado na pasta "marca" dos dados do Nexus.</summary>
+    public string MarcaLogo { get; set; } = "";
 
     public static readonly int[] ZoomsPermitidos = { 90, 100, 110, 125, 150 };
 

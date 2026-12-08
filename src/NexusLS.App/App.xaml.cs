@@ -1,4 +1,4 @@
-using NexusLS.Core.Diagnostico;
+﻿using NexusLS.Core.Diagnostico;
 using System.Windows;
 using Microsoft.EntityFrameworkCore;
 using NexusLS.Core.Backup;
@@ -44,7 +44,10 @@ public partial class App : Application
     /// </summary>
     private bool ObterInstanciaUnica()
     {
-        _instanciaUnica = NexusLS.Core.Diagnostico.InstanciaUnica.Assumir("NexusLS", TimeSpan.FromSeconds(15), NomeDoBalcao);
+        // A simulação tem a sua própria vez: pode abrir ao lado do Nexus de verdade.
+        _instanciaUnica = EmSimulacao
+            ? NexusLS.Core.Diagnostico.InstanciaUnica.Assumir("NexusLS.Simulacao", TimeSpan.FromSeconds(3), @"Local\NexusLS.Simulacao")
+            : NexusLS.Core.Diagnostico.InstanciaUnica.Assumir("NexusLS", TimeSpan.FromSeconds(15), NomeDoBalcao);
         _instanciaUnica?.AoSerChamado(() => Dispatcher.BeginInvoke(() =>
         {
             if (Windows.OfType<Window>().LastOrDefault(w => w.IsVisible) is not { } janela) return;
@@ -64,6 +67,24 @@ public partial class App : Application
         // Nos testes de tela o App existe só para carregar os estilos: não abre o banco real, não pega a trava de
         // instância única (o Nexus pode estar aberto neste computador) e não fecha o Application.
         if (SemInicializacao) return;
+
+        // Modo Simulação (8.11): trabalha numa cópia temporária dos dados. Tem de vir antes de qualquer coisa que abra o banco ou os arquivos.
+        if (PediuSimulacao(e.Args.Concat(Environment.GetCommandLineArgs().Skip(1))) && !PediuGestao(e.Args))
+        {
+            try
+            {
+                _raizSimulacao = NexusLS.Core.Simulacao.PreparadorDeSimulacao.Preparar();
+                NexusLS.Core.Data.PastasDoUsuario.RaizSubstituta = _raizSimulacao;
+                EmSimulacao = true;
+                ViewModels.ConfiguracoesViewModel.EmSimulacao = true;
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Não foi possível preparar a simulação: " + ex.Message, "Nexus", MessageBoxButton.OK, MessageBoxImage.Error);
+                Shutdown();
+                return;
+            }
+        }
 
         // Antes de qualquer coisa que possa falhar: erros não tratados passam a ir para o log local.
         ConfigurarDiagnostico();
@@ -113,7 +134,7 @@ public partial class App : Application
         // Depois de uma atualização, o programa antigo e o arquivo baixado ficaram ao lado: apaga os restos.
         try
         {
-            if (Environment.ProcessPath is { } exe)
+            if (!EmSimulacao && Environment.ProcessPath is { } exe)
                 NexusLS.Core.Atualizacao.AtualizadorService.LimparRestos(exe, NexusLS.Core.Atualizacao.AtualizadorService.PastaPadrao());
         }
         catch (Exception erro) { /* limpeza é só higiene: nunca impede de abrir */ RegistroDeLog.Falha("limpar restos da atualização", erro); }
@@ -137,8 +158,16 @@ public partial class App : Application
             AbrirBalcao();
             _ = Dispatcher.BeginInvoke(MostrarPrimeiroUsoAsync, System.Windows.Threading.DispatcherPriority.ApplicationIdle);
         }
+        if (EmSimulacao) return; // simulação: sem backup automático nem limpeza do banco
         IniciarBackupAutomatico();
         IniciarRetencao();
+    }
+
+    protected override void OnExit(ExitEventArgs e)
+    {
+        base.OnExit(e);
+        // Fim da simulação: tudo o que foi feito nela é descartado.
+        if (EmSimulacao) NexusLS.Core.Simulacao.PreparadorDeSimulacao.Limpar(_raizSimulacao);
     }
 
     /// <summary>Mostra a abertura animada. Se der qualquer problema, só registra e segue abrindo o programa.</summary>
@@ -172,6 +201,7 @@ public partial class App : Application
             Views.AberturaPdv.SalvarQuadros(pasta);
             Views.LoginWindow.SalvarPrint(System.IO.Path.Combine(pasta, "entrada.png"));
             Views.LoginWindow.SalvarPrint(System.IO.Path.Combine(pasta, "entrada-recuperar.png"), recuperacao: true);
+            Views.LoginWindow.SalvarPrint(System.IO.Path.Combine(pasta, "entrada-gestao.png"), gestao: true);
         }
         catch (Exception ex)
         {

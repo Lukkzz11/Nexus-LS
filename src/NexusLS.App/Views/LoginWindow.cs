@@ -36,7 +36,7 @@ public sealed class LoginWindow : Window
     private readonly PasswordBox _novoPin = new() { MinHeight = 42, FontSize = 18, MaxLength = 8, Margin = new Thickness(0, 8, 0, 0), VerticalContentAlignment = VerticalAlignment.Center };
     private readonly TextBlock _titulo = Texto("Entrar", 30, FontWeights.SemiBold, "CorTexto");
     private readonly TextBlock _subtitulo = Texto("Escolha seu nome e digite o seu PIN.", 14, FontWeights.Normal, "CorTextoSuave");
-    private readonly AberturaPdv _cena = new(vitrine: true);
+    private readonly AberturaPdv? _cena; // a Gestão usa uma ilustração parada em vez da cena do balcão
     private readonly Border _raiz;
     private Funcionario? _escolhido;
     private readonly List<(Button botao, Funcionario f)> _botoes = new();
@@ -46,11 +46,17 @@ public sealed class LoginWindow : Window
 
     public LoginWindow(FuncionarioService servico, bool podeCancelar) : this(servico, podeCancelar, null) { }
 
-    private LoginWindow(FuncionarioService? servico, bool podeCancelar, IReadOnlyList<Funcionario>? amostra)
+    private readonly bool _gestao;
+    private CenaGestao? _cenaGestao;
+    private string SubtituloEntrada => _gestao ? "Você está entrando na Gestão. Escolha seu nome e digite o seu PIN." : "Escolha seu nome e digite o seu PIN.";
+
+    private LoginWindow(FuncionarioService? servico, bool podeCancelar, IReadOnlyList<Funcionario>? amostra, bool gestao = false)
     {
+        _gestao = gestao;
+        if (!gestao) _cena = new AberturaPdv(vitrine: true);
         _servico = servico;
         _amostra = amostra;
-        Title = "Nexus — Entrar";
+        Title = gestao ? "Nexus Gestão — Entrar" : "Nexus — Entrar";
         WindowStyle = WindowStyle.None;
         AllowsTransparency = true;
         Background = Brushes.Transparent;
@@ -110,8 +116,10 @@ public sealed class LoginWindow : Window
         marca.Children.Add(new StackPanel
         {
             Margin = new Thickness(10, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center,
-            Children = { Texto("Nexus", 16, FontWeights.SemiBold, "CorTexto"), Texto("Frente de caixa", 12, FontWeights.Normal, "CorTextoSuave") },
+            Children = { Texto(gestao ? "Nexus Gestão" : "Nexus", 16, FontWeights.SemiBold, "CorTexto"), Texto(gestao ? "Relatórios e financeiro" : "Frente de caixa", 12, FontWeights.Normal, "CorTextoSuave") },
         });
+        _subtitulo.Text = SubtituloEntrada;
+        if (gestao) _titulo.Text = "Entrar na Gestão";
         _subtitulo.Margin = new Thickness(0, 6, 0, 26);
         var versao = System.Reflection.Assembly.GetEntryAssembly()?.GetName().Version;
         var rodapeVersao = Texto(versao is null ? "" : $"v{versao.Major}.{versao.Minor}.{versao.Build}", 12, FontWeights.Normal, "CorTextoSuave");
@@ -128,7 +136,9 @@ public sealed class LoginWindow : Window
         colunaForm.SetResourceReference(Border.BackgroundProperty, "CorPainel");
 
         // ---- coluna da arte ----
-        var fundoArte = new LinearGradientBrush(Color.FromRgb(0xF4, 0xF8, 0xFE), Color.FromRgb(0xD9, 0xE8, 0xFA), 90);
+        var fundoArte = gestao
+            ? new LinearGradientBrush(Color.FromRgb(0xF1, 0xFA, 0xF5), Color.FromRgb(0xCF, 0xEB, 0xDD), 90) // verde da Gestão (8.13)
+            : new LinearGradientBrush(Color.FromRgb(0xF4, 0xF8, 0xFE), Color.FromRgb(0xD9, 0xE8, 0xFA), 90);
         var fechar = new Button
         {
             Content = "✕", Width = 34, Height = 34, FontSize = 14, Cursor = Cursors.Hand, ToolTip = podeCancelar ? "Cancelar" : "Sair do programa",
@@ -141,13 +151,19 @@ public sealed class LoginWindow : Window
             VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(40, 0, 40, 34),
             Children =
             {
-                new TextBlock { Text = "Sua loja, num lugar só.", FontSize = 22, FontWeight = FontWeights.SemiBold, Foreground = new SolidColorBrush(Color.FromRgb(0x0D, 0x15, 0x26)) },
-                new TextBlock { Text = "Vendas no balcão, caixa, estoque e entregas conectados.", FontSize = 14, Margin = new Thickness(0, 6, 0, 0), Foreground = new SolidColorBrush(Color.FromRgb(0x47, 0x55, 0x69)), TextWrapping = TextWrapping.Wrap },
+                new TextBlock { Text = gestao ? "Os números da sua loja, num painel só." : "Sua loja, num lugar só.", FontSize = 22, FontWeight = FontWeights.SemiBold, Foreground = new SolidColorBrush(Color.FromRgb(0x0D, 0x15, 0x26)) },
+                new TextBlock { Text = gestao ? "Relatórios, financeiro, compras e equipe, para quem cuida da loja." : "Vendas no balcão, caixa, estoque e entregas conectados.", FontSize = 14, Margin = new Thickness(0, 6, 0, 0), Foreground = new SolidColorBrush(Color.FromRgb(0x47, 0x55, 0x69)), TextWrapping = TextWrapping.Wrap },
             },
         };
         var arte = new Grid { ClipToBounds = true };
         arte.Children.Add(new Border { Background = fundoArte, CornerRadius = new CornerRadius(0, 14, 14, 0) });
-        arte.Children.Add(new Viewbox { Stretch = Stretch.Uniform, Margin = new Thickness(10, 30, 10, 90), Child = new Border { Width = 1280, Height = 720, Child = _cena } });
+        if (gestao)
+        {
+            // 8.12/8.13: a cena do "Teste animação 3" (engrenagens girando, pessoas, gráficos), que se junta e vira a logo do Nexus Gestão.
+            _cenaGestao = new CenaGestao();
+            arte.Children.Add(new Viewbox { Stretch = Stretch.Uniform, Margin = new Thickness(10, 20, 10, 110), Child = _cenaGestao });
+        }
+        else arte.Children.Add(new Viewbox { Stretch = Stretch.Uniform, Margin = new Thickness(10, 30, 10, 90), Child = new Border { Width = 1280, Height = 720, Child = _cena } });
         arte.Children.Add(legenda);
         arte.Children.Add(fechar);
         arte.MouseLeftButtonDown += (_, e) => { if (e.ButtonState == MouseButtonState.Pressed) DragMove(); };
@@ -175,9 +191,10 @@ public sealed class LoginWindow : Window
             var lista = _amostra ?? (_servico is null ? new List<Funcionario>() : await _servico.ListarAsync());
             MontarEscolha(lista);
             _pin.Focus();
-            _cena.Iniciar();
+            _cena?.Iniciar();
+            if (_cenaGestao is not null) { if (NexusLS.App.Aparencia.GerenciadorDeDesempenho.AnimacoesAtivas) _cenaGestao.Iniciar(); else _cenaGestao.MostrarEstatica(); }
         };
-        Closed += (_, _) => _cena.Parar();
+        Closed += (_, _) => { _cena?.Parar(); _cenaGestao?.Parar(); };
         _entrar.Click += async (_, _) => await EntrarAsync();
         esqueci.Click += (_, _) => Alternar(recuperacao: true);
         voltar.Click += (_, _) => Alternar(recuperacao: false);
@@ -269,8 +286,8 @@ public sealed class LoginWindow : Window
         }
         else
         {
-            _titulo.Text = _escolhido is null ? "Entrar" : $"Olá, {_escolhido.Nome.Split(' ', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault()}";
-            _subtitulo.Text = "Escolha seu nome e digite o seu PIN.";
+            _titulo.Text = _escolhido is null ? (_gestao ? "Entrar na Gestão" : "Entrar") : $"Olá, {_escolhido.Nome.Split(' ', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault()}";
+            _subtitulo.Text = SubtituloEntrada;
             _pin.Focus();
         }
         // a mensagem de erro fica no painel visível
@@ -360,17 +377,19 @@ public sealed class LoginWindow : Window
     /// <param name="gestao">Entrando na Gestão: um cadeado em cima do título abre quando o PIN está certo (8.7).</param>
     public static Funcionario? Pedir(FuncionarioService servico, Window? dono, bool gestao = false)
     {
-        var janela = new LoginWindow(servico, podeCancelar: dono is not null) { Owner = dono };
+        var janela = new LoginWindow(servico, podeCancelar: dono is not null, null, gestao) { Owner = dono };
         if (gestao) janela._cadeado.Visibility = Visibility.Visible;
         if (dono is not null) janela.WindowStartupLocation = WindowStartupLocation.CenterOwner;
         return janela.ShowDialog() == true ? janela.Entrou : null;
     }
 
     /// <summary>Desenha a janela de entrada em PNG, sem abrir (para conferir o visual): --capturar-entrada [pasta].</summary>
-    public static void SalvarPrint(string arquivo, bool recuperacao = false)
+    public static void SalvarPrint(string arquivo, bool recuperacao = false, bool gestao = false)
     {
         var amostra = new List<Funcionario> { new() { Id = 1, Nome = "Lucas Emanuel" }, new() { Id = 2, Nome = "Ana Souza" }, new() { Id = 3, Nome = "Bruno Lima" } };
-        var janela = new LoginWindow(null, podeCancelar: false, amostra);
+        var janela = new LoginWindow(null, podeCancelar: false, amostra, gestao);
+        if (gestao) janela._cadeado.Visibility = Visibility.Visible;
+        janela._cenaGestao?.MostrarEstatica();
         janela.MontarEscolha(amostra);
         if (recuperacao) janela.Alternar(true);
         var raiz = janela._raiz;

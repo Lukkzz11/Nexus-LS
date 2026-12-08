@@ -26,7 +26,7 @@ public class GestaoPeloHubTests
     [Fact]
     public void O_atalho_do_nexus_abre_o_app_a_parte()
     {
-        Assert.Contains("vm.AbrirGestaoComoApp = App.IniciarAppDaGestao", Ler("NexusLS.App", "MainWindow.xaml.cs"));
+        Assert.Contains("App.EmSimulacao ? null : App.IniciarAppDaGestao", Ler("NexusLS.App", "MainWindow.xaml.cs")); // fora da simulação abre o app à parte
         Assert.Contains("new ProcessStartInfo(exe, \"--gestao\")", Ler("NexusLS.App", "App.Gestao.cs"));
         Assert.Contains("TrazerParaFrente(janela)", Ler("NexusLS.App", "App.Gestao.cs"));
     }

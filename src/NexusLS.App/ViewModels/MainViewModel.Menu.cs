@@ -37,6 +37,14 @@ public partial class MainViewModel
     private void IniciarMenu()
     {
         MenuRecolhido = _servicos.Preferencias.Carregar().MenuRecolhido;
+        NexusLS.App.Aparencia.MarcaDoMenu.Aplicar(_servicos.Preferencias.Carregar());
+        NexusLS.App.Aparencia.MarcaDoMenu.Mudou += () =>
+        {
+            OnPropertyChanged(nameof(MarcaNomeTexto));
+            OnPropertyChanged(nameof(MarcaLojaTexto));
+            OnPropertyChanged(nameof(MarcaLogo));
+            OnPropertyChanged(nameof(TemLogoPropria));
+        };
         IniciarImpressora();
         GerenciadorDeTema.Mudou += _ => AvisarTema();
         Atualizacao.PropertyChanged += (_, e) =>
@@ -47,7 +55,14 @@ public partial class MainViewModel
 
     // ----- Topo -----
     /// <summary>"Life Surf · Loja 1" (o nome da loja; sem nome, "Loja").</summary>
-    public string MarcaLojaTexto => string.IsNullOrWhiteSpace(LojaNomeTexto) ? "Loja" : LojaNomeTexto;
+    public string MarcaLojaTexto => !string.IsNullOrWhiteSpace(NexusLS.App.Aparencia.MarcaDoMenu.Subtitulo) ? NexusLS.App.Aparencia.MarcaDoMenu.Subtitulo
+        : string.IsNullOrWhiteSpace(LojaNomeTexto) ? "Loja" : LojaNomeTexto;
+
+    /// <summary>Nome ao lado da logo (Configurações › Aparência); sem escolha, "Nexus LS".</summary>
+    public string MarcaNomeTexto => NexusLS.App.Aparencia.MarcaDoMenu.Nome;
+    public System.Windows.Media.ImageSource MarcaLogo => NexusLS.App.Aparencia.MarcaDoMenu.Logo;
+    /// <summary>Logo da loja: sem cantos arredondados nem recorte; o padrão do Nexus continua recortado em quadrado.</summary>
+    public bool TemLogoPropria => NexusLS.App.Aparencia.MarcaDoMenu.TemLogoPropria;
 
     // ----- Versão -----
     public string VersaoCurta => "Versão " + NexusLS.Core.Atualizacao.VersaoPrograma.Atual().ToString();

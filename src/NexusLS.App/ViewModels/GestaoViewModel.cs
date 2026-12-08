@@ -16,6 +16,7 @@ namespace NexusLS.App.ViewModels;
 public partial class GestaoViewModel : ObservableObject
 {
     private readonly ContainerDeServicos _servicos;
+    public ContainerDeServicos Servicos => _servicos;
     private readonly Action<double> _aoMudarZoom;
     private readonly Func<string> _licencaTexto;
 
