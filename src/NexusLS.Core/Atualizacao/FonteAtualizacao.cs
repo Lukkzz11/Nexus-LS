@@ -103,9 +103,50 @@ public class FonteGitHub : IFonteAtualizacao
         using var resposta = await _http.SendAsync(pedido).ConfigureAwait(false);
         if (resposta.StatusCode == HttpStatusCode.NotFound) return null; // repositório sem nenhuma versão publicada
         if (resposta.StatusCode is HttpStatusCode.Forbidden or HttpStatusCode.TooManyRequests)
+        {
+            // A API recusou por limite (60/hora por IP sem login). O endereço web do GitHub não tem esse limite:
+            // descobrimos a versão pelo redirecionamento de /releases/latest e montamos o mesmo JSON.
+            var viaWeb = await JsonPelaPaginaWebAsync().ConfigureAwait(false);
+            if (viaWeb is not null) return viaWeb;
             throw new RegraDeAtualizacaoException("O GitHub limitou temporariamente as consultas neste IP (limite por hora). Aguarde alguns minutos e tente novamente.");
+        }
         resposta.EnsureSuccessStatusCode();
         return await resposta.Content.ReadAsStringAsync().ConfigureAwait(false);
+    }
+
+    /// <summary>Plano B sem limite: lê a tag em <c>github.com/{repo}/releases/latest</c> e monta o JSON no formato da API.</summary>
+    private async Task<string?> JsonPelaPaginaWebAsync()
+    {
+        try
+        {
+            using var pedido = new HttpRequestMessage(HttpMethod.Get, $"https://github.com/{_repositorio}/releases/latest");
+            pedido.Headers.UserAgent.ParseAdd("NexusLS-Atualizador");
+            using var resposta = await _http.SendAsync(pedido, HttpCompletionOption.ResponseHeadersRead).ConfigureAwait(false);
+            var destino = resposta.RequestMessage?.RequestUri?.AbsolutePath ?? "";
+            if ((int)resposta.StatusCode is >= 300 and < 400 && resposta.Headers.Location is { } loc) destino = loc.IsAbsoluteUri ? loc.AbsolutePath : loc.OriginalString;
+            const string marca = "/releases/tag/";
+            var i = destino.IndexOf(marca, StringComparison.Ordinal);
+            if (i < 0) return null;
+            var tag = Uri.UnescapeDataString(destino[(i + marca.Length)..]).Trim('/');
+            if (tag.Length == 0 || !VersaoPrograma.TryParse(tag, out _)) return null;
+            var baseUrl = $"https://github.com/{_repositorio}/releases/download/{Uri.EscapeDataString(tag)}/";
+            return JsonSerializer.Serialize(new
+            {
+                tag_name = tag,
+                draft = false,
+                prerelease = false,
+                body = "",
+                assets = new[]
+                {
+                    new { name = _nomeDoExecutavel, browser_download_url = baseUrl + _nomeDoExecutavel },
+                    new { name = _nomeDoHash, browser_download_url = baseUrl + _nomeDoHash },
+                },
+            });
+        }
+        catch (Exception e) when (e is HttpRequestException or TaskCanceledException)
+        {
+            return null;
+        }
     }
 
     public async Task<InfoVersao?> UltimaAsync(CancellationToken ct = default)

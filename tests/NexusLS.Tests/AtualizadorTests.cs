@@ -224,6 +224,36 @@ public sealed class AtualizadorTests : IDisposable
         Assert.Equal(bytesEsperados, destino.ToArray());
     }
 
+    private sealed class ManipuladorComRedirecionamento : HttpMessageHandler
+    {
+        public List<string> Pedidos { get; } = new();
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            var url = request.RequestUri!.ToString();
+            Pedidos.Add(url);
+            if (url == Api) return Task.FromResult(new HttpResponseMessage(HttpStatusCode.Forbidden) { Content = new StringContent("{}") });
+            if (url == "https://github.com/Loja/Nexus-Releases/releases/latest")
+            {
+                var r = new HttpResponseMessage(HttpStatusCode.Found);
+                r.Headers.Location = new Uri("https://github.com/Loja/Nexus-Releases/releases/tag/v1.3.0");
+                return Task.FromResult(r);
+            }
+            if (url == UrlHash) return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(new string('a', 64) + " NexusLS.exe") });
+            throw new HttpRequestException("sem rota: " + url);
+        }
+    }
+
+    [Fact]
+    public async Task Fonte_usa_a_pagina_web_quando_a_api_do_github_esta_no_limite()
+    {
+        var info = await new FonteGitHub(new HttpClient(new ManipuladorComRedirecionamento()), "Loja/Nexus-Releases").UltimaAsync();
+
+        Assert.NotNull(info);
+        Assert.Equal(new VersaoPrograma(1, 3, 0), info!.Versao);
+        Assert.Equal(new Uri(UrlExe), info.UrlExe);
+        Assert.Equal(new string('a', 64), info.Sha256);
+    }
+
     // ---------- verificar ----------
 
     private sealed class FonteFalsa : IFonteAtualizacao
