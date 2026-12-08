@@ -19,32 +19,43 @@ public partial class MenuLateral : UserControl
             if (_vm is not null) _vm.PropertyChanged -= AoMudar;
             _vm = DataContext as INotifyPropertyChanged;
             if (_vm is not null) _vm.PropertyChanged += AoMudar;
+            Raiz.Width = Recolhido ? LarguraRecolhido : LarguraAberto;
         };
     }
 
+    private const double LarguraAberto = 228, LarguraRecolhido = 74;
+
+    private bool Recolhido => (DataContext as ViewModels.MainViewModel)?.MenuRecolhido == true;
+
     /// <summary>
-    /// 8.7: recolher/abrir o menu anima a largura em 200 ms. Fechando, os textos somem antes (o gatilho os
-    /// esconde na hora); abrindo, eles voltam com um fade só depois de o menu terminar de abrir.
+    /// 8.7: recolher/abrir o menu anima a largura em 200 ms. A largura final é posta aqui, na mesma hora em que a
+    /// animação começa (antes ela vinha de um gatilho do XAML e a animação só começava um quadro depois: o menu
+    /// pulava para o tamanho final e voltava, e era isso que parecia travado). Abrindo, os textos voltam com um
+    /// fade depois de o menu terminar de abrir.
     /// </summary>
     private void AoMudar(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName != "MenuRecolhido" || !IsLoaded || !GerenciadorDeDesempenho.AnimacoesAtivas) return;
-        var de = Raiz.ActualWidth;
-        Dispatcher.BeginInvoke(() =>
+        if (e.PropertyName != "MenuRecolhido") return;
+        var para = Recolhido ? LarguraRecolhido : LarguraAberto;
+        if (!IsLoaded || !GerenciadorDeDesempenho.AnimacoesAtivas)
         {
-            var para = Raiz.Width;
-            if (double.IsNaN(para) || Math.Abs(para - de) < 1) return;
-            var abrindo = para > de;
-            var largura = new DoubleAnimation(de, para, TimeSpan.FromMilliseconds(200))
-            {
-                EasingFunction = new CubicEase { EasingMode = EasingMode.EaseInOut },
-                FillBehavior = FillBehavior.Stop
-            };
-            Raiz.BeginAnimation(WidthProperty, largura);
-            if (!abrindo) return;
-            var volta = new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(120)) { BeginTime = TimeSpan.FromMilliseconds(200) };
-            foreach (var t in Textos(Raiz)) t.BeginAnimation(OpacityProperty, volta);
-        }, System.Windows.Threading.DispatcherPriority.Loaded);
+            Raiz.BeginAnimation(WidthProperty, null);
+            Raiz.Width = para;
+            return;
+        }
+        var de = Raiz.ActualWidth > 0 ? Raiz.ActualWidth : (para == LarguraRecolhido ? LarguraAberto : LarguraRecolhido);
+        if (Math.Abs(para - de) < 1) { Raiz.Width = para; return; }
+        var abrindo = para > de;
+        Raiz.Width = para;
+        var largura = new DoubleAnimation(de, para, TimeSpan.FromMilliseconds(200))
+        {
+            EasingFunction = new CubicEase { EasingMode = EasingMode.EaseInOut },
+            FillBehavior = FillBehavior.Stop
+        };
+        Raiz.BeginAnimation(WidthProperty, largura);
+        if (!abrindo) return;
+        var volta = new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(120)) { BeginTime = TimeSpan.FromMilliseconds(200) };
+        foreach (var t in Textos(Raiz)) t.BeginAnimation(OpacityProperty, volta);
     }
 
     /// <summary>Os textos que só aparecem com o menu aberto (rótulos, teclas e as informações do rodapé).</summary>

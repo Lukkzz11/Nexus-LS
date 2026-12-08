@@ -152,10 +152,8 @@
     <Border x:Name="Raiz" ClipToBounds="True">
         <Border.Style>
             <Style TargetType="Border" BasedOn="{StaticResource PainelMenuEscuro}">
+                <!-- A largura (228 aberto / 74 recolhido) é decidida no MenuLateral.xaml.cs, para animar sem piscar. -->
                 <Setter Property="Width" Value="228" />
-                <Style.Triggers>
-                    <DataTrigger Binding="{Binding MenuRecolhido}" Value="True"><Setter Property="Width" Value="74" /></DataTrigger>
-                </Style.Triggers>
             </Style>
         </Border.Style>
         <Grid>
