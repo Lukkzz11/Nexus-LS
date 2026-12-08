@@ -808,6 +808,12 @@ public partial class MainWindow
             await VerificarLojaOnlineNuvemAsync(silencioso: true);
             await VerificarAlinhavoNuvemAsync(silencioso: true);
         }
+        catch (Exception ex) when (ex is RegraDeAtualizacaoException or System.Net.Http.HttpRequestException or TaskCanceledException)
+        {
+            // Limite do GitHub ou sem internet: não derruba o Hub, só avisa no resumo.
+            NexusLS.Core.Diagnostico.RegistroDeLog.Falha("verificar as atualizações", ex);
+            TxtResumoAtualizacoes.Text = "Não deu para verificar agora: " + ex.Message;
+        }
         finally
         {
             _verificandoTudo = false;

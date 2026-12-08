@@ -155,7 +155,7 @@ public partial class MainWindow
                     JanelaDialogo.Mostrar("Nexus Catálogo", "O Nexus Catálogo ainda não foi publicado na nuvem.", TipoDialogo.Informacao, this);
             });
         }
-        catch (Exception ex) when (ex is IOException or HttpRequestException or InvalidOperationException)
+        catch (Exception ex) when (ex is IOException or HttpRequestException or InvalidOperationException or RegraDeAtualizacaoException)
         {
             RegistroDeLog.Falha("consultar a versão do Nexus Catálogo na nuvem", ex);
             if (!silencioso)
@@ -360,7 +360,7 @@ public partial class MainWindow
             CarregarStatusVersaoLojaOnline();
             return $"• Nexus Catálogo: atualizado para v{res.Nova.Versao}";
         }
-        catch (Exception ex) when (ex is IOException or HttpRequestException or InvalidOperationException or UnauthorizedAccessException)
+        catch (Exception ex) when (ex is IOException or HttpRequestException or InvalidOperationException or UnauthorizedAccessException or RegraDeAtualizacaoException)
         {
             return "• Nexus Catálogo: não foi possível atualizar (" + ex.Message + ")";
         }
