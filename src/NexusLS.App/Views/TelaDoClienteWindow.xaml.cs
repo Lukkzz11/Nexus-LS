@@ -5,8 +5,11 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
+using System.Windows.Threading;
 using NexusLS.App.ViewModels;
 using NexusLS.Core.Services;
+using NexusLS.Core.Vitrine;
+using NexusLS.Core.Diagnostico;
 
 namespace NexusLS.App.Views;
 
@@ -45,10 +48,29 @@ public partial class TelaDoClienteWindow : Window
 
     private const double DuracaoTotal = 0.45, DuracaoDestaque = 0.5, DuracaoItem = 0.9, DuracaoSucesso = 1.35, DuracaoBemVindo = 0.5;
 
-    public TelaDoClienteWindow(PdvViewModel pdv, string nomeDaLoja)
+    // Tela de descanso: depois de X minutos sem venda vira vitrine; volta no primeiro item bipado ou ao abrir uma venda.
+    private readonly Func<ConfiguracaoTelaDeDescanso>? _configDescanso;
+    private readonly Func<Task<DadosDoDescanso>>? _carregarDescanso;
+    private readonly DispatcherTimer _vigiaDescanso = new() { Interval = TimeSpan.FromSeconds(5) };
+    private DateTime _ultimaAtividade;
+    private bool _montandoDescanso, _fechada;
+
+    /// <summary>O relógio da tela de descanso (os testes trocam para não esperar minutos).</summary>
+    public Func<DateTime> Relogio
+    {
+        get => _relogioDescanso;
+        set { _relogioDescanso = value; _ultimaAtividade = value(); }
+    }
+    private Func<DateTime> _relogioDescanso = () => DateTime.Now;
+
+    public TelaDoClienteWindow(PdvViewModel pdv, string nomeDaLoja,
+        Func<ConfiguracaoTelaDeDescanso>? configDescanso = null, Func<Task<DadosDoDescanso>>? carregarDescanso = null)
     {
         InitializeComponent();
         _pdv = pdv;
+        _configDescanso = configDescanso;
+        _carregarDescanso = carregarDescanso;
+        _ultimaAtividade = Relogio();
         DataContext = pdv;
         Loja.Text = nomeDaLoja;
 
@@ -65,6 +87,7 @@ public partial class TelaDoClienteWindow : Window
 
         void AoMudarItens(object? s, NotifyCollectionChangedEventArgs e)
         {
+            Atividade();
             if (e.Action == NotifyCollectionChangedAction.Reset) _novos.Clear();
             if (e.NewItems is not { Count: > 0 }) return;
             foreach (var item in e.NewItems) _novos.Add(item!);
@@ -72,8 +95,13 @@ public partial class TelaDoClienteWindow : Window
         }
         pdv.Itens.CollectionChanged += AoMudarItens;
         pdv.PropertyChanged += AoMudarPdv;
+        _vigiaDescanso.Tick += async (_, _) => await VerificarDescansoAsync();
+        if (configDescanso is not null && carregarDescanso is not null) _vigiaDescanso.Start();
         Closed += (_, _) =>
         {
+            _fechada = true;
+            _vigiaDescanso.Stop();
+            Descanso.Parar();
             pdv.Itens.CollectionChanged -= AoMudarItens;
             pdv.PropertyChanged -= AoMudarPdv;
             Parar();
@@ -82,11 +110,12 @@ public partial class TelaDoClienteWindow : Window
     }
 
     /// <summary>Abre, ou fecha se já estiver aberta.</summary>
-    public static void Alternar(PdvViewModel pdv, string nomeDaLoja, Window? dono)
+    public static void Alternar(PdvViewModel pdv, string nomeDaLoja, Window? dono,
+        Func<ConfiguracaoTelaDeDescanso>? configDescanso = null, Func<Task<DadosDoDescanso>>? carregarDescanso = null)
     {
         if (_aberta is not null) { _aberta.Close(); return; }
 
-        _aberta = new TelaDoClienteWindow(pdv, nomeDaLoja) { Owner = dono };
+        _aberta = new TelaDoClienteWindow(pdv, nomeDaLoja, configDescanso, carregarDescanso) { Owner = dono };
         _aberta.ContentRendered += (s, _) =>
         {
             var janela = (Window)s!;
@@ -103,6 +132,13 @@ public partial class TelaDoClienteWindow : Window
 
     private void AoMudarPdv(object? sender, PropertyChangedEventArgs e)
     {
+        switch (e.PropertyName)
+        {
+            case nameof(PdvViewModel.Etapa):
+            case nameof(PdvViewModel.CarrinhoVazio):
+                Atividade();
+                break;
+        }
         switch (e.PropertyName)
         {
             case nameof(PdvViewModel.SubtotalTexto):
@@ -193,6 +229,67 @@ public partial class TelaDoClienteWindow : Window
         _itens.Add((linha, desloc, brilho, Inicio()));
         Quadro(Agora()); // já no primeiro quadro a linha começa fora do lugar
         Rodar();
+    }
+
+    // ==================== TELA DE DESCANSO ====================
+
+    /// <summary>O que a vitrine precisa: o logo da loja (do cupom) e as promoções.</summary>
+    public sealed record DadosDoDescanso(byte[]? Logo, IReadOnlyList<PromocaoDaVitrine> Promocoes);
+
+    public bool Descansando => Descanso.Ativa;
+    public VitrineDeDescanso Vitrine => Descanso;
+
+    /// <summary>Mexeu no caixa (item, etapa, venda): conta o tempo de novo e, se estava descansando, volta ao normal.</summary>
+    private void Atividade()
+    {
+        _ultimaAtividade = Relogio();
+        if (Descanso.Ativa) Descanso.Parar();
+    }
+
+    /// <summary>
+    /// Ligada, carrinho vazio, fora do pagamento e sem mexer há X minutos: monta a vitrine (promoções atualizadas) e
+    /// mostra. Chamada pelo vigia a cada 5 s.
+    /// </summary>
+    public async Task VerificarDescansoAsync()
+    {
+        if (_configDescanso is null || _carregarDescanso is null || Descanso.Ativa || _montandoDescanso) return;
+        if (!_pdv.CarrinhoVazio || _pdv.EmPagamento) return;
+        var config = _configDescanso();
+        if (!config.Ligada || Relogio() - _ultimaAtividade < TimeSpan.FromMinutes(config.MinutosValidos)) return;
+
+        var marca = _ultimaAtividade;
+        _montandoDescanso = true;
+        try
+        {
+            var dados = await _carregarDescanso();
+            if (marca != _ultimaAtividade || !_pdv.CarrinhoVazio || _pdv.EmPagamento || _fechada) return; // mexeram (ou fecharam) enquanto carregava
+            Descanso.Preencher(Loja.Text, Imagem(dados.Logo), dados.Promocoes, config.TextoDaFaixa());
+            Descanso.Comecar();
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            RegistroDeLog.Falha("montar a tela de descanso", ex);
+            _ultimaAtividade = Relogio(); // tenta de novo só depois de mais X minutos
+        }
+        finally { _montandoDescanso = false; }
+    }
+
+    private static ImageSource? Imagem(byte[]? bytes)
+    {
+        if (bytes is not { Length: > 0 }) return null;
+        try
+        {
+            var b = new BitmapImage();
+            using var fluxo = new System.IO.MemoryStream(bytes);
+            b.BeginInit();
+            b.CacheOption = BitmapCacheOption.OnLoad;
+            b.DecodePixelWidth = 160;
+            b.StreamSource = fluxo;
+            b.EndInit();
+            b.Freeze();
+            return b;
+        }
+        catch (Exception ex) when (ex is System.IO.IOException or NotSupportedException or InvalidOperationException or ArgumentException) { return null; }
     }
 
     // ==================== RELÓGIO ====================

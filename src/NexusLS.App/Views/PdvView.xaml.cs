@@ -52,7 +52,22 @@ public partial class PdvView : UserControl
         var nome = "";
         try { nome = (await App.Servicos.Configuracao.ObterAsync()).NomeLoja; }
         catch (Exception ex) when (ex is not OutOfMemoryException) { /* sem o nome a tela abre assim mesmo */ RegistroDeLog.Falha("ler o nome da loja (tela do cliente)", ex); }
-        TelaDoClienteWindow.Alternar(vm, nome, Window.GetWindow(this));
+        var descanso = new NexusLS.Core.Vitrine.ConfiguracaoTelaDeDescansoStore(NexusLS.Core.Vitrine.ConfiguracaoTelaDeDescansoStore.CaminhoPadrao());
+        TelaDoClienteWindow.Alternar(vm, nome, Window.GetWindow(this), descanso.Ler, CarregarDescansoAsync);
+    }
+
+    /// <summary>A vitrine da tela de descanso: o logo do cupom e as promoções do catálogo (preço promocional e destaques).</summary>
+    private static async Task<TelaDoClienteWindow.DadosDoDescanso> CarregarDescansoAsync()
+    {
+        var servicos = App.Servicos;
+        var loja = await servicos.Configuracao.ObterAsync();
+        var produtos = await servicos.Produtos.ListarComTamanhosAsync(incluirInativos: false);
+        var promocoes = await Task.Run(() =>
+        {
+            var ajustes = new NexusLS.Core.Vitrine.AjustesProdutoStore(NexusLS.Core.Vitrine.AjustesProdutoStore.CaminhoPadrao()).Carregar();
+            return NexusLS.Core.Vitrine.PromocoesDaVitrine.Montar(produtos, ajustes, servicos.Fotos.CaminhoDe);
+        });
+        return new TelaDoClienteWindow.DadosDoDescanso(loja.LogoCupom, promocoes);
     }
 
     private void AoCarregar(object sender, RoutedEventArgs e)

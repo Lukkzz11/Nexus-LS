@@ -5,6 +5,7 @@
         Title="Tela do cliente" Width="900" Height="620" MinWidth="420" MinHeight="320"
         ShowActivated="False" Background="#111418" Foreground="#F5F7FA" FontFamily="Segoe UI">
     <!-- Cores fixas de propósito: esta tela é virada para o cliente e não acompanha o tema do operador. -->
+    <Grid>
     <Grid Margin="32">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
@@ -113,5 +114,8 @@
                  quando o desconto muda o valor. -->
             <TextBlock x:Name="Total" FontSize="76" FontWeight="Bold" HorizontalAlignment="Right" RenderTransformOrigin="1,0.5" />
         </StackPanel>
+    </Grid>
+    <!-- Tela de descanso: depois de alguns minutos sem venda vira uma vitrine (Configurações › Vendas › Tela de descanso). -->
+    <local:VitrineDeDescanso x:Name="Descanso" />
     </Grid>
 </Window>

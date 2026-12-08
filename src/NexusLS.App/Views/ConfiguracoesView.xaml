@@ -1410,6 +1410,38 @@
                         </CheckBox>
                     </StackPanel>
                 </Border>
+                <!-- Tela de descanso do PDV (8.2, nº 4): a tela do cliente vira vitrine depois de alguns minutos sem venda. -->
+                <Border Style="{StaticResource Painel}" Margin="0,0,0,16" Visibility="{Binding TemTelaDeDescanso, Converter={StaticResource BoolVis}}">
+                    <StackPanel>
+                        <TextBlock Text="Tela de descanso" FontSize="18" FontWeight="SemiBold" />
+                        <TextBlock Foreground="{DynamicResource CorTextoSuave}" FontSize="13" TextWrapping="Wrap" Margin="0,4,0,0"
+                                   Text="Com a tela do cliente aberta, depois de alguns minutos sem venda ela vira uma vitrine: logo e nome da loja, relógio, as promoções passando e uma faixa de avisos. Volta ao normal no primeiro produto bipado. As promoções são os produtos com preço promocional ou em destaque no catálogo." />
+                        <CheckBox Margin="0,12,0,0" IsChecked="{Binding DescansoLigado}" AutomationProperties.Name="Ligar a tela de descanso">
+                            <TextBlock Text="Ligar a tela de descanso" TextWrapping="Wrap" />
+                        </CheckBox>
+                        <TextBlock Text="Minutos sem venda até aparecer" Style="{StaticResource Rotulo}" />
+                        <TextBox Text="{Binding DescansoMinutos, UpdateSourceTrigger=PropertyChanged}" Width="80" HorizontalAlignment="Left"
+                                 IsEnabled="{Binding DescansoLigado}" AutomationProperties.Name="Minutos sem venda" />
+                        <TextBlock Text="Avisos da faixa (um por linha)" Style="{StaticResource Rotulo}" />
+                        <TextBox Text="{Binding DescansoAvisos, UpdateSourceTrigger=PropertyChanged}" AcceptsReturn="True" TextWrapping="Wrap"
+                                 Height="112" VerticalScrollBarVisibility="Auto" VerticalContentAlignment="Top"
+                                 IsEnabled="{Binding DescansoLigado}" AutomationProperties.Name="Avisos da faixa" />
+                        <Button Content="Salvar tela de descanso" Style="{StaticResource BotaoPrimario}" Margin="0,14,0,0" HorizontalAlignment="Left"
+                                Command="{Binding SalvarTelaDeDescansoCommand}" />
+                        <TextBlock Text="{Binding MensagemDescanso}" TextWrapping="Wrap" Margin="0,10,0,0">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock">
+                                    <Setter Property="Foreground" Value="{DynamicResource CorPositivo}" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding MensagemDescansoEhErro}" Value="True">
+                                            <Setter Property="Foreground" Value="{DynamicResource CorNegativo}" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+                    </StackPanel>
+                </Border>
                                             <Border Style="{StaticResource Painel}" Margin="0,0,0,16" Visibility="{Binding TemSeguranca, Converter={StaticResource BoolVis}}">
                             <StackPanel>
                                 <TextBlock Text="Limite de desconto" FontSize="18" FontWeight="SemiBold" />

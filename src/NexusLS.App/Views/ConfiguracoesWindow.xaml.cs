@@ -78,6 +78,7 @@ public partial class ConfiguracoesWindow : Window
         });
         var config = new ConfiguracoesViewModel(servicos.Configuracao, servicos.Cupons, servicos.Backup, dialogos, limpar, servicos.Atualizacao);
         config.UsarPreferencias(servicos.Preferencias, aoMudarZoom, licencaTexto);
+        config.UsarTelaDeDescanso(new NexusLS.Core.Vitrine.ConfiguracaoTelaDeDescansoStore(NexusLS.Core.Vitrine.ConfiguracaoTelaDeDescansoStore.CaminhoPadrao()));
         config.AoMudarTema = GerenciadorDeTema.Definir;
         config.AoMudarDesempenho = GerenciadorDeDesempenho.Aplicar;
         config.AoMudarMenuRecolhido = v => { if (System.Windows.Application.Current?.MainWindow?.DataContext is MainViewModel principal) principal.DefinirMenuRecolhido(v); };
