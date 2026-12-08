@@ -86,12 +86,30 @@ public partial class MainViewModel : ObservableObject
         }
     }
 
+    private static NexusLS.Core.Metas.ConfiguracaoMeta LerMeta() =>
+        new NexusLS.Core.Metas.ConfiguracaoMetaStore(NexusLS.Core.Metas.ConfiguracaoMetaStore.CaminhoPadrao()).Ler();
+
     [RelayCommand]
     private void IrParaInicio() => Abrir(new InicioViewModel(_servicos.Inicio, _servicos.Backup, Ir, null, _servicos.Agenda, new ConsultorViewModel(_servicos.Consultor, Ir), EstadoDaProtecaoAtual)
     {
-        ObterMeta = () => NexusLS.Core.Metas.MetaDoDia.SituacaoDeHojeAsync(_servicos.Vendas,
-            new NexusLS.Core.Metas.ConfiguracaoMetaStore(NexusLS.Core.Metas.ConfiguracaoMetaStore.CaminhoPadrao()).Ler(), DateTime.Now),
-        ObterPulso = async () => NexusLS.Core.Metas.PulsoDaLoja.Montar(
+        ObterMeta = async () =>
+        {
+            var c = LerMeta();
+            return c.MostrarNoInicio ? await NexusLS.Core.Metas.MetaDoDia.SituacaoDeHojeAsync(_servicos.Vendas, c, DateTime.Now) : null;
+        },
+        ObterMetaSemana = async () =>
+        {
+            var c = LerMeta();
+            return c.Ligada && c.MostrarNoInicio ? await NexusLS.Core.Metas.MetaDoDia.SituacaoDoPeriodoAsync(_servicos.Vendas, c.MetaSemanaCentavos,
+                NexusLS.Core.Metas.MetaDoDia.InicioDaSemana(DateTime.Today), DateTime.Today) : null;
+        },
+        ObterMetaMes = async () =>
+        {
+            var c = LerMeta();
+            return c.Ligada && c.MostrarNoInicio ? await NexusLS.Core.Metas.MetaDoDia.SituacaoDoPeriodoAsync(_servicos.Vendas, c.MetaMesCentavos,
+                new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1), DateTime.Today) : null;
+        },
+        ObterPulso = async () => !LerMeta().MostrarPulso ? null : NexusLS.Core.Metas.PulsoDaLoja.Montar(
             await _servicos.Vendas.ListarHorariosAsync(DateTime.Today.AddDays(-7 * NexusLS.Core.Metas.PulsoDaLoja.Semanas), DateTime.Today), DateTime.Now),
     }, ItemMenu.Inicio);
 
@@ -124,8 +142,8 @@ public partial class MainViewModel : ObservableObject
         var doDia = vendas.Where(v => v.Hora.Date == hoje).ToList();
         var totalSemanaPassada = vendas.Where(v => v.Hora.Date == semanaPassada).Sum(v => v.Centavos);
         var campeao = (await _servicos.Relatorios.MaisVendidosAsync(hoje, hoje, limite: 1)).FirstOrDefault();
-        var meta = await NexusLS.Core.Metas.MetaDoDia.SituacaoDeHojeAsync(_servicos.Vendas,
-            new NexusLS.Core.Metas.ConfiguracaoMetaStore(NexusLS.Core.Metas.ConfiguracaoMetaStore.CaminhoPadrao()).Ler(), DateTime.Now);
+        var cfgMeta = LerMeta();
+        var meta = cfgMeta.MostrarNoResumo ? await NexusLS.Core.Metas.MetaDoDia.SituacaoDeHojeAsync(_servicos.Vendas, cfgMeta, DateTime.Now) : null;
         return NexusLS.Core.Metas.ResumoDoDia.Montar(hoje, doDia, totalSemanaPassada, campeao, meta);
     }
 

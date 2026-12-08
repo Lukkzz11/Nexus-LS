@@ -6,7 +6,9 @@ namespace NexusLS.Core.Metas;
 /// Meta do dia (8.4): ligada por padrão. Sem valor fixo, a meta é sugerida pela média do mesmo dia da semana nas
 /// últimas 4 semanas (os dias com venda), arredondada para cima em R$ 50.
 /// </summary>
-public sealed record ConfiguracaoMeta(bool Ligada = true, long ValorFixoCentavos = 0, Dictionary<string, long>? PorVendedor = null)
+public sealed record ConfiguracaoMeta(bool Ligada = true, long ValorFixoCentavos = 0, Dictionary<string, long>? PorVendedor = null,
+    bool MostrarNoPdv = true, bool MostrarNoInicio = true, bool MostrarPulso = true, bool MostrarNoResumo = true,
+    long MetaSemanaCentavos = 0, long MetaMesCentavos = 0)
 {
     /// <summary>A meta combinada para um vendedor (zero/nulo = não tem meta própria).</summary>
     public long DoVendedor(string? nome)
@@ -101,6 +103,21 @@ public static class MetaDoDia
         var totais = await vendas.TotaisPorDiaAsync(hoje.Date.AddDays(-7 * Semanas), hoje.Date);
         var meta = Valendo(config, totais, hoje);
         return meta <= 0 ? null : new SituacaoMeta(totais.TryGetValue(hoje.Date, out var feito) ? feito : 0, meta);
+    }
+
+    /// <summary>A segunda-feira da semana de <paramref name="dia"/> (a semana da meta vai de segunda a domingo).</summary>
+    public static DateTime InicioDaSemana(DateTime dia)
+    {
+        var d = dia.Date;
+        return d.AddDays(-(((int)d.DayOfWeek + 6) % 7));
+    }
+
+    /// <summary>Como está a meta da semana (segunda até hoje) ou do mês (dia 1 até hoje). Nulo quando não há meta (valor zero).</summary>
+    public static async Task<SituacaoMeta?> SituacaoDoPeriodoAsync(Services.VendaService vendas, long metaCentavos, DateTime de, DateTime hoje)
+    {
+        if (metaCentavos <= 0) return null;
+        var totais = await vendas.TotaisPorDiaAsync(de.Date, hoje.Date);
+        return new SituacaoMeta(totais.Where(kv => kv.Key.Date >= de.Date && kv.Key.Date <= hoje.Date).Sum(kv => kv.Value), metaCentavos);
     }
 
     /// <summary>A venda nova fez a meta virar batida agora (antes não estava)?</summary>

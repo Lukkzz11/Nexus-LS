@@ -166,6 +166,23 @@ public partial class InicioViewModel : ViewModelBase
     /// <summary>A meta de hoje (nulo = sem meta). Quem monta a tela define.</summary>
     public Func<Task<NexusLS.Core.Metas.SituacaoMeta?>>? ObterMeta { get; set; }
 
+    /// <summary>A meta da semana e a do mês (nulo = sem meta). Quem monta a tela define.</summary>
+    public Func<Task<NexusLS.Core.Metas.SituacaoMeta?>>? ObterMetaSemana { get; set; }
+    public Func<Task<NexusLS.Core.Metas.SituacaoMeta?>>? ObterMetaMes { get; set; }
+
+    [ObservableProperty] private bool _semanaVisivel;
+    [ObservableProperty] private double _semanaFracao;
+    [ObservableProperty] private string _semanaTexto = "";
+    [ObservableProperty] private bool _mesVisivel;
+    [ObservableProperty] private double _mesFracao;
+    [ObservableProperty] private string _mesTexto = "";
+    /// <summary>O cartão de metas só aparece se tiver algo a mostrar (meta do dia, da semana, do mês ou o pulso).</summary>
+    public bool TemCartaoMeta => MetaVisivel || SemanaVisivel || MesVisivel || TemPulso;
+
+    private static string TextoMeta(NexusLS.Core.Metas.SituacaoMeta m) => m.Batida
+        ? $"Meta batida! {Dinheiro.Formatar(m.FeitoCentavos)} de {Dinheiro.Formatar(m.MetaCentavos)}"
+        : $"{Dinheiro.Formatar(m.FeitoCentavos)} de {Dinheiro.Formatar(m.MetaCentavos)} · falta {Dinheiro.Formatar(m.FaltaCentavos)}";
+
     /// <summary>O pulso de agora. Quem monta a tela define.</summary>
     public Func<Task<NexusLS.Core.Metas.PulsoDaLoja?>>? ObterPulso { get; set; }
 
@@ -183,8 +200,15 @@ public partial class InicioViewModel : ViewModelBase
                     ? $"Meta batida! {Dinheiro.Formatar(m.FeitoCentavos)} de {Dinheiro.Formatar(m.MetaCentavos)}"
                     : $"{Dinheiro.Formatar(m.FeitoCentavos)} de {Dinheiro.Formatar(m.MetaCentavos)} · falta {Dinheiro.Formatar(m.FaltaCentavos)}";
             }
+            var sem = ObterMetaSemana is null ? null : await ObterMetaSemana();
+            SemanaVisivel = sem is { TemMeta: true };
+            if (sem is { TemMeta: true }) { SemanaFracao = sem.Fracao; SemanaTexto = TextoMeta(sem); }
+            var mes = ObterMetaMes is null ? null : await ObterMetaMes();
+            MesVisivel = mes is { TemMeta: true };
+            if (mes is { TemMeta: true }) { MesFracao = mes.Fracao; MesTexto = TextoMeta(mes); }
             Pulso = ObterPulso is null ? null : await ObterPulso();
             PulsoAviso = Pulso?.Aviso ?? "";
+            OnPropertyChanged(nameof(TemCartaoMeta));
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {

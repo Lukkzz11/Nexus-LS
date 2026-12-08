@@ -1502,6 +1502,25 @@
                         <TextBox Text="{Binding MetaPorVendedor, UpdateSourceTrigger=PropertyChanged}" AcceptsReturn="True" TextWrapping="Wrap"
                                  Height="84" VerticalScrollBarVisibility="Auto" VerticalContentAlignment="Top"
                                  IsEnabled="{Binding MetaLigada}" AutomationProperties.Name="Meta por vendedor" />
+                        <TextBlock Text="Meta da semana (segunda a domingo; vazio = sem meta da semana)" Style="{StaticResource Rotulo}" />
+                        <TextBox Text="{Binding MetaSemana, UpdateSourceTrigger=PropertyChanged}" Width="140" HorizontalAlignment="Left"
+                                 IsEnabled="{Binding MetaLigada}" AutomationProperties.Name="Meta da semana" />
+                        <TextBlock Text="Meta do mês (vazio = sem meta do mês)" Style="{StaticResource Rotulo}" />
+                        <TextBox Text="{Binding MetaMes, UpdateSourceTrigger=PropertyChanged}" Width="140" HorizontalAlignment="Left"
+                                 IsEnabled="{Binding MetaLigada}" AutomationProperties.Name="Meta do mês" />
+                        <TextBlock Text="Onde mostrar" Style="{StaticResource Rotulo}" />
+                        <CheckBox Margin="0,4,0,0" IsChecked="{Binding MetaMostrarNoPdv}" IsEnabled="{Binding MetaLigada}" AutomationProperties.Name="Mostrar a barra da meta no PDV">
+                            <TextBlock Text="Barra da meta do dia no PDV" TextWrapping="Wrap" />
+                        </CheckBox>
+                        <CheckBox Margin="0,6,0,0" IsChecked="{Binding MetaMostrarNoInicio}" IsEnabled="{Binding MetaLigada}" AutomationProperties.Name="Mostrar as metas no Início">
+                            <TextBlock Text="Metas do dia, da semana e do mês no Início" TextWrapping="Wrap" />
+                        </CheckBox>
+                        <CheckBox Margin="0,6,0,0" IsChecked="{Binding MetaMostrarPulso}" AutomationProperties.Name="Mostrar o pulso da loja no Início">
+                            <TextBlock Text="Pulso da loja no Início (linha do dia contra o movimento normal)" TextWrapping="Wrap" />
+                        </CheckBox>
+                        <CheckBox Margin="0,6,0,0" IsChecked="{Binding MetaMostrarNoResumo}" IsEnabled="{Binding MetaLigada}" AutomationProperties.Name="Mostrar a meta no resumo do dia">
+                            <TextBlock Text="Meta no resumo do dia, ao fechar o caixa" TextWrapping="Wrap" />
+                        </CheckBox>
                         <Button Content="Salvar meta" Style="{StaticResource BotaoPrimario}" Margin="0,14,0,0" HorizontalAlignment="Left"
                                 Command="{Binding SalvarMetaCommand}" />
                         <TextBlock Text="{Binding MensagemMeta}" TextWrapping="Wrap" Margin="0,10,0,0">

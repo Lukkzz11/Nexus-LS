@@ -124,6 +124,14 @@ public sealed class MetaNoPdvTests : IDisposable
     }
 
     [Fact]
+    public async Task Barra_do_PDV_some_quando_o_Lucas_tira_dela_nas_configuracoes()
+    {
+        _vm.LerConfiguracaoMeta = () => new NexusLS.Core.Metas.ConfiguracaoMeta(true, 120_000, null, MostrarNoPdv: false);
+        await _vm.AtualizarMetaAsync();
+        Assert.False(_vm.MetaVisivel);
+    }
+
+    [Fact]
     public async Task Barra_mostra_quanto_falta_e_some_quando_desligada()
     {
         _vm.LerConfiguracaoMeta = () => new NexusLS.Core.Metas.ConfiguracaoMeta(true, 120_000);

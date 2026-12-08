@@ -281,7 +281,7 @@
 
             <!-- Meta do dia e Pulso da loja (8.4): a barra da meta e a linha do dia sobre a faixa do movimento normal -->
             <Border Style="{StaticResource Painel}" Padding="22,16" Margin="0,14,0,0"
-                    Visibility="{Binding TemPulso, Converter={StaticResource BoolVis}}">
+                    Visibility="{Binding TemCartaoMeta, Converter={StaticResource BoolVis}}">
                 <StackPanel>
                     <StackPanel Visibility="{Binding MetaVisivel, Converter={StaticResource BoolVis}}" Margin="0,0,0,12">
                         <TextBlock Text="Meta do dia" Style="{StaticResource RotuloPequeno}" />
@@ -289,10 +289,24 @@
                         <ProgressBar Minimum="0" Maximum="1" Value="{Binding MetaFracao, Mode=OneWay}" Height="8" Margin="0,8,0,0"
                                      Foreground="{DynamicResource CorPrimaria}" Background="{DynamicResource CorBorda}" BorderThickness="0" />
                     </StackPanel>
-                    <TextBlock Text="Pulso da loja" Style="{StaticResource RotuloPequeno}" />
-                    <local:PulsoDaLojaControl Pulso="{Binding Pulso}" Margin="0,6,0,0" AutomationProperties.Name="Pulso da loja: vendas do dia contra o movimento normal" />
-                    <TextBlock Text="{Binding PulsoAviso}" FontSize="12" Margin="0,6,0,0" Foreground="{DynamicResource CorAviso}"
-                               Visibility="{Binding PulsoAviso, Converter={StaticResource TextoVis}}" />
+                    <StackPanel Visibility="{Binding SemanaVisivel, Converter={StaticResource BoolVis}}" Margin="0,0,0,12">
+                        <TextBlock Text="Meta da semana" Style="{StaticResource RotuloPequeno}" />
+                        <TextBlock Text="{Binding SemanaTexto}" FontSize="14" FontWeight="SemiBold" Margin="0,4,0,0" Foreground="{DynamicResource CorTexto}" AutomationProperties.Name="Meta da semana" />
+                        <ProgressBar Minimum="0" Maximum="1" Value="{Binding SemanaFracao, Mode=OneWay}" Height="8" Margin="0,8,0,0"
+                                     Foreground="{DynamicResource CorPrimaria}" Background="{DynamicResource CorBorda}" BorderThickness="0" />
+                    </StackPanel>
+                    <StackPanel Visibility="{Binding MesVisivel, Converter={StaticResource BoolVis}}" Margin="0,0,0,12">
+                        <TextBlock Text="Meta do mês" Style="{StaticResource RotuloPequeno}" />
+                        <TextBlock Text="{Binding MesTexto}" FontSize="14" FontWeight="SemiBold" Margin="0,4,0,0" Foreground="{DynamicResource CorTexto}" AutomationProperties.Name="Meta do mês" />
+                        <ProgressBar Minimum="0" Maximum="1" Value="{Binding MesFracao, Mode=OneWay}" Height="8" Margin="0,8,0,0"
+                                     Foreground="{DynamicResource CorPrimaria}" Background="{DynamicResource CorBorda}" BorderThickness="0" />
+                    </StackPanel>
+                    <StackPanel Visibility="{Binding TemPulso, Converter={StaticResource BoolVis}}">
+                        <TextBlock Text="Pulso da loja" Style="{StaticResource RotuloPequeno}" />
+                        <local:PulsoDaLojaControl Pulso="{Binding Pulso}" Margin="0,6,0,0" AutomationProperties.Name="Pulso da loja: vendas do dia contra o movimento normal" />
+                        <TextBlock Text="{Binding PulsoAviso}" FontSize="12" Margin="0,6,0,0" Foreground="{DynamicResource CorAviso}"
+                                   Visibility="{Binding PulsoAviso, Converter={StaticResource TextoVis}}" />
+                    </StackPanel>
                 </StackPanel>
             </Border>
 

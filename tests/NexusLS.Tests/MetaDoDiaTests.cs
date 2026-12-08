@@ -60,6 +60,45 @@ public sealed class MetaDoDiaTests
         Assert.Equal(new ConfiguracaoMeta(false, 300_000), s.Ler());
         File.Delete(arq);
     }
+
+    [Fact]
+    public void Onde_mostrar_e_metas_de_semana_e_mes_ficam_guardados()
+    {
+        var arq = Path.Combine(Path.GetTempPath(), "meta-" + Guid.NewGuid() + ".json");
+        var s = new ConfiguracaoMetaStore(arq);
+        var c = new ConfiguracaoMeta(true, 0, null, MostrarNoPdv: false, MostrarNoInicio: true, MostrarPulso: false, MostrarNoResumo: false,
+            MetaSemanaCentavos: 800_000, MetaMesCentavos: 3_000_000);
+        s.Salvar(c);
+        var lida = s.Ler();
+        Assert.False(lida.MostrarNoPdv);
+        Assert.True(lida.MostrarNoInicio);
+        Assert.False(lida.MostrarPulso);
+        Assert.False(lida.MostrarNoResumo);
+        Assert.Equal(800_000, lida.MetaSemanaCentavos);
+        Assert.Equal(3_000_000, lida.MetaMesCentavos);
+        File.Delete(arq);
+    }
+
+    [Fact]
+    public void Arquivo_antigo_sem_os_campos_novos_mostra_tudo_e_sem_meta_de_periodo()
+    {
+        var arq = Path.Combine(Path.GetTempPath(), "meta-" + Guid.NewGuid() + ".json");
+        File.WriteAllText(arq, "{\"Ligada\":true,\"ValorFixoCentavos\":150000,\"PorVendedor\":null}");
+        var lida = new ConfiguracaoMetaStore(arq).Ler();
+        Assert.True(lida.MostrarNoPdv && lida.MostrarNoInicio && lida.MostrarPulso && lida.MostrarNoResumo);
+        Assert.Equal(0, lida.MetaSemanaCentavos);
+        Assert.Equal(0, lida.MetaMesCentavos);
+        Assert.Equal(150_000, lida.ValorFixoCentavos);
+        File.Delete(arq);
+    }
+
+    [Fact]
+    public void Semana_da_meta_comeca_na_segunda()
+    {
+        Assert.Equal(new DateTime(2026, 12, 7), MetaDoDia.InicioDaSemana(Hoje));                    // terça → segunda
+        Assert.Equal(new DateTime(2026, 12, 7), MetaDoDia.InicioDaSemana(new DateTime(2026, 12, 13))); // domingo → segunda anterior
+        Assert.Equal(new DateTime(2026, 12, 7), MetaDoDia.InicioDaSemana(new DateTime(2026, 12, 7)));  // segunda → ela mesma
+    }
 }
 
 public class MetaPorVendedorTests

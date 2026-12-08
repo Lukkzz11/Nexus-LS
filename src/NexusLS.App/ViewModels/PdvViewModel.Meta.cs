@@ -27,7 +27,7 @@ public partial class PdvViewModel
         try
         {
             var config = LerConfiguracaoMeta();
-            if (!config.Ligada) { MetaVisivel = false; _situacaoMeta = null; return; }
+            if (!config.Ligada || !config.MostrarNoPdv) { MetaVisivel = false; _situacaoMeta = null; return; }
             var hoje = DateTime.Today;
             // Quem tem meta própria (Configurações > Meta do dia) vê o próprio resultado; os demais, o da loja.
             var vendedor = NexusLS.Core.Services.OperadorAtual.Nome;
