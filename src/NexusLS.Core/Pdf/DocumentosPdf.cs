@@ -210,4 +210,103 @@ public static class DocumentosPdf
         doc.Assinaturas(new[] { "Responsável pelo caixa", "Conferido por" });
         return doc.Gerar();
     }
+
+    // ------------------------------------------------------------------ resumo do dia (8.4)
+
+    public static string NomeResumoDoDia(DateTime dia) => $"resumo-do-dia-{dia:yyyy-MM-dd}.pdf";
+
+    /// <summary>O mesmo resumo que aparece ao fechar o caixa, em uma folha: números, campeão, vendas por hora e comparação.</summary>
+    public static byte[] ResumoDoDiaPdf(NexusLS.Core.Metas.ResumoDoDia r, ConfiguracaoLoja loja, byte[]? logoJpeg = null, DateTime? emitidoEm = null)
+    {
+        var doc = new PdfDocumento("Resumo do dia", Empresa(loja, logoJpeg), emitidoEm, r.Dia.ToString("dd/MM/yyyy", Br));
+        doc.Secao("Números do dia").Campos(new (string, string)[]
+        {
+            ("TOTAL VENDIDO", Dinheiro.Formatar(r.TotalCentavos)), ("VENDAS", r.Vendas.ToString(Br)),
+            ("TICKET MÉDIO", Dinheiro.Formatar(r.TicketMedioCentavos))
+        }, 3);
+        if (r.CampeaoNome is not null)
+            doc.Secao("Produto campeão").Paragrafo($"{r.CampeaoNome} — {r.CampeaoQuantidade} peça(s), {Dinheiro.Formatar(r.CampeaoCentavos)}", negrito: true);
+        if (r.VariacaoPercentual is { } v)
+            doc.Secao("Comparação").Paragrafo(
+                $"{(v >= 0 ? "+" : "")}{v}% em relação ao mesmo dia da semana passada ({Dinheiro.Formatar(r.TotalSemanaPassadaCentavos)}).");
+        if (r.TemMeta) doc.Paragrafo(r.MetaBatida ? "Meta do dia batida." : "Meta do dia não batida.");
+        if (r.HoraDePico is { } h)
+        {
+            doc.Secao("Vendas por hora").Tabela(
+                new[] { new ColunaPdf("Hora", 1), new ColunaPdf("Total", 2, AlinhamentoPdf.Direita) },
+                Enumerable.Range(0, 24).Where(x => r.PorHora[x] > 0)
+                    .Select(x => new[] { $"{x:00}h" + (x == h ? "  (pico)" : ""), Dinheiro.Formatar(r.PorHora[x]) }));
+        }
+        doc.Assinaturas(new[] { "Responsável pelo caixa" });
+        return doc.Gerar();
+    }
+
+    // ------------------------------------------------------------------ estoque (8.4)
+
+    private static bool ContaEstoque(Produto p) => p.Ativo && p.EstoqueAtual != Produto.EstoqueVirtual;
+
+    /// <summary>Posição de estoque: quantas peças há de cada produto e quanto isso vale (custo e venda).</summary>
+    public static byte[] PosicaoDeEstoque(IEnumerable<Produto> produtos, ConfiguracaoLoja loja, byte[]? logoJpeg = null, DateTime? emitidoEm = null)
+    {
+        var lista = produtos.Where(ContaEstoque).OrderBy(p => p.Categoria).ThenBy(p => p.Nome).ToList();
+        var pecas = lista.Sum(p => Math.Max(0, p.EstoqueAtual));
+        var custo = lista.Sum(p => Math.Max(0, p.EstoqueAtual) * p.PrecoCustoCentavos);
+        var venda = lista.Sum(p => Math.Max(0, p.EstoqueAtual) * p.PrecoVendaCentavos);
+        var doc = new PdfDocumento("Posição de estoque", Empresa(loja, logoJpeg), emitidoEm, (emitidoEm ?? DateTime.Now).ToString("dd/MM/yyyy", Br));
+        doc.Secao("Resumo").Campos(new (string, string)[]
+        {
+            ("PRODUTOS", lista.Count.ToString(Br)), ("PEÇAS EM ESTOQUE", pecas.ToString(Br)),
+            ("VALOR A CUSTO", Dinheiro.Formatar(custo)), ("VALOR A PREÇO DE VENDA", Dinheiro.Formatar(venda)),
+            ("ABAIXO DO MÍNIMO", lista.Count(p => p.EstoqueBaixo).ToString(Br))
+        }, 3);
+        doc.Secao("Produtos").Tabela(
+            new[]
+            {
+                new ColunaPdf("Produto", 4), new ColunaPdf("Categoria", 2), new ColunaPdf("Qtd", 0.8, AlinhamentoPdf.Centro),
+                new ColunaPdf("Custo", 1.4, AlinhamentoPdf.Direita), new ColunaPdf("Venda", 1.4, AlinhamentoPdf.Direita)
+            },
+            lista.Select(p => new[] { p.Nome, p.Categoria ?? "", p.EstoqueAtual.ToString(Br),
+                Dinheiro.Formatar(p.PrecoCustoCentavos), Dinheiro.Formatar(p.PrecoVendaCentavos) }),
+            new[] { "Total", "", pecas.ToString(Br), Dinheiro.Formatar(custo), Dinheiro.Formatar(venda) });
+        return doc.Gerar();
+    }
+
+    /// <summary>Lista de reposição: o que está abaixo do mínimo e quanto falta para chegar nele.</summary>
+    public static byte[] ListaDeReposicao(IEnumerable<Produto> produtos, ConfiguracaoLoja loja, byte[]? logoJpeg = null, DateTime? emitidoEm = null)
+    {
+        var lista = produtos.Where(p => ContaEstoque(p) && p.EstoqueBaixo)
+            .OrderByDescending(p => p.EstoqueMinimo - p.EstoqueAtual).ThenBy(p => p.Nome).ToList();
+        var doc = new PdfDocumento("Lista de reposição", Empresa(loja, logoJpeg), emitidoEm, (emitidoEm ?? DateTime.Now).ToString("dd/MM/yyyy", Br));
+        if (lista.Count == 0) { doc.Paragrafo("Nenhum produto abaixo do estoque mínimo."); return doc.Gerar(); }
+        doc.Secao("Resumo").Campos(new (string, string)[]
+        {
+            ("PRODUTOS A REPOR", lista.Count.ToString(Br)),
+            ("PEÇAS QUE FALTAM", lista.Sum(p => p.EstoqueMinimo - p.EstoqueAtual).ToString(Br))
+        }, 2);
+        doc.Secao("O que repor").Tabela(
+            new[]
+            {
+                new ColunaPdf("Produto", 4.5), new ColunaPdf("Tem", 0.9, AlinhamentoPdf.Centro), new ColunaPdf("Mínimo", 1, AlinhamentoPdf.Centro),
+                new ColunaPdf("Falta", 0.9, AlinhamentoPdf.Centro), new ColunaPdf("Pedir", 1.2, AlinhamentoPdf.Centro)
+            },
+            lista.Select(p => new[] { p.Nome, p.EstoqueAtual.ToString(Br), p.EstoqueMinimo.ToString(Br),
+                (p.EstoqueMinimo - p.EstoqueAtual).ToString(Br), "______" }));
+        return doc.Gerar();
+    }
+
+    /// <summary>Folha de inventário: a lista para contar na prateleira, com uma coluna em branco para anotar a contagem.</summary>
+    public static byte[] FolhaDeInventario(IEnumerable<Produto> produtos, ConfiguracaoLoja loja, byte[]? logoJpeg = null, DateTime? emitidoEm = null)
+    {
+        var lista = produtos.Where(ContaEstoque).OrderBy(p => p.Categoria).ThenBy(p => p.Nome).ToList();
+        var doc = new PdfDocumento("Folha de inventário", Empresa(loja, logoJpeg), emitidoEm, (emitidoEm ?? DateTime.Now).ToString("dd/MM/yyyy", Br));
+        doc.Secao("Contagem").Tabela(
+            new[]
+            {
+                new ColunaPdf("Produto", 4.5), new ColunaPdf("Categoria", 2), new ColunaPdf("Sistema", 1, AlinhamentoPdf.Centro),
+                new ColunaPdf("Contado", 1.3, AlinhamentoPdf.Centro)
+            },
+            lista.Select(p => new[] { p.Nome, p.Categoria ?? "", p.EstoqueAtual.ToString(Br), "______" }));
+        doc.Assinaturas(new[] { "Contado por", "Conferido por" });
+        return doc.Gerar();
+    }
 }

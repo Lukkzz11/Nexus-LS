@@ -1,4 +1,4 @@
-﻿<UserControl x:Class="NexusLS.App.Views.EstoqueLojaView"
+<UserControl x:Class="NexusLS.App.Views.EstoqueLojaView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
@@ -222,6 +222,13 @@
                                       ToolTip="Salva o estoque inteiro (uma linha por tamanho) numa planilha CSV para o Excel." />
                             <MenuItem Header="Planilha de custo…" Command="{Binding ExportarPlanilhaDeCustoCommand}"
                                       ToolTip="Salva a lista de produtos para você preencher o preço de custo no Excel. Depois, traga de volta em Importar CSV: só o custo muda." />
+                            <Separator />
+                            <MenuItem Header="PDF: posição de estoque…" Command="{Binding PosicaoDeEstoquePdfCommand}"
+                                      ToolTip="Folha com cada produto, a quantidade e quanto o estoque vale (custo e venda)." />
+                            <MenuItem Header="PDF: lista de reposição…" Command="{Binding ListaDeReposicaoPdfCommand}"
+                                      ToolTip="Só o que está abaixo do mínimo e quanto falta." />
+                            <MenuItem Header="PDF: folha de inventário…" Command="{Binding FolhaDeInventarioPdfCommand}"
+                                      ToolTip="Lista para contar na prateleira, com coluna em branco para anotar." />
                             <Separator />
                             <MenuItem Header="Escolher produtos sem baixa…" Command="{Binding EscolherProdutosSemBaixaCommand}"
                                       ToolTip="Marca, um a um, quais produtos vendem sem baixa de estoque (ou voltam a contar estoque)." />

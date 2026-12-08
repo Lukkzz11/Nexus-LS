@@ -36,3 +36,43 @@ public sealed class ResumoDoDiaTests
         Assert.Equal(new[] { "total" }, r.Telas());
     }
 }
+
+public class ResumoDoDiaPdfTests
+{
+    [Fact]
+    public void Gera_pdf_valido_com_e_sem_vendas()
+    {
+        var dia = new DateTime(2026, 12, 8);
+        var vendas = new List<(DateTime, long)> { (dia.AddHours(10), 10_000), (dia.AddHours(17), 30_000) };
+        var com = NexusLS.Core.Metas.ResumoDoDia.Montar(dia, vendas, 20_000, null, null);
+        var sem = NexusLS.Core.Metas.ResumoDoDia.Montar(dia, new List<(DateTime, long)>(), 0, null, null);
+        var loja = new NexusLS.Core.Models.ConfiguracaoLoja();
+        foreach (var r in new[] { com, sem })
+        {
+            var bytes = NexusLS.Core.Pdf.DocumentosPdf.ResumoDoDiaPdf(r, loja);
+            Assert.StartsWith("%PDF", System.Text.Encoding.ASCII.GetString(bytes, 0, 4));
+        }
+        Assert.Equal("resumo-do-dia-2026-12-08.pdf", NexusLS.Core.Pdf.DocumentosPdf.NomeResumoDoDia(dia));
+    }
+}
+
+public class EstoquePdfTests
+{
+    private static List<NexusLS.Core.Models.Produto> Produtos() => new()
+    {
+        new() { Nome = "Camiseta", Categoria = "Roupa", EstoqueAtual = 2, EstoqueMinimo = 5, PrecoCustoCentavos = 1000, PrecoVendaCentavos = 3000 },
+        new() { Nome = "Bermuda", Categoria = "Roupa", EstoqueAtual = 9, EstoqueMinimo = 3, PrecoCustoCentavos = 2000, PrecoVendaCentavos = 6000 },
+        new() { Nome = "Serviço", EstoqueAtual = NexusLS.Core.Models.Produto.EstoqueVirtual }
+    };
+
+    [Fact]
+    public void Gera_os_tres_pdfs_e_reposicao_vazia()
+    {
+        var loja = new NexusLS.Core.Models.ConfiguracaoLoja();
+        var f = new Func<byte[], bool>(b => System.Text.Encoding.ASCII.GetString(b, 0, 4) == "%PDF");
+        Assert.True(f(NexusLS.Core.Pdf.DocumentosPdf.PosicaoDeEstoque(Produtos(), loja)));
+        Assert.True(f(NexusLS.Core.Pdf.DocumentosPdf.ListaDeReposicao(Produtos(), loja)));
+        Assert.True(f(NexusLS.Core.Pdf.DocumentosPdf.FolhaDeInventario(Produtos(), loja)));
+        Assert.True(f(NexusLS.Core.Pdf.DocumentosPdf.ListaDeReposicao(new List<NexusLS.Core.Models.Produto>(), loja)));
+    }
+}

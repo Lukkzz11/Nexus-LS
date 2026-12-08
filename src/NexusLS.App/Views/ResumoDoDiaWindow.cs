@@ -69,6 +69,7 @@ public sealed class ResumoDoDiaWindow : Window
         {
             if (e.Key == Key.Escape) { e.Handled = true; Close(); }
             else if (e.Key is Key.Right or Key.Enter or Key.Space) { e.Handled = true; Avancar(); }
+            else if (e.Key == Key.P) { e.Handled = true; SalvarPdf(); }
         };
         _tempo.Tick += (_, _) => Avancar();
         Loaded += (_, _) => { Focus(); Mostrar(0); };
@@ -183,6 +184,25 @@ public sealed class ResumoDoDiaWindow : Window
             grade.Children.Add(barra);
         }
         return grade;
+    }
+
+    /// <summary>Tecla P: guarda o resumo em uma folha de PDF.</summary>
+    private async void SalvarPdf()
+    {
+        try
+        {
+            _tempo.Stop();
+            var dialogo = new Microsoft.Win32.SaveFileDialog { FileName = NexusLS.Core.Pdf.DocumentosPdf.NomeResumoDoDia(_r.Dia), DefaultExt = ".pdf", Filter = "Documento PDF|*.pdf" };
+            if (dialogo.ShowDialog(this) != true) return;
+            var loja = await App.Servicos.Configuracao.ObterAsync();
+            var bytes = NexusLS.Core.Pdf.DocumentosPdf.ResumoDoDiaPdf(_r, loja);
+            await System.IO.File.WriteAllBytesAsync(dialogo.FileName, bytes);
+            NexusLS.Core.Pdf.DocumentosPdf.Registrar(System.IO.Path.GetFileName(dialogo.FileName), bytes);
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            NexusLS.Core.Diagnostico.RegistroDeLog.Falha("resumo do dia em PDF", ex);
+        }
     }
 
     /// <summary>Abre o resumo por cima da janela dona (para ao fechar o caixa).</summary>
