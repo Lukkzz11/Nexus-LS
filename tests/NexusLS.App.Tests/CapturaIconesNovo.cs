@@ -57,6 +57,8 @@ public sealed class CapturaIconesNovo
             janela.Show();
             foreach (var i in icones) i.Tocar();
         });
+        await Task.Delay(300);
+        Capturador.Rodar(() => { foreach (var i in icones) i.Soltar(); }); // os do menu ficam enquanto o mouse está em cima
         await Task.Delay(1300);
         Capturador.Rodar(() =>
         {

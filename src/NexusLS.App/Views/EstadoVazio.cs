@@ -151,7 +151,7 @@ public sealed class EstadoVazio : StackPanel
     {
         _flutua.BeginAnimation(TranslateTransform.YProperty, null);
         if (!GerenciadorDeDesempenho.AnimacoesAtivas) return;
-        var suave = new CubicEase { EasingMode = EasingMode.EaseOut };
+        var suave = new CurvaCss(0.2, 0.8, 0.2, 1); // protótipo (animacoes3.html)
         var entra = TimeSpan.FromMilliseconds(600);
         _palco.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, entra) { EasingFunction = suave });
         _subida.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(16, 0, entra) { EasingFunction = suave });

@@ -40,15 +40,20 @@ public sealed class PontosDoPin : StackPanel
             var cheio = i < quantos;
             if (cheio) p.SetResourceReference(Shape.FillProperty, "CorPrimaria");
             else p.Fill = Brushes.Transparent;
-            if (cheio && i >= _cheios && GerenciadorDeDesempenho.AnimacoesAtivas)
+            // protótipo (animacoes2.html, PIN): o ponto cheio fica a 115%, chegando em 0,2 s com mola
+            var s = (ScaleTransform)p.RenderTransform;
+            var alvo = cheio ? 1.15 : 1;
+            if (GerenciadorDeDesempenho.AnimacoesAtivas)
             {
-                var s = (ScaleTransform)p.RenderTransform;
-                var pop = new DoubleAnimationUsingKeyFrames { Duration = TimeSpan.FromMilliseconds(220) };
-                pop.KeyFrames.Add(new EasingDoubleKeyFrame(0.4, KeyTime.FromPercent(0)));
-                pop.KeyFrames.Add(new EasingDoubleKeyFrame(1.3, KeyTime.FromPercent(0.55), new QuadraticEase { EasingMode = EasingMode.EaseOut }));
-                pop.KeyFrames.Add(new EasingDoubleKeyFrame(1, KeyTime.FromPercent(1)));
-                s.BeginAnimation(ScaleTransform.ScaleXProperty, pop);
-                s.BeginAnimation(ScaleTransform.ScaleYProperty, pop);
+                var vai = new DoubleAnimation(alvo, TimeSpan.FromMilliseconds(200)) { EasingFunction = new NexusLS.App.Aparencia.CurvaCss(0.3, 1.6, 0.5, 1) };
+                s.BeginAnimation(ScaleTransform.ScaleXProperty, vai);
+                s.BeginAnimation(ScaleTransform.ScaleYProperty, vai);
+            }
+            else
+            {
+                s.BeginAnimation(ScaleTransform.ScaleXProperty, null);
+                s.BeginAnimation(ScaleTransform.ScaleYProperty, null);
+                s.ScaleX = s.ScaleY = alvo;
             }
         }
         _cheios = quantos;

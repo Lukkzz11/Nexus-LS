@@ -138,7 +138,7 @@ public static class Painel
     public static StringAnimationUsingKeyFrames? Quadros(string texto) => Quadros(texto, null, Duracao);
 
     /// <summary>O placar do total: rola do número de <paramref name="de"/> até o do texto novo (0,4 s).</summary>
-    public static readonly TimeSpan DuracaoPlacar = TimeSpan.FromMilliseconds(400);
+    public static readonly TimeSpan DuracaoPlacar = TimeSpan.FromMilliseconds(450); // protótipo: os dígitos rolam em 0,45 s
 
     /// <summary>"ContaRapida": a venda concluída inteira cabe em menos de 1 s (8.3).</summary>
     public static readonly TimeSpan DuracaoRapida = TimeSpan.FromMilliseconds(700);
@@ -195,9 +195,10 @@ public static class Painel
                 ? escala
                 : new TransformGroup { Children = { atual, escala } };
         }
-        var atraso = TimeSpan.FromMilliseconds(60 * Math.Min(PosicaoNaLista(barra), 20));
-        var cresce = new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(550))
-            { BeginTime = atraso, EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut } };
+        // como no protótipo (animacoes.html, ideia 6): 0,25 s + 60 ms por barra, 0,7 s com um leve passar do ponto
+        var atraso = TimeSpan.FromMilliseconds(250 + 60 * Math.Min(PosicaoNaLista(barra), 20));
+        var cresce = new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(700))
+            { BeginTime = atraso, EasingFunction = new CurvaCss(0.2, 0.9, 0.25, 1.15) };
         escala.BeginAnimation(emPe ? ScaleTransform.ScaleYProperty : ScaleTransform.ScaleXProperty, cresce);
     }
 
@@ -227,8 +228,9 @@ public static class Painel
         if (!GerenciadorDeDesempenho.AnimacoesAtivas || !fe.IsVisible) return;
         var a = new DoubleAnimationUsingKeyFrames { FillBehavior = FillBehavior.Stop };
         a.KeyFrames.Add(new DiscreteDoubleKeyFrame(0, KeyTime.FromTimeSpan(TimeSpan.Zero)));
-        a.KeyFrames.Add(new LinearDoubleKeyFrame(0, KeyTime.FromTimeSpan(Duracao)));
-        a.KeyFrames.Add(new EasingDoubleKeyFrame(1, KeyTime.FromTimeSpan(Duracao + TimeSpan.FromMilliseconds(300))));
+        // a variação aparece em 0,4 s depois de 0,9 s (protótipo)
+        a.KeyFrames.Add(new LinearDoubleKeyFrame(0, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(900))));
+        a.KeyFrames.Add(new EasingDoubleKeyFrame(1, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(1300)), CurvaCss.Ease));
         fe.BeginAnimation(UIElement.OpacityProperty, a);
     }
 }

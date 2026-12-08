@@ -149,7 +149,7 @@ public sealed class DetalhesTests
         int Voos() => Capturador.Rodar(() => AdornerLayer.GetAdornerLayer(valor!)?.GetAdorners(valor!)?.Length ?? 0);
         Assert.True(Capturador.Rodar(() => Detalhes.ValorVoando(valor!, "− R$ 50,00", Movimentos.Vermelho, entrando: false)));
         Assert.Equal(1, Voos());
-        await Task.Delay(900);
+        await Task.Delay(1500);
         Assert.Equal(0, Voos());
         Capturador.Rodar(() => janela!.Close());
     }

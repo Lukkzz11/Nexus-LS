@@ -111,7 +111,7 @@ public static class Transicoes
     /// <summary>Fade + 8 px de baixo para cima. <paramref name="alvo"/> recebe a opacidade e o deslocamento.</summary>
     private static void Entrar(ContentControl cc, UIElement alvo, TimeSpan duracao, TimeSpan? atraso = null)
     {
-        var curva = new CubicEase { EasingMode = EasingMode.EaseOut };
+        var curva = new CurvaCss(0.2, 0.8, 0.2, 1); // igual ao protótipo (animacoes.html, ideia 3)
         var fade = new DoubleAnimation(0, 1, duracao) { EasingFunction = curva, BeginTime = atraso, FillBehavior = FillBehavior.Stop };
         alvo.BeginAnimation(UIElement.OpacityProperty, fade);
 
@@ -233,7 +233,7 @@ public static class Transicoes
         catch (InvalidOperationException) { return; } // não estão na mesma árvore
         if (Math.Abs(distancia) < 1 || Math.Abs(distancia) > 1200) return;
 
-        var curva = new CubicEase { EasingMode = EasingMode.EaseInOut };
+        var curva = new CurvaCss(0.2, 0.8, 0.2, 1);
         foreach (var nome in new[] { "fundo", "pilar" })
         {
             if (novo.Template?.FindName(nome, novo) is not FrameworkElement parte) continue;

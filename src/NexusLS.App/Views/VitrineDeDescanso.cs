@@ -20,7 +20,7 @@ namespace NexusLS.App.Views;
 public sealed class VitrineDeDescanso : Grid
 {
     private const double L = 1600, A = 900; // o quadro (16:9)
-    public static readonly TimeSpan Intervalo = TimeSpan.FromSeconds(4);
+    public static readonly TimeSpan Intervalo = TimeSpan.FromSeconds(4.2); // como no protótipo
 
     private static readonly Color Fundo = Color.FromRgb(0x0B, 0x1F, 0x3A);
     private static readonly Color FundoFaixa = Color.FromRgb(0x06, 0x14, 0x2A);
@@ -284,7 +284,7 @@ public sealed class VitrineDeDescanso : Grid
                 return;
             }
             Raiz.BeginAnimation(UIElement.OpacityProperty, new DoubleAnimation(1, TimeSpan.FromMilliseconds(800)));
-            var suave = new CubicEase { EasingMode = EasingMode.EaseOut };
+            var suave = CurvaCss.Ease; // "ease" do CSS do protótipo
             _texto.BeginAnimation(UIElement.OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(600)) { BeginTime = TimeSpan.FromMilliseconds(250), EasingFunction = suave, FillBehavior = FillBehavior.HoldEnd });
             _entraTexto.BeginAnimation(TranslateTransform.XProperty, new DoubleAnimation(-14, 0, TimeSpan.FromMilliseconds(600)) { BeginTime = TimeSpan.FromMilliseconds(250), EasingFunction = suave });
             Zoom();
@@ -323,7 +323,7 @@ public sealed class VitrineDeDescanso : Grid
 
         private static void Largura(Border ponto, double largura, bool animar)
         {
-            if (animar) ponto.BeginAnimation(WidthProperty, new DoubleAnimation(largura, TimeSpan.FromMilliseconds(400)) { EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut } });
+            if (animar) ponto.BeginAnimation(WidthProperty, new DoubleAnimation(largura, TimeSpan.FromMilliseconds(400)) { EasingFunction = CurvaCss.Ease });
             else { ponto.BeginAnimation(WidthProperty, null); ponto.Width = largura; }
         }
     }

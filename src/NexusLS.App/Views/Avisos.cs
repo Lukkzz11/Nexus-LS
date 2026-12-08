@@ -240,8 +240,8 @@ public sealed class CartaoAviso : Border
             _desliza.X = 380;
             Opacity = 0;
             _desliza.BeginAnimation(TranslateTransform.XProperty,
-                new DoubleAnimation(0, Entrada) { EasingFunction = new BackEase { Amplitude = 0.3, EasingMode = EasingMode.EaseOut } });
-            BeginAnimation(OpacityProperty, new DoubleAnimation(1, TimeSpan.FromMilliseconds(250)));
+                new DoubleAnimation(0, Entrada) { EasingFunction = new CurvaCss(0.2, 0.9, 0.25, 1.2) });
+            BeginAnimation(OpacityProperty, new DoubleAnimation(1, Entrada) { EasingFunction = new CurvaCss(0.2, 0.9, 0.25, 1.2) });
             Gesto();
         }
 
@@ -266,21 +266,21 @@ public sealed class CartaoAviso : Border
                 _marca.StrokeDashArray = new DoubleCollection { 8, 8 };
                 _marca.StrokeDashOffset = 8;
                 _marca.BeginAnimation(Shape.StrokeDashOffsetProperty,
-                    new DoubleAnimation(8, 0, TimeSpan.FromMilliseconds(450)) { BeginTime = espera, EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut } });
+                    new DoubleAnimation(8, 0, TimeSpan.FromMilliseconds(450)) { BeginTime = espera, EasingFunction = new CurvaCss(0, 0, 0.58, 1) });
                 break;
             case TipoAviso.Erro:
                 var treme = new TranslateTransform();
                 _icone.RenderTransform = treme;
                 var k = new DoubleAnimationUsingKeyFrames { BeginTime = TimeSpan.FromMilliseconds(350), Duration = TimeSpan.FromMilliseconds(400) };
                 foreach (var (t, x) in new[] { (0.0, 0.0), (0.2, -4.0), (0.4, 4.0), (0.6, -4.0), (0.8, 4.0), (1.0, 0.0) })
-                    k.KeyFrames.Add(new LinearDoubleKeyFrame(x, KeyTime.FromPercent(t)));
+                    k.KeyFrames.Add(new EasingDoubleKeyFrame(x, KeyTime.FromPercent(t), CurvaCss.Ease));
                 treme.BeginAnimation(TranslateTransform.XProperty, k);
                 break;
             case TipoAviso.Alerta:
                 var escala = new ScaleTransform(1, 1);
                 _icone.RenderTransform = escala;
                 var pulso = new DoubleAnimation(1, 1.15, TimeSpan.FromMilliseconds(500))
-                    { BeginTime = espera, AutoReverse = true, RepeatBehavior = new RepeatBehavior(2) };
+                    { BeginTime = espera, AutoReverse = true, RepeatBehavior = new RepeatBehavior(2), EasingFunction = CurvaCss.Ease };
                 escala.BeginAnimation(ScaleTransform.ScaleXProperty, pulso);
                 escala.BeginAnimation(ScaleTransform.ScaleYProperty, pulso);
                 break;
@@ -288,7 +288,7 @@ public sealed class CartaoAviso : Border
                 var giro = new RotateTransform(-180);
                 _icone.RenderTransform = giro;
                 giro.BeginAnimation(RotateTransform.AngleProperty,
-                    new DoubleAnimation(-180, 0, TimeSpan.FromSeconds(1)) { BeginTime = espera, EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut } });
+                    new DoubleAnimation(-180, 0, TimeSpan.FromSeconds(1)) { BeginTime = espera, EasingFunction = new CurvaCss(0.3, 0.7, 0.3, 1) });
                 break;
         }
     }
@@ -304,9 +304,9 @@ public sealed class CartaoAviso : Border
             return;
         }
         IsHitTestVisible = false;
-        var vai = new DoubleAnimation(380, Saida) { EasingFunction = new CubicEase { EasingMode = EasingMode.EaseIn } };
+        var vai = new DoubleAnimation(380, Saida) { EasingFunction = new CurvaCss(0.42, 0, 1, 1) };
         vai.Completed += (_, _) => _remover(this);
         _desliza.BeginAnimation(TranslateTransform.XProperty, vai);
-        BeginAnimation(OpacityProperty, new DoubleAnimation(0, Saida));
+        BeginAnimation(OpacityProperty, new DoubleAnimation(0, Saida) { EasingFunction = new CurvaCss(0.42, 0, 1, 1) });
     }
 }

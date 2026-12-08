@@ -147,7 +147,8 @@ public sealed class TarefaInstalacao : IDisposable
     private bool _baixando = true;
     private bool _girando;
     // 8.7: as etapas viram uma lista que ganha ✓ uma a uma; no fim, "O que mudou" entra em cascata.
-    private static readonly string[] NomesDasEtapas = { "Baixar", "Instalar", "Pronto" };
+    // As etapas do protótipo (animacoes-detalhes.html, "Atualizador"): cada uma gira enquanto roda e ganha ✓ quando termina.
+    internal static readonly string[] NomesDasEtapas = { "Baixando", "Conferindo os arquivos", "Instalando", "Arrumando atalhos e ícones" };
     private readonly List<(Border bola, TextBlock nome)> _passos = new();
     private readonly StackPanel _novidades = new() { Margin = new Thickness(0, 6, 0, 0) };
     internal int EtapasFeitas { get; private set; }
@@ -197,18 +198,21 @@ public sealed class TarefaInstalacao : IDisposable
         textos.Children.Add(new TextBlock { Text = nome, FontSize = 13, FontWeight = FontWeights.SemiBold, Foreground = PainelInstalacoes.Pincel("#0F172A") });
         _etapa = new TextBlock { Text = "Consultando a nuvem…", FontSize = 12, Foreground = PainelInstalacoes.Pincel("#64748B"), Margin = new Thickness(0, 2, 0, 0), TextTrimming = TextTrimming.CharacterEllipsis };
         textos.Children.Add(_etapa);
-        var lista = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 5, 0, 0) };
+        var lista = new StackPanel { Margin = new Thickness(0, 5, 0, 0) };
         foreach (var n in NomesDasEtapas)
         {
             var bola = new Border
             {
                 Width = 13, Height = 13, CornerRadius = new CornerRadius(6.5), BorderThickness = new Thickness(1.5),
                 BorderBrush = PainelInstalacoes.Pincel("#CBD5E1"), Background = Brushes.White, VerticalAlignment = VerticalAlignment.Center,
-                RenderTransformOrigin = new Point(0.5, 0.5), RenderTransform = new ScaleTransform(1, 1),
+                RenderTransformOrigin = new Point(0.5, 0.5),
+                RenderTransform = new TransformGroup { Children = { new ScaleTransform(1, 1), new RotateTransform() } },
             };
-            var nomeEtapa = new TextBlock { Text = n, FontSize = 11, Margin = new Thickness(4, 0, 10, 0), Foreground = PainelInstalacoes.Pincel("#94A3B8"), VerticalAlignment = VerticalAlignment.Center };
-            lista.Children.Add(bola);
-            lista.Children.Add(nomeEtapa);
+            var nomeEtapa = new TextBlock { Text = n, FontSize = 11, Margin = new Thickness(6, 0, 0, 0), Foreground = PainelInstalacoes.Pincel("#94A3B8"), VerticalAlignment = VerticalAlignment.Center };
+            var linhaEtapa = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 1, 0, 1) };
+            linhaEtapa.Children.Add(bola);
+            linhaEtapa.Children.Add(nomeEtapa);
+            lista.Children.Add(linhaEtapa);
             _passos.Add((bola, nomeEtapa));
         }
         textos.Children.Add(lista);
@@ -246,7 +250,8 @@ public sealed class TarefaInstalacao : IDisposable
         _baixando = false;
         _etapa.Text = texto;
         Girar();
-        if (texto.StartsWith("Instal", StringComparison.OrdinalIgnoreCase)) { Feitas(1); MarcarAtual(1); }
+        // Baixou e conferiu: as duas primeiras ganham ✓ e "Instalando" passa a girar.
+        if (texto.StartsWith("Instal", StringComparison.OrdinalIgnoreCase)) { Feitas(2); MarcarAtual(2); }
     }
 
     /// <param name="novidades">"O que mudou" (até 3 linhas): entram em cascata depois do ✓.</param>
@@ -271,6 +276,8 @@ public sealed class TarefaInstalacao : IDisposable
         if (Terminada) return;
         Terminada = true;
         PararGiro();
+        foreach (var (bola, _) in _passos)
+            if (bola.RenderTransform is TransformGroup { Children: [_, RotateTransform g] }) { g.BeginAnimation(RotateTransform.AngleProperty, null); g.Angle = 0; }
         var vermelho = PainelInstalacoes.Pincel("#DC2626");
         _arco.Stroke = vermelho;
         DesenharArco(1);
@@ -284,12 +291,19 @@ public sealed class TarefaInstalacao : IDisposable
         _painel.VerificarFim();
     }
 
-    /// <summary>A etapa em andamento fica azul.</summary>
+    /// <summary>A etapa em andamento fica azul e gira (o anel sem o pedaço de cima, 0,7 s por volta).</summary>
     private void MarcarAtual(int i)
     {
         if (i < EtapasFeitas || i >= _passos.Count) return;
         var (bola, nome) = _passos[i];
-        bola.BorderBrush = new SolidColorBrush(_cor);
+        bola.BorderBrush = Brushes.Transparent;
+        bola.Child = new Path
+        {
+            Data = Geometry.Parse("M1.3,5 A3.7,3.7 0 1 0 5,1.3"), Stroke = new SolidColorBrush(_cor), StrokeThickness = 1.5,
+            Stretch = Stretch.None, Margin = new Thickness(-1.5),
+        };
+        if (PainelInstalacoes.Animado && bola.RenderTransform is TransformGroup { Children: [_, RotateTransform giro] })
+            giro.BeginAnimation(RotateTransform.AngleProperty, new DoubleAnimation(0, 360, TimeSpan.FromSeconds(0.7)) { RepeatBehavior = RepeatBehavior.Forever });
         nome.Foreground = PainelInstalacoes.Pincel("#334155");
     }
 
@@ -309,7 +323,12 @@ public sealed class TarefaInstalacao : IDisposable
                 HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 0, 0),
             };
             nome.Foreground = PainelInstalacoes.Pincel("#15803D");
-            if (PainelInstalacoes.Animado && bola.RenderTransform is ScaleTransform e)
+            if (bola.RenderTransform is TransformGroup { Children: [_, RotateTransform parado] })
+            {
+                parado.BeginAnimation(RotateTransform.AngleProperty, null);
+                parado.Angle = 0;
+            }
+            if (PainelInstalacoes.Animado && bola.RenderTransform is TransformGroup { Children: [ScaleTransform e, _] })
             {
                 var pop = new DoubleAnimation(0.4, 1, TimeSpan.FromMilliseconds(220))
                 {
@@ -341,9 +360,9 @@ public sealed class TarefaInstalacao : IDisposable
             var desloc = new TranslateTransform(0, 6);
             t.RenderTransform = desloc;
             t.Opacity = 0;
-            var inicio = TimeSpan.FromMilliseconds(380 + 70 * i);
-            t.BeginAnimation(UIElement.OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(200)) { BeginTime = inicio });
-            desloc.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(6, 0, TimeSpan.FromMilliseconds(200)) { BeginTime = inicio, EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut } });
+            var inicio = TimeSpan.FromMilliseconds(380 + 160 * i); // protótipo: uma linha a cada 160 ms, 0,25 s cada
+            t.BeginAnimation(UIElement.OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(250)) { BeginTime = inicio });
+            desloc.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(5, 0, TimeSpan.FromMilliseconds(250)) { BeginTime = inicio, EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut } });
         }
     }
 

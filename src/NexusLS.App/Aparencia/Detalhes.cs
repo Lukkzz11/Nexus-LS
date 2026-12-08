@@ -20,7 +20,7 @@ public static class Detalhes
     public static bool GetSublinhadoDeslizante(DependencyObject o) => (bool)o.GetValue(SublinhadoDeslizanteProperty);
     public static void SetSublinhadoDeslizante(DependencyObject o, bool v) => o.SetValue(SublinhadoDeslizanteProperty, v);
 
-    public const int DuracaoSublinhado = 200;
+    public const int DuracaoSublinhado = 250; // protótipo: 0,25 s
 
     private static void AoLigarSublinhado(DependencyObject d, DependencyPropertyChangedEventArgs e)
     {
@@ -106,7 +106,7 @@ public static class Detalhes
             _traco.BorderBrush = Brushes.Transparent; // valor local vence o gatilho do modelo enquanto corre
             var a = new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(DuracaoSublinhado))
             {
-                EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
+                EasingFunction = new CurvaCss(0.4, 0, 0.2, 1)
             };
             a.Completed += (_, _) => Encerrar();
             BeginAnimation(ProgressoProperty, a);
@@ -310,9 +310,10 @@ public static class Detalhes
         var minimo = b.ReadLocalValue(FrameworkElement.MinWidthProperty);
         b.MinWidth = Math.Max(b.MinWidth, b.ActualWidth); // o botão não encolhe com o texto curto
         b.Content = texto;
-        if (GerenciadorDeDesempenho.AnimacoesAtivas)
-            Movimentos.Piscar(b, Movimentos.Verde, TimeSpan.FromMilliseconds(400), forte: false);
+        // protótipo: o botão fica verde com o texto branco enquanto mostra "✓ Salvo"
+        var verde = Movimentos.FicarVerde(b, texto);
         await Task.Delay(TempoConfirmacao);
+        verde?.Invoke();
         if (ReferenceEquals(b.Content, texto)) b.Content = rotulo;
         if (minimo == DependencyProperty.UnsetValue) b.ClearValue(FrameworkElement.MinWidthProperty);
         else b.MinWidth = (double)minimo;
@@ -378,7 +379,7 @@ public static class Detalhes
             if (n > nota) { nota = n; melhor = c; }
         }
         if (melhor is null) return null;
-        Movimentos.Tremer(melhor);
+        Movimentos.Tremer(melhor, duracaoMs: 350, amplitude: 5); // protótipo (animacoes-detalhes.html): 0,35 s, 5 px
         MostrarErroAbaixo(melhor, mensagem);
         return melhor;
     }
@@ -436,9 +437,10 @@ public static class Detalhes
             _tempo.Start();
             if (!GerenciadorDeDesempenho.AnimacoesAtivas) { _desliza.Y = 0; return; }
             _texto.Opacity = 0;
-            var dur = TimeSpan.FromMilliseconds(180);
-            _desliza.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(-6, 0, dur) { EasingFunction = new QuadraticEase { EasingMode = EasingMode.EaseOut } });
-            _texto.BeginAnimation(UIElement.OpacityProperty, new DoubleAnimation(0, 1, dur));
+            // protótipo: a mensagem desce 4 px com fade em 0,2 s
+            var dur = TimeSpan.FromMilliseconds(200);
+            _desliza.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(-4, 0, dur) { EasingFunction = CurvaCss.Ease });
+            _texto.BeginAnimation(UIElement.OpacityProperty, new DoubleAnimation(0, 1, dur) { EasingFunction = CurvaCss.Ease });
         }
 
         public void Sair()
@@ -470,20 +472,23 @@ public static class Detalhes
 
     /// <summary>
     /// Um valor que voa junto do <paramref name="alvo"/>: saindo, parte dele e sobe sumindo; entrando, vem de cima e
-    /// pousa nele. 600 ms. Devolve false quando não deu para mostrar (animações desligadas, fora da tela).
+    /// pousa nele. 1,1 s. Devolve false quando não deu para mostrar (animações desligadas, fora da tela).
     /// </summary>
     public static bool ValorVoando(FrameworkElement alvo, string texto, Color cor, bool entrando)
     {
         if (!GerenciadorDeDesempenho.AnimacoesAtivas || !alvo.IsVisible || AdornerLayer.GetAdornerLayer(alvo) is not { } camada) return false;
         var voo = new Voando(alvo, texto, cor);
         camada.Add(voo);
-        var dur = TimeSpan.FromMilliseconds(600);
-        var sobe = new DoubleAnimation(entrando ? -26 : 0, entrando ? 0 : -26, dur) { EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut } };
+        // protótipo (animacoes-detalhes.html, gaveta): 1,1 s; aparece no meio do caminho e some no fim
+        var dur = TimeSpan.FromMilliseconds(1100);
+        var curva = new CurvaCss(0.4, 0, 0.2, 1);
+        var sobe = new DoubleAnimationUsingKeyFrames { Duration = dur };
+        foreach (var (t, y) in entrando ? new[] { (0.0, -26.0), (0.5, -16.0), (1.0, 0.0) } : new[] { (0.0, 0.0), (0.5, -20.0), (1.0, -26.0) })
+            sobe.KeyFrames.Add(new EasingDoubleKeyFrame(y, KeyTime.FromPercent(t), curva));
         var some = new DoubleAnimationUsingKeyFrames { Duration = dur };
-        some.KeyFrames.Add(new LinearDoubleKeyFrame(entrando ? 0 : 1, KeyTime.FromPercent(0)));
-        some.KeyFrames.Add(new LinearDoubleKeyFrame(1, KeyTime.FromPercent(entrando ? 0.3 : 0.4)));
-        some.KeyFrames.Add(new LinearDoubleKeyFrame(entrando ? 1 : 0, KeyTime.FromPercent(entrando ? 0.75 : 1)));
-        some.KeyFrames.Add(new LinearDoubleKeyFrame(0, KeyTime.FromPercent(1)));
+        some.KeyFrames.Add(new EasingDoubleKeyFrame(0, KeyTime.FromPercent(0), curva));
+        some.KeyFrames.Add(new EasingDoubleKeyFrame(1, KeyTime.FromPercent(0.5), curva));
+        some.KeyFrames.Add(new EasingDoubleKeyFrame(0, KeyTime.FromPercent(1), curva));
         some.Completed += (_, _) => camada.Remove(voo);
         voo.Desloca.BeginAnimation(TranslateTransform.YProperty, sobe);
         voo.BeginAnimation(UIElement.OpacityProperty, some);
@@ -563,12 +568,12 @@ public static class Detalhes
             escala = new ScaleTransform(1, 1);
             f.RenderTransform = escala;
         }
-        f.RenderTransformOrigin = new Point(0.5, 0);
+        f.RenderTransformOrigin = new Point(0, 0); // cresce a partir do canto do botão, como no protótipo
         var dur = TimeSpan.FromMilliseconds(DuracaoMenu);
-        var cresce = new DoubleAnimation(0.96, 1, dur) { EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut } };
+        var cresce = new DoubleAnimation(0.96, 1, dur) { EasingFunction = CurvaCss.Ease };
         escala.BeginAnimation(ScaleTransform.ScaleXProperty, cresce);
         escala.BeginAnimation(ScaleTransform.ScaleYProperty, cresce);
-        f.BeginAnimation(UIElement.OpacityProperty, new DoubleAnimation(0, 1, dur));
+        f.BeginAnimation(UIElement.OpacityProperty, new DoubleAnimation(0, 1, dur) { EasingFunction = CurvaCss.Ease });
         return true;
     }
 
@@ -639,7 +644,7 @@ public static class Detalhes
         var giro = new RotateTransform();
         seta.RenderTransformOrigin = new Point(0.5, 0.5);
         seta.RenderTransform = giro;
-        giro.BeginAnimation(RotateTransform.AngleProperty, new DoubleAnimation(180, 0, TimeSpan.FromMilliseconds(200)) { EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut } });
+        giro.BeginAnimation(RotateTransform.AngleProperty, new DoubleAnimation(180, 0, TimeSpan.FromMilliseconds(250)) { EasingFunction = CurvaCss.Ease }); // protótipo: 0,25 s
         return true;
     }
 }

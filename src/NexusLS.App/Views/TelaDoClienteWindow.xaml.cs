@@ -46,6 +46,7 @@ public partial class TelaDoClienteWindow : Window
     private readonly TranslateTransform _descidaFoto = new(), _subidaTitulo = new(), _subidaValor = new(), _subidaBemVindo = new();
     private EtapaPdv _etapaAnterior;
 
+    private static readonly NexusLS.App.Aparencia.CurvaCss CurvaItem = new(0.2, 0.8, 0.2, 1);
     private const double DuracaoTotal = 0.45, DuracaoDestaque = 0.5, DuracaoItem = 0.9, DuracaoSucesso = 1.35, DuracaoBemVindo = 0.5;
 
     // Tela de descanso: depois de X minutos sem venda vira vitrine; volta no primeiro item bipado ou ao abrir uma venda.
@@ -370,8 +371,9 @@ public partial class TelaDoClienteWindow : Window
         for (var i = _itens.Count - 1; i >= 0; i--)
         {
             var (linha, desloc, brilho, inicio) = _itens[i];
-            var p = Animar.EaseOut(Animar.Fase(t, inicio, 0.32));
-            desloc.X = 48 * (1 - p);
+            // protótipo (animacoes2.html, Tela do cliente): 30 px da direita em 0,45 s
+            var p = CurvaItem.Ease(Animar.Fase(t, inicio, 0.45));
+            desloc.X = 30 * (1 - p);
             linha.Opacity = p;
             brilho.Color = Color.FromArgb((byte)(90 * (1 - Animar.Fase(t, inicio + 0.15, DuracaoItem - 0.15))), CorBrilho.R, CorBrilho.G, CorBrilho.B);
             if (t >= inicio + DuracaoItem)

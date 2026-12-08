@@ -322,9 +322,9 @@
                                 <TextBlock Text="{Binding VersaoCurta}" Style="{StaticResource TituloInfoMenu}" AutomationProperties.Name="Versão do programa" />
                                 <TextBlock Text="{Binding VersaoDetalhe}" Style="{StaticResource SubInfoMenu}" />
                             </StackPanel>
-                            <!-- 8.3: o selo "Novo" pulsa uma vez quando aparece -->
+                            <!-- 8.3: o selo "Novo" aparece crescendo e solta um anel uma vez só -->
                             <Border Grid.Column="2" Background="#F59E0B" CornerRadius="9" Padding="7,1" VerticalAlignment="Center" Margin="6,0,0,0"
-                                    aparencia:Movimentos.PulsarAoAbrir="True">
+                                    aparencia:Movimentos.SeloNovo="True">
                             <Border.Style>
                                 <Style TargetType="Border">
                                     <Setter Property="Visibility" Value="Collapsed" />
@@ -378,6 +378,29 @@
                         <StackPanel Orientation="Horizontal">
                             <Grid Width="18" Height="18" Margin="0,0,4,0" VerticalAlignment="Center">
                                 <ui:SymbolIcon Symbol="Print20" FontSize="16" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                <!-- caída: um anel vermelho sai da bolinha e some, a cada 1,1 s (protótipo animacoes-detalhes.html) -->
+                                <Ellipse Width="8" Height="8" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,-2,-1" IsHitTestVisible="False"
+                                         RenderTransformOrigin="0.5,0.5" Fill="#DC2626" Opacity="0">
+                                    <Ellipse.RenderTransform><ScaleTransform /></Ellipse.RenderTransform>
+                                    <Ellipse.Style>
+                                        <Style TargetType="Ellipse">
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding ImpressoraComProblema}" Value="True">
+                                                    <DataTrigger.EnterActions>
+                                                        <BeginStoryboard x:Name="PulsoImpressora">
+                                                            <Storyboard RepeatBehavior="Forever">
+                                                                <DoubleAnimation Storyboard.TargetProperty="RenderTransform.ScaleX" From="1" To="3.25" Duration="0:0:1.1" />
+                                                                <DoubleAnimation Storyboard.TargetProperty="RenderTransform.ScaleY" From="1" To="3.25" Duration="0:0:1.1" />
+                                                                <DoubleAnimation Storyboard.TargetProperty="Opacity" From="0.6" To="0" Duration="0:0:1.1" />
+                                                            </Storyboard>
+                                                        </BeginStoryboard>
+                                                    </DataTrigger.EnterActions>
+                                                    <DataTrigger.ExitActions><StopStoryboard BeginStoryboardName="PulsoImpressora" /></DataTrigger.ExitActions>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Ellipse.Style>
+                                </Ellipse>
                                 <Ellipse x:Name="PontoImpressora" Width="8" Height="8" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,-2,-1"
                                          RenderTransformOrigin="0.5,0.5" Stroke="{DynamicResource CorMenu}" StrokeThickness="1.5">
                                     <Ellipse.RenderTransform><ScaleTransform /></Ellipse.RenderTransform>
@@ -388,16 +411,6 @@
                                                 <DataTrigger Binding="{Binding ImpressoraOk}" Value="True"><Setter Property="Fill" Value="#4ADE80" /></DataTrigger>
                                                 <DataTrigger Binding="{Binding ImpressoraComProblema}" Value="True">
                                                     <Setter Property="Fill" Value="#F87171" />
-                                                    <DataTrigger.EnterActions>
-                                                        <BeginStoryboard x:Name="PulsoImpressora">
-                                                            <Storyboard RepeatBehavior="Forever" AutoReverse="True">
-                                                                <DoubleAnimation Storyboard.TargetProperty="RenderTransform.ScaleX" To="1.45" Duration="0:0:0.6" />
-                                                                <DoubleAnimation Storyboard.TargetProperty="RenderTransform.ScaleY" To="1.45" Duration="0:0:0.6" />
-                                                                <DoubleAnimation Storyboard.TargetProperty="Opacity" To="0.55" Duration="0:0:0.6" />
-                                                            </Storyboard>
-                                                        </BeginStoryboard>
-                                                    </DataTrigger.EnterActions>
-                                                    <DataTrigger.ExitActions><StopStoryboard BeginStoryboardName="PulsoImpressora" /></DataTrigger.ExitActions>
                                                 </DataTrigger>
                                             </Style.Triggers>
                                         </Style>

@@ -59,15 +59,15 @@ public class GraficoLinha : FrameworkElement
             BeginAnimation(PulsoProperty, null);
             return;
         }
-        var linha = new System.Windows.Media.Animation.DoubleAnimation(0, 1, TimeSpan.FromSeconds(1.1))
-        {
-            EasingFunction = new System.Windows.Media.Animation.CubicEase { EasingMode = System.Windows.Media.Animation.EasingMode.EaseInOut },
-            FillBehavior = System.Windows.Media.Animation.FillBehavior.Stop,
-        };
+        // Como no protótipo (animacoes.html, ideia 6): espera 0,3 s e se desenha em 1,1 s; o ponto de hoje pulsa em 1,4 s.
+        var linha = new System.Windows.Media.Animation.DoubleAnimationUsingKeyFrames { FillBehavior = System.Windows.Media.Animation.FillBehavior.Stop };
+        linha.KeyFrames.Add(new System.Windows.Media.Animation.DiscreteDoubleKeyFrame(0, System.Windows.Media.Animation.KeyTime.FromTimeSpan(TimeSpan.Zero)));
+        linha.KeyFrames.Add(new System.Windows.Media.Animation.DiscreteDoubleKeyFrame(0, System.Windows.Media.Animation.KeyTime.FromTimeSpan(TimeSpan.FromSeconds(0.3))));
+        linha.KeyFrames.Add(new System.Windows.Media.Animation.EasingDoubleKeyFrame(1, System.Windows.Media.Animation.KeyTime.FromTimeSpan(TimeSpan.FromSeconds(1.4)), new NexusLS.App.Aparencia.CurvaCss(0.4, 0, 0.2, 1)));
         BeginAnimation(ProgressoProperty, linha);
         BeginAnimation(PulsoProperty, new System.Windows.Media.Animation.DoubleAnimation(0, 2, TimeSpan.FromSeconds(1.8))
         {
-            BeginTime = TimeSpan.FromSeconds(1.15),
+            BeginTime = TimeSpan.FromSeconds(1.4),
             FillBehavior = System.Windows.Media.Animation.FillBehavior.Stop,
         });
     }
