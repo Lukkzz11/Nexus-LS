@@ -340,15 +340,18 @@ public partial class ClientesViewModel : ViewModelBase
 
     [RelayCommand]
     private Task FichaPdfAsync() => PdfDoClienteAsync("ficha", async (c, l, h) =>
-        NexusLS.Core.Pdf.DocumentosPdf.FichaDoCliente(c, await _clientes.HistoricoAsync(c.Id), await _clientes.ContaAsync(c.Id), l, h));
+        NexusLS.Core.Pdf.PdfsDoNexus.Padrao is { } pdfs ? await pdfs.FichaDoClienteAsync(c.Id, l)
+            : NexusLS.Core.Pdf.DocumentosPdf.FichaDoCliente(c, await _clientes.HistoricoAsync(c.Id), await _clientes.ContaAsync(c.Id), l, h));
 
     [RelayCommand]
     private Task ExtratoPdfAsync() => PdfDoClienteAsync("extrato", async (c, l, h) =>
-        NexusLS.Core.Pdf.DocumentosPdf.ExtratoDaConta(c, await _clientes.ContaAsync(c.Id), await _clientes.PagamentosAsync(c.Id), l, h));
+        NexusLS.Core.Pdf.PdfsDoNexus.Padrao is { } pdfs ? await pdfs.ExtratoAsync(c.Id, l)
+            : NexusLS.Core.Pdf.DocumentosPdf.ExtratoDaConta(c, await _clientes.ContaAsync(c.Id), await _clientes.PagamentosAsync(c.Id), l, h));
 
     [RelayCommand]
     private Task LembretePdfAsync() => PdfDoClienteAsync("lembrete", async (c, l, h) =>
-        NexusLS.Core.Pdf.DocumentosPdf.LembreteDePagamento(c, await _clientes.ContaAsync(c.Id), l, h));
+        NexusLS.Core.Pdf.PdfsDoNexus.Padrao is { } pdfs ? await pdfs.LembreteAsync(c.Id, l)
+            : NexusLS.Core.Pdf.DocumentosPdf.LembreteDePagamento(c, await _clientes.ContaAsync(c.Id), l, h));
 
     [RelayCommand]
     private Task ExportarDadosDoClienteAsync() => ExecutarAsync(async () =>

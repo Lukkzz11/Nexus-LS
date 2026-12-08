@@ -147,7 +147,7 @@ public class ComprovanteEstreitoTests
             File.WriteAllBytes(Path.Combine(pasta, "estreito-cancelado.pdf"), NexusLS.Core.Pdf.ComprovanteEstreito.Gerar(Venda(true), loja));
         }
         var codigo = NexusLS.Core.Pdf.ComprovanteEstreito.CodigoDeConferencia(Venda());
-        Assert.Equal(6, codigo.Length);
+        Assert.Matches("^41-[0-9A-F]{4}$", codigo);
         Assert.Equal(codigo, NexusLS.Core.Pdf.ComprovanteEstreito.CodigoDeConferencia(Venda()));
         Assert.NotEqual(codigo, NexusLS.Core.Pdf.ComprovanteEstreito.CodigoDeConferencia(Venda(cancelada: true)));
         Assert.StartsWith("%PDF", System.Text.Encoding.ASCII.GetString(NexusLS.Core.Pdf.ComprovanteEstreito.Gerar(Venda(true), loja), 0, 4));

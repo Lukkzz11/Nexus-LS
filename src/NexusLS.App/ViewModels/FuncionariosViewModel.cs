@@ -292,15 +292,18 @@ public partial class FuncionariosViewModel : ViewModelBase
 
     [RelayCommand]
     private Task FichaPdfAsync() => PdfDoFuncionarioAsync("ficha", false, (f, l, de, ate, h) =>
-        Task.FromResult(NexusLS.Core.Pdf.DocumentosPdf.FichaDoFuncionario(f, l, h, PodeExportarSalario)));
+        NexusLS.Core.Pdf.PdfsDoNexus.Padrao is { } pdfs ? pdfs.FichaDoFuncionarioAsync(f.Id, l, PodeExportarSalario)
+            : Task.FromResult(NexusLS.Core.Pdf.DocumentosPdf.FichaDoFuncionario(f, l, h, PodeExportarSalario)));
 
     [RelayCommand]
     private Task DesempenhoPdfAsync() => PdfDoFuncionarioAsync("desempenho", true, async (f, l, de, ate, h) =>
-        NexusLS.Core.Pdf.DocumentosPdf.DesempenhoEComissao(f, await LinhaDeAsync(f, de, ate), de, ate, l, h));
+        NexusLS.Core.Pdf.PdfsDoNexus.Padrao is { } pdfs ? await pdfs.DesempenhoAsync(f.Id, de, ate, l)
+            : NexusLS.Core.Pdf.DocumentosPdf.DesempenhoEComissao(f, await LinhaDeAsync(f, de, ate), de, ate, l, h));
 
     [RelayCommand]
     private Task ReciboPdfAsync() => PdfDoFuncionarioAsync("recibo", true, async (f, l, de, ate, h) =>
-        NexusLS.Core.Pdf.DocumentosPdf.ReciboDePagamento(f, (await LinhaDeAsync(f, de, ate))?.ComissaoCentavos ?? 0, de, ate, l, h));
+        NexusLS.Core.Pdf.PdfsDoNexus.Padrao is { } pdfs ? await pdfs.ReciboAsync(f.Id, de, ate, l)
+            : NexusLS.Core.Pdf.DocumentosPdf.ReciboDePagamento(f, (await LinhaDeAsync(f, de, ate))?.ComissaoCentavos ?? 0, de, ate, l, h));
 
     private Permissao PermissoesMarcadas() =>
         PermissoesLista.Where(i => i.Marcada).Aggregate(Permissao.Nenhuma, (soma, i) => soma | i.Permissao);

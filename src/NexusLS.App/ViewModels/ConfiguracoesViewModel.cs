@@ -149,6 +149,10 @@ public partial class ConfiguracoesViewModel : ViewModelBase
     [ObservableProperty] private string _email = "";
     [ObservableProperty] private string _cidadeUf = "";
     [ObservableProperty] private string _chavePix = "";
+    [ObservableProperty] private string _whatsAppLoja = "";
+    [ObservableProperty] private string _instagramLoja = "";
+    [ObservableProperty] private string _horarioFuncionamento = "";
+    [ObservableProperty] private string _prazoTrocaDias = "30";
     // O que mostrar no cupom
     [ObservableProperty] private bool _cupomMostrarRazaoSocial = true;
     [ObservableProperty] private bool _cupomMostrarDocumento = true;
@@ -278,6 +282,10 @@ public partial class ConfiguracoesViewModel : ViewModelBase
         _logoAlterado = false;
         AtualizarLogo();
         ChavePix = c.ChavePix ?? "";
+        WhatsAppLoja = c.WhatsApp ?? "";
+        InstagramLoja = string.IsNullOrWhiteSpace(c.Instagram) ? "" : "@" + c.Instagram;
+        HorarioFuncionamento = c.HorarioFuncionamento ?? "";
+        PrazoTrocaDias = c.PrazoTrocaDias.ToString();
         CupomMostrarRazaoSocial = c.CupomMostrarRazaoSocial;
         CupomMostrarDocumento = c.CupomMostrarDocumento;
         CupomMostrarEndereco = c.CupomMostrarEndereco;
@@ -350,7 +358,9 @@ public partial class ConfiguracoesViewModel : ViewModelBase
         CupomMostrarPagamento, CupomMostrarAssinatura, CupomMensagemCabecalho,
         Segmento, EnderecoNumero, Bairro, Cep, CupomMostrarLogo, _logoBytes, _logoAlterado,
         CupomMostrarReferencia, CupomTituloEmCaixa, CupomMostrarAssinaturaCliente, CupomTextoGarantia, CupomModelo,
-        CuponsPersonalizadosJson: MontarJsonDosDocumentos());
+        CuponsPersonalizadosJson: MontarJsonDosDocumentos(),
+        WhatsApp: WhatsAppLoja, Instagram: InstagramLoja, HorarioFuncionamento: HorarioFuncionamento,
+        PrazoTrocaDias: NumeroInteiro(PrazoTrocaDias, "O prazo para troca"));
 
     private static int NumeroInteiro(string texto, string campo) =>
         int.TryParse(string.IsNullOrWhiteSpace(texto) ? "0" : texto.Trim(), out var n)
@@ -390,6 +400,10 @@ public partial class ConfiguracoesViewModel : ViewModelBase
             CupomMensagemCabecalho = Vazio(d.CupomMensagemCabecalho),
             CidadeUf = Vazio(d.CidadeUf),
             ChavePix = Vazio(d.ChavePix),
+            WhatsApp = Vazio(d.WhatsApp),
+            Instagram = Vazio(d.Instagram?.Trim().TrimStart('@')),
+            HorarioFuncionamento = Vazio(d.HorarioFuncionamento),
+            PrazoTrocaDias = d.PrazoTrocaDias ?? 30,
             CupomMostrarRazaoSocial = d.CupomMostrarRazaoSocial,
             CupomMostrarDocumento = d.CupomMostrarDocumento,
             CupomMostrarEndereco = d.CupomMostrarEndereco,

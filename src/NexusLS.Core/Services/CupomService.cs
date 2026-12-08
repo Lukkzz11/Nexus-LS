@@ -86,7 +86,8 @@ public class CupomService
         var (venda, loja) = await CarregarVendaAsync(vendaId);
         // O PDF do WhatsApp é o estreito (100 mm), que cabe na tela do celular; a gaveta recebe o mesmo arquivo.
         if (_gaveta is null) throw new RegraDeNegocioException("A gaveta de documentos não está disponível.");
-        var caminho = _gaveta.Salvar(Gaveta.CategoriaGaveta.Cupons, Pdf.DocumentosPdf.NomeComprovante(venda), Pdf.ComprovanteEstreito.Gerar(venda, loja));
+        var caminho = _gaveta.Salvar(Gaveta.CategoriaGaveta.Cupons, Pdf.DocumentosPdf.NomeComprovante(venda),
+            Pdf.ComprovanteEstreito.Gerar(venda, loja, await ExtrasDoComprovanteAsync(venda)));
         return (venda.Cliente?.Telefone ?? "", Comunicacao.RegrasWhatsApp.MensagemComprovante(venda, loja.NomeLoja), caminho);
     }
 
@@ -224,6 +225,34 @@ public class CupomService
     }
 
     /// <summary>A venda com itens e cliente (e a referência de cada item, se o cupom mostra), e os dados da loja.</summary>
+    /// <summary>Fotos dos produtos e, na venda a prazo, o vencimento e quanto o cliente ainda pode comprar.</summary>
+    private async Task<Pdf.ExtrasDoComprovante> ExtrasDoComprovanteAsync(Venda venda)
+    {
+        await using var db = await _fabrica.CreateDbContextAsync();
+        var ids = venda.Itens.Select(i => i.ProdutoId).Distinct().ToList();
+        var fotos = new Dictionary<int, byte[]>();
+        if (Pdf.ComprovanteEstreito.CarregarFoto is { } carregar)
+        {
+            var arquivos = await db.Produtos.AsNoTracking().Where(p => ids.Contains(p.Id) && p.FotoArquivo != null)
+                .Select(p => new { p.Id, p.FotoArquivo }).ToListAsync();
+            foreach (var a in arquivos)
+            {
+                try { if (carregar(a.FotoArquivo!) is { Length: > 0 } jpg) fotos[a.Id] = jpg; }
+                catch (Exception) { /* foto que não abre: sai a inicial */ }
+            }
+        }
+        DateTime? vencimento = null;
+        long? disponivel = null;
+        if (venda.FormaPagamento == FormaPagamento.APrazo && venda.ClienteId is int clienteId)
+        {
+            var conta = await ClienteService.ContaAsync(db, clienteId);
+            vencimento = conta.Titulos.FirstOrDefault(t => t.VendaId == venda.Id)?.Vencimento;
+            var limite = venda.Cliente?.LimiteCreditoCentavos ?? 0;
+            if (limite > 0) disponivel = limite - conta.SaldoDevedorCentavos;
+        }
+        return new Pdf.ExtrasDoComprovante(fotos, vencimento, disponivel);
+    }
+
     private async Task<(Venda venda, ConfiguracaoLoja loja)> CarregarVendaAsync(int vendaId)
     {
         var loja = await _configuracao.ObterAsync();

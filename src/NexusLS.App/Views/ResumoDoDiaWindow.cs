@@ -195,7 +195,7 @@ public sealed class ResumoDoDiaWindow : Window
             var dialogo = new Microsoft.Win32.SaveFileDialog { FileName = NexusLS.Core.Pdf.DocumentosPdf.NomeResumoDoDia(_r.Dia), DefaultExt = ".pdf", Filter = "Documento PDF|*.pdf" };
             if (dialogo.ShowDialog(this) != true) return;
             var loja = await App.Servicos.Configuracao.ObterAsync();
-            var bytes = NexusLS.Core.Pdf.DocumentosPdf.ResumoDoDiaPdf(_r, loja);
+            var bytes = NexusLS.Core.Pdf.PdfsDoNexus.Padrao is { } pdfs ? await pdfs.ResumoDoDiaAsync(_r.Dia, loja) : NexusLS.Core.Pdf.DocumentosPdf.ResumoDoDiaPdf(_r, loja);
             await System.IO.File.WriteAllBytesAsync(dialogo.FileName, bytes);
             NexusLS.Core.Pdf.DocumentosPdf.Registrar(System.IO.Path.GetFileName(dialogo.FileName), bytes);
         }

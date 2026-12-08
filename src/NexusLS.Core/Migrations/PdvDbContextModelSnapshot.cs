@@ -656,6 +656,9 @@ namespace NexusLS.Core.Migrations
                     b.Property<long>("FundoTrocoPadraoCentavos")
                         .HasColumnType("INTEGER");
 
+                    b.Property<string>("HorarioFuncionamento")
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("ImpressoraCupom")
                         .HasMaxLength(200)
                         .HasColumnType("TEXT");
@@ -664,6 +667,9 @@ namespace NexusLS.Core.Migrations
                         .HasColumnType("INTEGER");
 
                     b.Property<string>("InscricaoEstadual")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Instagram")
                         .HasColumnType("TEXT");
 
                     b.Property<int>("LarguraCupom")
@@ -692,6 +698,9 @@ namespace NexusLS.Core.Migrations
                     b.Property<bool>("PerguntarTamanho")
                         .HasColumnType("INTEGER");
 
+                    b.Property<int>("PrazoTrocaDias")
+                        .HasColumnType("INTEGER");
+
                     b.Property<string>("RazaoSocial")
                         .HasColumnType("TEXT");
 
@@ -703,6 +712,9 @@ namespace NexusLS.Core.Migrations
 
                     b.Property<string>("Telefone")
                         .HasMaxLength(30)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("WhatsApp")
                         .HasColumnType("TEXT");
 
                     b.HasKey("Id");

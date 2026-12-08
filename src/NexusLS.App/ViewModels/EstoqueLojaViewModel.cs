@@ -91,7 +91,7 @@ public partial class EstoqueLojaViewModel : ViewModelBase
         MostrarSucesso($"Estoque exportado: {lista.Count} produto(s). Arquivo salvo: {caminho}");
     });
 
-    private Task SalvarPdfDeEstoqueAsync(string nome, Func<IEnumerable<Produto>, ConfiguracaoLoja, byte[]> gerar, bool soAbaixoDoMinimo = false) => ExecutarAsync(async () =>
+    private Task SalvarPdfDeEstoqueAsync(string nome, Func<IEnumerable<Produto>, ConfiguracaoLoja, Task<byte[]>> gerar, bool soAbaixoDoMinimo = false) => ExecutarAsync(async () =>
     {
         var lista = await _produtos.ListarComTamanhosAsync(incluirInativos: false);
         if (soAbaixoDoMinimo && !lista.Any(p => p.EstoqueBaixo))
@@ -100,15 +100,18 @@ public partial class EstoqueLojaViewModel : ViewModelBase
         var caminho = EscolherArquivoParaSalvar($"{nome}-{_hoje():yyyy-MM-dd}.pdf");
         if (caminho is null) return;
         var loja = _configuracao is null ? new ConfiguracaoLoja() : await _configuracao.ObterAsync();
-        var bytes = gerar(lista, loja);
+        var bytes = await gerar(lista, loja);
         await File.WriteAllBytesAsync(caminho, bytes);
         NexusLS.Core.Pdf.DocumentosPdf.Registrar(Path.GetFileName(caminho), bytes);
         MostrarSucesso($"PDF salvo: {caminho}");
     });
 
-    [RelayCommand] private Task PosicaoDeEstoquePdfAsync() => SalvarPdfDeEstoqueAsync("posicao-de-estoque", (l, c) => NexusLS.Core.Pdf.DocumentosPdf.PosicaoDeEstoque(l, c, emitidoEm: _hoje()));
-    [RelayCommand] private Task ListaDeReposicaoPdfAsync() => SalvarPdfDeEstoqueAsync("lista-de-reposicao", (l, c) => NexusLS.Core.Pdf.DocumentosPdf.ListaDeReposicao(l, c, emitidoEm: _hoje()), soAbaixoDoMinimo: true);
-    [RelayCommand] private Task FolhaDeInventarioPdfAsync() => SalvarPdfDeEstoqueAsync("folha-de-inventario", (l, c) => NexusLS.Core.Pdf.DocumentosPdf.FolhaDeInventario(l, c, emitidoEm: _hoje()));
+    [RelayCommand] private Task PosicaoDeEstoquePdfAsync() => SalvarPdfDeEstoqueAsync("posicao-de-estoque", (l, c) =>
+        NexusLS.Core.Pdf.PdfsDoNexus.Padrao is { } pdfs ? pdfs.PosicaoDeEstoqueAsync(c) : Task.FromResult(NexusLS.Core.Pdf.DocumentosPdf.PosicaoDeEstoque(l, c, emitidoEm: _hoje())));
+    [RelayCommand] private Task ListaDeReposicaoPdfAsync() => SalvarPdfDeEstoqueAsync("lista-de-reposicao", (l, c) =>
+        NexusLS.Core.Pdf.PdfsDoNexus.Padrao is { } pdfs ? pdfs.ListaDeReposicaoAsync(c) : Task.FromResult(NexusLS.Core.Pdf.DocumentosPdf.ListaDeReposicao(l, c, emitidoEm: _hoje())), soAbaixoDoMinimo: true);
+    [RelayCommand] private Task FolhaDeInventarioPdfAsync() => SalvarPdfDeEstoqueAsync("folha-de-inventario", (l, c) =>
+        NexusLS.Core.Pdf.PdfsDoNexus.Padrao is { } pdfs ? pdfs.FolhaDeInventarioAsync(c) : Task.FromResult(NexusLS.Core.Pdf.DocumentosPdf.FolhaDeInventario(l, c, emitidoEm: _hoje())));
 
     /// <summary>Gera a planilha dos produtos ativos para preencher o preço de custo; ela volta por "Mais > Importar CSV".</summary>
     [RelayCommand]

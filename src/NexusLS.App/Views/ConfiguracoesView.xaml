@@ -877,6 +877,28 @@
                                             <TextBox Text="{Binding NomeOperador, UpdateSourceTrigger=PropertyChanged}" />
                                         </StackPanel>
                                     </Grid>
+                                    <Grid>
+                                        <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="12" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+                                        <StackPanel>
+                                            <TextBlock Text="WhatsApp da loja (vazio usa o telefone)" Style="{StaticResource Rotulo}" />
+                                            <TextBox Text="{Binding WhatsAppLoja, UpdateSourceTrigger=PropertyChanged}" />
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="2">
+                                            <TextBlock Text="Instagram da loja" Style="{StaticResource Rotulo}" />
+                                            <TextBox Text="{Binding InstagramLoja, UpdateSourceTrigger=PropertyChanged}" />
+                                        </StackPanel>
+                                    </Grid>
+                                    <Grid>
+                                        <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="12" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+                                        <StackPanel>
+                                            <TextBlock Text="Horário de funcionamento (ex.: seg. a sáb., das 9h às 19h)" Style="{StaticResource Rotulo}" />
+                                            <TextBox Text="{Binding HorarioFuncionamento, UpdateSourceTrigger=PropertyChanged}" />
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="2">
+                                            <TextBlock Text="Prazo para troca, em dias (0 = não avisa no comprovante)" Style="{StaticResource Rotulo}" />
+                                            <TextBox Text="{Binding PrazoTrocaDias, UpdateSourceTrigger=PropertyChanged}" />
+                                        </StackPanel>
+                                    </Grid>
                                 </StackPanel>
                             </Border>
 

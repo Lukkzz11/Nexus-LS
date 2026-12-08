@@ -101,4 +101,13 @@ public class ConfiguracaoLoja
     public int EstoqueMinimoPadrao { get; set; }
     /// <summary>Margem desejada (%) sugerida no cadastro do produto. 0 = em branco.</summary>
     public int MargemPadraoPercentual { get; set; }
+
+    /// <summary>WhatsApp da loja (sai nos PDFs e no comprovante; vazio usa o telefone).</summary>
+    public string? WhatsApp { get; set; }
+    /// <summary>Instagram da loja, com ou sem @ (sai no comprovante do WhatsApp).</summary>
+    public string? Instagram { get; set; }
+    /// <summary>Horário de funcionamento em texto livre ("seg. a sáb., das 9h às 19h").</summary>
+    public string? HorarioFuncionamento { get; set; }
+    /// <summary>Prazo para troca, em dias (0 = não mostra o aviso de troca no comprovante).</summary>
+    public int PrazoTrocaDias { get; set; } = 30;
 }

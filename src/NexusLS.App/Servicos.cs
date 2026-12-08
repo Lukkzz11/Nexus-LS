@@ -208,6 +208,13 @@ public sealed class ContainerDeServicos
         AgendaNoGoogle = new(googleStore, new NexusLS.Core.Google.CalendarRest(_httpFirebase, googleAuth));
         Fotos = new(fabrica, new NexusLS.App.Imagens.ProcessadorImagemWpf(), FotoProdutoService.PastaPadrao(),
             new NexusLS.Core.Sincronizacao.Firebase.EnviadorFotoConfiguravel(Firebase, _httpFirebase));
+        // Comprovante do WhatsApp com a foto de cada produto; PDFs de cobrança com o QR do Pix.
+        NexusLS.Core.Pdf.ComprovanteEstreito.CarregarFoto = arquivo =>
+            Fotos.CaminhoDe(arquivo) is { } c && System.IO.File.Exists(c) ? NexusLS.App.Impressao.LogoParaPdf.Converter(System.IO.File.ReadAllBytes(c)) : null;
+        NexusLS.Core.Pdf.PdfsDoNexus.GeradorQr = NexusLS.App.Impressao.QrParaPdf.Matriz;
+        NexusLS.Core.Pdf.PdfsDoNexus.Padrao = new NexusLS.Core.Pdf.PdfsDoNexus(fabrica);
+        NexusLS.Core.Pdf.PdfsDoNexus.MetaAtual = () => new NexusLS.Core.Metas.ConfiguracaoMetaStore(NexusLS.Core.Metas.ConfiguracaoMetaStore.CaminhoPadrao()).Ler();
+        NexusLS.Core.Pdf.PdfsDoNexus.SegurancaAtual = () => Seguranca.Carregar();
         var protetor = new NexusLS.App.Seguranca.ProtetorDpapi();
         Operacional = new(NexusLS.Core.Sincronizacao.Operacional.ConfiguracaoOperacionalStore.CaminhoPadrao());
         Login = new(Firebase, _httpFirebase, new NexusLS.Core.Sincronizacao.Firebase.SessaoStore(NexusLS.Core.Sincronizacao.Firebase.SessaoStore.CaminhoPadrao()), protetor,

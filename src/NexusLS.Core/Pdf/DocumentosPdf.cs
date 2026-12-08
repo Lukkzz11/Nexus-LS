@@ -29,21 +29,19 @@ public static class DocumentosPdf
     /// <summary>Dados da loja para o cabeçalho (nome, CNPJ, endereço e contato). O logo é opcional (JPEG).</summary>
     public static EmpresaPdf Empresa(ConfiguracaoLoja loja, byte[]? logoJpeg = null)
     {
-        var nome = !string.IsNullOrWhiteSpace(loja.RazaoSocial) ? loja.RazaoSocial!.Trim() : loja.NomeLoja;
+        var nome = !string.IsNullOrWhiteSpace(loja.NomeLoja) ? loja.NomeLoja.Trim() : loja.RazaoSocial?.Trim() ?? "Nexus";
         if (logoJpeg is null && loja.CupomMostrarLogo && loja.LogoCupom is { Length: > 0 } png)
         {
             try { logoJpeg = ConversorLogo?.Invoke(png); }
             catch (Exception) { logoJpeg = null; } // logo que não abre: o PDF sai sem ele
         }
-        var linha1 = string.Join("  ·  ", new[]
-        {
-            string.IsNullOrWhiteSpace(loja.Documento) ? null : "CNPJ/CPF " + loja.Documento!.Trim(),
-            string.IsNullOrWhiteSpace(loja.InscricaoEstadual) ? null : "IE " + loja.InscricaoEstadual!.Trim()
-        }.Where(s => s is not null));
-        var endereco = string.Join(", ", new[] { loja.Endereco, loja.EnderecoNumero, loja.Bairro, loja.CidadeUf }
+        // Como nos modelos aprovados: documento e endereço na primeira linha, telefone e e-mail na segunda.
+        var doc = string.IsNullOrWhiteSpace(loja.Documento) ? null
+            : (Services.ValidadorDocumento.SoDigitos(loja.Documento).Length == 11 ? "CPF " : "CNPJ ") + Services.ValidadorDocumento.Formatar(loja.Documento);
+        var endereco = string.Join(", ", new[] { loja.Endereco, loja.EnderecoNumero, loja.Bairro }
             .Where(s => !string.IsNullOrWhiteSpace(s)).Select(s => s!.Trim()));
-        var contato = string.Join("  ·  ", new[] { loja.Telefone, loja.Email }.Where(s => !string.IsNullOrWhiteSpace(s)).Select(s => s!.Trim()));
-        var linha2 = string.Join("  ·  ", new[] { endereco, contato }.Where(s => s.Length > 0));
+        var linha1 = string.Join(" · ", new[] { doc, endereco.Length == 0 ? null : endereco }.Where(s => s is not null));
+        var linha2 = string.Join(" · ", new[] { loja.Telefone, loja.Email }.Where(s => !string.IsNullOrWhiteSpace(s)).Select(s => s!.Trim()));
         return new EmpresaPdf(nome, linha1.Length == 0 ? null : linha1, linha2.Length == 0 ? null : linha2, logoJpeg);
     }
 

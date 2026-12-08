@@ -243,7 +243,8 @@ public partial class RelatoriosViewModel : ViewModelBase
         var caminho = EscolherPdfParaSalvar(NexusLS.Core.Pdf.DocumentosPdf.NomeVendasDoPeriodo(_atual.De, _atual.Ate));
         if (caminho is null) return;
         var loja = ObterLoja is null ? new ConfiguracaoLoja() : await ObterLoja();
-        var bytes = NexusLS.Core.Pdf.DocumentosPdf.VendasDoPeriodo(_atual, loja);
+        var bytes = NexusLS.Core.Pdf.PdfsDoNexus.Padrao is { } pdfs ? await pdfs.VendasDoPeriodoAsync(_atual.De, _atual.Ate, loja)
+            : NexusLS.Core.Pdf.DocumentosPdf.VendasDoPeriodo(_atual, loja);
         await System.IO.File.WriteAllBytesAsync(caminho, bytes);
         NexusLS.Core.Pdf.DocumentosPdf.Registrar(System.IO.Path.GetFileName(caminho), bytes);
         MostrarSucesso($"PDF salvo: {caminho}");

@@ -33,13 +33,14 @@ public class DocumentosPdfTests
         var pdf = DocumentosPdf.ComprovanteVenda(Venda(), Loja());
         Assert.Equal("%PDF", Encoding.ASCII.GetString(pdf, 0, 4));
         var t = PdfTexto.Extrair(pdf);
-        Assert.Contains("Life Surf Confecções LTDA", t);
+        Assert.Contains("Life Surf", t);
+        Assert.Contains("CNPJ 11.222.333/0001-81", t);
         Assert.Contains("Comprovante de venda nº 42", t);
         Assert.Contains("Camiseta Surf", t);
         Assert.Contains("TOTAL", t);
         Assert.Contains("Assinatura do cliente", t);
         Assert.Contains("Declaro que conferi", t);
-        Assert.Contains("Página 1 de 1", t);
+        Assert.Contains("página 1 de 1", t);
     }
 
     [Fact]
@@ -56,7 +57,7 @@ public class DocumentosPdfTests
         var pdf = DocumentosPdf.Relatorio("Relatório de produtos", "Novembro/2026", Loja(),
             new[] { new ColunaPdf("Nº", 1), new ColunaPdf("Produto", 4), new ColunaPdf("Preço", 2, AlinhamentoPdf.Direita) }, linhas);
         var t = PdfTexto.Extrair(pdf);
-        Assert.Matches(@"Página 1 de [4-9]", t);
+        Assert.Matches(@"página 1 de [4-9]", t);
         Assert.Contains("Produto 220", t);
         Assert.Contains("Responsável", t);
     }

@@ -51,7 +51,12 @@ public record DadosLoja(
     string? CupomTextoGarantia = null,
     int CupomModelo = 0,
     // Nulo = não mexe nos ajustes dos documentos; "" = volta tudo ao padrão.
-    string? CuponsPersonalizadosJson = null);
+    string? CuponsPersonalizadosJson = null,
+    // Nulo = não mexe (telas antigas que não mostram esses campos).
+    string? WhatsApp = null,
+    string? Instagram = null,
+    string? HorarioFuncionamento = null,
+    int? PrazoTrocaDias = null);
 
 /// <summary>Dados da loja e do cupom. Só existe uma configuração; ela é criada na primeira leitura.</summary>
 public class ConfiguracaoService
@@ -152,6 +157,10 @@ public class ConfiguracaoService
         config.CupomMostrarAssinaturaCliente = dados.CupomMostrarAssinaturaCliente;
         config.CupomTextoGarantia = Limpar(dados.CupomTextoGarantia);
         if (dados.CuponsPersonalizadosJson is not null) config.CuponsPersonalizadosJson = Limpar(dados.CuponsPersonalizadosJson);
+        if (dados.WhatsApp is not null) config.WhatsApp = Limpar(dados.WhatsApp);
+        if (dados.Instagram is not null) config.Instagram = Limpar(dados.Instagram?.Trim().TrimStart('@'));
+        if (dados.HorarioFuncionamento is not null) config.HorarioFuncionamento = Limpar(dados.HorarioFuncionamento);
+        if (dados.PrazoTrocaDias is { } prazo) config.PrazoTrocaDias = Math.Clamp(prazo, 0, 365);
         if (dados.LogoAlterado) config.LogoCupom = dados.LogoCupom is { Length: > 0 } ? dados.LogoCupom : null;
         config.NomeOperador = string.IsNullOrWhiteSpace(dados.NomeOperador) ? "Caixa" : dados.NomeOperador.Trim();
 
