@@ -118,6 +118,7 @@
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
                         <RowDefinition Height="*" />
                     </Grid.RowDefinitions>
 
@@ -128,6 +129,11 @@
                             <DatePicker SelectedDateFormat="Short" SelectedDate="{Binding Data}" Width="150" VerticalContentAlignment="Center" />
                         </StackPanel>
                         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                            <Button Style="{StaticResource BotaoSecundario}" Margin="0,0,8,0" FontSize="12.5"
+                                    Command="{Binding AlternarGraficoCommand}"
+                                    ToolTip="Mostra ou esconde o gráfico de vendas por hora do dia" AutomationProperties.Name="Gráfico do dia">
+                                <StackPanel Orientation="Horizontal"><ui:SymbolIcon Symbol="DataBarVertical24" FontSize="15" Margin="0,0,6,0" /><TextBlock Text="Gráfico do dia" VerticalAlignment="Center" /></StackPanel>
+                            </Button>
                             <Button Content="Exportar vendas (CSV)" Style="{StaticResource BotaoSecundario}" FontSize="12.5"
                                     Command="{Binding ExportarVendasCommand}"
                                     ToolTip="Uma linha por venda, para abrir no Excel" />
@@ -253,7 +259,55 @@
                         </StackPanel>
                     </Border>
 
-                    <Grid Grid.Row="3">
+                    <!-- Gráfico de vendas por hora do dia -->
+                    <Border Grid.Row="3" Style="{StaticResource Painel}" Margin="0,0,0,12" Padding="18,14"
+                            Visibility="{Binding GraficoVisivel, Converter={StaticResource BoolVis}}">
+                        <StackPanel>
+                            <TextBlock Text="Desempenho de vendas do dia, por hora" FontWeight="SemiBold" FontSize="14" />
+                            <TextBlock Text="{Binding GraficoResumo}" FontSize="12.5" Margin="0,2,0,10" Foreground="{DynamicResource CorTextoSuave}" />
+                            <ItemsControl ItemsSource="{Binding BarrasDoDia}" Focusable="False" Height="190"
+                                          Visibility="{Binding TemBarras, Converter={StaticResource BoolVis}}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate><UniformGrid Rows="1" /></ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Grid Margin="3,0" ToolTip="{Binding Vendas, StringFormat='{}{0} venda(s)'}">
+                                            <Grid.RowDefinitions>
+                                                <RowDefinition Height="16" />
+                                                <RowDefinition Height="*" />
+                                                <RowDefinition Height="18" />
+                                            </Grid.RowDefinitions>
+                                            <TextBlock Text="{Binding Total}" FontSize="10.5" HorizontalAlignment="Center" VerticalAlignment="Bottom"
+                                                       Foreground="{DynamicResource CorTextoSuave}" />
+                                            <Grid Grid.Row="1">
+                                                <Grid.RowDefinitions>
+                                                    <RowDefinition Height="{Binding Altura, Converter={x:Static v:AlturaBarraConverter.Instancia}, ConverterParameter=resto}" />
+                                                    <RowDefinition Height="{Binding Altura, Converter={x:Static v:AlturaBarraConverter.Instancia}, ConverterParameter=barra}" />
+                                                </Grid.RowDefinitions>
+                                                <Border Grid.Row="1" CornerRadius="4,4,0,0" MinHeight="2" Background="{DynamicResource CorSerie1}" Opacity="0.55">
+                                                    <Border.Style>
+                                                        <Style TargetType="Border">
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding Melhor}" Value="True">
+                                                                    <Setter Property="Opacity" Value="1" />
+                                                                    <Setter Property="Background" Value="{DynamicResource CorPrimaria}" />
+                                                                </DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </Border.Style>
+                                                </Border>
+                                            </Grid>
+                                            <TextBlock Grid.Row="2" Text="{Binding Hora}" FontSize="11" HorizontalAlignment="Center" VerticalAlignment="Bottom"
+                                                       Foreground="{DynamicResource CorTextoSuave}" />
+                                        </Grid>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </Border>
+
+                    <Grid Grid.Row="4">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="16" />

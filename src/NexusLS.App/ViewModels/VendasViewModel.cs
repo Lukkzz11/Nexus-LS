@@ -14,6 +14,9 @@ public record DadosCancelamento(string Motivo, bool DevolverEstoque);
 /// <summary>Uma forma de pagamento no relatório do dia, com os textos prontos.</summary>
 public record LinhaFormaDoDia(string Forma, string Total, int Vendas);
 
+/// <summary>Uma barra do gráfico do dia: a hora, quanto vendeu nela e a altura (0 a 1) em relação à melhor hora.</summary>
+public record BarraDaHora(string Hora, string Total, int Vendas, double Altura, bool Melhor);
+
 /// <summary>Uma escolha de cliente para a venda (<c>Id</c> nulo = consumidor final).</summary>
 public record OpcaoClienteVenda(int? Id, string Texto);
 
@@ -135,6 +138,35 @@ public partial class VendasViewModel : ViewModelBase
     /// <summary>Quanto entrou em cada forma de pagamento no dia mostrado (cartões do relatório do dia).</summary>
     public ObservableCollection<LinhaFormaDoDia> FormasDoDia { get; } = new();
 
+    /// <summary>Gráfico de vendas por hora do dia mostrado (começa de novo a cada dia).</summary>
+    public ObservableCollection<BarraDaHora> BarrasDoDia { get; } = new();
+    [ObservableProperty] private bool _graficoVisivel;
+    [ObservableProperty] private bool _temBarras;
+    [ObservableProperty] private string _graficoResumo = "";
+
+    [RelayCommand]
+    private void AlternarGrafico() => GraficoVisivel = !GraficoVisivel;
+
+    private void MontarGrafico(IReadOnlyCollection<Venda> lista)
+    {
+        BarrasDoDia.Clear();
+        var validas = lista.Where(v => !v.Cancelada).ToList();
+        TemBarras = validas.Count > 0;
+        if (validas.Count == 0) { GraficoResumo = "Nenhuma venda neste dia."; return; }
+        var porHora = validas.GroupBy(v => v.DataHora.Hour).ToDictionary(g => g.Key, g => (Total: g.Sum(v => v.TotalCentavos), Qtd: g.Count()));
+        var primeira = Math.Min(8, porHora.Keys.Min());
+        var ultima = Math.Max(18, porHora.Keys.Max());
+        var maior = porHora.Values.Max(x => x.Total);
+        var melhorHora = porHora.OrderByDescending(x => x.Value.Total).First().Key;
+        for (var h = primeira; h <= ultima; h++)
+        {
+            porHora.TryGetValue(h, out var x);
+            BarrasDoDia.Add(new BarraDaHora($"{h}h", x.Total == 0 ? "" : SemCentavos(x.Total), x.Qtd,
+                maior <= 0 ? 0 : (double)x.Total / maior, h == melhorHora));
+        }
+        GraficoResumo = $"Melhor hora: {melhorHora}h ({SemCentavos(porHora[melhorHora].Total)}) · {validas.Count} venda(s) no dia";
+    }
+
     [ObservableProperty] private string _totalDiaTexto = "R$ 0,00";
     [ObservableProperty] private string _quantidadeVendasTexto = "0";
     [ObservableProperty] private string _ticketMedioTexto = "R$ 0,00";
@@ -235,6 +267,8 @@ public partial class VendasViewModel : ViewModelBase
         FormasDoDia.Clear();
         foreach (var r in RelatorioService.ResumoPorForma(lista).OrderByDescending(r => r.TotalCentavos))
             FormasDoDia.Add(new LinhaFormaDoDia(SelecaoPagamento.Nome(r.Forma), SemCentavos(r.TotalCentavos), r.Vendas));
+
+        MontarGrafico(lista);
 
         if (idSelecionado is int id) Selecionada = Vendas.FirstOrDefault(v => v.Id == id);
     });

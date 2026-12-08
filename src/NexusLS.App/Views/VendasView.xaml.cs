@@ -17,6 +17,21 @@ public sealed class SeloPedidoConverter : System.Windows.Data.IMultiValueConvert
         throw new NotSupportedException();
 }
 
+/// <summary>Altura de uma barra do gráfico (0 a 1): "barra" vira a parte cheia e "resto" o espaço vazio em cima (proporções de Grid).</summary>
+public sealed class AlturaBarraConverter : System.Windows.Data.IValueConverter
+{
+    public static readonly AlturaBarraConverter Instancia = new();
+
+    public object Convert(object value, Type targetType, object parameter, System.Globalization.CultureInfo culture)
+    {
+        var a = value is double d ? Math.Clamp(d, 0, 1) : 0;
+        return new GridLength(parameter as string == "barra" ? a : 1 - a, GridUnitType.Star);
+    }
+
+    public object ConvertBack(object value, Type targetType, object parameter, System.Globalization.CultureInfo culture) =>
+        throw new NotSupportedException();
+}
+
 public partial class VendasView : UserControl
 {
     public VendasView()
