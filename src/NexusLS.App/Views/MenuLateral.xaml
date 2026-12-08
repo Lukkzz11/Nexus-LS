@@ -216,7 +216,7 @@
                 </Button>
                 <Button Tag="VendaCliente" Visibility="{Binding VerPdv, Converter={StaticResource BoolVis}}" AutomationProperties.Name="Venda Cliente" Style="{StaticResource ItemDoMenu}" Command="{Binding IrParaVendaClienteCommand}">
                     <StackPanel Orientation="Horizontal">
-                        <ui:SymbolIcon Symbol="PersonCircle24" Style="{StaticResource IconeDoMenu}" />
+                        <v:IconeNexus Nome="vendacliente" Style="{StaticResource IconeNexusDoMenu}" />
                         <TextBlock Text="Venda Cliente" Style="{StaticResource RotuloMenu}" />
                     </StackPanel>
                 </Button>

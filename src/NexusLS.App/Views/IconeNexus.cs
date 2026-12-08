@@ -242,6 +242,17 @@ public sealed class IconeNexus : Viewbox
                 }
                 break;
             }
+            case "vendacliente":
+            {
+                // pessoa com sacola (aprovada em 08/12/2026): a sacola balança e a pessoa acena com a cabeça
+                var pessoa = Parte();
+                Linha(Circulo(8, 7, 3) + " M2.5,20 C2.5,16.5 5,14 8,14 C9.2,14 10.3,14.4 11.2,15", pessoa, menu);
+                var sacola = Parte(17, 12);
+                Linha("M13,12 H21 L20.2,20.5 H13.8 Z M15,12 V10.8 A2,2 0 0 1 19,10.8 V12", sacola, menu);
+                Estado(Desloca(pessoa), TranslateTransform.YProperty, -0.8);
+                Estado(Giro(sacola), RotateTransform.AngleProperty, -14);
+                break;
+            }
             case "relatorios":
             {
                 Linha("M3,21 H21", null, menu);

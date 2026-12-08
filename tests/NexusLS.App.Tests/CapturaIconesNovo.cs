@@ -14,7 +14,7 @@ public sealed class CapturaIconesNovo
     public static readonly string[] Nomes =
     [
         "inicio", "pdv", "caixa", "trocas", "orcamentos", "maisvendidos", "desempenho", "resumo", "estoqueloja",
-        "estoquefabrica", "configuracoes", "clientes", "relatorios", "gestao", "estoque", "nuvemsalva", "nuvemcortada", "nuvemsincronizando",
+        "estoquefabrica", "configuracoes", "clientes", "relatorios", "gestao", "vendacliente", "estoque", "nuvemsalva", "nuvemcortada", "nuvemsincronizando",
     ];
 
     [Fact]
