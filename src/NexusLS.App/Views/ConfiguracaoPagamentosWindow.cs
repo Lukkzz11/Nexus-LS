@@ -271,7 +271,7 @@ public sealed class ConfiguracaoPagamentosWindow : Window
         if (_historico.SelectedIndex < 0 || _historico.SelectedIndex >= _lista.Count) { _mensagem.Text = "Selecione uma cobrança na lista."; return; }
         var c = _lista[_historico.SelectedIndex];
         if (c.Status != StatusPix.Aprovado) { _mensagem.Text = "Só dá para estornar um Pix já pago."; return; }
-        if (MessageBox.Show(this, $"Devolver {Dinheiro.Formatar(c.ValorCentavos)} ao cliente (estorno total)?\nIsso não pode ser desfeito. Depois, cancele a venda no Nexus.",
+        if (CaixaDeMensagem.Mostrar(this, $"Devolver {Dinheiro.Formatar(c.ValorCentavos)} ao cliente (estorno total)?\nIsso não pode ser desfeito. Depois, cancele a venda no Nexus.",
                 "Estornar Pix", MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes) return;
         try
         {

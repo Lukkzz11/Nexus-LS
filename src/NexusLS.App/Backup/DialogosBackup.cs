@@ -71,7 +71,7 @@ public class DialogosBackupWpf : IDialogosBackup
         JanelaSenha.Pedir(titulo, explicacao, confirmar);
 
     public bool Confirmar(string texto) =>
-        MessageBox.Show(texto, "Nexus", MessageBoxButton.YesNo, MessageBoxImage.Warning) == MessageBoxResult.Yes;
+        CaixaDeMensagem.Mostrar(texto, "Nexus", MessageBoxButton.YesNo, MessageBoxImage.Warning) == MessageBoxResult.Yes;
 
     /// <summary>Abre o programa de novo e fecha este (depois de restaurar, para tudo recarregar do banco novo).</summary>
     public void Reiniciar()

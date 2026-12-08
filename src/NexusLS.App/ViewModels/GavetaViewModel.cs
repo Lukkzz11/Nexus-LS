@@ -59,7 +59,7 @@ public partial class GavetaViewModel : ViewModelBase
     };
 
     public Func<string, bool> Confirmar { get; set; } = texto =>
-        MessageBox.Show(texto, "Nexus", MessageBoxButton.YesNo, MessageBoxImage.Warning) == MessageBoxResult.Yes;
+        CaixaDeMensagem.Mostrar(texto, "Nexus", MessageBoxButton.YesNo, MessageBoxImage.Warning) == MessageBoxResult.Yes;
 
     public Action<string> AbrirArquivo { get; set; } = caminho =>
         Process.Start(new ProcessStartInfo(caminho) { UseShellExecute = true });

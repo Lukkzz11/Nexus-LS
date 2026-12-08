@@ -144,7 +144,7 @@ public partial class GestaoViewModel : ObservableObject
     {
         if (!Permitido(ItemMenu.Configuracoes)) return;
 
-        var avisar = AvisarUsuario ?? ((titulo, msg) => MessageBox.Show(msg, titulo, MessageBoxButton.OK, MessageBoxImage.Information));
+        var avisar = AvisarUsuario ?? ((titulo, msg) => CaixaDeMensagem.Mostrar(msg, titulo, MessageBoxButton.OK, MessageBoxImage.Information));
         var exe = (LocalizarAppCatalogo ?? (() => LocalizarNexusCatalogo()))();
         if (string.IsNullOrWhiteSpace(exe) || !File.Exists(exe))
         {

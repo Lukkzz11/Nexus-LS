@@ -1812,7 +1812,7 @@
                                     <TextBlock Text="Código do acesso (Client ID)" Style="{StaticResource Rotulo}" />
                                     <TextBox Text="{Binding GoogleClientId, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Client ID do Google" />
                                     <TextBlock Text="Senha do acesso (Client Secret; em branco mantém a salva)" Style="{StaticResource Rotulo}" />
-                                    <PasswordBox x:Name="CaixaSegredoGoogle" AutomationProperties.Name="Client Secret do Google" />
+                                    <PasswordBox PasswordChar="●" x:Name="CaixaSegredoGoogle" AutomationProperties.Name="Client Secret do Google" />
 
                                     <WrapPanel Margin="0,14,0,0">
                                         <Button Content="Conectar ao Google" Style="{StaticResource BotaoPrimario}" Margin="0,0,8,6" Command="{Binding ConectarGoogleCommand}" />

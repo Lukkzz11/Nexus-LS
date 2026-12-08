@@ -25,7 +25,7 @@ public static class Alcada
     {
         if (Dispensada()) return true;
         var dono = Application.Current.Windows.OfType<Window>().LastOrDefault(w => w.IsActive) ?? Application.Current.MainWindow;
-        var resposta = MessageBox.Show(dono, motivo + Environment.NewLine + Environment.NewLine + "Peça a um gerente ou administrador para digitar o PIN.",
+        var resposta = CaixaDeMensagem.Mostrar(dono, motivo + Environment.NewLine + Environment.NewLine + "Peça a um gerente ou administrador para digitar o PIN.",
             "Autorização de gerente", MessageBoxButton.OKCancel, MessageBoxImage.Information);
         if (resposta != MessageBoxResult.OK) return false;
 
@@ -33,7 +33,7 @@ public static class Alcada
         if (f is null) return false;
         if (!EhGerente(f))
         {
-            MessageBox.Show(dono, $"{f.Nome} não é gerente nem administrador.", "Autorização de gerente", MessageBoxButton.OK, MessageBoxImage.Warning);
+            CaixaDeMensagem.Mostrar(dono, $"{f.Nome} não é gerente nem administrador.", "Autorização de gerente", MessageBoxButton.OK, MessageBoxImage.Warning);
             return false;
         }
         try { Task.Run(() => App.Servicos.Funcionarios.RegistrarAutorizacaoAsync(f, motivo)).GetAwaiter().GetResult(); }

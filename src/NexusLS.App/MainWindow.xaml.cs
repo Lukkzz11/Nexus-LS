@@ -80,7 +80,7 @@ public partial class MainWindow : FluentWindow
         {
             Dispatcher.Invoke(() =>
             {
-                System.Windows.MessageBox.Show(this,
+                CaixaDeMensagem.Mostrar(this,
                     $"Atenção: {mensagem}\n\nO Atualizador / Ativador de Licença será aberto para regularização.",
                     "Licença Nexus LS",
                     System.Windows.MessageBoxButton.OK,
@@ -106,7 +106,7 @@ public partial class MainWindow : FluentWindow
                 var aberto = Task.Run(() => App.Servicos.Caixa.ObterAbertoAsync()).GetAwaiter().GetResult();
                 if (aberto is null) return;
                 e.Cancel = true;
-                System.Windows.MessageBox.Show(this,
+                CaixaDeMensagem.Mostrar(this,
                     "O caixa ainda está aberto. Feche o caixa (conferência do dia) antes de sair do Nexus.",
                     "Fechar o caixa", System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Information);
                 vm.IrParaCaixaCommand.Execute(null);
@@ -132,9 +132,9 @@ public partial class MainWindow : FluentWindow
 
         // Atualização: as perguntas ficam aqui (janela); a consulta ao abrir é silenciosa e nunca atrapalha o uso.
         vm.Atualizacao.Confirmar = texto =>
-            System.Windows.MessageBox.Show(this, texto, "Atualizar o Nexus", System.Windows.MessageBoxButton.YesNo, System.Windows.MessageBoxImage.Question) == System.Windows.MessageBoxResult.Yes;
+            CaixaDeMensagem.Mostrar(this, texto, "Atualizar o Nexus", System.Windows.MessageBoxButton.YesNo, System.Windows.MessageBoxImage.Question) == System.Windows.MessageBoxResult.Yes;
         vm.Atualizacao.MostrarNotas = (titulo, texto) =>
-            System.Windows.MessageBox.Show(this, texto, titulo, System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Information);
+            CaixaDeMensagem.Mostrar(this, texto, titulo, System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Information);
         Loaded += async (_, _) => { if (!App.EmSimulacao) await vm.Atualizacao.VerificarAoAbrirAsync(); };
         if (App.EmSimulacao) { FaixaSim.Visibility = System.Windows.Visibility.Visible; Title += " — SIMULAÇÃO"; } // 8.11
         // 8.10: o aviso entra subindo e aparecendo, sem empurrar a tela.
@@ -209,13 +209,13 @@ public partial class MainWindow : FluentWindow
             var texto = string.Join("\n", linhas);
             if (baixos.Count > 0)
             {
-                var r = System.Windows.MessageBox.Show(this, texto + "\n\nAbrir o estoque agora?", "Avisos do Nexus",
+                var r = CaixaDeMensagem.Mostrar(this, texto + "\n\nAbrir o estoque agora?", "Avisos do Nexus",
                     System.Windows.MessageBoxButton.YesNo, System.Windows.MessageBoxImage.Information);
                 if (r == System.Windows.MessageBoxResult.Yes) vm.IrParaEstoqueCommand.Execute(null);
             }
             else
             {
-                System.Windows.MessageBox.Show(this, texto, "Avisos do Nexus", System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Information);
+                CaixaDeMensagem.Mostrar(this, texto, "Avisos do Nexus", System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Information);
             }
         }
         catch (Exception erro)

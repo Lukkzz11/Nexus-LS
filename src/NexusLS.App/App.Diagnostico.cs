@@ -103,7 +103,7 @@ public partial class App
         if (Interlocked.Exchange(ref _mostrandoErro, 1) == 1) return;
         try
         {
-            MessageBox.Show(texto, "Nexus", MessageBoxButton.OK, icone);
+            CaixaDeMensagem.Mostrar(texto, "Nexus", MessageBoxButton.OK, icone);
         }
         catch (Exception)
         {

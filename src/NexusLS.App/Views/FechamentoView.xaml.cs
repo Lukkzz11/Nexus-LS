@@ -12,7 +12,7 @@ public partial class FechamentoView : UserControl
             if (e.OldValue is NexusLS.App.ViewModels.FechamentoViewModel antigo) { antigo.MovimentoRegistrado -= AoMovimentar; antigo.CaixaFechado -= AoFecharOCaixa; }
             if (e.NewValue is NexusLS.App.ViewModels.FechamentoViewModel novo) { novo.MovimentoRegistrado += AoMovimentar; novo.CaixaFechado += AoFecharOCaixa; }
             if (e.NewValue is NexusLS.App.ViewModels.FechamentoViewModel vmFechamento)
-                vmFechamento.Confirmar = mensagem => System.Windows.MessageBox.Show(System.Windows.Window.GetWindow(this), mensagem, "Nexus",
+                vmFechamento.Confirmar = mensagem => CaixaDeMensagem.Mostrar(System.Windows.Window.GetWindow(this), mensagem, "Nexus",
                     System.Windows.MessageBoxButton.YesNo, System.Windows.MessageBoxImage.Question) == System.Windows.MessageBoxResult.Yes;
             if (e.NewValue is NexusLS.App.ViewModels.FechamentoViewModel vm)
                 vm.EscolherArquivoParaSalvar = nome =>

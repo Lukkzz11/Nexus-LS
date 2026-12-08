@@ -42,7 +42,7 @@ public partial class App
         catch (Exception ex)
         {
             NexusLS.Core.Diagnostico.RegistroDeLog.Erro("Falha ao abrir a simulação.", ex);
-            MessageBox.Show("Não foi possível abrir a simulação: " + ex.Message, "Nexus", MessageBoxButton.OK, MessageBoxImage.Error);
+            CaixaDeMensagem.Mostrar("Não foi possível abrir a simulação: " + ex.Message, "Nexus", MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
 
@@ -113,7 +113,7 @@ public partial class App
         catch (Exception ex)
         {
             NexusLS.Core.Diagnostico.RegistroDeLog.Erro("Falha ao abrir a Gestão.", ex);
-            MessageBox.Show("Não foi possível abrir a Gestão: " + ex.Message, "Nexus", MessageBoxButton.OK, MessageBoxImage.Error);
+            CaixaDeMensagem.Mostrar("Não foi possível abrir a Gestão: " + ex.Message, "Nexus", MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
 
@@ -168,7 +168,7 @@ public partial class App
             vm.AtualizarLicenca();
             vm.AoDetectarLicencaInvalidaNaNuvem = mensagem => Dispatcher.Invoke(() =>
             {
-                MessageBox.Show($"Atenção: {mensagem}\n\nAbra o Nexus Hub para regularizar a licença.", "Licença Nexus LS",
+                CaixaDeMensagem.Mostrar($"Atenção: {mensagem}\n\nAbra o Nexus Hub para regularizar a licença.", "Licença Nexus LS",
                     MessageBoxButton.OK, MessageBoxImage.Warning);
                 FecharGestao();
             });
@@ -194,7 +194,7 @@ public partial class App
         catch (Exception ex)
         {
             NexusLS.Core.Diagnostico.RegistroDeLog.Erro("Falha ao abrir a Gestão.", ex);
-            MessageBox.Show("Não foi possível abrir a Gestão: " + ex.Message, "Nexus", MessageBoxButton.OK, MessageBoxImage.Error);
+            CaixaDeMensagem.Mostrar("Não foi possível abrir a Gestão: " + ex.Message, "Nexus", MessageBoxButton.OK, MessageBoxImage.Error);
         }
         finally
         {

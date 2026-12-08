@@ -8,8 +8,8 @@ public static class JanelaSenha
 {
     public static string? Pedir(string titulo, string explicacao, bool confirmar)
     {
-        var senha = new PasswordBox { Margin = new Thickness(0, 4, 0, 10), Padding = new Thickness(6) };
-        var repete = new PasswordBox { Margin = new Thickness(0, 4, 0, 10), Padding = new Thickness(6) };
+        var senha = new PasswordBox { PasswordChar = '●', Margin = new Thickness(0, 4, 0, 10), Padding = new Thickness(6) };
+        var repete = new PasswordBox { PasswordChar = '●', Margin = new Thickness(0, 4, 0, 10), Padding = new Thickness(6) };
         var erro = new TextBlock { Foreground = System.Windows.Media.Brushes.Firebrick, TextWrapping = TextWrapping.Wrap };
         var painel = new StackPanel { Margin = new Thickness(20) };
         painel.Children.Add(new TextBlock { Text = explicacao, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 12) });

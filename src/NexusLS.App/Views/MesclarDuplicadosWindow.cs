@@ -53,7 +53,7 @@ public sealed class MesclarDuplicadosWindow : Window
     {
         if (_lista.SelectedIndex < 0) { _msg.Text = "Selecione um grupo."; return; }
         var g = _grupos[_lista.SelectedIndex];
-        if (MessageBox.Show(this, $"Juntar {g.Produtos.Count} cadastros de \"{g.Nome}\" em um só?\nO estoque será somado e os repetidos ficam desativados.", "Mesclar", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
+        if (CaixaDeMensagem.Mostrar(this, $"Juntar {g.Produtos.Count} cadastros de \"{g.Nome}\" em um só?\nO estoque será somado e os repetidos ficam desativados.", "Mesclar", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
         try
         {
             await NexusLS.Core.Backup.CopiaAntesDeImportar.ExecutarAsync();

@@ -68,6 +68,8 @@ public partial class App : Application
         // instância única (o Nexus pode estar aberto neste computador) e não fecha o Application.
         if (SemInicializacao) return;
 
+        NexusLS.App.Views.BolinhasDoCampo.LigarEmTodos(); // bolinhas animadas em todo campo de PIN e senha (8.9)
+
         // Modo Simulação (8.11): trabalha numa cópia temporária dos dados. Tem de vir antes de qualquer coisa que abra o banco ou os arquivos.
         if (PediuSimulacao(e.Args.Concat(Environment.GetCommandLineArgs().Skip(1))) && !PediuGestao(e.Args))
         {
@@ -80,7 +82,7 @@ public partial class App : Application
             }
             catch (Exception ex)
             {
-                MessageBox.Show("Não foi possível preparar a simulação: " + ex.Message, "Nexus", MessageBoxButton.OK, MessageBoxImage.Error);
+                CaixaDeMensagem.Mostrar("Não foi possível preparar a simulação: " + ex.Message, "Nexus", MessageBoxButton.OK, MessageBoxImage.Error);
                 Shutdown();
                 return;
             }
@@ -269,7 +271,7 @@ public partial class App : Application
         catch (Exception ex)
         {
             NexusLS.Core.Diagnostico.RegistroDeLog.Erro("Falha ao abrir a tela de entrada.", ex);
-            MessageBox.Show("Não foi possível abrir a tela de entrada: " + ex.Message, "Nexus", MessageBoxButton.OK, MessageBoxImage.Error);
+            CaixaDeMensagem.Mostrar("Não foi possível abrir a tela de entrada: " + ex.Message, "Nexus", MessageBoxButton.OK, MessageBoxImage.Error);
             return false;
         }
     }
@@ -304,7 +306,7 @@ public partial class App : Application
                 }
                 catch (Exception ex)
                 {
-                    var seguir = MessageBox.Show(
+                    var seguir = CaixaDeMensagem.Mostrar(
                         "Não foi possível fazer o backup antes de atualizar o banco:" + Environment.NewLine + ex.Message +
                         Environment.NewLine + Environment.NewLine + "Continuar mesmo assim? (Não é recomendado.)", "Nexus",
                         MessageBoxButton.YesNo, MessageBoxImage.Warning);
@@ -335,7 +337,7 @@ public partial class App : Application
                              Environment.NewLine + "O backup está em: " + seguranca.Caminho;
                 }
             }
-            MessageBox.Show(texto, "Nexus", MessageBoxButton.OK, MessageBoxImage.Error);
+            CaixaDeMensagem.Mostrar(texto, "Nexus", MessageBoxButton.OK, MessageBoxImage.Error);
             Current.Shutdown();
             return false;
         }
@@ -377,7 +379,7 @@ public partial class App : Application
         var falha = Servicos.Backup.Configuracao.FalhaSegundaCopia;
         if (string.IsNullOrEmpty(falha)) return;
         _avisouFalhaSegundaCopia = true;
-        MessageBox.Show("O backup foi feito, mas a segunda cópia não saiu:" + Environment.NewLine + falha +
+        CaixaDeMensagem.Mostrar("O backup foi feito, mas a segunda cópia não saiu:" + Environment.NewLine + falha +
                         Environment.NewLine + Environment.NewLine + "Confira se o disco ou pen drive está ligado (Configurações > Backup).",
             "Nexus", MessageBoxButton.OK, MessageBoxImage.Warning);
     }
@@ -396,7 +398,7 @@ public partial class App : Application
             // Erro de backup nunca fica em silêncio; avisa uma vez por sessão para não atrapalhar a venda.
             if (_avisouFalhaBackup) return;
             _avisouFalhaBackup = true;
-            MessageBox.Show("O backup automático falhou:" + Environment.NewLine + ex.Message +
+            CaixaDeMensagem.Mostrar("O backup automático falhou:" + Environment.NewLine + ex.Message +
                             Environment.NewLine + Environment.NewLine + "Verifique a pasta de backup em Configurações.", "Nexus",
                 MessageBoxButton.OK, MessageBoxImage.Warning);
         }

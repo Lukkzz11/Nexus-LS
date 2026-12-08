@@ -88,7 +88,7 @@
                     <TextBox Text="{Binding Email, UpdateSourceTrigger=PropertyChanged}" />
 
                     <TextBlock Text="Senha (em branco mantém a que já está salva)" Style="{StaticResource Rotulo}" />
-                    <PasswordBox x:Name="CaixaSenha" AutomationProperties.Name="Senha do Firebase" />
+                    <PasswordBox PasswordChar="●" x:Name="CaixaSenha" AutomationProperties.Name="Senha do Firebase" />
 
                     <StackPanel Orientation="Horizontal" Margin="0,16,0,0">
                         <Button Content="Salvar configuração" Style="{StaticResource BotaoPrimario}" Command="{Binding SalvarConfiguracaoCommand}" />

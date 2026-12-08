@@ -218,10 +218,10 @@ public partial class ConfiguracoesView : UserControl
         var dono = Window.GetWindow(this);
         if (Seguranca.Sessao.LoginAtivo && !(Seguranca.Sessao.Atual?.PodeAlguma(NexusLS.Core.Models.Permissoes.Gestao) ?? false))
         {
-            MessageBox.Show(dono, "Só um gerente ou administrador pode abrir o modo Simulação.", "Modo Simulação", MessageBoxButton.OK, MessageBoxImage.Information);
+            CaixaDeMensagem.Mostrar(dono, "Só um gerente ou administrador pode abrir o modo Simulação.", "Modo Simulação", MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }
-        var certeza = MessageBox.Show(dono,
+        var certeza = CaixaDeMensagem.Mostrar(dono,
             "O Nexus vai abrir numa cópia dos seus dados, numa janela à parte, com uma faixa laranja avisando que é simulação.\n\n" +
             "Nada do que você fizer lá será salvo, enviado para a internet ou cobrado. O Nexus de verdade continua aberto, sem mudar.\n\nAbrir a simulação?",
             "Modo Simulação", MessageBoxButton.YesNo, MessageBoxImage.Question);

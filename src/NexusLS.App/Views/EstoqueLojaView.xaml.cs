@@ -166,11 +166,11 @@ public partial class EstoqueLojaView : UserControl
                 return dialogo.ShowDialog(Window.GetWindow(this)) == true ? dialogo.FileName : null;
             };
             vm.ConfirmarImportacao = texto =>
-                MessageBox.Show(Window.GetWindow(this), texto, "Importar produtos", MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes;
+                CaixaDeMensagem.Mostrar(Window.GetWindow(this), texto, "Importar produtos", MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes;
             vm.Confirmar = texto =>
-                MessageBox.Show(Window.GetWindow(this), texto, "Estoque da loja", MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes;
+                CaixaDeMensagem.Mostrar(Window.GetWindow(this), texto, "Estoque da loja", MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes;
             vm.InformarImportacao = texto =>
-                MessageBox.Show(Window.GetWindow(this), texto, "Importar produtos", MessageBoxButton.OK, MessageBoxImage.Information);
+                CaixaDeMensagem.Mostrar(Window.GetWindow(this), texto, "Importar produtos", MessageBoxButton.OK, MessageBoxImage.Information);
         };
     }
 }

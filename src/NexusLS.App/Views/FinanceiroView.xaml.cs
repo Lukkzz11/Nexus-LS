@@ -19,7 +19,7 @@ public partial class FinanceiroView : UserControl
                 return dialogo.ShowDialog(Window.GetWindow(this)) == true ? dialogo.FileName : null;
             };
             vm.Confirmar = texto =>
-                MessageBox.Show(Window.GetWindow(this), texto, "Financeiro", MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes;
+                CaixaDeMensagem.Mostrar(Window.GetWindow(this), texto, "Financeiro", MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes;
             vm.PedirMotivo = pergunta => DialogoMotivo.Pedir(Window.GetWindow(this), "Cancelar conta", pergunta);
             vm.PedirPagamento = conta => DialogoPagamento.Pedir(Window.GetWindow(this), conta, vm.Formas, DateTime.Today);
             vm.AnimarContaPaga = async conta =>

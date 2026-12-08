@@ -16,7 +16,7 @@ public partial class FabricaView : UserControl
             if (e.NewValue is FabricaViewModel novo)
             {
                 novo.PropertyChanged += Mudou;
-                novo.Confirmar = texto => MessageBox.Show(Window.GetWindow(this), texto, "Nexus LS", MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes;
+                novo.Confirmar = texto => CaixaDeMensagem.Mostrar(Window.GetWindow(this), texto, "Nexus LS", MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes;
                 AjustarColunas(novo);
             }
         };

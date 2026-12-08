@@ -23,9 +23,9 @@ public partial class PlanilhasView : UserControl
                 return dialogo.ShowDialog(Window.GetWindow(this)) == true ? dialogo.FileName : null;
             };
             vm.Confirmar = texto =>
-                MessageBox.Show(Window.GetWindow(this), texto, "Contagem de estoque", MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes;
+                CaixaDeMensagem.Mostrar(Window.GetWindow(this), texto, "Contagem de estoque", MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes;
             vm.Informar = texto =>
-                MessageBox.Show(Window.GetWindow(this), texto, "Contagem de estoque", MessageBoxButton.OK, MessageBoxImage.Information);
+                CaixaDeMensagem.Mostrar(Window.GetWindow(this), texto, "Contagem de estoque", MessageBoxButton.OK, MessageBoxImage.Information);
         };
     }
 }

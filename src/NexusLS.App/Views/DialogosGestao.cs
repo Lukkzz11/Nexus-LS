@@ -25,7 +25,7 @@ internal static class DialogosGestao
     };
 
     public static Func<string, bool> Confirmar(DependencyObject tela) => texto =>
-        MessageBox.Show(Window.GetWindow(tela), texto, "Confirmar", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) == MessageBoxResult.Yes;
+        CaixaDeMensagem.Mostrar(Window.GetWindow(tela), texto, "Confirmar", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) == MessageBoxResult.Yes;
 
     public static void AbrirArquivo(string caminho)
     {

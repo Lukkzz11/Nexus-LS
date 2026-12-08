@@ -208,7 +208,7 @@ public sealed class SeletorSemBaixaWindow : Window
     {
         if (_marcadosIds.Count == 0) { _aviso.Text = "Marque pelo menos um produto."; return; }
         var texto = venderSemBaixa ? "vender sem baixa de estoque" : "contar estoque normalmente";
-        if (MessageBox.Show(this, $"Fazer {_marcadosIds.Count} produto(s) {texto}?", "Confirmar", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
+        if (CaixaDeMensagem.Mostrar(this, $"Fazer {_marcadosIds.Count} produto(s) {texto}?", "Confirmar", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
             return;
         try
         {

@@ -225,7 +225,7 @@ public partial class WhatsAppWindow : Window
         var texto = TxtMensagem.Text.Trim();
         var anexo = string.IsNullOrWhiteSpace(TxtAnexo.Text) ? null : TxtAnexo.Text;
         if (texto.Length == 0 && anexo is null) { Resultado("Escreva uma mensagem ou escolha um anexo.", true); return; }
-        if (MessageBox.Show(this, $"Enviar esta mensagem para {grupos.Count} grupo(s)?\n\n" + string.Join("\n", grupos.Select(g => "• " + g)) +
+        if (CaixaDeMensagem.Mostrar(this, $"Enviar esta mensagem para {grupos.Count} grupo(s)?\n\n" + string.Join("\n", grupos.Select(g => "• " + g)) +
                 "\n\nO programa espera alguns segundos entre um grupo e outro.", "Envio em lote", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
 
         _lote = new CancellationTokenSource();

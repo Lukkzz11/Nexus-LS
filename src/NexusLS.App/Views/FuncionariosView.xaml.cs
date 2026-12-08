@@ -33,7 +33,7 @@ public partial class FuncionariosView : UserControl
                     var dialogo = new Microsoft.Win32.SaveFileDialog { FileName = nome, DefaultExt = ".pdf", Filter = "Documento PDF|*.pdf" };
                     return dialogo.ShowDialog(Window.GetWindow(this)) == true ? dialogo.FileName : null;
                 };
-                vm.Avisar = (titulo, texto) => MessageBox.Show(Window.GetWindow(this), texto, titulo, MessageBoxButton.OK, MessageBoxImage.Information);
+                vm.Avisar = (titulo, texto) => CaixaDeMensagem.Mostrar(Window.GetWindow(this), texto, titulo, MessageBoxButton.OK, MessageBoxImage.Information);
             }
         };
     }

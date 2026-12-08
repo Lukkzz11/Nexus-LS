@@ -16,6 +16,9 @@ public sealed class PontosDoPin : StackPanel
     public const int Minimo = 4;
     private int _cheios;
 
+    /// <summary>Quantos pontinhos vazios ficam à mostra mesmo sem nada digitado (4 no PIN; 0 nas senhas, que crescem a cada letra).</summary>
+    public int Reservados { get; set; } = Minimo;
+
     public PontosDoPin()
     {
         Orientation = Orientation.Horizontal;
@@ -31,7 +34,7 @@ public sealed class PontosDoPin : StackPanel
     /// <summary>Mostra <paramref name="quantos"/> pontinhos cheios; o que acabou de encher dá um pop.</summary>
     public void Mostrar(int quantos)
     {
-        var total = Math.Max(Minimo, quantos);
+        var total = Math.Max(Reservados, quantos);
         while (Children.Count < total) Children.Add(Ponto());
         while (Children.Count > total) Children.RemoveAt(Children.Count - 1);
         for (var i = 0; i < Children.Count; i++)

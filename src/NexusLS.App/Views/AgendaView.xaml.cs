@@ -15,7 +15,7 @@ public partial class AgendaView : UserControl
             if (e.NewValue is AgendaViewModel vm)
             {
                 vm.Confirmar = texto =>
-                    MessageBox.Show(Window.GetWindow(this), texto, "Agenda", MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes;
+                    CaixaDeMensagem.Mostrar(Window.GetWindow(this), texto, "Agenda", MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes;
                 vm.CompromissoCriado += AoCriar;
             }
         };

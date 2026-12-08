@@ -178,8 +178,8 @@ public partial class GestaoWindow : Window
             if (!entrou.PodeAlguma(Permissoes.Gestao))
             {
                 var aviso = $"{entrou.Nome} não tem acesso à gestão. Peça a um gerente ou administrador.";
-                if (dono is null) MessageBox.Show(aviso, "Gestão", MessageBoxButton.OK, MessageBoxImage.Information);
-                else MessageBox.Show(dono, aviso, "Gestão", MessageBoxButton.OK, MessageBoxImage.Information);
+                if (dono is null) CaixaDeMensagem.Mostrar(aviso, "Gestão", MessageBoxButton.OK, MessageBoxImage.Information);
+                else CaixaDeMensagem.Mostrar(dono, aviso, "Gestão", MessageBoxButton.OK, MessageBoxImage.Information);
                 return;
             }
             Sessao.Entrar(entrou);

@@ -380,11 +380,11 @@
                                 <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="10" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
                                 <StackPanel>
                                     <TextBlock Text="PIN (4 a 8 números)" Style="{StaticResource RotuloCampo}" />
-                                    <PasswordBox x:Name="CaixaPin" MaxLength="8" AutomationProperties.Name="PIN" />
+                                    <PasswordBox PasswordChar="●" x:Name="CaixaPin" MaxLength="8" AutomationProperties.Name="PIN" />
                                 </StackPanel>
                                 <StackPanel Grid.Column="2">
                                     <TextBlock Text="Repita o PIN" Style="{StaticResource RotuloCampo}" />
-                                    <PasswordBox x:Name="CaixaPinConfirmacao" MaxLength="8" AutomationProperties.Name="Repita o PIN" />
+                                    <PasswordBox PasswordChar="●" x:Name="CaixaPinConfirmacao" MaxLength="8" AutomationProperties.Name="Repita o PIN" />
                                 </StackPanel>
                             </Grid>
 

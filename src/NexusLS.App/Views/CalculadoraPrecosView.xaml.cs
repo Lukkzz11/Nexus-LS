@@ -13,7 +13,7 @@ public partial class CalculadoraPrecosView : UserControl
         {
             if (e.NewValue is CalculadoraPrecosViewModel vm)
                 vm.Confirmar = texto =>
-                    MessageBox.Show(Window.GetWindow(this), texto, "Calculadora de preços", MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes;
+                    CaixaDeMensagem.Mostrar(Window.GetWindow(this), texto, "Calculadora de preços", MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes;
         };
     }
 

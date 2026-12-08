@@ -194,7 +194,7 @@ public sealed class ConexaoBancoWindow : Window
             }
             catch (InvalidOperationException ex)
             {
-                MessageBox.Show(this, ex.Message, "Parear o celular", MessageBoxButton.OK, MessageBoxImage.Information);
+                CaixaDeMensagem.Mostrar(this, ex.Message, "Parear o celular", MessageBoxButton.OK, MessageBoxImage.Information);
             }
         };
         _parear.Click += (_, _) =>
@@ -207,7 +207,7 @@ public sealed class ConexaoBancoWindow : Window
             }
             catch (Exception ex) when (ex is NexusLS.Core.Services.RegraDeNegocioException or InvalidOperationException)
             {
-                MessageBox.Show(this, ex.Message, "Parear o celular", MessageBoxButton.OK, MessageBoxImage.Information);
+                CaixaDeMensagem.Mostrar(this, ex.Message, "Parear o celular", MessageBoxButton.OK, MessageBoxImage.Information);
             }
         };
         _enviarErp.Click += async (_, _) => await EnviarAoErpAsync();
@@ -313,7 +313,7 @@ public sealed class ConexaoBancoWindow : Window
             Mensagem(_erpAviso, "Marque \"Permitir que o Nexus grave no ERP\" antes de enviar.", erro: true);
             return;
         }
-        var confirmou = MessageBox.Show(this,
+        var confirmou = CaixaDeMensagem.Mostrar(this,
             "Isto vai gravar na base REAL do ERP da loja (vendas novas, clientes e produtos do Nexus).\n\nVocê já fez o backup do Firestore do ERP, ou está usando uma empresa de teste?",
             "Enviar ao ERP", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No);
         if (confirmou != MessageBoxResult.Yes) return;
