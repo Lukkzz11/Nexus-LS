@@ -146,6 +146,12 @@ public sealed class TarefaInstalacao : IDisposable
     private readonly Color _cor;
     private bool _baixando = true;
     private bool _girando;
+    // 8.7: as etapas viram uma lista que ganha ✓ uma a uma; no fim, "O que mudou" entra em cascata.
+    private static readonly string[] NomesDasEtapas = { "Baixar", "Instalar", "Pronto" };
+    private readonly List<(Border bola, TextBlock nome)> _passos = new();
+    private readonly StackPanel _novidades = new() { Margin = new Thickness(0, 6, 0, 0) };
+    internal int EtapasFeitas { get; private set; }
+    internal int NovidadesMostradas => _novidades.Children.Count;
 
     internal TarefaInstalacao(PainelInstalacoes painel, FrameworkElement icone, Color cor, string nome)
     {
@@ -191,6 +197,22 @@ public sealed class TarefaInstalacao : IDisposable
         textos.Children.Add(new TextBlock { Text = nome, FontSize = 13, FontWeight = FontWeights.SemiBold, Foreground = PainelInstalacoes.Pincel("#0F172A") });
         _etapa = new TextBlock { Text = "Consultando a nuvem…", FontSize = 12, Foreground = PainelInstalacoes.Pincel("#64748B"), Margin = new Thickness(0, 2, 0, 0), TextTrimming = TextTrimming.CharacterEllipsis };
         textos.Children.Add(_etapa);
+        var lista = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 5, 0, 0) };
+        foreach (var n in NomesDasEtapas)
+        {
+            var bola = new Border
+            {
+                Width = 13, Height = 13, CornerRadius = new CornerRadius(6.5), BorderThickness = new Thickness(1.5),
+                BorderBrush = PainelInstalacoes.Pincel("#CBD5E1"), Background = Brushes.White, VerticalAlignment = VerticalAlignment.Center,
+                RenderTransformOrigin = new Point(0.5, 0.5), RenderTransform = new ScaleTransform(1, 1),
+            };
+            var nomeEtapa = new TextBlock { Text = n, FontSize = 11, Margin = new Thickness(4, 0, 10, 0), Foreground = PainelInstalacoes.Pincel("#94A3B8"), VerticalAlignment = VerticalAlignment.Center };
+            lista.Children.Add(bola);
+            lista.Children.Add(nomeEtapa);
+            _passos.Add((bola, nomeEtapa));
+        }
+        textos.Children.Add(lista);
+        textos.Children.Add(_novidades);
         Grid.SetColumn(textos, 1);
         Linha.Children.Add(textos);
 
@@ -214,6 +236,7 @@ public sealed class TarefaInstalacao : IDisposable
         PararGiro();
         DesenharArco(Math.Clamp(p, 0, 1));
         _etapa.Text = $"Baixando… {p:P0}";
+        MarcarAtual(0);
     }
 
     /// <summary>Etapa sem porcentagem (instalando, conferindo): o anel gira.</summary>
@@ -223,11 +246,15 @@ public sealed class TarefaInstalacao : IDisposable
         _baixando = false;
         _etapa.Text = texto;
         Girar();
+        if (texto.StartsWith("Instal", StringComparison.OrdinalIgnoreCase)) { Feitas(1); MarcarAtual(1); }
     }
 
-    public void Concluir(string texto)
+    /// <param name="novidades">"O que mudou" (até 3 linhas): entram em cascata depois do ✓.</param>
+    public void Concluir(string texto, IEnumerable<string>? novidades = null)
     {
         if (Terminada) return;
+        Feitas(NomesDasEtapas.Length);
+        MostrarNovidades(novidades);
         Terminada = Sucesso = true;
         PararGiro();
         var verde = PainelInstalacoes.Pincel("#16A34A");
@@ -255,6 +282,69 @@ public sealed class TarefaInstalacao : IDisposable
         _etapa.Foreground = vermelho;
         Carimbar();
         _painel.VerificarFim();
+    }
+
+    /// <summary>A etapa em andamento fica azul.</summary>
+    private void MarcarAtual(int i)
+    {
+        if (i < EtapasFeitas || i >= _passos.Count) return;
+        var (bola, nome) = _passos[i];
+        bola.BorderBrush = new SolidColorBrush(_cor);
+        nome.Foreground = PainelInstalacoes.Pincel("#334155");
+    }
+
+    /// <summary>As etapas até <paramref name="ate"/> ganham ✓, uma depois da outra (90 ms entre elas).</summary>
+    private void Feitas(int ate)
+    {
+        var verde = PainelInstalacoes.Pincel("#16A34A");
+        for (var i = EtapasFeitas; i < Math.Min(ate, _passos.Count); i++)
+        {
+            var (bola, nome) = _passos[i];
+            bola.Background = verde;
+            bola.BorderBrush = verde;
+            bola.Child = new Path
+            {
+                Data = Geometry.Parse("M2.5,5 L4.4,6.9 L8,3.2"), Stroke = Brushes.White, StrokeThickness = 1.6, Stretch = Stretch.None,
+                StrokeStartLineCap = PenLineCap.Round, StrokeEndLineCap = PenLineCap.Round, StrokeLineJoin = PenLineJoin.Round,
+                HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 0, 0),
+            };
+            nome.Foreground = PainelInstalacoes.Pincel("#15803D");
+            if (PainelInstalacoes.Animado && bola.RenderTransform is ScaleTransform e)
+            {
+                var pop = new DoubleAnimation(0.4, 1, TimeSpan.FromMilliseconds(220))
+                {
+                    BeginTime = TimeSpan.FromMilliseconds(90 * (i - EtapasFeitas)),
+                    EasingFunction = new BackEase { Amplitude = 0.6, EasingMode = EasingMode.EaseOut },
+                };
+                e.BeginAnimation(ScaleTransform.ScaleXProperty, pop);
+                e.BeginAnimation(ScaleTransform.ScaleYProperty, pop);
+            }
+        }
+        EtapasFeitas = Math.Max(EtapasFeitas, Math.Min(ate, _passos.Count));
+    }
+
+    private void MostrarNovidades(IEnumerable<string>? novidades)
+    {
+        var linhas = novidades?.Where(n => !string.IsNullOrWhiteSpace(n)).Take(3).ToList() ?? new();
+        if (linhas.Count == 0) return;
+        _novidades.Children.Add(new TextBlock { Text = "O que mudou", FontSize = 11, FontWeight = FontWeights.Bold, Foreground = PainelInstalacoes.Pincel("#475569") });
+        foreach (var n in linhas)
+            _novidades.Children.Add(new TextBlock
+            {
+                Text = "• " + n.Trim(), FontSize = 11, TextWrapping = TextWrapping.Wrap, MaxHeight = 30, TextTrimming = TextTrimming.CharacterEllipsis,
+                Foreground = PainelInstalacoes.Pincel("#64748B"), Margin = new Thickness(0, 2, 0, 0),
+            });
+        if (!PainelInstalacoes.Animado) return;
+        for (var i = 0; i < _novidades.Children.Count; i++)
+        {
+            var t = (FrameworkElement)_novidades.Children[i];
+            var desloc = new TranslateTransform(0, 6);
+            t.RenderTransform = desloc;
+            t.Opacity = 0;
+            var inicio = TimeSpan.FromMilliseconds(380 + 70 * i);
+            t.BeginAnimation(UIElement.OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(200)) { BeginTime = inicio });
+            desloc.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(6, 0, TimeSpan.FromMilliseconds(200)) { BeginTime = inicio, EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut } });
+        }
     }
 
     /// <summary>Saiu sem concluir nem falhar (ex.: o usuário não fechou o app): a linha some.</summary>

@@ -87,6 +87,39 @@ public partial class EstoqueLojaView : UserControl
         if (e.PropertyName == nameof(EstoqueLojaViewModel.PainelAberto)) AjustarColunas();
     }
 
+    /// <summary>
+    /// Ajuste salvo (8.3): a linha do produto na lista e a do tamanho no painel piscam verde, e a quantidade do tamanho
+    /// conta do valor antigo até o novo.
+    /// </summary>
+    private void AoAjustar(string tamanho, int antes, int agora) => Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Loaded, () =>
+    {
+        var verde = NexusLS.App.Aparencia.Movimentos.Verde;
+        if (Lista.SelectedItem is { } item && Lista.ItemContainerGenerator.ContainerFromItem(item) is FrameworkElement linha)
+            NexusLS.App.Aparencia.Movimentos.Piscar(linha, verde, TimeSpan.FromMilliseconds(900), forte: false);
+        foreach (var t in GradeTamanhos.Items)
+        {
+            if (t is not TamanhoFicha { } ficha || ficha.Nome != tamanho) continue;
+            if (GradeTamanhos.ItemContainerGenerator.ContainerFromItem(t) is not FrameworkElement linhaTam) break;
+            NexusLS.App.Aparencia.Movimentos.Piscar(linhaTam, verde, TimeSpan.FromMilliseconds(900), forte: false);
+            if (Descendente<TextBlock>(linhaTam, b => System.Windows.Automation.AutomationProperties.GetName(b) == "Quantidade em estoque") is { } numero
+                && NexusLS.App.Aparencia.GerenciadorDeDesempenho.AnimacoesAtivas
+                && NexusLS.App.Aparencia.Painel.Quadros(agora.ToString(), antes.ToString(), TimeSpan.FromMilliseconds(600)) is { } conta)
+                numero.BeginAnimation(TextBlock.TextProperty, conta);
+            break;
+        }
+    });
+
+    private static T? Descendente<T>(DependencyObject raiz, Func<T, bool> condicao) where T : DependencyObject
+    {
+        for (var i = 0; i < System.Windows.Media.VisualTreeHelper.GetChildrenCount(raiz); i++)
+        {
+            var filho = System.Windows.Media.VisualTreeHelper.GetChild(raiz, i);
+            if (filho is T t && condicao(t)) return t;
+            if (Descendente(filho, condicao) is { } achou) return achou;
+        }
+        return null;
+    }
+
     public EstoqueLojaView()
     {
         InitializeComponent();
@@ -95,9 +128,10 @@ public partial class EstoqueLojaView : UserControl
         Loaded += (_, _) => AjustarColunas();
         DataContextChanged += (_, e) =>
         {
-            if (e.OldValue is EstoqueLojaViewModel antigo) antigo.PropertyChanged -= AoMudarVm;
+            if (e.OldValue is EstoqueLojaViewModel antigo) { antigo.PropertyChanged -= AoMudarVm; antigo.AjusteAplicado -= AoAjustar; }
             if (e.NewValue is not EstoqueLojaViewModel vm) return;
             vm.PropertyChanged += AoMudarVm;
+            vm.AjusteAplicado += AoAjustar;
             AjustarColunas();
             // Caixas de janela ficam aqui na View, não no ViewModel.
             vm.AbrirSeletorSemBaixa = produtos => new SeletorSemBaixaWindow(produtos) { Owner = Window.GetWindow(this) }.ShowDialog();

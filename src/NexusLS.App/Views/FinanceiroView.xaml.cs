@@ -22,6 +22,10 @@ public partial class FinanceiroView : UserControl
                 MessageBox.Show(Window.GetWindow(this), texto, "Financeiro", MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes;
             vm.PedirMotivo = pergunta => DialogoMotivo.Pedir(Window.GetWindow(this), "Cancelar conta", pergunta);
             vm.PedirPagamento = conta => DialogoPagamento.Pedir(Window.GetWindow(this), conta, vm.Formas, DateTime.Today);
+            vm.AnimarContaPaga = async conta =>
+                ListaContas.ItemContainerGenerator.ContainerFromItem(conta) is FrameworkElement linha
+                    ? await NexusLS.App.Aparencia.Movimentos.RiscarESumirAsync(linha)
+                    : null;
         };
     }
 }

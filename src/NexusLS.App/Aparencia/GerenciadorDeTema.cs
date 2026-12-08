@@ -150,6 +150,8 @@ public static class GerenciadorDeTema
         if (app is null) { EscuroAtivo = escuro; return; }
 
         var mudou = escuro != EscuroAtivo;
+        // 8.3: com a tela já aberta, a troca é um fade de 200 ms (uma foto da tela antiga some por cima da nova).
+        if (mudou) Movimentos.FadeDeTroca(app.Windows.OfType<Window>().Where(j => j.IsVisible));
         EscuroAtivo = escuro;
         TrocarPinceis(app.Resources, escuro);
         try

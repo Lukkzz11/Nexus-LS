@@ -230,7 +230,7 @@
                 <Border Grid.Row="3" Grid.RowSpan="2" Panel.ZIndex="1" VerticalAlignment="Top"
                         Style="{StaticResource Painel}" Padding="0" Margin="0,6,0,0" aparencia:Efeitos.Tipo="Suspenso"
                         Visibility="{Binding TemResultados, Converter={StaticResource BoolVis}}">
-                    <ListBox ItemsSource="{Binding Resultados}" SelectedItem="{Binding ResultadoSelecionado}"
+                    <ListBox aparencia:Movimentos.Cascata="True" ItemsSource="{Binding Resultados}" SelectedItem="{Binding ResultadoSelecionado}"
                              BorderThickness="0" FontSize="15" Focusable="False" SelectionChanged="Resultados_SelectionChanged">
                         <ListBox.ItemContainerStyle>
                             <Style TargetType="ListBoxItem">
@@ -318,7 +318,7 @@
                                        TextWrapping="Wrap" TextAlignment="Center" FontSize="13.5" Foreground="{DynamicResource CorTextoSuave}" />
                         </StackPanel>
 
-                        <ListBox Grid.Row="1" x:Name="ListaItens" ItemsSource="{Binding Itens}"
+                        <ListBox Grid.Row="1" x:Name="ListaItens" ItemsSource="{Binding Itens}" aparencia:Movimentos.EntradaDeItens="True"
                                  SelectedItem="{Binding ItemSelecionado}"
                                  BorderThickness="0" FontSize="14" HorizontalContentAlignment="Stretch">
                             <ListBox.InputBindings>
@@ -499,7 +499,7 @@
                                 </TextBlock.Style>
                             </TextBlock>
                             <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Left" Margin="0,2,0,0">
-                                <TextBlock Foreground="{DynamicResource CorPrimaria}" FontWeight="Bold" AutomationProperties.Name="Total da venda">
+                                <TextBlock Foreground="{DynamicResource CorPrimaria}" FontWeight="Bold" AutomationProperties.Name="Total da venda" aparencia:Painel.Efeito="Placar">
                                     <Run Text="{Binding TotalPainelInteiro, Mode=OneWay}" FontSize="36" /><Run Text="{Binding TotalPainelCentavosTexto, Mode=OneWay}" FontSize="18" BaselineAlignment="Superscript" />
                                 </TextBlock>
                             </Viewbox>
@@ -674,7 +674,7 @@
         </Grid>
 
         <!-- ================= Modais encadeados ================= -->
-        <Grid x:Name="Sobreposicao" Background="{DynamicResource CorSobreposicao}" Focusable="True" FocusVisualStyle="{x:Null}"
+        <Grid x:Name="Sobreposicao" Background="{DynamicResource CorSobreposicao}" Focusable="True" FocusVisualStyle="{x:Null}" aparencia:Movimentos.SurgirFilhos="True"
               Visibility="{Binding ModalAberto, Converter={StaticResource BoolVis}}">
 
             <!-- TAMANHO -->
@@ -858,7 +858,7 @@
                         <TextBlock Text="Cliente (digite o nome · ↑ ↓ escolhem · nome novo + Enter cadastra)" Style="{StaticResource Rotulo}" />
                         <TextBox x:Name="CaixaCliente" FontSize="22" Padding="10,8"
                                  Text="{Binding ClienteBusca, UpdateSourceTrigger=PropertyChanged}" />
-                        <ListBox ItemsSource="{Binding ClientesResultado}" SelectedItem="{Binding ClienteDestacado}"
+                        <ListBox aparencia:Movimentos.Cascata="True" ItemsSource="{Binding ClientesResultado}" SelectedItem="{Binding ClienteDestacado}"
                                  MaxHeight="150" FontSize="18" Focusable="False" Margin="0,6,0,0"
                                  DisplayMemberPath="Nome" />
                     </StackPanel>
@@ -986,7 +986,16 @@
                     <local:CheckAnimado Width="104" Height="104" HorizontalAlignment="Center" Cor="{DynamicResource CorSucesso}" />
                     <TextBlock Text="{Binding SucessoTitulo}" Style="{StaticResource TituloModal}" HorizontalAlignment="Center" />
                     <TextBlock Text="{Binding SucessoDetalhe}" FontSize="20" HorizontalAlignment="Center" Margin="0,6,0,18"
-                               Foreground="{DynamicResource CorTextoSuave}" TextWrapping="Wrap" TextAlignment="Center" />
+                               Foreground="{DynamicResource CorTextoSuave}" TextWrapping="Wrap" TextAlignment="Center" aparencia:Painel.Efeito="ContaRapida" />
+                    <!-- Troco em destaque grande (8.3): o caixa vê de longe quanto devolver; conta até o valor. -->
+                    <Border Background="{DynamicResource CorSelecaoSuave}" CornerRadius="12" Padding="18,10" Margin="5,-6,5,16"
+                            Visibility="{Binding SucessoTrocoCliente, Converter={StaticResource TextoVis}}">
+                        <StackPanel HorizontalAlignment="Center">
+                            <TextBlock Text="TROCO" FontSize="14" FontWeight="SemiBold" HorizontalAlignment="Center" Foreground="{DynamicResource CorTextoSuave}" />
+                            <TextBlock Text="{Binding SucessoTrocoCliente}" FontSize="48" FontWeight="Bold" HorizontalAlignment="Center"
+                                       Foreground="{DynamicResource CorSucesso}" AutomationProperties.Name="Troco" aparencia:Painel.Efeito="ContaRapida" />
+                        </StackPanel>
+                    </Border>
                     <ItemsControl ItemsSource="{Binding OpcoesSucesso}" ItemTemplate="{StaticResource Azulejo}">
                         <ItemsControl.ItemsPanel>
                             <ItemsPanelTemplate>

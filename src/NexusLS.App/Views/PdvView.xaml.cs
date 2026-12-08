@@ -70,6 +70,8 @@ public partial class PdvView : UserControl
         return new TelaDoClienteWindow.DadosDoDescanso(loja.LogoCupom, promocoes);
     }
 
+    private void AoNaoEncontrar() => NexusLS.App.Aparencia.Movimentos.Tremer(CaixaBusca);
+
     private void AoCarregar(object sender, RoutedEventArgs e)
     {
         if (Vm is { } vm)
@@ -79,6 +81,7 @@ public partial class PdvView : UserControl
                 MessageBox.Show(Window.GetWindow(this), mensagem, "Nexus",
                     MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes;
             vm.FocoSolicitado += AoPedirFoco;
+            vm.ProdutoNaoEncontrado += AoNaoEncontrar;
             vm.PropertyChanged += AoMudarPainel;
             vm.CobrarPix = (chave, valor) =>
             {
@@ -97,7 +100,7 @@ public partial class PdvView : UserControl
     // Por isso desligamos o evento ao sair, senão Views antigas continuariam "escutando".
     private void AoDescarregar(object sender, RoutedEventArgs e)
     {
-        if (Vm is { } vm) { vm.FocoSolicitado -= AoPedirFoco; vm.PropertyChanged -= AoMudarPainel; }
+        if (Vm is { } vm) { vm.FocoSolicitado -= AoPedirFoco; vm.ProdutoNaoEncontrado -= AoNaoEncontrar; vm.PropertyChanged -= AoMudarPainel; }
     }
 
     private void AoPedirFoco(AlvoFoco alvo) =>
@@ -151,6 +154,10 @@ public partial class PdvView : UserControl
             e.Handled = true;
             return;
         }
+
+        // 8.7: o selo da tecla pisca azul para o caixa ver que o atalho pegou.
+        if (NexusLS.App.Aparencia.Detalhes.NomeDaTecla(e) is { } nomeDaTecla)
+            NexusLS.App.Aparencia.Detalhes.PiscarSeloDaTecla(this, nomeDaTecla);
 
         switch (e.Key)
         {

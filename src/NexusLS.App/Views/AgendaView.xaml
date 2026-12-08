@@ -189,7 +189,7 @@
                                 <TextBlock Text="{Binding TituloDoDia}" Style="{StaticResource TituloPainel}" />
                             </Border>
 
-                            <ItemsControl ItemsSource="{Binding Compromissos}" ItemTemplate="{StaticResource LinhaDeCompromisso}"
+                            <ItemsControl x:Name="ListaCompromissos" ItemsSource="{Binding Compromissos}" ItemTemplate="{StaticResource LinhaDeCompromisso}"
                                           Visibility="{Binding SemCompromissosNoDia, Converter={StaticResource BoolInverso}}" />
 
                             <local:EstadoVazio Ilustracao="agenda" Tamanho="96" Margin="16,28"

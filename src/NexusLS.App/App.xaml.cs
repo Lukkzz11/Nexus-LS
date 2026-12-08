@@ -118,6 +118,12 @@ public partial class App : Application
         }
         catch (Exception erro) { /* limpeza é só higiene: nunca impede de abrir */ RegistroDeLog.Falha("limpar restos da atualização", erro); }
 
+        NexusLS.App.Aparencia.Movimentos.LigarLeitorDeCodigo(); // flash verde quando o leitor de código lê (8.3)
+        NexusLS.App.Aparencia.Movimentos.LigarJanelasDeDialogo(); // diálogos entram crescendo e o fundo escurece (8.3)
+        NexusLS.App.Aparencia.Detalhes.LigarBotoes(); // apertar encolhe e o foco do teclado ganha anel (8.7)
+        NexusLS.App.Aparencia.Detalhes.LigarConfirmacoes(); // "Salvar" vira "✓ Salvo" e "Copiar" vira "✓ Copiado" (8.7)
+        NexusLS.App.Aparencia.Detalhes.LigarMenusEDicas(); // menus crescem do botão e as dicas entram com fade (8.7)
+        NexusLS.App.Aparencia.Detalhes.LigarTabelas(); // sombra no cabeçalho ao rolar, seta que gira, fade ao filtrar (8.7)
         base.OnStartup(e);
         if (EhGestao)
         {

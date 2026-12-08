@@ -834,6 +834,7 @@ public partial class EstoqueLojaViewModel : ViewModelBase
         }
 
         var nomeTamanho = tamanho.Tamanho;
+        var antes = tamanho.Estoque;
         var produto = await _estoque.AjustarAsync(id, tipo, variacao, Motivo, nomeTamanho);
 
         QuantidadeTexto = "";
@@ -844,7 +845,11 @@ public partial class EstoqueLojaViewModel : ViewModelBase
         var agora = Grade.FirstOrDefault(t => t.Tamanho == nomeTamanho)?.Estoque ?? 0;
         var onde = nomeTamanho == Tamanhos.SemTamanho ? "" : $" (tamanho {nomeTamanho})";
         MostrarSucesso($"Estoque de \"{produto.Nome}\"{onde} atualizado: agora {agora}.");
+        AjusteAplicado?.Invoke(nomeTamanho, antes, agora); // a tela conta o número e pisca a linha (8.3)
     });
+
+    /// <summary>Um ajuste de estoque foi salvo (tamanho, quantidade antes e agora): a tela conta o número e pisca as linhas.</summary>
+    public event Action<string, int, int>? AjusteAplicado;
 
 
     // ================= Apoio =================

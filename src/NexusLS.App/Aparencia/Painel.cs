@@ -16,6 +16,8 @@ namespace NexusLS.App.Aparencia;
 /// <item><c>Conta</c> (TextBlock): o número sobe contando até o valor em 1,1 s, desacelerando. Funciona com
 /// <c>Text</c> ligado ou com o primeiro <c>Run</c> que tem número (os centavos pequenos ficam parados).</item>
 /// <item><c>Barra</c> (em pé) e <c>BarraDeitada</c>: a barra cresce do zero; numa lista, uma depois da outra (60 ms).</item>
+/// <item><c>ContaRapida</c>: igual à Conta, em 0,7 s (o fim da venda no PDV).</item>
+/// <item><c>Placar</c> (TextBlock): o total do PDV rola do valor antigo até o novo a cada item (0,4 s); ao abrir não conta.</item>
 /// <item><c>Depois</c>: aparece por último (a variação "▲ 12%"), quando a contagem termina.</item>
 /// </list>
 /// Anima ao abrir a tela e quando o valor muda (trocar o período). O texto ligado nunca é trocado: a contagem é uma
@@ -52,6 +54,8 @@ public static class Painel
         switch (e.NewValue as string)
         {
             case "Conta":
+            case "ContaRapida":
+            case "Placar":
                 if (fe is not TextBlock tb) return;
                 tb.Loaded += (_, _) => LigarContagem(tb);
                 break;
@@ -72,15 +76,22 @@ public static class Painel
 
     private static void LigarContagem(TextBlock tb)
     {
+        var placar = GetEfeito(tb) == "Placar";
         if (Ligados.TryAdd(tb, new object()))
         {
             if (BindingOperations.GetBindingExpressionBase(tb, TextBlock.TextProperty) is not null)
                 DescTexto.AddValueChanged(tb, (_, _) => Contar(tb, false));
             else if (PrimeiroRun(tb) is { } run)
                 DescRun.AddValueChanged(run, (_, _) => Contar(tb, false));
+            // Num modal que só aparece depois (o troco no fim da venda): conta quando fica visível.
+            if (!placar) tb.IsVisibleChanged += (_, e) => { if (e.NewValue is true) Contar(tb, true); };
         }
-        Contar(tb, true); // abriu a tela (ou voltou a ela)
+        if (placar) tb.SetValue(ContadoProperty, TextoAtual(tb)); // o placar só rola quando o valor muda
+        else Contar(tb, true); // abriu a tela (ou voltou a ela)
     }
+
+    private static string? TextoAtual(TextBlock tb) =>
+        BindingOperations.GetBindingExpressionBase(tb, TextBlock.TextProperty) is not null ? tb.Text : PrimeiroRun(tb)?.Text;
 
     private static Run? PrimeiroRun(TextBlock tb) =>
         tb.Inlines.OfType<Run>().FirstOrDefault(r =>
@@ -96,10 +107,16 @@ public static class Painel
 
         if (DependencyPropertyHelper.GetValueSource(alvo, prop).IsAnimated) return; // é a própria contagem mudando o texto
         var texto = (string?)alvo.GetValue(prop) ?? "";
-        if (!forcar && Equals(tb.GetValue(ContadoProperty), texto)) return; // o mesmo valor (fim da contagem): não conta de novo
+        var anterior = tb.GetValue(ContadoProperty) as string;
+        if (!forcar && Equals(anterior, texto)) return; // o mesmo valor (fim da contagem): não conta de novo
         tb.SetValue(ContadoProperty, texto);
 
-        var quadros = Quadros(texto);
+        var quadros = GetEfeito(tb) switch
+        {
+            "Placar" => Quadros(texto, anterior ?? "", DuracaoPlacar),
+            "ContaRapida" => Quadros(texto, null, DuracaoRapida),
+            _ => Quadros(texto)
+        };
         if (quadros is null || !GerenciadorDeDesempenho.AnimacoesAtivas || !tb.IsVisible)
         {
             Animar(alvo, prop, null);
@@ -118,25 +135,44 @@ public static class Painel
     /// A contagem de 0 até o número do texto, com o resto do texto ("R$ ", "%", " peças") parado em volta.
     /// Nulo quando não há número para contar.
     /// </summary>
-    public static StringAnimationUsingKeyFrames? Quadros(string texto)
+    public static StringAnimationUsingKeyFrames? Quadros(string texto) => Quadros(texto, null, Duracao);
+
+    /// <summary>O placar do total: rola do número de <paramref name="de"/> até o do texto novo (0,4 s).</summary>
+    public static readonly TimeSpan DuracaoPlacar = TimeSpan.FromMilliseconds(400);
+
+    /// <summary>"ContaRapida": a venda concluída inteira cabe em menos de 1 s (8.3).</summary>
+    public static readonly TimeSpan DuracaoRapida = TimeSpan.FromMilliseconds(700);
+
+    /// <summary>
+    /// A contagem do número de <paramref name="de"/> (nulo = do zero) até o número do texto. Nulo quando não há o que
+    /// contar (sem número, ou o mesmo valor).
+    /// </summary>
+    public static StringAnimationUsingKeyFrames? Quadros(string texto, string? de, TimeSpan duracao)
     {
         var m = Numero.Match(texto);
         if (!m.Success) return null;
         var bruto = m.Value;
         var casas = bruto.Contains(',') ? bruto.Length - bruto.IndexOf(',') - 1 : 0;
         var comMilhar = bruto.Contains('.');
-        if (!decimal.TryParse(bruto.Replace(".", ""), NumberStyles.Number, PtBr, out var valor) || valor == 0) return null;
+        if (!decimal.TryParse(bruto.Replace(".", ""), NumberStyles.Number, PtBr, out var valor)) return null;
+        var inicio = 0m;
+        if (de is not null)
+        {
+            var md = Numero.Match(de);
+            if (!md.Success || !decimal.TryParse(md.Value.Replace(".", ""), NumberStyles.Number, PtBr, out inicio)) inicio = 0;
+        }
+        if (valor == inicio) return null;
 
         var formato = (comMilhar ? "N" : "F") + casas;
         var antes = texto[..m.Index];
         var depois = texto[(m.Index + m.Length)..];
-        var anim = new StringAnimationUsingKeyFrames { Duration = Duracao, FillBehavior = FillBehavior.Stop };
+        var anim = new StringAnimationUsingKeyFrames { Duration = duracao, FillBehavior = FillBehavior.Stop };
         const int passos = 33;
         for (var i = 0; i <= passos; i++)
         {
             var q = (double)i / passos;
             var e = 1 - Math.Pow(1 - q, 3); // desacelera no fim, como na web
-            var v = (decimal)e * valor;
+            var v = inicio + (decimal)e * (valor - inicio);
             var mostra = comMilhar || Math.Abs(v) < 1000 ? v.ToString(formato, PtBr) : v.ToString("F" + casas, PtBr);
             anim.KeyFrames.Add(new DiscreteStringKeyFrame(antes + mostra + depois, KeyTime.FromPercent(q)));
         }

@@ -73,6 +73,14 @@ public partial class MensagensClientesViewModel : ViewModelBase
 
     [ObservableProperty] private string _modeloAtual = "";
     [ObservableProperty] private string _previaMensagem = "";
+
+    /// <summary>
+    /// 8.3 (✓ do WhatsApp): a última conversa já foi aberta no WhatsApp. O balão troca o relógio por um ✓. Entregue e
+    /// lida (✓✓ e azul) o Nexus não tem como saber: o envio é feito pela pessoa, no WhatsApp.
+    /// </summary>
+    [ObservableProperty] private bool _previaAberta;
+
+    partial void OnPreviaMensagemChanged(string value) => PreviaAberta = false;
     [ObservableProperty] private int _diasSumido = NexusLS.Core.Consultor.RegraClientesSumidos.DiasSumido;
     [ObservableProperty] private int _totalAniversario;
     [ObservableProperty] private int _totalCobranca;
@@ -239,6 +247,7 @@ public partial class MensagensClientesViewModel : ViewModelBase
             System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(link) { UseShellExecute = true });
         }
         MostrarSucesso($"WhatsApp aberto para {item.Nome}. Confira a mensagem antes de enviar.");
+        PreviaAberta = true;
     }
 
     /// <summary>"Abrir no WhatsApp": abre a conversa do próximo cliente marcado (uma de cada vez) e tira a marcação dele.</summary>

@@ -41,6 +41,7 @@ public sealed class EstadoVazio : StackPanel
     private readonly TextBlock _texto = new() { FontSize = 14, TextAlignment = TextAlignment.Center, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 6, 0, 0), MaxWidth = 460, Visibility = Visibility.Collapsed };
     private readonly Button _botao = new() { HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 16, 0, 0), Visibility = Visibility.Collapsed };
     private readonly TranslateTransform _subida = new();
+    private readonly TranslateTransform _flutua = new(); // só a ilustração flutua; a sombra fica no chão
 
     // Sombra de contato: elipse achatada com degradê radial. Uma cor só serve nos dois temas.
     private static readonly Brush Sombra = CriarSombra();
@@ -58,6 +59,7 @@ public sealed class EstadoVazio : StackPanel
         _palco.Children.Add(_sombra);
         _palco.Children.Add(_imagem);
         _palco.RenderTransform = _subida;
+        _imagem.RenderTransform = _flutua;
 
         _titulo.SetResourceReference(TextBlock.ForegroundProperty, "CorTexto");
         _texto.SetResourceReference(TextBlock.ForegroundProperty, "CorTextoSuave");
@@ -69,9 +71,13 @@ public sealed class EstadoVazio : StackPanel
         Children.Add(_botao);
         AjustarTamanho();
 
-        IsVisibleChanged += (_, e) => { if ((bool)e.NewValue) Entrar(); };
+        IsVisibleChanged += (_, e) =>
+        {
+            if ((bool)e.NewValue) Entrar();
+            else _flutua.BeginAnimation(TranslateTransform.YProperty, null); // fora da tela não fica rodando
+        };
         Loaded += (_, _) => { GerenciadorDeTema.Mudou -= AoMudarTema; GerenciadorDeTema.Mudou += AoMudarTema; CarregarImagem(); };
-        Unloaded += (_, _) => GerenciadorDeTema.Mudou -= AoMudarTema;
+        Unloaded += (_, _) => { GerenciadorDeTema.Mudou -= AoMudarTema; _flutua.BeginAnimation(TranslateTransform.YProperty, null); };
     }
 
     private static Brush CriarSombra()
@@ -136,14 +142,36 @@ public sealed class EstadoVazio : StackPanel
         _botao.Visibility = Acao is not null && !string.IsNullOrEmpty(TextoAcao) ? Visibility.Visible : Visibility.Collapsed;
     }
 
-    /// <summary>Entrada discreta (250 ms), uma vez, sem loop. Respeita "animações do Windows desligadas".</summary>
+    /// <summary>
+    /// Como na web aprovada (8.3): a ilustração entra subindo (16 px, 600 ms) e depois fica flutuando bem de leve
+    /// (5 px, 3,2 s, sem parar enquanto está na tela); o texto aparece logo depois (400 ms, a partir de 250 ms).
+    /// No modo leve aparece pronta e parada.
+    /// </summary>
     private void Entrar()
     {
+        _flutua.BeginAnimation(TranslateTransform.YProperty, null);
         if (!GerenciadorDeDesempenho.AnimacoesAtivas) return;
-        var duracao = TimeSpan.FromMilliseconds(250);
         var suave = new CubicEase { EasingMode = EasingMode.EaseOut };
-        _palco.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, duracao) { EasingFunction = suave });
-        _subida.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(8, 0, duracao) { EasingFunction = suave });
+        var entra = TimeSpan.FromMilliseconds(600);
+        _palco.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, entra) { EasingFunction = suave });
+        _subida.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(16, 0, entra) { EasingFunction = suave });
+        var flutua = new DoubleAnimation(0, -5, TimeSpan.FromSeconds(1.6))
+        {
+            BeginTime = entra, AutoReverse = true, RepeatBehavior = RepeatBehavior.Forever,
+            EasingFunction = new SineEase { EasingMode = EasingMode.EaseInOut }
+        };
+        _flutua.BeginAnimation(TranslateTransform.YProperty, flutua);
+        foreach (var t in new UIElement[] { _titulo, _texto, _botao })
+            t.BeginAnimation(OpacityProperty, new DoubleAnimationUsingKeyFrames
+            {
+                KeyFrames =
+                {
+                    new DiscreteDoubleKeyFrame(0, KeyTime.FromTimeSpan(TimeSpan.Zero)),
+                    new LinearDoubleKeyFrame(0, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(250))),
+                    new LinearDoubleKeyFrame(1, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(650))),
+                },
+                FillBehavior = FillBehavior.Stop
+            });
     }
 
     private static DependencyProperty Registrar(string nome, Action<EstadoVazio, string> mudou) =>

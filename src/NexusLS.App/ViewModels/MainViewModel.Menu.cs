@@ -37,6 +37,7 @@ public partial class MainViewModel
     private void IniciarMenu()
     {
         MenuRecolhido = _servicos.Preferencias.Carregar().MenuRecolhido;
+        IniciarImpressora();
         GerenciadorDeTema.Mudou += _ => AvisarTema();
         Atualizacao.PropertyChanged += (_, e) =>
         {

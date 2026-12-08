@@ -95,15 +95,47 @@ public partial class MainWindow
         }
     }
 
+    // 8.3: o app que acabou de instalar (ou atualizar) ganha um ✓ no selo até o Hub fechar.
+    private static readonly Dictionary<TextBlock, string> SeloAnterior = new();
+    private static readonly HashSet<TextBlock> AcabouDeInstalar = new();
+
     private static void LimparSelo(TextBlock selo, System.Windows.Shapes.Ellipse ponto)
     {
         var t = selo.Text ?? "";
-        var limpo = t.TrimStart('●', '○', ' ');
+        var limpo = t.TrimStart('●', '○', '✓', ' ');
         ponto.Fill = Congelado(t.Contains("Atualiza") ? "#F59E0B"
             : t.Contains("instalado", StringComparison.OrdinalIgnoreCase) && t.Contains("Não") || t.Contains("Opcional") ? "#94A3B8"
             : "#22C55E");
-        if (limpo != t) selo.Text = limpo;
+
+        var instalado = limpo == "Instalado";
+        SeloAnterior.TryGetValue(selo, out var antes);
+        SeloAnterior[selo] = limpo;
+        if (!instalado) AcabouDeInstalar.Remove(selo);
+        else if (antes is not null && antes != "Instalado"
+                 && (antes.Contains("Não", StringComparison.OrdinalIgnoreCase) || antes.StartsWith("Atualiza") || antes == "Presente"))
+        {
+            AcabouDeInstalar.Add(selo);
+            PulsarPonto(ponto);
+        }
+        var final = instalado && AcabouDeInstalar.Contains(selo) ? "✓ Instalado" : limpo;
+        if (final != t) selo.Text = final;
         if (!ReferenceEquals(selo.Foreground, TextoSelo)) selo.Foreground = TextoSelo;
+    }
+
+    /// <summary>O pontinho do selo cresce e volta uma vez (o ✓ de "acabou de instalar").</summary>
+    private static void PulsarPonto(System.Windows.Shapes.Ellipse ponto)
+    {
+        if (!SystemParameters.ClientAreaAnimation) return;
+        var escala = new ScaleTransform(1, 1);
+        ponto.RenderTransformOrigin = new Point(0.5, 0.5);
+        ponto.RenderTransform = escala;
+        var a = new System.Windows.Media.Animation.DoubleAnimation(1, 1.8, TimeSpan.FromMilliseconds(220))
+        {
+            AutoReverse = true,
+            EasingFunction = new System.Windows.Media.Animation.QuadraticEase()
+        };
+        escala.BeginAnimation(ScaleTransform.ScaleXProperty, a);
+        escala.BeginAnimation(ScaleTransform.ScaleYProperty, a);
     }
 
     private static Color Cor(string hex) => (Color)ColorConverter.ConvertFromString(hex);

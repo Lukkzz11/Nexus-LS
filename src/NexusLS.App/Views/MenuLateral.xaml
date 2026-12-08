@@ -1,6 +1,7 @@
 <UserControl x:Class="NexusLS.App.Views.MenuLateral"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:aparencia="clr-namespace:NexusLS.App.Aparencia"
              xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
              xmlns:v="clr-namespace:NexusLS.App.Views">
     <!-- Menu lateral da janela principal (DataContext = MainViewModel), igual à web aprovada. -->
@@ -148,7 +149,7 @@
 
     <!-- Menu lateral como na web: marca e loja em cima, "Recolher menu", os itens e o rodapé
          com Versão, Nuvem, Tema e Usuário. Recolhido mostra só os ícones. -->
-    <Border>
+    <Border x:Name="Raiz" ClipToBounds="True">
         <Border.Style>
             <Style TargetType="Border" BasedOn="{StaticResource PainelMenuEscuro}">
                 <Setter Property="Width" Value="228" />
@@ -321,7 +322,9 @@
                                 <TextBlock Text="{Binding VersaoCurta}" Style="{StaticResource TituloInfoMenu}" AutomationProperties.Name="Versão do programa" />
                                 <TextBlock Text="{Binding VersaoDetalhe}" Style="{StaticResource SubInfoMenu}" />
                             </StackPanel>
-                            <Border Grid.Column="2" Background="#F59E0B" CornerRadius="9" Padding="7,1" VerticalAlignment="Center" Margin="6,0,0,0">
+                            <!-- 8.3: o selo "Novo" pulsa uma vez quando aparece -->
+                            <Border Grid.Column="2" Background="#F59E0B" CornerRadius="9" Padding="7,1" VerticalAlignment="Center" Margin="6,0,0,0"
+                                    aparencia:Movimentos.PulsarAoAbrir="True">
                             <Border.Style>
                                 <Style TargetType="Border">
                                     <Setter Property="Visibility" Value="Collapsed" />
@@ -343,14 +346,67 @@
                     <Button Style="{StaticResource InfoDoMenu}" Command="{Binding AbrirConexaoBancoDeDadosCommand}" ToolTip="{Binding BancoTexto}"
                             AutomationProperties.Name="Nuvem (Firebase)">
                         <StackPanel Orientation="Horizontal">
-                            <!-- Nuvem em estados (8.7): salva com ✓ quando conectada; cortada quando não. -->
+                            <!-- Nuvem em estados (8.7/8.3): setas girando enquanto sincroniza; ao terminar, salva com ✓ (entra com um
+                                 "pop"); cortada quando a conexão cai. -->
                             <Grid Width="18" Height="18" Margin="0,0,4,0" VerticalAlignment="Center">
-                                <v:IconeNexus Nome="nuvemsalva" TextElement.Foreground="#4ADE80" Visibility="{Binding NuvemConectada, Converter={StaticResource BoolVis}}" />
-                                <v:IconeNexus Nome="nuvemcortada" Visibility="{Binding NuvemConectada, Converter={StaticResource BoolInverso}}" />
+                                <v:IconeNexus Nome="nuvemsincronizando" Visibility="{Binding Sincronizacao.Ocupado, Converter={StaticResource BoolVis}}" />
+                                <Grid>
+                                    <Grid.Style>
+                                        <Style TargetType="Grid">
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding Sincronizacao.Ocupado}" Value="True">
+                                                    <Setter Property="Visibility" Value="Collapsed" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Grid.Style>
+                                    <v:IconeNexus Nome="nuvemsalva" TextElement.Foreground="#4ADE80" Visibility="{Binding NuvemConectada, Converter={StaticResource BoolVis}}"
+                                                  aparencia:Movimentos.Surgir="True" />
+                                    <v:IconeNexus Nome="nuvemcortada" Visibility="{Binding NuvemConectada, Converter={StaticResource BoolInverso}}"
+                                                  aparencia:Movimentos.Surgir="True" />
+                                </Grid>
                             </Grid>
                             <StackPanel Style="{StaticResource TextoInfoMenu}">
                                 <TextBlock Text="{Binding NuvemTitulo}" Style="{StaticResource TituloInfoMenu}" AutomationProperties.Name="Situação da nuvem" />
                                 <TextBlock Text="Conexão com a nuvem" Style="{StaticResource SubInfoMenu}" />
+                            </StackPanel>
+                        </StackPanel>
+                    </Button>
+                    <!-- Impressora do cupom (8.7): bolinha de status; caída, fica vermelha e pulsa até voltar -->
+                    <Button Style="{StaticResource InfoDoMenu}" Command="{Binding ConferirImpressoraCommand}" ToolTip="{Binding ImpressoraDetalhe}"
+                            AutomationProperties.Name="Impressora do cupom">
+                        <StackPanel Orientation="Horizontal">
+                            <Grid Width="18" Height="18" Margin="0,0,4,0" VerticalAlignment="Center">
+                                <ui:SymbolIcon Symbol="Print20" FontSize="16" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                <Ellipse x:Name="PontoImpressora" Width="8" Height="8" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,-2,-1"
+                                         RenderTransformOrigin="0.5,0.5" Stroke="{DynamicResource CorMenu}" StrokeThickness="1.5">
+                                    <Ellipse.RenderTransform><ScaleTransform /></Ellipse.RenderTransform>
+                                    <Ellipse.Style>
+                                        <Style TargetType="Ellipse">
+                                            <Setter Property="Fill" Value="#94A3B8" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding ImpressoraOk}" Value="True"><Setter Property="Fill" Value="#4ADE80" /></DataTrigger>
+                                                <DataTrigger Binding="{Binding ImpressoraComProblema}" Value="True">
+                                                    <Setter Property="Fill" Value="#F87171" />
+                                                    <DataTrigger.EnterActions>
+                                                        <BeginStoryboard x:Name="PulsoImpressora">
+                                                            <Storyboard RepeatBehavior="Forever" AutoReverse="True">
+                                                                <DoubleAnimation Storyboard.TargetProperty="RenderTransform.ScaleX" To="1.45" Duration="0:0:0.6" />
+                                                                <DoubleAnimation Storyboard.TargetProperty="RenderTransform.ScaleY" To="1.45" Duration="0:0:0.6" />
+                                                                <DoubleAnimation Storyboard.TargetProperty="Opacity" To="0.55" Duration="0:0:0.6" />
+                                                            </Storyboard>
+                                                        </BeginStoryboard>
+                                                    </DataTrigger.EnterActions>
+                                                    <DataTrigger.ExitActions><StopStoryboard BeginStoryboardName="PulsoImpressora" /></DataTrigger.ExitActions>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Ellipse.Style>
+                                </Ellipse>
+                            </Grid>
+                            <StackPanel Style="{StaticResource TextoInfoMenu}">
+                                <TextBlock Text="{Binding ImpressoraTitulo}" Style="{StaticResource TituloInfoMenu}" AutomationProperties.Name="Situação da impressora" />
+                                <TextBlock Text="{Binding ImpressoraDetalhe}" Style="{StaticResource SubInfoMenu}" />
                             </StackPanel>
                         </StackPanel>
                     </Button>

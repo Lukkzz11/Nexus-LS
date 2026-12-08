@@ -140,11 +140,12 @@ public partial class MainWindow
             }
 
             AtualizadorService.TrocarExecutavel(exeAlvo, arquivoBaixado);
+            var novidadesNexus = NovidadesDe(_versaoDisponivel?.Notas, "pdv", "gestao");
             CarregarStatusVersao();
             _versaoDisponivel = null;
             BrdNovidade.Visibility = Visibility.Collapsed;
             TxtStatusGeral.Text = "Nexus LS atualizado com sucesso para a versão " + versaoInstaladaNova;
-            tarefa.Concluir("Atualizado para a v" + versaoInstaladaNova);
+            tarefa.Concluir("Atualizado para a v" + versaoInstaladaNova, novidadesNexus);
         }
         catch (Exception ex)
         {
@@ -328,6 +329,7 @@ public partial class MainWindow
         PrgAtualizacaoBarTender.Visibility = Visibility.Visible;
         PrgAtualizacaoBarTender.IsIndeterminate = true;
         var versaoBaixando = _versaoDisponivelBarTender.Versao;
+        var novidadesBarTender = NovidadesDe(_versaoDisponivelBarTender.Notas, "bartender");
         TxtStatusGeral.Text = $"Baixando Nexus Etiquetas versão {versaoBaixando}...";
         using var tarefa = NovaTarefa("etiquetas", "Nexus Etiquetas");
 
@@ -365,7 +367,7 @@ public partial class MainWindow
             _versaoDisponivelBarTender = null;
             BrdNovidadeBarTender.Visibility = Visibility.Collapsed;
             TxtStatusGeral.Text = "Nexus Etiquetas atualizado com sucesso para a versão " + versaoBaixando;
-            tarefa.Concluir("Atualizado para a v" + versaoBaixando);
+            tarefa.Concluir("Atualizado para a v" + versaoBaixando, novidadesBarTender);
         }
         catch (Exception ex)
         {
@@ -517,4 +519,9 @@ public partial class MainWindow
             TipoDialogo.Aviso,
             this);
     }
+
+    /// <summary>As linhas das notas da versão que falam deste app (para o "O que mudou" do painel, 8.7).</summary>
+    internal static IReadOnlyList<string> NovidadesDe(string? notas, params string[] apps) =>
+        string.IsNullOrWhiteSpace(notas) ? Array.Empty<string>()
+            : InterpretarNotas(notas).Where(n => apps.Contains(n.Chave)).Select(n => n.Texto).ToList();
 }

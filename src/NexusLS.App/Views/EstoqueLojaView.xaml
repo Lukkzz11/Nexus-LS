@@ -3,6 +3,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
              xmlns:local="clr-namespace:NexusLS.App.Views"
+             xmlns:aparencia="clr-namespace:NexusLS.App.Aparencia"
              x:Name="Raiz"
              Foreground="{DynamicResource CorTexto}">
 
@@ -297,7 +298,8 @@
                     <ToggleButton Style="{StaticResource BotaoAtencao}" Command="{Binding FiltrarAtencaoCommand}" CommandParameter="baixo"
                                   IsChecked="{Binding FiltroAtencao, Mode=OneWay, Converter={StaticResource IgualA}, ConverterParameter=baixo}"
                                   IsEnabled="{Binding ContagemAcabando, Converter={StaticResource MaiorQueZero}}" AutomationProperties.Name="Filtrar acabando">
-                        <TextBlock><Run Text="Acabando " /><Run Text="{Binding ContagemAcabando, Mode=OneWay}" Foreground="{DynamicResource CorAviso}" FontWeight="Bold" /></TextBlock>
+                        <!-- 8.3: o contador "abaixo do mínimo" pulsa uma vez ao abrir a tela -->
+                        <TextBlock aparencia:Movimentos.PulsarAoAbrir="True"><Run Text="Acabando " /><Run Text="{Binding ContagemAcabando, Mode=OneWay}" Foreground="{DynamicResource CorAviso}" FontWeight="Bold" /></TextBlock>
                     </ToggleButton>
                     <Border Style="{StaticResource SeparadorAtencao}" />
                     <ToggleButton Style="{StaticResource BotaoAtencao}" Command="{Binding FiltrarAtencaoCommand}" CommandParameter="semtam"
@@ -604,7 +606,7 @@
             </Border>
 
             <!-- ===== Painel do produto (só com um produto escolhido) ===== -->
-            <Border x:Name="PainelProduto" Grid.Column="2" Style="{StaticResource Painel}" Padding="0"
+            <Border x:Name="PainelProduto" Grid.Column="2" Style="{StaticResource Painel}" Padding="0" aparencia:Movimentos.EntrarDe="Direita"
                     Visibility="{Binding PainelAberto, Converter={StaticResource BoolVis}}">
                 <Grid>
                     <Grid.RowDefinitions>
@@ -1023,6 +1025,7 @@
                                                             <DataGridTemplateColumn.CellTemplate>
                                                                 <DataTemplate>
                                                                     <TextBlock Text="{Binding Quantidade}" FontWeight="Bold" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="4,0"
+                                                                               AutomationProperties.Name="Quantidade em estoque"
                                                                                Style="{StaticResource TextoNivel}" Tag="{Binding NivelQuantidade}" />
                                                                 </DataTemplate>
                                                             </DataGridTemplateColumn.CellTemplate>

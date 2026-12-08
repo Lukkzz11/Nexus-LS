@@ -106,6 +106,8 @@ public sealed class CapturaDeTelas : IDisposable
         Tecla(ComandoTecla.Enter);
         await Espera(() => vm.Etapa == EtapaPdv.Sucesso);
         Capturador.Salvar(vm, Path.Combine(saida, "10-sucesso.png"));
+        Capturador.Rodar(() => vm.SucessoTrocoCliente = "R$ 50,00"); // em dinheiro: o troco grande (8.3)
+        Capturador.Salvar(vm, Path.Combine(saida, "10b-sucesso-troco.png"));
     }
 
     [Fact]

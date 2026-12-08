@@ -31,8 +31,13 @@ public static class Avisos
     public static void Info(string texto) => Mostrar(TipoAviso.Info, texto);
 
     /// <summary>Mostra o aviso na janela ativa (ou na principal). Fora do programa (testes) não faz nada.</summary>
+    /// <summary>Quantos avisos de erro ou alerta já apareceram (o "✓ Salvo" só aparece se nenhum surgiu enquanto salvava).</summary>
+    public static int Problemas => _problemas;
+    private static int _problemas;
+
     public static void Mostrar(TipoAviso tipo, string texto, Window? janela = null)
     {
+        if (tipo is TipoAviso.Erro or TipoAviso.Alerta && !string.IsNullOrWhiteSpace(texto)) Interlocked.Increment(ref _problemas);
         if (string.IsNullOrWhiteSpace(texto) || Application.Current is not { } app) return;
         if (!app.Dispatcher.CheckAccess())
         {

@@ -72,5 +72,12 @@ public abstract partial class ViewModelBase : ObservableObject
         MensagemNoAviso = !string.IsNullOrWhiteSpace(texto);
         _mostrandoAviso = false;
         Views.Avisos.Mostrar(erro ? Views.TipoAviso.Erro : Views.TipoAviso.Sucesso, texto);
+        // 8.7: se o erro cita um campo da tela, o campo treme e a mensagem desliza para baixo dele.
+        if (erro && System.Windows.Application.Current is { } app)
+            app.Dispatcher.BeginInvoke(() =>
+            {
+                var janela = app.Windows.OfType<System.Windows.Window>().FirstOrDefault(w => w.IsActive) ?? app.MainWindow;
+                if (janela is not null) Aparencia.Detalhes.MarcarCampoComErro(janela, texto);
+            });
     }
 }

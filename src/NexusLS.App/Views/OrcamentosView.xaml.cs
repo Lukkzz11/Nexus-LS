@@ -6,7 +6,17 @@ namespace NexusLS.App.Views;
 
 public partial class OrcamentosView : UserControl
 {
-    public OrcamentosView() => InitializeComponent();
+    public OrcamentosView()
+    {
+        InitializeComponent();
+        DataContextChanged += (_, e) =>
+        {
+            if (e.OldValue is OrcamentosViewModel antigo) antigo.VirouPedido -= AoVirarPedido;
+            if (e.NewValue is OrcamentosViewModel vm) vm.VirouPedido += AoVirarPedido;
+        };
+    }
+
+    private void AoVirarPedido() => NexusLS.App.Aparencia.Movimentos.Trocar(CartaoDetalhe);
 
     private void AoDarDoisCliques(object sender, MouseButtonEventArgs e)
     {

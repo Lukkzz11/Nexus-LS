@@ -135,8 +135,18 @@
                 <TextBlock Text="Como fica" FontSize="14" FontWeight="Bold" Foreground="{DynamicResource CorTexto}" Margin="0,0,0,12" />
                 <StackPanel Visibility="{Binding TemPrevia, Converter={StaticResource BoolVis}}">
                     <Border x:Name="Bolha" CornerRadius="10,10,2,10" Padding="12,10" Margin="0,0,0,10" Background="{DynamicResource CorBolhaWhats}" aparencia:Efeitos.Tipo="Balao">
-                        <TextBlock x:Name="TextoBolha" Text="{Binding PreviaMensagem}" TextWrapping="Wrap" FontSize="13.5"
-                                   LineHeight="19.5" Foreground="{DynamicResource CorBolhaWhatsTexto}" AutomationProperties.Name="Como fica a mensagem" />
+                        <StackPanel>
+                            <TextBlock x:Name="TextoBolha" Text="{Binding PreviaMensagem}" TextWrapping="Wrap" FontSize="13.5"
+                                       LineHeight="19.5" Foreground="{DynamicResource CorBolhaWhatsTexto}" AutomationProperties.Name="Como fica a mensagem" />
+                            <!-- 8.3: relógio enquanto não abriu; ✓ quando a conversa foi aberta no WhatsApp (entra com um "pop"). -->
+                            <Grid HorizontalAlignment="Right" Margin="0,4,0,-4">
+                                <TextBlock Text="&#xE823;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="11" Opacity="0.6"
+                                           Foreground="{DynamicResource CorBolhaWhatsTexto}" ToolTip="Ainda não aberta no WhatsApp"
+                                           Visibility="{Binding PreviaAberta, Converter={StaticResource BoolInverso}}" />
+                                <TextBlock Text="✓" FontSize="13" FontWeight="Bold" Opacity="0.7" Foreground="{DynamicResource CorBolhaWhatsTexto}" ToolTip="Aberta no WhatsApp: confira e envie por lá"
+                                           Visibility="{Binding PreviaAberta, Converter={StaticResource BoolVis}}" aparencia:Movimentos.Surgir="True" />
+                            </Grid>
+                        </StackPanel>
                     </Border>
                     <TextBlock Text="O Nexus abre o WhatsApp Web com a mensagem pronta para cada cliente; você confere e envia."
                                FontSize="12.5" Foreground="{DynamicResource CorTextoSuave}" TextWrapping="Wrap" Margin="0,2,0,0" />

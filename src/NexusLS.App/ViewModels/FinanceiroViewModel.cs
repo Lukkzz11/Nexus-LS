@@ -506,8 +506,14 @@ public partial class FinanceiroViewModel : ViewModelBase
         }
         else await _financeiro.PagarAsync(s.Id, PagarForma.Forma);
         MostrarSucesso(s.Lancamento.Tipo == TipoLancamento.Receita ? "Recebimento registrado." : "Pagamento registrado.");
+        // 8.3: a linha é riscada e some antes de a lista se refazer; os saldos contam até o valor novo.
+        var limpar = AnimarContaPaga is null ? null : await AnimarContaPaga(s);
         await CarregarAsync();
+        limpar?.Invoke();
     });
+
+    /// <summary>A tela risca a linha paga e a faz sumir; devolve o que desfazer depois que a lista se refaz.</summary>
+    public Func<LinhaLancamento, Task<Action?>>? AnimarContaPaga { get; set; }
 
     [RelayCommand]
     private Task EstornarAsync() => ExecutarAsync(async () =>

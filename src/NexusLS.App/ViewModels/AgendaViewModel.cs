@@ -114,15 +114,20 @@ public partial class AgendaViewModel : ViewModelBase
         }
 
         var dados = new DadosCompromisso(Titulo, inicio, fim, DiaInteiro, Descricao);
+        int? criado = null;
         if (_editandoId is int id) await _agenda.EditarAsync(id, dados);
-        else await _agenda.CriarAsync(dados);
+        else criado = (await _agenda.CriarAsync(dados)).Id;
 
         var editou = _editandoId is not null;
         Novo();
         ModalAberto = false;
         await RecarregarAsync();
         MostrarSucesso(editou ? "Compromisso atualizado." : "Compromisso criado.");
+        if (criado is int novo) CompromissoCriado?.Invoke(novo);
     });
+
+    /// <summary>Compromisso novo (pelo Id): a tela faz ele entrar no dia com um "pop" (8.3).</summary>
+    public event Action<int>? CompromissoCriado;
 
     [RelayCommand]
     private void AbrirNovo()

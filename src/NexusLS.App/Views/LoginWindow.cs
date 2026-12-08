@@ -26,6 +26,8 @@ public sealed class LoginWindow : Window
     private readonly WrapPanel _cartoes = new() { Margin = new Thickness(0, 8, 0, 18) };
     private readonly ComboBox _lista = new() { DisplayMemberPath = nameof(Funcionario.Nome), MinHeight = 42, FontSize = 15, Margin = new Thickness(0, 8, 0, 18), Visibility = Visibility.Collapsed };
     private readonly PasswordBox _pin = new() { MinHeight = 48, FontSize = 22, MaxLength = 8, Margin = new Thickness(0, 8, 0, 0), Padding = new Thickness(12, 0, 12, 0), VerticalContentAlignment = VerticalAlignment.Center };
+    private readonly PontosDoPin _pontos = new();
+    private readonly Cadeado _cadeado = new() { HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 0, 0, 10), Visibility = Visibility.Collapsed };
     private readonly TextBlock _erro = new() { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 10, 0, 0), MinHeight = 20, FontSize = 13 };
     private readonly Button _entrar = new() { IsDefault = true, MinHeight = 46, FontSize = 15, Margin = new Thickness(0, 4, 0, 0), HorizontalContentAlignment = HorizontalAlignment.Center };
     private readonly StackPanel _painelEntrada = new();
@@ -75,7 +77,10 @@ public sealed class LoginWindow : Window
         _painelEntrada.Children.Add(_cartoes);
         _painelEntrada.Children.Add(_lista);
         _painelEntrada.Children.Add(Rotulo("PIN"));
-        _painelEntrada.Children.Add(_pin);
+        // 8.3: os pontinhos dentro da caixa do PIN enchem a cada número; PIN errado faz a caixa tremer.
+        _pin.Padding = new Thickness(12, 0, 120, 0);
+        _pin.PasswordChanged += (_, _) => _pontos.Mostrar(_pin.Password.Length);
+        _painelEntrada.Children.Add(new Grid { Children = { _pin, _pontos } });
         _painelEntrada.Children.Add(_erro);
         _painelEntrada.Children.Add(_entrar);
         var rodape = new DockPanel { Margin = new Thickness(0, 14, 0, 0), LastChildFill = false };
@@ -117,7 +122,7 @@ public sealed class LoginWindow : Window
         DockPanel.SetDock(rodapeVersao, Dock.Bottom);
         formulario.Children.Add(marca);
         formulario.Children.Add(rodapeVersao);
-        formulario.Children.Add(new StackPanel { VerticalAlignment = VerticalAlignment.Center, Children = { _titulo, _subtitulo, _painelEntrada, _painelRecuperacao } });
+        formulario.Children.Add(new StackPanel { VerticalAlignment = VerticalAlignment.Center, Children = { _cadeado, _titulo, _subtitulo, _painelEntrada, _painelRecuperacao } });
 
         var colunaForm = new Border { Child = formulario, CornerRadius = new CornerRadius(14, 0, 0, 14) };
         colunaForm.SetResourceReference(Border.BackgroundProperty, "CorPainel");
@@ -281,6 +286,16 @@ public sealed class LoginWindow : Window
         try
         {
             Entrou = await _servico.AutenticarAsync(f.Id, _pin.Password);
+            if (NexusLS.App.Aparencia.GerenciadorDeDesempenho.AnimacoesAtivas)
+            {
+                _pontos.Acertou(); // o PIN certo fica verde por um instante (8.3)
+                if (_cadeado.IsVisible)
+                {
+                    _cadeado.Abrir(); // Gestão: o cadeado abre antes de entrar (8.7)
+                    await Task.Delay(380);
+                }
+                else await Task.Delay(250);
+            }
             DialogResult = true;
         }
         catch (RegraDeNegocioException ex)
@@ -288,6 +303,7 @@ public sealed class LoginWindow : Window
             _erro.Text = ex.Message;
             _pin.Clear();
             _pin.Focus();
+            NexusLS.App.Aparencia.Movimentos.Tremer(_pin);
         }
         finally
         {
@@ -341,9 +357,11 @@ public sealed class LoginWindow : Window
     }
 
     /// <summary>Mostra a janela de entrada. Devolve o funcionário que entrou, ou nulo se desistiu.</summary>
-    public static Funcionario? Pedir(FuncionarioService servico, Window? dono)
+    /// <param name="gestao">Entrando na Gestão: um cadeado em cima do título abre quando o PIN está certo (8.7).</param>
+    public static Funcionario? Pedir(FuncionarioService servico, Window? dono, bool gestao = false)
     {
         var janela = new LoginWindow(servico, podeCancelar: dono is not null) { Owner = dono };
+        if (gestao) janela._cadeado.Visibility = Visibility.Visible;
         if (dono is not null) janela.WindowStartupLocation = WindowStartupLocation.CenterOwner;
         return janela.ShowDialog() == true ? janela.Entrou : null;
     }

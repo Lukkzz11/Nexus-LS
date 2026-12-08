@@ -1,6 +1,7 @@
 <UserControl x:Class="NexusLS.App.Views.ComprasView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:aparencia="clr-namespace:NexusLS.App.Aparencia"
              xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
              xmlns:v="clr-namespace:NexusLS.App.Views"
              x:Name="Raiz"
@@ -234,7 +235,7 @@
                                        Margin="30,0,10,0" VerticalAlignment="Center" IsHitTestVisible="False"
                                        Visibility="{Binding Text, ElementName=CaixaProduto, Converter={StaticResource TextoVis}, ConverterParameter=vazio}" />
                         </Grid>
-                        <ListBox ItemsSource="{Binding Resultados}" SelectedItem="{Binding ResultadoSelecionado}" MaxHeight="150"
+                        <ListBox aparencia:Movimentos.Cascata="True" ItemsSource="{Binding Resultados}" SelectedItem="{Binding ResultadoSelecionado}" MaxHeight="150"
                                  Margin="0,4,0,0" AutomationProperties.Name="Resultados da busca" MouseDoubleClick="AoDarDoisCliques">
                             <ListBox.Style>
                                 <Style TargetType="ListBox" BasedOn="{StaticResource {x:Type ListBox}}">

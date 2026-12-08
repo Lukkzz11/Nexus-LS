@@ -357,12 +357,17 @@ public partial class FechamentoViewModel : ViewModelBase
             && !Alcada.Solicitar($"Retirada de {Dinheiro.Formatar(valor)} do caixa (acima de {Dinheiro.Formatar(Alcada.Config().SangriaMaximaSemGerenteCentavos)})."))
             throw new RegraDeNegocioException("Retirada acima do limite: precisa da autorização de um gerente.");
 
-        await _caixa.RegistrarMovimentoAsync(MovimentoSelecionado.Tipo, valor, MovimentoDescricao);
+        var tipo = MovimentoSelecionado.Tipo;
+        await _caixa.RegistrarMovimentoAsync(tipo, valor, MovimentoDescricao);
         MovimentoValorTexto = "";
         MovimentoDescricao = "";
         await AtualizarAsync();
         MostrarSucesso("Movimento registrado.");
+        MovimentoRegistrado?.Invoke(tipo, valor);
     });
+
+    /// <summary>Movimento novo (tipo, centavos): a tela abre a gaveta e mostra o valor saindo ou entrando (8.7).</summary>
+    public event Action<TipoMovimentoCaixa, long>? MovimentoRegistrado;
 
     [RelayCommand]
     private Task FecharAsync() => ExecutarAsync(async () =>

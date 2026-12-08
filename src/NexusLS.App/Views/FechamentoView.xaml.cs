@@ -9,6 +9,8 @@ public partial class FechamentoView : UserControl
         InitializeComponent();
         DataContextChanged += (_, e) =>
         {
+            if (e.OldValue is NexusLS.App.ViewModels.FechamentoViewModel antigo) antigo.MovimentoRegistrado -= AoMovimentar;
+            if (e.NewValue is NexusLS.App.ViewModels.FechamentoViewModel novo) novo.MovimentoRegistrado += AoMovimentar;
             if (e.NewValue is NexusLS.App.ViewModels.FechamentoViewModel vmFechamento)
                 vmFechamento.Confirmar = mensagem => System.Windows.MessageBox.Show(System.Windows.Window.GetWindow(this), mensagem, "Nexus",
                     System.Windows.MessageBoxButton.YesNo, System.Windows.MessageBoxImage.Question) == System.Windows.MessageBoxResult.Yes;
@@ -19,6 +21,15 @@ public partial class FechamentoView : UserControl
                     return dialogo.ShowDialog(System.Windows.Window.GetWindow(this)) == true ? dialogo.FileName : null;
                 };
         };
+    }
+
+    /// <summary>8.7: a gaveta abre; sangria e despesa mostram o valor saindo, reforço e entrada o valor entrando.</summary>
+    private void AoMovimentar(NexusLS.Core.Models.TipoMovimentoCaixa tipo, long centavos)
+    {
+        IconeGaveta.Tocar();
+        var sai = tipo is NexusLS.Core.Models.TipoMovimentoCaixa.Sangria or NexusLS.Core.Models.TipoMovimentoCaixa.Despesa;
+        NexusLS.App.Aparencia.Detalhes.ValorVoando(ValorGaveta, (sai ? "− " : "+ ") + NexusLS.Core.Services.Dinheiro.Formatar(centavos),
+            sai ? NexusLS.App.Aparencia.Movimentos.Vermelho : NexusLS.App.Aparencia.Movimentos.Verde, entrando: !sai);
     }
 
     /// <summary>Enter no troco abre o caixa, como o "Abrir caixa [Enter]" da web.</summary>

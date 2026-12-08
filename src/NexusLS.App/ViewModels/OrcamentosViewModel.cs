@@ -214,7 +214,11 @@ public partial class OrcamentosViewModel : ViewModelBase
         var pedido = await _orcamentos.VirarPedidoAsync(o.Id);
         await RecarregarMantendoAsync(o.Id);
         MostrarSucesso($"Pedido {pedido.Numero} criado. Acompanhe na tela Pedidos.");
+        VirouPedido?.Invoke();
     });
+
+    /// <summary>O orçamento virou pedido: a tela faz o cartão "virar" com um deslize (8.3).</summary>
+    public event Action? VirouPedido;
 
     [RelayCommand]
     private Task RecusarAsync() => ExecutarAsync(async () =>

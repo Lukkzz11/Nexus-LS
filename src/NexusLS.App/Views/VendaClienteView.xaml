@@ -1,6 +1,7 @@
 <UserControl x:Class="NexusLS.App.Views.VendaClienteView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:aparencia="clr-namespace:NexusLS.App.Aparencia"
              xmlns:v="clr-namespace:NexusLS.App.Views"
              Foreground="{DynamicResource CorTexto}">
 
@@ -71,7 +72,7 @@
         <ScrollViewer Grid.Row="3" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
         <StackPanel Margin="0,0,4,0">
         <!-- Cartões dos clientes: clique escolhe, duplo clique (ou Enter na busca) abre o PDV -->
-        <ListBox ItemsSource="{Binding Clientes}" SelectedItem="{Binding Selecionado}"
+        <ListBox aparencia:Movimentos.Cascata="True" ItemsSource="{Binding Clientes}" SelectedItem="{Binding Selecionado}"
                  AutomationProperties.Name="Clientes" MouseDoubleClick="Lista_DuploClique"
                  BorderThickness="0" Background="Transparent" Padding="0">
             <ListBox.Template>

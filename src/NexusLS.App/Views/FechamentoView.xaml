@@ -3,6 +3,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:v="clr-namespace:NexusLS.App.Views"
              xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+             xmlns:aparencia="clr-namespace:NexusLS.App.Aparencia"
              Foreground="{DynamicResource CorTexto}">
 
     <!-- Conferência e histórico do caixa, no layout da web aprovada:
@@ -328,18 +329,37 @@
                                             <ColumnDefinition Width="*" /><ColumnDefinition Width="140" /><ColumnDefinition Width="190" /><ColumnDefinition Width="170" />
                                         </Grid.ColumnDefinitions>
                                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                            <!-- 8.7: a gaveta abre quando entra ou sai dinheiro (sangria, reforço...) -->
                                             <Border Style="{StaticResource IconeForma}">
-                                                <ui:SymbolIcon Symbol="Money24" FontSize="16" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{DynamicResource CorTextoSuave}" />
+                                                <v:IconeNexus x:Name="IconeGaveta" Nome="caixa" Width="17" Height="17" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                              TextElement.Foreground="{DynamicResource CorTextoSuave}" />
                                             </Border>
                                             <TextBlock Text="Dinheiro na gaveta" FontWeight="SemiBold" VerticalAlignment="Center" />
                                         </StackPanel>
-                                        <TextBlock Grid.Column="1" Text="{Binding EsperadoDinheiroValor}" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,20,0" />
+                                        <TextBlock x:Name="ValorGaveta" Grid.Column="1" Text="{Binding EsperadoDinheiroValor}" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,20,0"
+                                                   aparencia:Painel.Efeito="Placar" />
                                         <Grid Grid.Column="2">
                                             <TextBox Style="{StaticResource CampoReais}" AutomationProperties.Name="Dinheiro conferido"
                                                      Text="{Binding ConferidoDinheiroTexto, UpdateSourceTrigger=PropertyChanged}" />
                                             <TextBlock Style="{StaticResource PrefixoReais}" />
                                         </Grid>
-                                        <TextBlock Grid.Column="3" Text="{Binding DiferencaDinheiro}" Tag="{Binding NivelDinheiro}" Style="{StaticResource SeloDiferenca}" />
+                                        <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center">
+                                            <!-- 8.3: bateu, ganha um ✓ que se desenha; a diferença pisca na cor dela quando muda. -->
+                                            <v:CheckAnimado Width="16" Height="16" Margin="12,0,-6,0" Cor="{DynamicResource CorPositivo}">
+                                                <v:CheckAnimado.Style>
+                                                    <Style TargetType="v:CheckAnimado">
+                                                        <Setter Property="Visibility" Value="Collapsed" />
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding NivelDinheiro}" Value="ok">
+                                                                <Setter Property="Visibility" Value="Visible" />
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </v:CheckAnimado.Style>
+                                            </v:CheckAnimado>
+                                            <TextBlock Text="{Binding DiferencaDinheiro}" Tag="{Binding NivelDinheiro}" Style="{StaticResource SeloDiferenca}"
+                                                       aparencia:Movimentos.PiscarAoMudar="True" aparencia:Painel.Efeito="Placar" />
+                                        </StackPanel>
                                     </Grid>
                                 </Border>
                                     <Border BorderBrush="{DynamicResource CorBorda}" BorderThickness="0,0,0,1" Padding="12,0" Height="52">
@@ -359,7 +379,23 @@
                                                      Text="{Binding ConferidoCartaoTexto, UpdateSourceTrigger=PropertyChanged}" />
                                             <TextBlock Style="{StaticResource PrefixoReais}" />
                                         </Grid>
-                                        <TextBlock Grid.Column="3" Text="{Binding DiferencaCartao}" Tag="{Binding NivelCartao}" Style="{StaticResource SeloDiferenca}" />
+                                        <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center">
+                                            <!-- 8.3: bateu, ganha um ✓ que se desenha; a diferença pisca na cor dela quando muda. -->
+                                            <v:CheckAnimado Width="16" Height="16" Margin="12,0,-6,0" Cor="{DynamicResource CorPositivo}">
+                                                <v:CheckAnimado.Style>
+                                                    <Style TargetType="v:CheckAnimado">
+                                                        <Setter Property="Visibility" Value="Collapsed" />
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding NivelCartao}" Value="ok">
+                                                                <Setter Property="Visibility" Value="Visible" />
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </v:CheckAnimado.Style>
+                                            </v:CheckAnimado>
+                                            <TextBlock Text="{Binding DiferencaCartao}" Tag="{Binding NivelCartao}" Style="{StaticResource SeloDiferenca}"
+                                                       aparencia:Movimentos.PiscarAoMudar="True" aparencia:Painel.Efeito="Placar" />
+                                        </StackPanel>
                                     </Grid>
                                 </Border>
                                     <Border BorderBrush="{DynamicResource CorBorda}" BorderThickness="0" Padding="12,0" Height="52">
@@ -379,7 +415,23 @@
                                                      Text="{Binding ConferidoPixTexto, UpdateSourceTrigger=PropertyChanged}" />
                                             <TextBlock Style="{StaticResource PrefixoReais}" />
                                         </Grid>
-                                        <TextBlock Grid.Column="3" Text="{Binding DiferencaPix}" Tag="{Binding NivelPix}" Style="{StaticResource SeloDiferenca}" />
+                                        <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center">
+                                            <!-- 8.3: bateu, ganha um ✓ que se desenha; a diferença pisca na cor dela quando muda. -->
+                                            <v:CheckAnimado Width="16" Height="16" Margin="12,0,-6,0" Cor="{DynamicResource CorPositivo}">
+                                                <v:CheckAnimado.Style>
+                                                    <Style TargetType="v:CheckAnimado">
+                                                        <Setter Property="Visibility" Value="Collapsed" />
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding NivelPix}" Value="ok">
+                                                                <Setter Property="Visibility" Value="Visible" />
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </v:CheckAnimado.Style>
+                                            </v:CheckAnimado>
+                                            <TextBlock Text="{Binding DiferencaPix}" Tag="{Binding NivelPix}" Style="{StaticResource SeloDiferenca}"
+                                                       aparencia:Movimentos.PiscarAoMudar="True" aparencia:Painel.Efeito="Placar" />
+                                        </StackPanel>
                                     </Grid>
                                 </Border>
                                 </StackPanel>

@@ -1,6 +1,7 @@
 <UserControl x:Class="NexusLS.App.Views.CalculadoraPrecosView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:aparencia="clr-namespace:NexusLS.App.Aparencia"
              Foreground="{DynamicResource CorTexto}">
 
     <UserControl.Resources>
@@ -316,7 +317,7 @@
                                             <Border Background="{DynamicResource CorCabecalho}" BorderBrush="{DynamicResource CorBorda}" BorderThickness="1" CornerRadius="8" Padding="16,12">
                                                 <StackPanel>
                                                     <TextBlock Text="Varejo" FontSize="12.5" FontWeight="SemiBold" Foreground="{DynamicResource CorTextoSuave}" />
-                                                    <TextBlock Text="{Binding PrecoSugeridoTexto}" FontSize="32" FontWeight="Bold" Foreground="{DynamicResource CorPrimaria}" Margin="0,2,0,0" />
+                                                    <TextBlock Text="{Binding PrecoSugeridoTexto}" aparencia:Painel.Efeito="Placar" FontSize="32" FontWeight="Bold" Foreground="{DynamicResource CorPrimaria}" Margin="0,2,0,0" />
                                                     <TextBlock Text="{Binding PrecoVarejoArredondadoTexto}" FontSize="12" Foreground="{DynamicResource CorTextoSuave}" Margin="0,2,0,0" />
                                                     <TextBlock Text="{Binding LucroResumoTexto}" FontSize="12" Foreground="{DynamicResource CorPositivo}" Margin="0,4,0,0" />
                                                 </StackPanel>
@@ -334,7 +335,7 @@
                                                             </Grid>
                                                         </StackPanel>
                                                     </Grid>
-                                                    <TextBlock Text="{Binding PrecoAtacadoTexto}" FontSize="32" FontWeight="Bold" Foreground="{DynamicResource CorAviso}" Margin="0,2,0,0" />
+                                                    <TextBlock Text="{Binding PrecoAtacadoTexto}" aparencia:Painel.Efeito="Placar" FontSize="32" FontWeight="Bold" Foreground="{DynamicResource CorAviso}" Margin="0,2,0,0" />
                                                     <TextBlock Text="{Binding PrecoAtacadoArredondadoTexto}" FontSize="12" Foreground="{DynamicResource CorTextoSuave}" Margin="0,2,0,0" />
                                                 </StackPanel>
                                             </Border>

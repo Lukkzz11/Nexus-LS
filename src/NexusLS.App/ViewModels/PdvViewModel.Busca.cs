@@ -10,6 +10,9 @@ namespace NexusLS.App.ViewModels;
 /// <summary>Etapa busca, tamanho e quantidade: achar o produto e colocá-lo no carrinho.</summary>
 public partial class PdvViewModel
 {
+    /// <summary>A busca não achou o produto: a tela faz o campo tremer e ficar vermelho por um instante.</summary>
+    public event Action? ProdutoNaoEncontrado;
+
     // ================= Etapa: busca → tamanho → quantidade =================
 
     private async Task AtualizarResultadosAsync(string texto)
@@ -70,6 +73,7 @@ public partial class PdvViewModel
         if (produto is null)
         {
             MostrarErro($"Nenhum produto encontrado para \"{texto.Trim()}\".");
+            ProdutoNaoEncontrado?.Invoke(); // a tela faz o campo de busca tremer (8.3)
             return;
         }
 

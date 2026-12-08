@@ -94,7 +94,7 @@ public partial class GestaoWindow : Window
         Funcionario? entrou = null;
         if (Sessao.LoginAtivo && !(doBalcao?.PodeAlguma(Permissoes.Gestao) ?? false))
         {
-            entrou = LoginWindow.Pedir(servicos.Funcionarios, dono);
+            entrou = LoginWindow.Pedir(servicos.Funcionarios, dono, gestao: true);
             if (entrou is null) return; // desistiu
             if (!entrou.PodeAlguma(Permissoes.Gestao))
             {
