@@ -65,6 +65,13 @@ public partial class MainWindow : FluentWindow
         };
         vm.AbrirJanelaGestao = item => Views.GestaoWindow.Abrir(App.Servicos, this, item, vm.Zoom, z => vm.Zoom = z, () => vm.LicencaTexto);
         vm.AbrirGestaoComoApp = App.IniciarAppDaGestao;
+        vm.AbrirBuscaUniversal = () => Views.BuscaUniversalWindow.Abrir(this, vm.CriarBuscaUniversal(chave =>
+        {
+            vm.AbrirConfiguracoesCommand.Execute(null);
+            if (Views.ConfiguracoesWindow.Aberta is { } cfg)
+                cfg.Dispatcher.BeginInvoke(() => Aparencia.Detalhes.Descendentes<Views.ConfiguracoesView>(cfg).FirstOrDefault()?.Ir(chave),
+                    System.Windows.Threading.DispatcherPriority.Loaded);
+        }));
         vm.AbrirJanelaConfiguracoes = () => Views.ConfiguracoesWindow.Abrir(App.Servicos, this, vm.Zoom, z => vm.Zoom = z, () => vm.LicencaTexto,
             () => !Seguranca.Sessao.LoginAtivo || Seguranca.Sessao.Atual?.Perfil == NexusLS.Core.Models.PerfilFuncionario.Administrador);
         vm.AtualizarLicenca();

@@ -153,6 +153,23 @@ public partial class MainViewModel : ObservableObject
 
     private void AbrirGestaoCom(ItemMenu item) => AbrirJanelaGestao?.Invoke(item);
 
+    /// <summary>A MainWindow define: abre a busca universal (Ctrl+K, 8.4).</summary>
+    public Action? AbrirBuscaUniversal { get; set; }
+
+    [RelayCommand]
+    private void AbrirBusca() => AbrirBuscaUniversal?.Invoke();
+
+    /// <summary>Monta a busca universal com os serviços: o que ela acha e para onde cada resultado leva.</summary>
+    public NexusLS.App.Busca.BuscaUniversal CriarBuscaUniversal(Action<string> abrirConfiguracao) => new(
+        NexusLS.App.Busca.BuscaUniversal.TelasDoMenu(Ir),
+        NexusLS.App.Busca.BuscaUniversal.PaginasDeConfiguracao(abrirConfiguracao),
+        produtos: async t => await _servicos.Produtos.BuscarAsync(t),
+        abrirProduto: p => { Ir(ItemMenu.EstoqueDaLoja); if (TelaAtual is EstoqueLojaViewModel e) e.Busca = p.Nome; },
+        clientes: Sessao.Pode(Permissao.Clientes) ? async t => await _servicos.Clientes.BuscarAsync(t) : null,
+        abrirCliente: _ => Ir(ItemMenu.Clientes),
+        venda: id => _servicos.Vendas.ObterAsync(id),
+        abrirVenda: v => { Ir(ItemMenu.Caixa); if (TelaAtual is VendasViewModel vv) vv.Data = v.DataHora.Date; });
+
     /// <summary>A MainWindow define: abre a janela própria das Configurações (fora do menu e da Gestão).</summary>
     public Action? AbrirJanelaConfiguracoes { get; set; }
 

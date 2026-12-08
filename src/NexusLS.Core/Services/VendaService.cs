@@ -364,6 +364,28 @@ public class VendaService
         return itens.GroupBy(i => i.Tamanho).ToDictionary(g => g.Key, g => g.Sum(i => i.Quantidade));
     }
 
+    /// <summary>
+    /// Total vendido por dia (vendas válidas) de <paramref name="de"/> até <paramref name="ate"/> (inclusive), opcionalmente
+    /// só de um operador. Dias sem venda não aparecem.
+    /// </summary>
+    public async Task<Dictionary<DateTime, long>> TotaisPorDiaAsync(DateTime de, DateTime ate, string? operador = null)
+    {
+        var inicio = de.Date;
+        var fim = ate.Date.AddDays(1);
+        await using var db = await _fabrica.CreateDbContextAsync();
+        var q = db.Vendas.AsNoTracking().Where(v => !v.Cancelada && v.DataHora >= inicio && v.DataHora < fim);
+        if (!string.IsNullOrWhiteSpace(operador)) q = q.Where(v => v.Operador == operador);
+        var linhas = await q.Select(v => new { v.DataHora, v.TotalCentavos }).ToListAsync();
+        return linhas.GroupBy(v => v.DataHora.Date).ToDictionary(g => g.Key, g => g.Sum(v => v.TotalCentavos));
+    }
+
+    /// <summary>Uma venda pelo número (com itens e cliente), ou nulo se não existir.</summary>
+    public async Task<Venda?> ObterAsync(int id)
+    {
+        await using var db = await _fabrica.CreateDbContextAsync();
+        return await db.Vendas.AsNoTracking().Include(v => v.Itens).Include(v => v.Cliente).FirstOrDefaultAsync(v => v.Id == id);
+    }
+
     /// <summary>Vendas de um dia (padrão: hoje), da mais recente para a mais antiga, incluindo as canceladas.</summary>
     public async Task<List<Venda>> ListarDoDiaAsync(DateTime? dia = null)
     {

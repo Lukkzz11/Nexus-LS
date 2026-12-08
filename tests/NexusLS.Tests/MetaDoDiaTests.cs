@@ -1,0 +1,63 @@
+using NexusLS.Core.Metas;
+using Xunit;
+
+namespace NexusLS.Tests;
+
+public sealed class MetaDoDiaTests
+{
+    private static readonly DateTime Hoje = new(2026, 12, 8); // terça
+
+    [Fact]
+    public void Media_do_mesmo_dia_da_semana_arredondada_em_50()
+    {
+        var totais = new Dictionary<DateTime, long>
+        {
+            [Hoje.AddDays(-7)] = 100_000, [Hoje.AddDays(-14)] = 120_000, [Hoje.AddDays(-21)] = 0, [Hoje.AddDays(-28)] = 131_000,
+            [Hoje.AddDays(-1)] = 999_999, // outro dia da semana: não conta
+        };
+        // média de 100.000, 120.000 e 131.000 = 117.000 → R$ 1.170 → R$ 1.200
+        Assert.Equal(120_000, MetaDoDia.Sugerir(totais, Hoje));
+    }
+
+    [Fact]
+    public void Sem_o_mesmo_dia_usa_a_media_dos_dias_com_venda()
+    {
+        var totais = new Dictionary<DateTime, long> { [Hoje.AddDays(-1)] = 40_000, [Hoje.AddDays(-2)] = 60_000 };
+        Assert.Equal(50_000, MetaDoDia.Sugerir(totais, Hoje));
+    }
+
+    [Fact]
+    public void Sem_venda_nenhuma_nao_ha_meta() => Assert.Equal(0, MetaDoDia.Sugerir(new Dictionary<DateTime, long>(), Hoje));
+
+    [Fact]
+    public void Valor_fixo_vence_e_desligada_zera()
+    {
+        var totais = new Dictionary<DateTime, long> { [Hoje.AddDays(-7)] = 100_000 };
+        Assert.Equal(250_000, MetaDoDia.Valendo(new ConfiguracaoMeta(true, 250_000), totais, Hoje));
+        Assert.Equal(0, MetaDoDia.Valendo(new ConfiguracaoMeta(false), totais, Hoje));
+        Assert.Equal(100_000, MetaDoDia.Valendo(new ConfiguracaoMeta(), totais, Hoje));
+    }
+
+    [Fact]
+    public void Situacao_e_bateu_agora()
+    {
+        var antes = new SituacaoMeta(90_000, 100_000);
+        var depois = new SituacaoMeta(105_000, 100_000);
+        Assert.Equal(0.9, antes.Fracao, 3);
+        Assert.Equal(10_000, antes.FaltaCentavos);
+        Assert.True(MetaDoDia.BateuAgora(antes, depois));
+        Assert.False(MetaDoDia.BateuAgora(depois, new SituacaoMeta(120_000, 100_000)));
+        Assert.False(new SituacaoMeta(10, 0).Batida);
+    }
+
+    [Fact]
+    public void Store_guarda_e_le()
+    {
+        var arq = Path.Combine(Path.GetTempPath(), "meta-" + Guid.NewGuid() + ".json");
+        var s = new ConfiguracaoMetaStore(arq);
+        Assert.True(s.Ler().Ligada);
+        s.Salvar(new ConfiguracaoMeta(false, 300_000));
+        Assert.Equal(new ConfiguracaoMeta(false, 300_000), s.Ler());
+        File.Delete(arq);
+    }
+}

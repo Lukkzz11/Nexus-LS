@@ -16,6 +16,7 @@
         <KeyBinding Key="F1" Command="{Binding IrParaPdvCommand}" />
         <!-- Ctrl+, abre as Configurações (janela própria). -->
         <KeyBinding Key="OemComma" Modifiers="Ctrl" Command="{Binding AbrirConfiguracoesCommand}" />
+        <KeyBinding Key="K" Modifiers="Ctrl" Command="{Binding AbrirBuscaCommand}" />
     </ui:FluentWindow.InputBindings>
 
 

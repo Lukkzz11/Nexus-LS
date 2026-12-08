@@ -116,6 +116,8 @@
         </StackPanel>
     </Grid>
     <!-- Tela de descanso: depois de alguns minutos sem venda vira uma vitrine (Configurações › Vendas › Tela de descanso). -->
+    <!-- 8.4: o item bipado aparece grande com a foto e desce para a lista -->
+    <local:ItemEmDestaque x:Name="Destaque" />
     <local:VitrineDeDescanso x:Name="Descanso" />
     </Grid>
 </Window>

@@ -53,7 +53,14 @@ public partial class PdvView : UserControl
         try { nome = (await App.Servicos.Configuracao.ObterAsync()).NomeLoja; }
         catch (Exception ex) when (ex is not OutOfMemoryException) { /* sem o nome a tela abre assim mesmo */ RegistroDeLog.Falha("ler o nome da loja (tela do cliente)", ex); }
         var descanso = new NexusLS.Core.Vitrine.ConfiguracaoTelaDeDescansoStore(NexusLS.Core.Vitrine.ConfiguracaoTelaDeDescansoStore.CaminhoPadrao());
-        TelaDoClienteWindow.Alternar(vm, nome, Window.GetWindow(this), descanso.Ler, CarregarDescansoAsync);
+        TelaDoClienteWindow.Alternar(vm, nome, Window.GetWindow(this), descanso.Ler, CarregarDescansoAsync, FotoDoProdutoAsync);
+    }
+
+    /// <summary>O arquivo da foto do produto (nulo sem foto), para o item em destaque na tela do cliente (8.4).</summary>
+    private static async Task<string?> FotoDoProdutoAsync(int produtoId)
+    {
+        var p = await App.Servicos.Produtos.ObterAsync(produtoId);
+        return App.Servicos.Fotos.CaminhoDe(p?.FotoArquivo);
     }
 
     /// <summary>A vitrine da tela de descanso: o logo do cupom e as promoções do catálogo (preço promocional e destaques).</summary>

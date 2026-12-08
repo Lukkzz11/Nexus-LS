@@ -64,9 +64,11 @@ public partial class TelaDoClienteWindow : Window
     private Func<DateTime> _relogioDescanso = () => DateTime.Now;
 
     public TelaDoClienteWindow(PdvViewModel pdv, string nomeDaLoja,
-        Func<ConfiguracaoTelaDeDescanso>? configDescanso = null, Func<Task<DadosDoDescanso>>? carregarDescanso = null)
+        Func<ConfiguracaoTelaDeDescanso>? configDescanso = null, Func<Task<DadosDoDescanso>>? carregarDescanso = null,
+        Func<int, Task<string?>>? fotoDoProduto = null)
     {
         InitializeComponent();
+        _fotoDoProduto = fotoDoProduto;
         _pdv = pdv;
         _configDescanso = configDescanso;
         _carregarDescanso = carregarDescanso;
@@ -92,6 +94,7 @@ public partial class TelaDoClienteWindow : Window
             if (e.NewItems is not { Count: > 0 }) return;
             foreach (var item in e.NewItems) _novos.Add(item!);
             Lista.ScrollIntoView(e.NewItems[^1]);
+            if (e.NewItems[^1] is ItemCarrinhoViewModel novo) _ = DestacarAsync(novo);
         }
         pdv.Itens.CollectionChanged += AoMudarItens;
         pdv.PropertyChanged += AoMudarPdv;
@@ -109,13 +112,30 @@ public partial class TelaDoClienteWindow : Window
         };
     }
 
+    private readonly Func<int, Task<string?>>? _fotoDoProduto;
+
+    /// <summary>8.4: o item que acabou de entrar aparece grande com a foto por um instante.</summary>
+    public async Task<bool> DestacarAsync(ItemCarrinhoViewModel item)
+    {
+        string? foto = null;
+        if (_fotoDoProduto is not null)
+        {
+            try { foto = await _fotoDoProduto(item.Linha.ProdutoId); }
+            catch (Exception ex) when (ex is not OutOfMemoryException) { NexusLS.Core.Diagnostico.RegistroDeLog.Falha("achar a foto do item (tela do cliente)", ex); }
+        }
+        if (_fechada) return false;
+        var nome = item.Nome + (item.Linha.Tamanho == NexusLS.Core.Models.Tamanhos.SemTamanho ? "" : $"  ·  tam. {item.Linha.Tamanho}");
+        return Destaque.Mostrar(nome, "R$ " + item.TotalTexto, foto);
+    }
+
     /// <summary>Abre, ou fecha se já estiver aberta.</summary>
     public static void Alternar(PdvViewModel pdv, string nomeDaLoja, Window? dono,
-        Func<ConfiguracaoTelaDeDescanso>? configDescanso = null, Func<Task<DadosDoDescanso>>? carregarDescanso = null)
+        Func<ConfiguracaoTelaDeDescanso>? configDescanso = null, Func<Task<DadosDoDescanso>>? carregarDescanso = null,
+        Func<int, Task<string?>>? fotoDoProduto = null)
     {
         if (_aberta is not null) { _aberta.Close(); return; }
 
-        _aberta = new TelaDoClienteWindow(pdv, nomeDaLoja, configDescanso, carregarDescanso) { Owner = dono };
+        _aberta = new TelaDoClienteWindow(pdv, nomeDaLoja, configDescanso, carregarDescanso, fotoDoProduto) { Owner = dono };
         _aberta.ContentRendered += (s, _) =>
         {
             var janela = (Window)s!;
