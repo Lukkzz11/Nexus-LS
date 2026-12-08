@@ -1,4 +1,4 @@
-﻿<UserControl x:Class="NexusLS.App.Views.RelatoriosView"
+<UserControl x:Class="NexusLS.App.Views.RelatoriosView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:v="clr-namespace:NexusLS.App.Views"
@@ -123,6 +123,8 @@
         <!-- Período: segmentos, datas e exportação (a página já tem o título no cabeçalho do hub) -->
         <DockPanel Grid.Row="1" Margin="0,0,0,12">
             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                <Button Content="Vendas em PDF" Style="{StaticResource BotaoSecundario}" Command="{Binding VendasPdfCommand}" Margin="0,0,8,0"
+                        AutomationProperties.Name="Vendas do período em PDF" />
                 <Button Style="{StaticResource BotaoSecundario}" Command="{Binding ExportarVendasCommand}" AutomationProperties.Name="Exportar vendas (CSV)">
                     <StackPanel Orientation="Horizontal">
                         <TextBlock Text="&#xE896;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="14" VerticalAlignment="Center" Margin="0,0,8,0" />

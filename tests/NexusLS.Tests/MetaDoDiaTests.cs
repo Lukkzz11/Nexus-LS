@@ -61,3 +61,37 @@ public sealed class MetaDoDiaTests
         File.Delete(arq);
     }
 }
+
+public class MetaPorVendedorTests
+{
+    [Fact]
+    public void Le_e_escreve_a_meta_por_vendedor()
+    {
+        var d = NexusLS.Core.Metas.ConfiguracaoMeta.LerPorVendedor("Ana = 800,00\n\n  Bruno=1.250,50 ", out var erro);
+        Assert.Null(erro);
+        var c = new NexusLS.Core.Metas.ConfiguracaoMeta(true, 0, d);
+        Assert.Equal(80_000, c.DoVendedor("ana"));
+        Assert.Equal(125_050, c.DoVendedor(" Bruno "));
+        Assert.Equal(0, c.DoVendedor("Carla"));
+        Assert.Equal(0, c.DoVendedor(null));
+        NexusLS.Core.Metas.ConfiguracaoMeta.LerPorVendedor("Ana 800", out var e1); Assert.NotNull(e1);
+        NexusLS.Core.Metas.ConfiguracaoMeta.LerPorVendedor("Ana = abc", out var e2); Assert.NotNull(e2);
+        var volta = NexusLS.Core.Metas.ConfiguracaoMeta.LerPorVendedor(NexusLS.Core.Metas.ConfiguracaoMeta.TextoPorVendedor(d), out var e3);
+        Assert.Null(e3); Assert.Equal(d.Count, volta.Count);
+    }
+
+    [Fact]
+    public void Arquivo_guarda_e_devolve_a_meta_por_vendedor()
+    {
+        var caminho = Path.Combine(Path.GetTempPath(), "meta-" + Guid.NewGuid() + ".json");
+        try
+        {
+            var store = new NexusLS.Core.Metas.ConfiguracaoMetaStore(caminho);
+            store.Salvar(new NexusLS.Core.Metas.ConfiguracaoMeta(true, 100_000, new() { ["Ana"] = 50_000 }));
+            var lida = store.Ler();
+            Assert.Equal(100_000, lida.ValorFixoCentavos);
+            Assert.Equal(50_000, lida.DoVendedor("Ana"));
+        }
+        finally { File.Delete(caminho); }
+    }
+}

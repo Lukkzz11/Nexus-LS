@@ -450,4 +450,50 @@ public static class DocumentosPdf
             $"Recebi de {Empresa(loja).Nome} a quantia de {Dinheiro.Formatar(salario + comissaoCentavos)}, referente ao período acima.");
         return doc.Gerar();
     }
+
+    // ------------------------------------------------------------------ vendas do período (8.4)
+
+    public static string NomeVendasDoPeriodo(DateTime de, DateTime ate) => $"vendas-do-periodo-{de:yyyy-MM-dd}_a_{ate:yyyy-MM-dd}.pdf";
+
+    /// <summary>Vendas do período: números, vendas por dia, por forma de pagamento e a lista das vendas.</summary>
+    public static byte[] VendasDoPeriodo(RelatorioVendas r, ConfiguracaoLoja loja, byte[]? logoJpeg = null, DateTime? emitidoEm = null)
+    {
+        var periodo = r.De.Date == r.Ate.Date ? r.De.ToString("dd/MM/yyyy", Br) : $"{r.De:dd/MM/yyyy} a {r.Ate:dd/MM/yyyy}";
+        var doc = new PdfDocumento("Vendas do período", Empresa(loja, logoJpeg), emitidoEm, periodo);
+        doc.Secao("Resumo").Campos(new (string, string)[]
+        {
+            ("VENDAS", r.QuantidadeVendas.ToString(Br)), ("TOTAL VENDIDO", Dinheiro.Formatar(r.TotalCentavos)),
+            ("TICKET MÉDIO", Dinheiro.Formatar(r.TicketMedioCentavos)), ("DESCONTOS", Dinheiro.Formatar(r.DescontosCentavos)),
+            ("CANCELADAS (NÃO SOMADAS)", r.QuantidadeCanceladas.ToString(Br))
+        }, 3);
+        if (r.PorDia.Count > 0)
+        {
+            var maior = Math.Max(1, r.PorDia.Max(d => d.TotalCentavos));
+            doc.Secao("Por dia").Tabela(
+                new[] { new ColunaPdf("Dia", 1.6), new ColunaPdf("Vendas", 1, AlinhamentoPdf.Centro), new ColunaPdf("Total", 1.8, AlinhamentoPdf.Direita), new ColunaPdf("", 3) },
+                r.PorDia.OrderBy(d => d.Dia).Select(d => new[]
+                {
+                    d.Dia.ToString("ddd dd/MM", Br), d.Vendas.ToString(Br), Dinheiro.Formatar(d.TotalCentavos),
+                    new string('|', (int)Math.Round(30.0 * d.TotalCentavos / maior))
+                }));
+        }
+        if (r.PorForma.Count > 0)
+            doc.Secao("Por forma de pagamento").Tabela(
+                new[] { new ColunaPdf("Forma", 4), new ColunaPdf("Vendas", 1, AlinhamentoPdf.Centro), new ColunaPdf("Total", 2, AlinhamentoPdf.Direita) },
+                r.PorForma.Select(f => new[] { SelecaoPagamento.Nome(f.Forma), f.Vendas.ToString(Br), Dinheiro.Formatar(f.TotalCentavos) }),
+                new[] { "Total", r.QuantidadeVendas.ToString(Br), Dinheiro.Formatar(r.TotalCentavos) });
+        doc.Secao("Vendas").Tabela(
+            new[]
+            {
+                new ColunaPdf("Nº", 0.8), new ColunaPdf("Data", 1.8), new ColunaPdf("Operador", 2), new ColunaPdf("Pagamento", 2.2),
+                new ColunaPdf("Total", 1.6, AlinhamentoPdf.Direita)
+            },
+            r.Vendas.OrderBy(v => v.DataHora).ThenBy(v => v.Id).Select(v => new[]
+            {
+                "#" + v.Id, v.DataHora.ToString("dd/MM HH:mm", Br), v.Operador ?? "",
+                SelecaoPagamento.Nome(v.FormaPagamento) + (v.Cancelada ? " (CANCELADA)" : ""), Dinheiro.Formatar(v.TotalCentavos)
+            }));
+        doc.Assinaturas(new[] { "Responsável", "Conferido por" });
+        return doc.Gerar();
+    }
 }

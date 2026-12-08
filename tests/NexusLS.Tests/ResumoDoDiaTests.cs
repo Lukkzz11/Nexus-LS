@@ -153,3 +153,21 @@ public class ComprovanteEstreitoTests
         Assert.StartsWith("%PDF", System.Text.Encoding.ASCII.GetString(NexusLS.Core.Pdf.ComprovanteEstreito.Gerar(Venda(true), loja), 0, 4));
     }
 }
+
+public class VendasDoPeriodoPdfTests
+{
+    [Fact]
+    public void Gera_pdf_com_e_sem_vendas()
+    {
+        var de = new DateTime(2026, 12, 1); var ate = new DateTime(2026, 12, 7);
+        var v = new NexusLS.Core.Models.Venda { Id = 1, DataHora = de.AddHours(10), TotalCentavos = 5_000, Operador = "Ana", FormaPagamento = NexusLS.Core.Models.FormaPagamento.Pix };
+        var cheio = new NexusLS.Core.Services.RelatorioVendas(de, ate, new[] { v }, 1, 0, 5_000, 0, 5_000,
+            new[] { new NexusLS.Core.Services.ResumoForma(NexusLS.Core.Models.FormaPagamento.Pix, 1, 5_000) },
+            new[] { new NexusLS.Core.Services.ResumoDia(de, 1, 5_000) });
+        var vazio = new NexusLS.Core.Services.RelatorioVendas(de, ate, new List<NexusLS.Core.Models.Venda>(), 0, 0, 0, 0, 0,
+            new List<NexusLS.Core.Services.ResumoForma>(), new List<NexusLS.Core.Services.ResumoDia>());
+        var loja = new NexusLS.Core.Models.ConfiguracaoLoja();
+        foreach (var r in new[] { cheio, vazio })
+            Assert.StartsWith("%PDF", System.Text.Encoding.ASCII.GetString(NexusLS.Core.Pdf.DocumentosPdf.VendasDoPeriodo(r, loja), 0, 4));
+    }
+}

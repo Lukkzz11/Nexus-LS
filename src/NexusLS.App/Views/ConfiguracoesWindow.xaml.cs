@@ -1,4 +1,4 @@
-﻿using NexusLS.Core.Diagnostico;
+using NexusLS.Core.Diagnostico;
 using System.IO;
 using System.Windows;
 using System.Windows.Input;
@@ -79,6 +79,7 @@ public partial class ConfiguracoesWindow : Window
         var config = new ConfiguracoesViewModel(servicos.Configuracao, servicos.Cupons, servicos.Backup, dialogos, limpar, servicos.Atualizacao);
         config.UsarPreferencias(servicos.Preferencias, aoMudarZoom, licencaTexto);
         config.UsarTelaDeDescanso(new NexusLS.Core.Vitrine.ConfiguracaoTelaDeDescansoStore(NexusLS.Core.Vitrine.ConfiguracaoTelaDeDescansoStore.CaminhoPadrao()));
+        config.UsarMeta(new NexusLS.Core.Metas.ConfiguracaoMetaStore(NexusLS.Core.Metas.ConfiguracaoMetaStore.CaminhoPadrao()));
         config.AoMudarTema = GerenciadorDeTema.Definir;
         config.AoMudarDesempenho = GerenciadorDeDesempenho.Aplicar;
         config.AoMudarMenuRecolhido = v => { if (System.Windows.Application.Current?.MainWindow?.DataContext is MainViewModel principal) principal.DefinirMenuRecolhido(v); };

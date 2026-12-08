@@ -11,7 +11,16 @@ public partial class RelatoriosView : UserControl
         InitializeComponent();
         Loaded += (_, _) =>
         {
-            if (DataContext is RelatoriosViewModel vm) vm.EscolherArquivoParaSalvar = SalvarComo;
+            if (DataContext is RelatoriosViewModel vm)
+            {
+                vm.EscolherArquivoParaSalvar = SalvarComo;
+                vm.ObterLoja = () => App.Servicos.Configuracao.ObterAsync();
+                vm.EscolherPdfParaSalvar = nome =>
+                {
+                    var dialogo = new Microsoft.Win32.SaveFileDialog { FileName = nome, DefaultExt = ".pdf", Filter = "Documento PDF|*.pdf" };
+                    return dialogo.ShowDialog(System.Windows.Window.GetWindow(this)) == true ? dialogo.FileName : null;
+                };
+            }
         };
     }
 

@@ -6,7 +6,36 @@ namespace NexusLS.Core.Metas;
 /// Meta do dia (8.4): ligada por padrão. Sem valor fixo, a meta é sugerida pela média do mesmo dia da semana nas
 /// últimas 4 semanas (os dias com venda), arredondada para cima em R$ 50.
 /// </summary>
-public sealed record ConfiguracaoMeta(bool Ligada = true, long ValorFixoCentavos = 0);
+public sealed record ConfiguracaoMeta(bool Ligada = true, long ValorFixoCentavos = 0, Dictionary<string, long>? PorVendedor = null)
+{
+    /// <summary>A meta combinada para um vendedor (zero/nulo = não tem meta própria).</summary>
+    public long DoVendedor(string? nome)
+    {
+        if (string.IsNullOrWhiteSpace(nome) || PorVendedor is null) return 0;
+        foreach (var (k, v) in PorVendedor) if (string.Equals(k.Trim(), nome.Trim(), StringComparison.OrdinalIgnoreCase)) return Math.Max(0, v);
+        return 0;
+    }
+
+    /// <summary>Lê "Nome = 800,00" (uma por linha). Linha que não dá para entender volta em <paramref name="erro"/>.</summary>
+    public static Dictionary<string, long> LerPorVendedor(string texto, out string? erro)
+    {
+        erro = null;
+        var d = new Dictionary<string, long>(StringComparer.OrdinalIgnoreCase);
+        foreach (var bruta in (texto ?? "").Replace("\r", "").Split((char)10))
+        {
+            var linha = bruta.Trim();
+            if (linha.Length == 0) continue;
+            var corte = linha.LastIndexOf('=');
+            if (corte <= 0 || !Services.Dinheiro.TentarConverter(linha[(corte + 1)..].Trim(), out var valor) || valor <= 0)
+            { erro = $"Não entendi a linha \"{linha}\". Escreva assim: Ana = 800,00"; continue; }
+            d[linha[..corte].Trim()] = valor;
+        }
+        return d;
+    }
+
+    public static string TextoPorVendedor(Dictionary<string, long>? d) =>
+        d is null ? "" : string.Join(Environment.NewLine, d.OrderBy(x => x.Key).Select(x => $"{x.Key} = {Services.Dinheiro.Formatar(x.Value).Replace("R$ ", "")}"));
+}
 
 public sealed class ConfiguracaoMetaStore(string caminho)
 {

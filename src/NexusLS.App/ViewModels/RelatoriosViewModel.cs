@@ -1,4 +1,4 @@
-﻿using System.Collections.ObjectModel;
+using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using NexusLS.Core.Financeiro;
@@ -229,6 +229,25 @@ public partial class RelatoriosViewModel : ViewModelBase
     /// <summary>Salva os itens vendidos no período num CSV (uma linha por item).</summary>
     [RelayCommand]
     private Task ExportarItensAsync() => ExportarAsync("itens", ExportadorCsv.Itens);
+
+    /// <summary>A tela entrega a caixa "Salvar como" dos PDFs e os dados da loja (cabeçalho).</summary>
+    public Func<string, string?> EscolherPdfParaSalvar { get; set; } = _ => null;
+    public Func<Task<ConfiguracaoLoja>>? ObterLoja { get; set; }
+
+    /// <summary>Salva as vendas do período em PDF (padrão Nexus).</summary>
+    [RelayCommand]
+    private Task VendasPdfAsync() => ExecutarAsync(async () =>
+    {
+        if (_atual is null || _atual.Vendas.Count == 0)
+            throw new RegraDeNegocioException("Não há vendas neste período para gerar o PDF.");
+        var caminho = EscolherPdfParaSalvar(NexusLS.Core.Pdf.DocumentosPdf.NomeVendasDoPeriodo(_atual.De, _atual.Ate));
+        if (caminho is null) return;
+        var loja = ObterLoja is null ? new ConfiguracaoLoja() : await ObterLoja();
+        var bytes = NexusLS.Core.Pdf.DocumentosPdf.VendasDoPeriodo(_atual, loja);
+        await System.IO.File.WriteAllBytesAsync(caminho, bytes);
+        NexusLS.Core.Pdf.DocumentosPdf.Registrar(System.IO.Path.GetFileName(caminho), bytes);
+        MostrarSucesso($"PDF salvo: {caminho}");
+    });
 
     private Task ExportarAsync(string tipo, Func<IEnumerable<Venda>, string> gerar) => ExecutarAsync(() =>
     {

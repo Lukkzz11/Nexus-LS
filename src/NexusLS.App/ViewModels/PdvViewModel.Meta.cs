@@ -29,8 +29,11 @@ public partial class PdvViewModel
             var config = LerConfiguracaoMeta();
             if (!config.Ligada) { MetaVisivel = false; _situacaoMeta = null; return; }
             var hoje = DateTime.Today;
-            var totais = await _vendas.TotaisPorDiaAsync(hoje.AddDays(-7 * MetaDoDia.Semanas), hoje);
-            var meta = MetaDoDia.Valendo(config, totais, hoje);
+            // Quem tem meta própria (Configurações > Meta do dia) vê o próprio resultado; os demais, o da loja.
+            var vendedor = NexusLS.Core.Services.OperadorAtual.Nome;
+            var propria = config.DoVendedor(vendedor);
+            var totais = await _vendas.TotaisPorDiaAsync(hoje.AddDays(-7 * MetaDoDia.Semanas), hoje, propria > 0 ? vendedor : null);
+            var meta = propria > 0 ? propria : MetaDoDia.Valendo(config, totais, hoje);
             if (meta <= 0) { MetaVisivel = false; _situacaoMeta = null; return; }
             var depois = new SituacaoMeta(totais.TryGetValue(hoje, out var feito) ? feito : 0, meta);
             var antes = _situacaoMeta;

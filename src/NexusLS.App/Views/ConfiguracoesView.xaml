@@ -1,4 +1,4 @@
-﻿<UserControl x:Class="NexusLS.App.Views.ConfiguracoesView"
+<UserControl x:Class="NexusLS.App.Views.ConfiguracoesView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:v="clr-namespace:NexusLS.App.Views">
@@ -1408,6 +1408,38 @@
                         <CheckBox Margin="0,10,0,0" IsChecked="{Binding AbrirNoPdv}">
                             <TextBlock Text="Abrir o programa direto no PDV (desligado: abre na tela Início; o PDV fica no F1)" TextWrapping="Wrap" />
                         </CheckBox>
+                    </StackPanel>
+                </Border>
+                <!-- Meta do dia (8.4): barra no PDV e no Início, com valor fixo da loja e meta de cada vendedor. -->
+                <Border Style="{StaticResource Painel}" Margin="0,0,0,16" Visibility="{Binding TemMeta, Converter={StaticResource BoolVis}}">
+                    <StackPanel>
+                        <TextBlock Text="Meta do dia" FontSize="18" FontWeight="SemiBold" />
+                        <TextBlock Foreground="{DynamicResource CorTextoSuave}" FontSize="13" TextWrapping="Wrap" Margin="0,4,0,0"
+                                   Text="Uma barra que enche a cada venda, no PDV e no Início. Sem valor fixo, a meta é sugerida pela média do mesmo dia da semana nas últimas semanas. Quem tem meta própria vê o próprio resultado no PDV." />
+                        <CheckBox Margin="0,12,0,0" IsChecked="{Binding MetaLigada}" AutomationProperties.Name="Ligar a meta do dia">
+                            <TextBlock Text="Ligar a meta do dia" TextWrapping="Wrap" />
+                        </CheckBox>
+                        <TextBlock Text="Meta da loja por dia (vazio = sugerida)" Style="{StaticResource Rotulo}" />
+                        <TextBox Text="{Binding MetaValorFixo, UpdateSourceTrigger=PropertyChanged}" Width="140" HorizontalAlignment="Left"
+                                 IsEnabled="{Binding MetaLigada}" AutomationProperties.Name="Meta da loja por dia" />
+                        <TextBlock Text="Meta por vendedor (uma por linha, ex.: Ana = 800,00)" Style="{StaticResource Rotulo}" />
+                        <TextBox Text="{Binding MetaPorVendedor, UpdateSourceTrigger=PropertyChanged}" AcceptsReturn="True" TextWrapping="Wrap"
+                                 Height="84" VerticalScrollBarVisibility="Auto" VerticalContentAlignment="Top"
+                                 IsEnabled="{Binding MetaLigada}" AutomationProperties.Name="Meta por vendedor" />
+                        <Button Content="Salvar meta" Style="{StaticResource BotaoPrimario}" Margin="0,14,0,0" HorizontalAlignment="Left"
+                                Command="{Binding SalvarMetaCommand}" />
+                        <TextBlock Text="{Binding MensagemMeta}" TextWrapping="Wrap" Margin="0,10,0,0">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock">
+                                    <Setter Property="Foreground" Value="{DynamicResource CorPositivo}" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding MensagemMetaEhErro}" Value="True">
+                                            <Setter Property="Foreground" Value="{DynamicResource CorNegativo}" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
                     </StackPanel>
                 </Border>
                 <!-- Tela de descanso do PDV (8.2, nº 4): a tela do cliente vira vitrine depois de alguns minutos sem venda. -->
