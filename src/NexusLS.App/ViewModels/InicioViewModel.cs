@@ -152,10 +152,51 @@ public partial class InicioViewModel : ViewModelBase
     [NotifyPropertyChangedFor(nameof(TudoEmDia))]
     private bool _backupAlerta;
 
+    // ----- Meta do dia e Pulso da loja (8.4) -----
+    [ObservableProperty] private bool _metaVisivel;
+    [ObservableProperty] private double _metaFracao;
+    [ObservableProperty] private string _metaTexto = "";
+    [ObservableProperty] private bool _metaBatida;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(TemPulso))]
+    private NexusLS.Core.Metas.PulsoDaLoja? _pulso;
+    public bool TemPulso => Pulso is not null;
+    [ObservableProperty] private string _pulsoAviso = "";
+
+    /// <summary>A meta de hoje (nulo = sem meta). Quem monta a tela define.</summary>
+    public Func<Task<NexusLS.Core.Metas.SituacaoMeta?>>? ObterMeta { get; set; }
+
+    /// <summary>O pulso de agora. Quem monta a tela define.</summary>
+    public Func<Task<NexusLS.Core.Metas.PulsoDaLoja?>>? ObterPulso { get; set; }
+
+    private async Task AtualizarMetaEPulsoAsync()
+    {
+        try
+        {
+            var m = ObterMeta is null ? null : await ObterMeta();
+            MetaVisivel = m is { TemMeta: true };
+            if (m is { TemMeta: true })
+            {
+                MetaFracao = m.Fracao;
+                MetaBatida = m.Batida;
+                MetaTexto = m.Batida
+                    ? $"Meta batida! {Dinheiro.Formatar(m.FeitoCentavos)} de {Dinheiro.Formatar(m.MetaCentavos)}"
+                    : $"{Dinheiro.Formatar(m.FeitoCentavos)} de {Dinheiro.Formatar(m.MetaCentavos)} · falta {Dinheiro.Formatar(m.FaltaCentavos)}";
+            }
+            Pulso = ObterPulso is null ? null : await ObterPulso();
+            PulsoAviso = Pulso?.Aviso ?? "";
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            NexusLS.Core.Diagnostico.RegistroDeLog.Falha("meta e pulso do Início", ex);
+        }
+    }
+
     [RelayCommand]
     public Task AtualizarAsync() => ExecutarAsync(async () =>
     {
         var r = await _inicio.ObterAsync();
+        await AtualizarMetaEPulsoAsync();
 
         VendasHojeTexto = Dinheiro.Formatar(r.TotalHojeCentavos);
         VendasHojeDetalhe = r.VendasHoje switch

@@ -65,6 +65,15 @@ public static class MetaDoDia
     public static long Valendo(ConfiguracaoMeta c, IReadOnlyDictionary<DateTime, long> totaisPorDia, DateTime hoje) =>
         !c.Ligada ? 0 : c.ValorFixoCentavos > 0 ? c.ValorFixoCentavos : Sugerir(totaisPorDia, hoje);
 
+    /// <summary>Como está a meta de hoje (nulo quando não há meta: desligada ou sem histórico para sugerir).</summary>
+    public static async Task<SituacaoMeta?> SituacaoDeHojeAsync(Services.VendaService vendas, ConfiguracaoMeta config, DateTime hoje)
+    {
+        if (!config.Ligada) return null;
+        var totais = await vendas.TotaisPorDiaAsync(hoje.Date.AddDays(-7 * Semanas), hoje.Date);
+        var meta = Valendo(config, totais, hoje);
+        return meta <= 0 ? null : new SituacaoMeta(totais.TryGetValue(hoje.Date, out var feito) ? feito : 0, meta);
+    }
+
     /// <summary>A venda nova fez a meta virar batida agora (antes não estava)?</summary>
     public static bool BateuAgora(SituacaoMeta antes, SituacaoMeta depois) => !antes.Batida && depois.Batida;
 }

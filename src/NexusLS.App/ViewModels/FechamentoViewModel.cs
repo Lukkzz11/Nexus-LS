@@ -388,6 +388,7 @@ public partial class FechamentoViewModel : ViewModelBase
             : $"Caixa nº {id} conferido com diferença de {Dinheiro.Formatar(f.DiferencaTotalCentavos)} (versão {f.Versao}).";
         MostrarSucesso(fechado);
         EnvioEmAndamento = EnviarNuvemAsync(fechado);
+        CaixaFechado?.Invoke();
     });
 
     /// <summary>
@@ -440,7 +441,14 @@ public partial class FechamentoViewModel : ViewModelBase
             : $"Caixa nº {id} fechado com diferença de {Dinheiro.Formatar(f.DiferencaTotalCentavos)}.";
         MostrarSucesso(fechado);
         EnvioEmAndamento = EnviarNuvemAsync(fechado);
+        CaixaFechado?.Invoke();
     });
+
+    /// <summary>O caixa acabou de ser fechado (a tela mostra o Resumo do dia, 8.4).</summary>
+    public event Action? CaixaFechado;
+
+    /// <summary>Monta o Resumo do dia de hoje. Quem cria a tela define.</summary>
+    public Func<Task<NexusLS.Core.Metas.ResumoDoDia?>>? MontarResumoDoDia { get; set; }
 
     /// <summary>
     /// "Ao fechar, o relatório do dia vai para a Gaveta de PDFs" (texto da web aprovada). Se algo falhar aqui,

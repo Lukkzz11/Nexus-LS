@@ -379,6 +379,17 @@ public class VendaService
         return linhas.GroupBy(v => v.DataHora.Date).ToDictionary(g => g.Key, g => g.Sum(v => v.TotalCentavos));
     }
 
+    /// <summary>Hora e valor de cada venda válida entre as datas (inclusive), da mais antiga para a mais nova.</summary>
+    public async Task<List<(DateTime Hora, long Centavos)>> ListarHorariosAsync(DateTime de, DateTime ate)
+    {
+        var inicio = de.Date;
+        var fim = ate.Date.AddDays(1);
+        await using var db = await _fabrica.CreateDbContextAsync();
+        var linhas = await db.Vendas.AsNoTracking().Where(v => !v.Cancelada && v.DataHora >= inicio && v.DataHora < fim)
+            .OrderBy(v => v.DataHora).Select(v => new { v.DataHora, v.TotalCentavos }).ToListAsync();
+        return linhas.Select(v => (v.DataHora, v.TotalCentavos)).ToList();
+    }
+
     /// <summary>Uma venda pelo número (com itens e cliente), ou nulo se não existir.</summary>
     public async Task<Venda?> ObterAsync(int id)
     {

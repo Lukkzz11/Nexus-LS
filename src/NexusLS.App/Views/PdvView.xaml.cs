@@ -79,6 +79,9 @@ public partial class PdvView : UserControl
 
     private void AoNaoEncontrar() => NexusLS.App.Aparencia.Movimentos.Tremer(CaixaBusca);
 
+    /// <summary>8.4: a meta do dia foi batida: confete de 1 s por cima do PDV (a mensagem já está na barra).</summary>
+    private void AoBaterMeta() => Confete.Soltar(this);
+
     private void AoCarregar(object sender, RoutedEventArgs e)
     {
         if (Vm is { } vm)
@@ -89,6 +92,8 @@ public partial class PdvView : UserControl
                     MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes;
             vm.FocoSolicitado += AoPedirFoco;
             vm.ProdutoNaoEncontrado += AoNaoEncontrar;
+            vm.MetaBateu += AoBaterMeta;
+            _ = vm.AtualizarMetaAsync();
             vm.PropertyChanged += AoMudarPainel;
             vm.CobrarPix = (chave, valor) =>
             {
@@ -107,7 +112,7 @@ public partial class PdvView : UserControl
     // Por isso desligamos o evento ao sair, senão Views antigas continuariam "escutando".
     private void AoDescarregar(object sender, RoutedEventArgs e)
     {
-        if (Vm is { } vm) { vm.FocoSolicitado -= AoPedirFoco; vm.ProdutoNaoEncontrado -= AoNaoEncontrar; vm.PropertyChanged -= AoMudarPainel; }
+        if (Vm is { } vm) { vm.FocoSolicitado -= AoPedirFoco; vm.ProdutoNaoEncontrado -= AoNaoEncontrar; vm.MetaBateu -= AoBaterMeta; vm.PropertyChanged -= AoMudarPainel; }
     }
 
     private void AoPedirFoco(AlvoFoco alvo) =>

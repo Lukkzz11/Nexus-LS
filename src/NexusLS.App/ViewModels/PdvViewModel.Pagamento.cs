@@ -343,6 +343,7 @@ public partial class PdvViewModel
         AtualizarOpcoesSucesso();
         Mensagem = "";
         IrPara(EtapaPdv.Sucesso);
+        _ = AtualizarMetaAsync(aposVenda: true);
 
         // O cupom sai DEPOIS da venda gravada: uma falha da impressora nunca desfaz nem bloqueia a venda.
         try

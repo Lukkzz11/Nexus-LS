@@ -446,6 +446,16 @@
             <!-- ===== Resumo da venda: cartões separados, como na web ===== -->
             <ScrollViewer Grid.Column="2" VerticalScrollBarVisibility="Auto" Focusable="False">
                 <StackPanel>
+                    <!-- Meta do dia (8.4): a barra enche a cada venda; ao bater, confete e mensagem -->
+                    <Border x:Name="CartaoMeta" Style="{StaticResource Painel}" Padding="14,10" Margin="0,0,0,12"
+                            Visibility="{Binding MetaVisivel, Converter={StaticResource BoolVis}}">
+                        <StackPanel>
+                            <TextBlock Text="{Binding MetaTexto}" FontSize="12.5" FontWeight="SemiBold" TextWrapping="Wrap"
+                                       Foreground="{DynamicResource CorTexto}" AutomationProperties.Name="Meta do dia" />
+                            <ProgressBar Minimum="0" Maximum="1" Value="{Binding MetaFracao, Mode=OneWay}" Height="8" Margin="0,8,0,0"
+                                         Foreground="{DynamicResource CorPrimaria}" Background="{DynamicResource CorBorda}" BorderThickness="0" />
+                        </StackPanel>
+                    </Border>
                     <!-- Tabela de preço: Varejo | Atacado (o ativo fica azul; F8 ou Espaço troca) -->
                     <DockPanel Margin="0,0,0,6">
                         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">

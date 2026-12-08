@@ -9,8 +9,8 @@ public partial class FechamentoView : UserControl
         InitializeComponent();
         DataContextChanged += (_, e) =>
         {
-            if (e.OldValue is NexusLS.App.ViewModels.FechamentoViewModel antigo) antigo.MovimentoRegistrado -= AoMovimentar;
-            if (e.NewValue is NexusLS.App.ViewModels.FechamentoViewModel novo) novo.MovimentoRegistrado += AoMovimentar;
+            if (e.OldValue is NexusLS.App.ViewModels.FechamentoViewModel antigo) { antigo.MovimentoRegistrado -= AoMovimentar; antigo.CaixaFechado -= AoFecharOCaixa; }
+            if (e.NewValue is NexusLS.App.ViewModels.FechamentoViewModel novo) { novo.MovimentoRegistrado += AoMovimentar; novo.CaixaFechado += AoFecharOCaixa; }
             if (e.NewValue is NexusLS.App.ViewModels.FechamentoViewModel vmFechamento)
                 vmFechamento.Confirmar = mensagem => System.Windows.MessageBox.Show(System.Windows.Window.GetWindow(this), mensagem, "Nexus",
                     System.Windows.MessageBoxButton.YesNo, System.Windows.MessageBoxImage.Question) == System.Windows.MessageBoxResult.Yes;
@@ -21,6 +21,36 @@ public partial class FechamentoView : UserControl
                     return dialogo.ShowDialog(System.Windows.Window.GetWindow(this)) == true ? dialogo.FileName : null;
                 };
         };
+    }
+
+    /// <summary>8.4: ao fechar o caixa, o Resumo do dia aparece em quatro telas curtas (clicar avança, Esc fecha).</summary>
+    private async void AoFecharOCaixa()
+    {
+        if (DataContext is not NexusLS.App.ViewModels.FechamentoViewModel { MontarResumoDoDia: { } montar }) return;
+        try
+        {
+            if (await montar() is { } resumo)
+                ResumoDoDiaWindow.Abrir(System.Windows.Window.GetWindow(this), resumo, FotoDoCampeaoAsync);
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            NexusLS.Core.Diagnostico.RegistroDeLog.Falha("resumo do dia", ex);
+        }
+    }
+
+    private static async Task<System.Windows.Media.ImageSource?> FotoDoCampeaoAsync(int produtoId)
+    {
+        var p = await App.Servicos.Produtos.ObterAsync(produtoId);
+        var caminho = App.Servicos.Fotos.CaminhoDe(p?.FotoArquivo);
+        if (caminho is null || !System.IO.File.Exists(caminho)) return null;
+        var b = new System.Windows.Media.Imaging.BitmapImage();
+        b.BeginInit();
+        b.CacheOption = System.Windows.Media.Imaging.BitmapCacheOption.OnLoad;
+        b.DecodePixelWidth = 400;
+        b.UriSource = new Uri(caminho);
+        b.EndInit();
+        b.Freeze();
+        return b;
     }
 
     /// <summary>8.7: a gaveta abre; sangria e despesa mostram o valor saindo, reforço e entrada o valor entrando.</summary>

@@ -86,7 +86,14 @@ public partial class MainViewModel : ObservableObject
         }
     }
 
-    [RelayCommand] private void IrParaInicio() => Abrir(new InicioViewModel(_servicos.Inicio, _servicos.Backup, Ir, null, _servicos.Agenda, new ConsultorViewModel(_servicos.Consultor, Ir), EstadoDaProtecaoAtual), ItemMenu.Inicio);
+    [RelayCommand]
+    private void IrParaInicio() => Abrir(new InicioViewModel(_servicos.Inicio, _servicos.Backup, Ir, null, _servicos.Agenda, new ConsultorViewModel(_servicos.Consultor, Ir), EstadoDaProtecaoAtual)
+    {
+        ObterMeta = () => NexusLS.Core.Metas.MetaDoDia.SituacaoDeHojeAsync(_servicos.Vendas,
+            new NexusLS.Core.Metas.ConfiguracaoMetaStore(NexusLS.Core.Metas.ConfiguracaoMetaStore.CaminhoPadrao()).Ler(), DateTime.Now),
+        ObterPulso = async () => NexusLS.Core.Metas.PulsoDaLoja.Montar(
+            await _servicos.Vendas.ListarHorariosAsync(DateTime.Today.AddDays(-7 * NexusLS.Core.Metas.PulsoDaLoja.Semanas), DateTime.Today), DateTime.Now),
+    }, ItemMenu.Inicio);
 
     private EstadoDaProtecao EstadoDaProtecaoAtual() => new(
         _servicos.SenhaDosBackups.Ligada,
@@ -105,8 +112,23 @@ public partial class MainViewModel : ObservableObject
     [RelayCommand] private void IrParaCaixa() => Abrir(new VendasViewModel(_servicos.Vendas, _servicos.Cupons, _servicos.Caixa,
         new FechamentoViewModel(_servicos.Caixa, _servicos.Configuracao, _servicos.RelatorioCaixa)
         {
-            EnviarParaNuvem = () => _servicos.NuvemLoja.EnviarNoFechamentoAsync()
+            EnviarParaNuvem = () => _servicos.NuvemLoja.EnviarNoFechamentoAsync(),
+            MontarResumoDoDia = MontarResumoDeHojeAsync
         }, _servicos.Clientes, _servicos.Configuracao, _servicos.Pedidos), ItemMenu.Caixa);
+    /// <summary>O Resumo do dia (8.4): as vendas de hoje, o campeão, a hora de pico, a semana passada e a meta.</summary>
+    private async Task<NexusLS.Core.Metas.ResumoDoDia?> MontarResumoDeHojeAsync()
+    {
+        var hoje = DateTime.Today;
+        var semanaPassada = hoje.AddDays(-7);
+        var vendas = await _servicos.Vendas.ListarHorariosAsync(semanaPassada, hoje);
+        var doDia = vendas.Where(v => v.Hora.Date == hoje).ToList();
+        var totalSemanaPassada = vendas.Where(v => v.Hora.Date == semanaPassada).Sum(v => v.Centavos);
+        var campeao = (await _servicos.Relatorios.MaisVendidosAsync(hoje, hoje, limite: 1)).FirstOrDefault();
+        var meta = await NexusLS.Core.Metas.MetaDoDia.SituacaoDeHojeAsync(_servicos.Vendas,
+            new NexusLS.Core.Metas.ConfiguracaoMetaStore(NexusLS.Core.Metas.ConfiguracaoMetaStore.CaminhoPadrao()).Ler(), DateTime.Now);
+        return NexusLS.Core.Metas.ResumoDoDia.Montar(hoje, doDia, totalSemanaPassada, campeao, meta);
+    }
+
     [RelayCommand] private void IrParaTrocas() => Abrir(new TrocasViewModel(_servicos.Trocas, _servicos.Cupons), ItemMenu.Trocas);
     [RelayCommand]
     private void IrParaOrcamentos() => Abrir(new OrcamentosViewModel(_servicos.Orcamentos, _servicos.Produtos, _servicos.Clientes,
