@@ -215,3 +215,25 @@ public sealed class ResumoDoDiaJanelaTests
         Assert.False(Capturador.Rodar(() => janela!.IsVisible));
     }
 }
+
+/// <summary>A janela de Novidades (8.8): páginas, Próximo e fim.</summary>
+public sealed class NovidadesJanelaTests
+{
+    [Fact]
+    public void Avanca_pelas_paginas_e_fecha_no_fim()
+    {
+        var paginas = new[]
+        {
+            new NexusLS.Core.Novidades.PaginaDeNovidade("", "Um", "Primeira."),
+            new NexusLS.Core.Novidades.PaginaDeNovidade("", "Dois", "Segunda.")
+        };
+        NovidadesWindow? janela = null;
+        Capturador.Rodar(() => { janela = new NovidadesWindow(paginas, "1.2.190") { Left = -20000, Top = 0, ShowActivated = false }; janela.Show(); });
+        Assert.Equal(2, Capturador.Rodar(() => janela!.TotalDePaginas));
+        Assert.Equal(0, Capturador.Rodar(() => janela!.PaginaAtual));
+        Capturador.Rodar(() => janela!.Avancar());
+        Assert.Equal(1, Capturador.Rodar(() => janela!.PaginaAtual));
+        Capturador.Rodar(() => janela!.Avancar());
+        Assert.False(Capturador.Rodar(() => janela!.IsVisible));
+    }
+}

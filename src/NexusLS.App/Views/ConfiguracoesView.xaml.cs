@@ -1,4 +1,4 @@
-﻿using System.ComponentModel;
+using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls;
 using NexusLS.App.ViewModels;
@@ -206,4 +206,7 @@ public partial class ConfiguracoesView : UserControl
     private void AbrirConfigPagamento(object sender, System.Windows.RoutedEventArgs e) =>
         new ConfiguracaoPagamentosWindow(App.Servicos.PagamentosConfig, App.Servicos.PixRepo, App.Servicos.Pix)
         { Owner = System.Windows.Window.GetWindow(this) }.ShowDialog();
+
+    private void OQueMudou_Click(object sender, RoutedEventArgs e) =>
+        NovidadesWindow.Abrir(Window.GetWindow(this), NexusLS.Core.Atualizacao.VersaoPrograma.Atual().ToString());
 }

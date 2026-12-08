@@ -122,7 +122,11 @@ public partial class MainWindow : FluentWindow
 
         // Só depois da janela desenhada: no Loaded ela ainda está invisível, e a caixa de avisos (que pertence a ela)
         // ficava escondida, sem ícone na barra, travando o Nexus como se não tivesse aberto.
-        ContentRendered += async (_, _) => await AvisarAoAbrirAsync(vm);
+        ContentRendered += async (_, _) =>
+        {
+            MostrarNovidadesSeForPreciso();
+            await AvisarAoAbrirAsync(vm);
+        };
 
         // Atualização: as perguntas ficam aqui (janela); a consulta ao abrir é silenciosa e nunca atrapalha o uso.
         vm.Atualizacao.Confirmar = texto =>
@@ -206,6 +210,21 @@ public partial class MainWindow : FluentWindow
         {
             // Os avisos são só lembretes: se não der para consultar, o Nexus abre normalmente.
             RegistroDeLog.Falha("montar os avisos de abertura", erro);
+        }
+    }
+
+    /// <summary>8.8: na primeira abertura depois de atualizar, a tela "Novidades" aparece (uma vez por versão), antes do PDV.</summary>
+    private void MostrarNovidadesSeForPreciso()
+    {
+        try
+        {
+            var versao = NexusLS.Core.Atualizacao.VersaoPrograma.Atual().ToString();
+            var store = new NexusLS.Core.Novidades.NovidadesVistasStore(NexusLS.Core.Novidades.NovidadesVistasStore.CaminhoPadrao());
+            if (NexusLS.Core.Novidades.Novidades.DeveMostrar(store.Ler(), versao)) Views.NovidadesWindow.Abrir(this, versao, store);
+        }
+        catch (Exception erro) when (erro is not OutOfMemoryException)
+        {
+            RegistroDeLog.Falha("mostrar as novidades", erro);
         }
     }
 }

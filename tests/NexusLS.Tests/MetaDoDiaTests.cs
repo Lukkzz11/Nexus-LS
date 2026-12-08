@@ -95,3 +95,29 @@ public class MetaPorVendedorTests
         finally { File.Delete(caminho); }
     }
 }
+
+public class NovidadesTests
+{
+    [Fact]
+    public void So_mostra_uma_vez_por_versao()
+    {
+        Assert.True(NexusLS.Core.Novidades.Novidades.DeveMostrar(null, "1.2.190"));
+        Assert.True(NexusLS.Core.Novidades.Novidades.DeveMostrar("1.2.189", "1.2.190"));
+        Assert.False(NexusLS.Core.Novidades.Novidades.DeveMostrar("1.2.190", "1.2.190"));
+        Assert.All(NexusLS.Core.Novidades.Novidades.Paginas, p => { Assert.NotEmpty(p.Titulo); Assert.NotEmpty(p.Frase); });
+    }
+
+    [Fact]
+    public void Arquivo_lembra_a_versao_vista()
+    {
+        var caminho = Path.Combine(Path.GetTempPath(), "nov-" + Guid.NewGuid() + ".json");
+        try
+        {
+            var store = new NexusLS.Core.Novidades.NovidadesVistasStore(caminho);
+            Assert.Null(store.Ler());
+            store.Marcar("1.2.190");
+            Assert.Equal("1.2.190", store.Ler());
+        }
+        finally { File.Delete(caminho); }
+    }
+}
