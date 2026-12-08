@@ -230,6 +230,18 @@ public sealed class IconeNexus : Viewbox
                 Estado(Escala(outra), ScaleTransform.ScaleYProperty, 1.1);
                 break;
             }
+            case "gestao":
+            {
+                // painel de números aprovado em 08/12/2026: as barras sobem e descem quando o mouse entra
+                Linha(Retangulo(3, 4, 18, 12.5, 2.2) + " M9,20.5 H15 M12,16.5 V20.5", null, menu);
+                foreach (var (x, topo, alvo) in new[] { (7.5, 11.5, 1.7), (12.0, 8.0, 0.6), (16.5, 10.0, 1.4) })
+                {
+                    var barra = Parte(x, 13.5);
+                    Linha(FormattableString.Invariant($"M{x},13.5 V{topo}"), barra, menu);
+                    Estado(Escala(barra), ScaleTransform.ScaleYProperty, alvo);
+                }
+                break;
+            }
             case "relatorios":
             {
                 Linha("M3,21 H21", null, menu);

@@ -1,4 +1,4 @@
-﻿<UserControl x:Class="NexusLS.App.Views.MenuLateral"
+<UserControl x:Class="NexusLS.App.Views.MenuLateral"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:aparencia="clr-namespace:NexusLS.App.Aparencia"
@@ -280,7 +280,7 @@
                 <TextBlock Text="Gestão" Style="{StaticResource SecaoDoMenu}" Visibility="{Binding VerGestao, Converter={StaticResource BoolVis}}" />
                 <Button Tag="Gestao" Visibility="{Binding VerGestao, Converter={StaticResource BoolVis}}" AutomationProperties.Name="Gestão" ToolTip="Abre o app de Gestão: relatórios, financeiro, compras, funcionários, empresa e configurações. Pede o PIN de um gerente ou administrador." Style="{StaticResource ItemDoMenu}" Command="{Binding AbrirGestaoCommand}">
                     <StackPanel Orientation="Horizontal">
-                        <ui:SymbolIcon Symbol="LockClosed24" Style="{StaticResource IconeDoMenu}" />
+                        <v:IconeNexus Nome="gestao" Style="{StaticResource IconeNexusDoMenu}" />
                         <TextBlock Text="Gestão" Style="{StaticResource RotuloMenu}" />
                     </StackPanel>
                 </Button>
