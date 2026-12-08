@@ -85,6 +85,8 @@ public sealed class LoginWindow : Window
         _painelEntrada.Children.Add(Rotulo("PIN"));
         // 8.3: os pontinhos dentro da caixa do PIN enchem a cada número; PIN errado faz a caixa tremer.
         _pin.Padding = new Thickness(12, 0, 120, 0);
+        _pin.PasswordChar = ' '; // só as bolinhas à direita mostram o PIN, sem asteriscos
+        _pin.CaretBrush = Brushes.Transparent;
         _pin.PasswordChanged += (_, _) => _pontos.Mostrar(_pin.Password.Length);
         _painelEntrada.Children.Add(new Grid { Children = { _pin, _pontos } });
         _painelEntrada.Children.Add(_erro);
