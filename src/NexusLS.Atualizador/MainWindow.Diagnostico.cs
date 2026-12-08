@@ -187,6 +187,64 @@ public partial class MainWindow
         }
     }
 
+    // ==================== ARRUMAR ARQUIVOS E ÍCONES (seção 7, passo 11) ====================
+
+    /// <summary>A pasta onde o Nexus está instalado (a do NexusLS.exe; sem ele, a do exe que acabou de ser instalado).</summary>
+    private string PastaDaInstalacao(string? exeInstalado)
+    {
+        var nexus = TxtCaminhoExe.Text.Trim();
+        if (!string.IsNullOrWhiteSpace(nexus) && File.Exists(nexus)) return Path.GetDirectoryName(nexus)!;
+        if (!string.IsNullOrWhiteSpace(exeInstalado)) return Path.GetDirectoryName(exeInstalado)!;
+        return AppContext.BaseDirectory;
+    }
+
+    /// <summary>
+    /// Última etapa de toda instalação (o exe já foi trocado e conferido por <see cref="ArrumarInstalacao.TrocarEConferir"/>): refaz os
+    /// atalhos com o ícone novo e manda o Windows recarregar os ícones. Nunca derruba a instalação: problema vira aviso.
+    /// </summary>
+    private async Task ArrumarDepoisDeInstalarAsync(TarefaInstalacao? tarefa, string? exeInstalado, ArrumarInstalacao.Conferencia? conferencia)
+    {
+        tarefa?.Etapa("Arrumando atalhos e ícones…");
+        try
+        {
+            if (exeInstalado is not null)
+            {
+                if (conferencia == ArrumarInstalacao.Conferencia.NaoDeu)
+                    throw new InvalidOperationException($"O arquivo instalado ({Path.GetFileName(exeInstalado)}) ficou diferente do pacote. Feche o programa e use \"Arrumar arquivos e ícones\" no Diagnóstico.");
+                if (conferencia == ArrumarInstalacao.Conferencia.Corrigido)
+                    RegistroDeLog.Info($"{Path.GetFileName(exeInstalado)} estava diferente do pacote e foi copiado de novo.");
+            }
+            var pasta = PastaDaInstalacao(exeInstalado);
+            var resultado = await Task.Run(() => ArrumarInstalacao.RefazerAtalhosERecarregar(pasta));
+            foreach (var aviso in resultado.Avisos) RegistroDeLog.Info("Atalhos: " + aviso);
+        }
+        catch (InvalidOperationException) { throw; }
+        catch (Exception erro) { RegistroDeLog.Falha("arrumar atalhos e ícones depois de instalar", erro); }
+    }
+
+    private async void BtnArrumarIcones_Click(object sender, RoutedEventArgs e)
+    {
+        BtnArrumarIcones.IsEnabled = false;
+        TxtStatusGeral.Text = "Arrumando atalhos e ícones…";
+        try
+        {
+            var pasta = PastaDaInstalacao(null);
+            var resultado = await Task.Run(() => ArrumarInstalacao.RefazerAtalhosERecarregar(pasta));
+            TxtStatusGeral.Text = "Atalhos e ícones: " + resultado.Resumo;
+            var nl = Environment.NewLine;
+            var texto = resultado.Resumo + nl + nl
+                + "Os ícones da Área de Trabalho, do Menu Iniciar e da barra de tarefas foram recarregados. Se algum ainda estiver com o desenho antigo, ele troca em alguns segundos."
+                + (resultado.Avisos.Count > 0 ? nl + nl + "Avisos:" + nl + string.Join(nl, resultado.Avisos.Take(5)) : "")
+                + nl + nl + "Para conferir se os programas estão iguais à versão oficial, use \"Verificar atualizações\" de cada app.";
+            JanelaDialogo.Mostrar("Arquivos e ícones", texto, resultado.Avisos.Count > 0 ? TipoDialogo.Aviso : TipoDialogo.Sucesso, this);
+        }
+        catch (Exception ex)
+        {
+            JanelaDialogo.Mostrar("Erro", "Não deu para arrumar os atalhos: " + ex.Message, TipoDialogo.Erro, this);
+        }
+        finally { BtnArrumarIcones.IsEnabled = true; }
+    }
+
     // ==================== ATALHO DO WINDOWS ====================
 
     private void BtnCriarAtalhoDesktop_Click(object sender, RoutedEventArgs e)

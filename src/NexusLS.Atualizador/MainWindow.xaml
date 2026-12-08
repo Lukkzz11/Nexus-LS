@@ -1593,6 +1593,12 @@
                                         <TextBlock Text="Pasta de dados" VerticalAlignment="Center" />
                                     </StackPanel>
                                 </Button>
+                                <Button x:Name="BtnArrumarIcones" Style="{StaticResource BotaoHeroGhost}" Margin="0,0,10,0" Click="BtnArrumarIcones_Click" ToolTip="Refaz os atalhos dos apps do Nexus com o ícone novo e manda o Windows recarregar os ícones">
+                                    <StackPanel Orientation="Horizontal">
+                                        <Path Data="{StaticResource IconeAtalho}" Width="12" Height="12" Fill="#FFFFFF" Stretch="Uniform" Margin="0,0,8,0" VerticalAlignment="Center" />
+                                        <TextBlock Text="Arrumar arquivos e ícones" VerticalAlignment="Center" />
+                                    </StackPanel>
+                                </Button>
                                 <Button x:Name="BtnExecutarDiagnostico" Style="{StaticResource BotaoHeroPrimario}" Click="BtnExecutarDiagnostico_Click">
                                     <StackPanel Orientation="Horizontal">
                                         <Path Data="{StaticResource IconePlay}" Width="12" Height="12" Fill="#FFFFFF" Stretch="Uniform" Margin="0,0,8,0" VerticalAlignment="Center" />

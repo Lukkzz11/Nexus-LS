@@ -264,8 +264,9 @@ public partial class MainWindow
             if (File.Exists(destino))
                 File.Copy(destino, Path.Combine(pasta, "NexusLojaOnline.anterior.exe"), overwrite: true);
 
-            AtualizadorService.TrocarExecutavel(destino, baixado);
+            var conferencia = await Task.Run(() => ArrumarInstalacao.TrocarEConferir(destino, baixado));
             CriarAtalhosLojaOnline(destino);
+            await ArrumarDepoisDeInstalarAsync(tarefa, destino, conferencia);
 
             TxtStatusGeral.Text = $"Nexus Catálogo v{info.Versao} {(atualizando ? "atualizado" : "instalado")} com sucesso.";
             tarefa.Concluir(atualizando ? $"Atualizado para a v{info.Versao}" : $"v{info.Versao} instalado • atalho na Área de Trabalho");
@@ -352,7 +353,8 @@ public partial class MainWindow
 
             tarefa.Etapa("Instalando…");
             File.Copy(exe, Path.Combine(Path.GetDirectoryName(exe)!, "NexusLojaOnline.anterior.exe"), overwrite: true);
-            AtualizadorService.TrocarExecutavel(exe, baixado);
+            var conferencia = await Task.Run(() => ArrumarInstalacao.TrocarEConferir(exe, baixado));
+            await ArrumarDepoisDeInstalarAsync(tarefa, exe, conferencia);
             tarefa.Concluir($"Atualizado para a v{res.Nova.Versao}");
             _infoLojaOnline = res.Nova;
             CarregarStatusVersaoLojaOnline();

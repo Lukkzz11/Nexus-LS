@@ -17,7 +17,9 @@ public static class AplicadorDeAtualizacao
 
         try
         {
-            AtualizadorService.TrocarExecutavel(exe, arquivoNovo);
+            // Troca e confere o instalado com o baixado (tamanho e SHA-256); diferente, copia de novo (seção 7, passo 11).
+            if (ArrumarInstalacao.TrocarEConferir(exe, arquivoNovo) == ArrumarInstalacao.Conferencia.NaoDeu)
+                throw new InvalidOperationException("O programa instalado ficou diferente da atualização baixada. Feche o Nexus e atualize de novo pelo Nexus Hub.");
         }
         catch (UnauthorizedAccessException)
         {

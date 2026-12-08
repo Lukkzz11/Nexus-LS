@@ -139,7 +139,8 @@ public partial class MainWindow
                 File.Copy(exeAlvo, backup, overwrite: true);
             }
 
-            AtualizadorService.TrocarExecutavel(exeAlvo, arquivoBaixado);
+            var conferencia = await Task.Run(() => ArrumarInstalacao.TrocarEConferir(exeAlvo, arquivoBaixado));
+            await ArrumarDepoisDeInstalarAsync(tarefa, exeAlvo, conferencia);
             var novidadesNexus = NovidadesDe(_versaoDisponivel?.Notas, "pdv", "gestao");
             CarregarStatusVersao();
             _versaoDisponivel = null;
@@ -362,7 +363,8 @@ public partial class MainWindow
                 File.Copy(exeAlvo, backup, overwrite: true);
             }
 
-            AtualizadorService.TrocarExecutavel(exeAlvo, arquivoBaixado);
+            var conferencia = await Task.Run(() => ArrumarInstalacao.TrocarEConferir(exeAlvo, arquivoBaixado));
+            await ArrumarDepoisDeInstalarAsync(tarefa, exeAlvo, conferencia);
             CarregarStatusVersaoBarTender();
             _versaoDisponivelBarTender = null;
             BrdNovidadeBarTender.Visibility = Visibility.Collapsed;

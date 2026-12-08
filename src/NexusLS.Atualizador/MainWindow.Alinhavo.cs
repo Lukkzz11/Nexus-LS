@@ -313,6 +313,7 @@ public partial class MainWindow
             await Task.Run(() => InstalacaoAlinhavo.Instalar(zip, destino));
             _exeAlinhavo = Path.Combine(destino, ExeAlinhavo);
             CriarAtalhosAlinhavo(_exeAlinhavo);
+            await ArrumarDepoisDeInstalarAsync(tarefa, null, null);
 
             TxtStatusGeral.Text = $"Alinhavo v{info.Versao} {(atualizando ? "atualizado" : "instalado")} com sucesso.";
             tarefa.Concluir(atualizando ? $"Atualizado para a v{info.Versao}" : $"v{info.Versao} instalado • atalho na Área de Trabalho");

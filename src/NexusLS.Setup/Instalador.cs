@@ -251,7 +251,9 @@ public sealed class Instalador
             foreach (var (nome, caminho) in baixados)
             {
                 var destinoFinal = Path.Combine(_op.Pasta, nome);
-                AtualizadorService.TrocarExecutavel(destinoFinal, caminho);
+                // Troca e confere o instalado com o baixado (tamanho e SHA-256); diferente, copia de novo.
+                if (ArrumarInstalacao.TrocarEConferir(destinoFinal, caminho) == ArrumarInstalacao.Conferencia.NaoDeu)
+                    throw new IOException($"{nome} ficou diferente do arquivo baixado depois de instalar. Feche o programa e rode o instalador de novo.");
             }
 
             // 4b. Alinhavo: pacote que já vem dentro do instalador (sem Rust nem internet no destino)
@@ -275,6 +277,15 @@ public sealed class Instalador
                 progresso.Report((94, "Criando atalhos na Área de Trabalho e Menu Iniciar…"));
                 CriarAtalhos(ObterProgramasComAtalho());
             }
+
+            // 6b. Atalhos antigos do Nexus ganham o ícone novo e o Windows recarrega os ícones (seção 7, passo 11)
+            progresso.Report((96, "Arrumando atalhos e ícones…"));
+            try
+            {
+                var arrumado = ArrumarInstalacao.RefazerAtalhosERecarregar(_op.Pasta);
+                foreach (var aviso in arrumado.Avisos) RegistroDeLog.Info("Atalhos: " + aviso);
+            }
+            catch (Exception erro) { RegistroDeLog.Falha("arrumar atalhos e ícones", erro); }
 
             // 7. Registro de Desinstalação no Painel de Controle do Windows
             RegistrarDesinstalacao();

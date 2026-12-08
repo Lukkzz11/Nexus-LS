@@ -252,6 +252,7 @@ public sealed class TarefaInstalacao : IDisposable
         Girar();
         // Baixou e conferiu: as duas primeiras ganham ✓ e "Instalando" passa a girar.
         if (texto.StartsWith("Instal", StringComparison.OrdinalIgnoreCase)) { Feitas(2); MarcarAtual(2); }
+        else if (texto.StartsWith("Arrum", StringComparison.OrdinalIgnoreCase)) { Feitas(3); MarcarAtual(3); }
     }
 
     /// <param name="novidades">"O que mudou" (até 3 linhas): entram em cascata depois do ✓.</param>

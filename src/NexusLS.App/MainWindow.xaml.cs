@@ -125,6 +125,7 @@ public partial class MainWindow : FluentWindow
         ContentRendered += async (_, _) =>
         {
             MostrarNovidadesSeForPreciso();
+            _ = ArrumarAtalhosSeAtualizouAsync();
             await AvisarAoAbrirAsync(vm);
         };
 
@@ -210,6 +211,30 @@ public partial class MainWindow : FluentWindow
         {
             // Os avisos são só lembretes: se não der para consultar, o Nexus abre normalmente.
             RegistroDeLog.Falha("montar os avisos de abertura", erro);
+        }
+    }
+
+    /// <summary>
+    /// Seção 7, passo 11: na primeira abertura de cada versão (vale para quem atualizou pelo próprio Nexus, pelo Hub ou pelo
+    /// instalador), os atalhos do Nexus ganham o ícone novo e o Windows recarrega os ícones. Uma vez por versão, em segundo plano.
+    /// </summary>
+    private static async Task ArrumarAtalhosSeAtualizouAsync()
+    {
+        try
+        {
+            var exe = Environment.ProcessPath;
+            if (exe is null || !string.Equals(System.IO.Path.GetFileName(exe), "NexusLS.exe", StringComparison.OrdinalIgnoreCase)) return; // desenvolvimento
+            var versao = NexusLS.Core.Atualizacao.VersaoPrograma.Atual().ToString();
+            var marca = System.IO.Path.Combine(NexusLS.Core.Data.PastasDoUsuario.LocalAppData, "NexusLS", "atalhos-arrumados.txt");
+            if (System.IO.File.Exists(marca) && (await System.IO.File.ReadAllTextAsync(marca)).Trim() == versao) return;
+            var resultado = await Task.Run(() => NexusLS.Core.Atualizacao.ArrumarInstalacao.RefazerAtalhosERecarregar(System.IO.Path.GetDirectoryName(exe)!));
+            foreach (var aviso in resultado.Avisos) RegistroDeLog.Info("Atalhos: " + aviso);
+            System.IO.Directory.CreateDirectory(System.IO.Path.GetDirectoryName(marca)!);
+            await System.IO.File.WriteAllTextAsync(marca, versao);
+        }
+        catch (Exception erro) when (erro is not OutOfMemoryException)
+        {
+            RegistroDeLog.Falha("arrumar atalhos e ícones depois de atualizar", erro);
         }
     }
 
