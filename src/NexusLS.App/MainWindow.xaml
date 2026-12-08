@@ -55,6 +55,31 @@
                     </ContentControl.LayoutTransform>
                 </ContentControl>
 
+                <!-- 8.9: aviso "Caixa ainda aberto" (no lugar do popup que travava a tela). Desce no topo ao tentar sair com o caixa aberto. -->
+                <Border x:Name="AvisoCaixa" Grid.RowSpan="2" Visibility="Collapsed" HorizontalAlignment="Center" VerticalAlignment="Top" Width="440"
+                        Panel.ZIndex="60" Margin="0,4,0,0" Background="{DynamicResource CorPainel}" BorderBrush="{DynamicResource CorBorda}"
+                        BorderThickness="1" CornerRadius="12" Padding="14,12" AutomationProperties.Name="Aviso de caixa aberto">
+                    <Border.RenderTransform><TranslateTransform x:Name="DeslocaAvisoCaixa" Y="0" /></Border.RenderTransform>
+                    <Border.Effect><DropShadowEffect BlurRadius="22" ShadowDepth="4" Direction="270" Opacity="0.22" Color="#0D1526" /></Border.Effect>
+                    <Grid>
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                        <Viewbox Width="30" Height="30" VerticalAlignment="Center">
+                            <Canvas Width="24" Height="24">
+                                <Path Stroke="#C27A00" StrokeThickness="1.9" StrokeLineJoin="Round" Data="M5.8,3 H18.2 A1.8,1.8 0 0 1 20,4.8 V10 H4 V4.8 A1.8,1.8 0 0 1 5.8,3 Z M8,6.5 H12" />
+                                <Path x:Name="GavetaAvisoCaixa" Stroke="#C27A00" StrokeThickness="1.9" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                                      Data="M3,12 H21 V19 A1.5,1.5 0 0 1 19.5,20.5 H4.5 A1.5,1.5 0 0 1 3,19 Z M8,16 H16">
+                                    <Path.RenderTransform><TranslateTransform x:Name="DeslocaGaveta" Y="0" /></Path.RenderTransform>
+                                </Path>
+                            </Canvas>
+                        </Viewbox>
+                        <StackPanel Grid.Column="1" Margin="12,0,12,0" VerticalAlignment="Center">
+                            <TextBlock Text="Caixa ainda aberto" FontWeight="SemiBold" FontSize="14" Foreground="{DynamicResource CorTexto}" />
+                            <TextBlock Text="Confira antes de sair" FontSize="12.5" Foreground="{DynamicResource CorTextoSuave}" />
+                        </StackPanel>
+                        <Button Grid.Column="2" Content="Conferir" Style="{StaticResource BotaoPrimario}" Padding="14,6" VerticalAlignment="Center" Click="ConferirCaixa_Click" />
+                    </Grid>
+                </Border>
+
                 <!-- 8.10: aviso de atualização flutuando no canto, para a tela não pular nem se desmontar quando ele aparece.
                      Só aparece quando há versão nova. Nada é instalado sem o usuário clicar. -->
                 <Border x:Name="AvisoAtualizacao" Grid.RowSpan="2" DataContext="{Binding Atualizacao}" Visibility="{Binding TemNovaVersao, Converter={StaticResource BoolVis}}"

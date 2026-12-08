@@ -10,13 +10,54 @@ namespace NexusLS.App;
 public partial class MainWindow : FluentWindow
 {
     private bool _semTravaDeCaixa;
+    private readonly System.Windows.Threading.DispatcherTimer _fimAvisoCaixa = new() { Interval = TimeSpan.FromSeconds(9) };
+
+    /// <summary>8.9: em vez do popup que travava, um aviso desce no topo da tela e o botão leva à conferência do caixa.</summary>
+    private void MostrarAvisoCaixa()
+    {
+        AvisoCaixa.Visibility = System.Windows.Visibility.Visible;
+        if (Aparencia.GerenciadorDeDesempenho.AnimacoesAtivas)
+        {
+            DeslocaAvisoCaixa.BeginAnimation(System.Windows.Media.TranslateTransform.YProperty, new System.Windows.Media.Animation.DoubleAnimation(-22, 0, TimeSpan.FromMilliseconds(450))
+            { EasingFunction = new System.Windows.Media.Animation.BackEase { EasingMode = System.Windows.Media.Animation.EasingMode.EaseOut, Amplitude = 0.4 } });
+            DeslocaGaveta.BeginAnimation(System.Windows.Media.TranslateTransform.YProperty, new System.Windows.Media.Animation.DoubleAnimationUsingKeyFrames
+            {
+                Duration = TimeSpan.FromSeconds(2.4), RepeatBehavior = System.Windows.Media.Animation.RepeatBehavior.Forever,
+                KeyFrames =
+                {
+                    new System.Windows.Media.Animation.LinearDoubleKeyFrame(0, TimeSpan.FromSeconds(.35)),
+                    new System.Windows.Media.Animation.LinearDoubleKeyFrame(3.2, TimeSpan.FromSeconds(.85)),
+                    new System.Windows.Media.Animation.LinearDoubleKeyFrame(3.2, TimeSpan.FromSeconds(1.7)),
+                    new System.Windows.Media.Animation.LinearDoubleKeyFrame(0, TimeSpan.FromSeconds(2.2)),
+                }
+            });
+        }
+        _fimAvisoCaixa.Stop();
+        _fimAvisoCaixa.Tick -= FimAvisoCaixa;
+        _fimAvisoCaixa.Tick += FimAvisoCaixa;
+        _fimAvisoCaixa.Start();
+    }
+
+    private void FimAvisoCaixa(object? remetente, EventArgs e)
+    {
+        _fimAvisoCaixa.Stop();
+        AvisoCaixa.Visibility = System.Windows.Visibility.Collapsed;
+        DeslocaGaveta.BeginAnimation(System.Windows.Media.TranslateTransform.YProperty, null);
+    }
+
+    private void ConferirCaixa_Click(object sender, System.Windows.RoutedEventArgs e)
+    {
+        FimAvisoCaixa(null, EventArgs.Empty);
+        if (DataContext is MainViewModel vm) vm.IrParaCaixaCommand.Execute(null);
+    }
+
     private DateTime _ultimaAtividade = DateTime.Now;
 
     /// <summary>
     /// Depois de alguns minutos sem mouse nem teclado (se a preferência estiver ligada), fecha a Gestão e pede o PIN de novo.
     /// Só vale com login ativo; sem funcionários cadastrados não há quem bloquear.
     /// </summary>
-    private void IniciarBloqueioPorInatividade(ViewModels.MainViewModel vm)
+    private void IniciarBloqueioPorInatividade(MainViewModel vm)
     {
         System.Windows.Input.InputManager.Current.PreProcessInput += (_, e) =>
         {
@@ -106,10 +147,7 @@ public partial class MainWindow : FluentWindow
                 var aberto = Task.Run(() => App.Servicos.Caixa.ObterAbertoAsync()).GetAwaiter().GetResult();
                 if (aberto is null) return;
                 e.Cancel = true;
-                CaixaDeMensagem.Mostrar(this,
-                    "O caixa ainda está aberto. Feche o caixa (conferência do dia) antes de sair do Nexus.",
-                    "Fechar o caixa", System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Information);
-                vm.IrParaCaixaCommand.Execute(null);
+                MostrarAvisoCaixa();
             }
             catch (Exception erro)
             {
@@ -156,7 +194,7 @@ public partial class MainWindow : FluentWindow
     /// Ao abrir, junta os avisos ligados (estoque baixo, contas a pagar, backup atrasado) numa janela só, uma vez.
     /// Nunca atrapalha a abertura: se algo falhar, o Nexus abre normalmente.
     /// </summary>
-    private async Task AvisarAoAbrirAsync(ViewModels.MainViewModel vm)
+    private async Task AvisarAoAbrirAsync(MainViewModel vm)
     {
         try
         {
