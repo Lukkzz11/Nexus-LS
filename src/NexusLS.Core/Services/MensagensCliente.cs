@@ -8,7 +8,7 @@ public static class MensagensCliente
     public const int MaximoCaracteres = 600;
 
     public const string CobrancaPadrao =
-        "Olá, {cliente}! Aqui é da {loja}. Passando para lembrar que há {vencido} em aberto e vencido na sua conta (vencimento em {vencimento}). Qualquer dúvida é só responder aqui. Obrigado!";
+        CobrancaTela; // 8.14: o mesmo texto da web aprovada (aba Mensagens)
 
     public const string AniversarioPadrao =
         "Olá, {cliente}! A equipe da {loja} deseja um feliz aniversário, com muita saúde e sucesso! Sempre que quiser passar por aqui, será muito bem-vindo(a).";
@@ -26,7 +26,7 @@ public static class MensagensCliente
     public const string NovidadePadrao =
         "Oi {nome}! Chegou coleção nova na {loja}. Vem conferir!";
 
-    public static readonly string[] Campos = { "{cliente}", "{loja}", "{valor}", "{vencido}", "{vencimento}" };
+    public static readonly string[] Campos = { "{nome}", "{loja}", "{divida}", "{vencido}", "{vencimento}" };
     public static readonly string[] CamposAniversario = { "{cliente}", "{loja}", "{idade}" };
     public static readonly string[] CamposSumido = { "{cliente}", "{loja}", "{dias}" };
 

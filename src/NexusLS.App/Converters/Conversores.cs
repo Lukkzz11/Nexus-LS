@@ -145,3 +145,11 @@ public class ValorDoDicionarioConverter : IMultiValueConverter
 
     public object[] ConvertBack(object? value, Type[] targetTypes, object? parameter, CultureInfo culture) => throw new NotSupportedException();
 }
+
+/// <summary>Item do checklist que está ok (começa com ✔): fica verde; o resto, vermelho.</summary>
+public sealed class ComecaComOkConverter : IValueConverter
+{
+    public object Convert(object value, Type targetType, object parameter, CultureInfo culture) =>
+        value is string s && s.StartsWith('✔');
+    public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) => Binding.DoNothing;
+}

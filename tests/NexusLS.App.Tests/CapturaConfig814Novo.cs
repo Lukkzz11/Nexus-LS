@@ -1,4 +1,4 @@
-using System.IO;
+﻿using System.IO;
 using System.Windows;
 using NexusLS.App.ViewModels;
 using NexusLS.App.Views;
@@ -94,6 +94,50 @@ public sealed class CapturaConfig814Novo : IDisposable
         CapturarJanela("cfg-814-pagamentos-claro.png");
         Capturador.Rodar(() => NexusLS.App.Aparencia.GerenciadorDeTema.Aplicar(true));
         try { CapturarJanela("cfg-814-pagamentos-escuro.png"); }
+        finally { Capturador.Rodar(() => NexusLS.App.Aparencia.GerenciadorDeTema.Aplicar(false)); }
+    }
+
+    [Fact]
+    public void Gera_configuracoes_814_backup_e_nuvem()
+    {
+        var saida = Saida();
+        if (saida is null) return;
+
+        Directory.CreateDirectory(_pastaTmp);
+        var bancoArq = Path.Combine(_pastaTmp, "pdv.db");
+        File.WriteAllText(bancoArq, "x");
+        var store = new NexusLS.Core.Backup.ConfiguracaoBackupStore(Path.Combine(_pastaTmp, "backup.json"));
+        store.Salvar(new NexusLS.Core.Backup.ConfiguracaoBackup { Pasta = Path.Combine(_pastaTmp, "bk"), IntervaloHoras = 24, Manter = 20, UltimoBackup = DateTime.Today.AddHours(14) });
+        var gestor = new NexusLS.Core.Backup.GestorBackup(new NexusLS.Core.Backup.BackupService(bancoArq), store);
+        var config = new ConfiguracaoService(_banco.Fabrica);
+        var vm = new ConfiguracoesViewModel(config, new CupomService(_banco.Fabrica, config, new ImpressoraDeMentira()), gestor);
+        vm.SenhaBackups = new NexusLS.Core.Backup.SenhaDosBackups(Path.Combine(_pastaTmp, "senha.json"), new ProtetorFalso());
+
+        var firebase = new ConfiguracaoFirebaseStore(Path.Combine(_pastaTmp, "firebase.json"), new ProtetorFalso());
+        var operacional = new NexusLS.Core.Sincronizacao.Operacional.ConfiguracaoOperacionalStore(Path.Combine(_pastaTmp, "operacional.json"));
+        var erp = new NexusLS.Core.Importacao.Erp.ConfiguracaoErpStore(Path.Combine(_pastaTmp, "erp.json"));
+
+        void Capturar(string sufixo)
+        {
+            Capturador.Desenhar(() =>
+            {
+                var v = new ConfiguracoesView { DataContext = vm };
+                v.Ir("backup");
+                return v;
+            }, Path.Combine(saida, $"cfg-814-backup-{sufixo}.png"), 1440, 860);
+            Capturador.Desenhar(() =>
+            {
+                var w = new ConexaoBancoWindow(firebase, operacional, erp, null);
+                var conteudo = (FrameworkElement)w.Content;
+                w.Content = null;
+                conteudo.SetResourceReference(System.Windows.Controls.Control.BackgroundProperty, "CorFundo");
+                return new System.Windows.Controls.Border { Child = conteudo, Background = (System.Windows.Media.Brush)Application.Current.FindResource("CorFundo") };
+            }, Path.Combine(saida, $"cfg-814-nuvem-{sufixo}.png"), 620, 900);
+        }
+
+        Capturar("claro");
+        Capturador.Rodar(() => NexusLS.App.Aparencia.GerenciadorDeTema.Aplicar(true));
+        try { Capturar("escuro"); }
         finally { Capturador.Rodar(() => NexusLS.App.Aparencia.GerenciadorDeTema.Aplicar(false)); }
     }
 }

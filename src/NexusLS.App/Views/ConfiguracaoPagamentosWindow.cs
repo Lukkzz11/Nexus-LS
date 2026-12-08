@@ -26,6 +26,7 @@ public sealed class ConfiguracaoPagamentosWindow : Window
     private readonly TextBox _validade = new() { Margin = new Thickness(0, 0, 0, 10) };
     private readonly TextBlock _mensagem = new() { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 8, 0, 0) };
     private readonly ListBox _historico = new() { Height = 150, Margin = new Thickness(0, 6, 0, 0) };
+    private readonly TextBlock _semCobrancas = new() { Text = "Nenhuma cobrança Pix ainda. Elas aparecem aqui quando o PDV gerar o primeiro QR Code.", FontSize = 12.5, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 10, 0, 4) };
     private readonly ConfiguracaoPagamentos _config;
 
     public ConfiguracaoPagamentosWindow(ConfiguracaoPagamentosStore store, RepositorioPixSqlite repo, ServicoPix pix)
@@ -130,7 +131,7 @@ public sealed class ConfiguracaoPagamentosWindow : Window
         divMp.SetResourceReference(Border.BorderBrushProperty, "CorLinhaGrade");
         corpoMp.Children.Add(divMp);
 
-        corpoMp.Children.Add(Rotulo(_config.TemToken ? "Access Token (salvo — deixe em branco para manter)" : "Access Token do Mercado Pago"));
+        corpoMp.Children.Add(Rotulo(_config.TemToken ? "Chave de acesso do Mercado Pago (salva; em branco mantém a atual)" : "Chave de acesso do Mercado Pago (Access Token, no painel do Mercado Pago)"));
         corpoMp.Children.Add(_token);
         corpoMp.Children.Add(Rotulo("E-mail do pagador (pode ser o da loja)"));
         corpoMp.Children.Add(_email);
@@ -195,6 +196,7 @@ public sealed class ConfiguracaoPagamentosWindow : Window
 
         corpoHist.Children.Add(cabHist);
         corpoHist.Children.Add(_historico);
+        corpoHist.Children.Add(_semCobrancas);
 
         var p = new StackPanel { Margin = new Thickness(24, 20, 24, 20) };
         p.Children.Add(cab);
@@ -203,6 +205,8 @@ public sealed class ConfiguracaoPagamentosWindow : Window
         p.Children.Add(Painel(corpoHist, new Thickness(0)));
         Content = new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Content = p };
 
+        _semCobrancas.SetResourceReference(TextBlock.ForegroundProperty, "CorTextoSuave");
+        _semCobrancas.Visibility = Visibility.Collapsed;
         Loaded += async (_, _) => await CarregarHistoricoAsync();
     }
 
@@ -255,6 +259,9 @@ public sealed class ConfiguracaoPagamentosWindow : Window
             _lista = (await _repo.HistoricoAsync(30)).ToList();
             foreach (var c in _lista)
                 _historico.Items.Add($"{c.CriadaEm:dd/MM HH:mm} · {Dinheiro.Formatar(c.ValorCentavos)} · {c.Status}" + (c.VendaId is int v ? $" · venda #{v}" : ""));
+            // lista vazia: uma frase no lugar da caixa em branco
+            _historico.Visibility = _lista.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
+            _semCobrancas.Visibility = _lista.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
         }
         catch (Exception erro) { /* histórico é só informativo */ RegistroDeLog.Falha("ler o histórico do Pix", erro); }
     }

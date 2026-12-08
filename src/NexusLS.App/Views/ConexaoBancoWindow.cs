@@ -1,5 +1,6 @@
 ﻿using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using NexusLS.Core.Importacao.Erp;
 using NexusLS.Core.Services;
 using NexusLS.Core.Sincronizacao;
@@ -50,12 +51,14 @@ public sealed class ConexaoBancoWindow : Window
         _operacional = operacional;
         _erp = erp ?? PadraoDoPrograma(s => s.ErpConfig);
         _contaErp = contaErp ?? PadraoDoPrograma(s => s.ContaErp);
-        Title = "Nexus — Conexão com a nuvem (Firebase)";
-        Width = 560;
-        MaxHeight = 800;
+        Title = "Nexus LS · Conexão com a nuvem";
+        Width = 620;
+        MaxHeight = 820;
         SizeToContent = SizeToContent.Height;
         ResizeMode = ResizeMode.NoResize;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
+        SetResourceReference(BackgroundProperty, "CorFundo");
+        SetResourceReference(ForegroundProperty, "CorTexto");
 
         var f = firebase.Carregar();
         _projeto.Text = f.ProjectId; _chave.Text = f.ApiKey; _email.Text = f.Email; _bucket.Text = f.Bucket;
@@ -69,6 +72,10 @@ public sealed class ConexaoBancoWindow : Window
         _erpChaveEstado.Text = string.IsNullOrWhiteSpace(e.ApiKey)
             ? "Chave da API ainda não informada."
             : "Chave da API salva neste computador (oculta). Deixe em branco para manter.";
+        _erpChaveEstado.Opacity = 1;
+        _erpChaveEstado.SetResourceReference(TextBlock.ForegroundProperty, "CorTextoSuave");
+        _erpGravarAviso.Opacity = 1;
+        _erpGravarAviso.SetResourceReference(TextBlock.ForegroundProperty, "CorAviso");
 
         foreach (var item in new[]
         {
@@ -78,52 +85,96 @@ public sealed class ConexaoBancoWindow : Window
         }) _conta.Items.Add(item);
         _conta.SelectedIndex = erpConfigurado || (string.IsNullOrWhiteSpace(f.ProjectId) && string.IsNullOrWhiteSpace(o.ProjectId)) ? 0 : 1;
         _conta.SelectionChanged += (_, _) => MostrarPainel();
+        _conta.Visibility = Visibility.Collapsed; // a escolha agora é pelos cartões de cima (8.14); a lista fica por trás
 
-        var salvar = new Button { Content = "Salvar", IsDefault = true, Padding = new Thickness(20, 8, 20, 8), MinWidth = 110 };
-        if (Application.Current?.TryFindResource("BotaoPrimario") is Style primario) { salvar.Style = primario; _testar.Style = primario; }
-        var cancelar = new Button { Content = "Cancelar", IsCancel = true, Padding = new Thickness(16, 8, 16, 8), Margin = new Thickness(8, 0, 0, 0) };
+        var salvar = new Button { Content = "Salvar", IsDefault = true, Margin = new Thickness(0, 0, 8, 0) };
+        salvar.SetResourceReference(StyleProperty, "BotaoPrimario");
+        _testar.SetResourceReference(StyleProperty, "BotaoPrimario");
+        var cancelar = new Button { Content = "Cancelar", IsCancel = true };
+        cancelar.SetResourceReference(StyleProperty, "BotaoSecundario");
+        foreach (var b in new[] { _enviarErp, _parear, _parearErp, _colar })
+        {
+            b.SetResourceReference(StyleProperty, "BotaoSecundario");
+            b.Padding = new Thickness(14, 7, 14, 7);
+        }
+        _colar.Margin = new Thickness(0, 0, 0, 4);
+        _parear.Margin = new Thickness(0, 4, 0, 0);
+        _parearErp.Margin = new Thickness(0, 4, 0, 0);
+        _testar.Margin = new Thickness(0, 4, 0, 0);
+        _erpGravar.Margin = new Thickness(0, 0, 0, 6);
 
+        // Cada conexão: o essencial no cartão, o que é técnico em "Avançado" (aberto se ainda não está ligada).
         Preencher(_painelErp,
-            Texto("O Nexus usa o mesmo Firebase do ERP PDV Life: LÊ (importa clientes, produtos, estoque e vendas) e, só se você permitir abaixo, ENVIA as vendas, clientes e produtos do Nexus."),
-            Rotulo("ID do projeto do ERP"), _erpProjeto,
-            Rotulo("Empresa do ERP"), _erpEmpresa,
-            Rotulo("Chave da API (Web API Key) do ERP"), _erpChave, _erpChaveEstado,
-            Secao("Testar com o seu login do ERP"),
-            Texto("Digite o e-mail e a senha com que você entra no ERP. A senha é usada só para este teste e não é guardada."),
-            Rotulo("E-mail do ERP"), _erpEmail,
-            Rotulo("Senha do ERP"), _erpSenha,
-            _testar,
-            Secao("Celular (Nexus Mobile)"),
-            Texto("Mostra um QR para o Nexus Mobile se ligar a este mesmo Firebase do ERP. No celular você entra com o e-mail e a senha do ERP. O celular só consulta."),
-            _parearErp,
-            Secao("Gravar no ERP (as duas bases conversam)"),
-            _erpGravar, _erpGravarAviso, _enviarErp,
+            Cartao(
+                Secao("ERP PDV Life"),
+                Texto("Traz clientes, produtos, estoque e vendas do ERP da loja. Só envia algo ao ERP se você permitir em Avançado."),
+                Rotulo("E-mail com que você entra no ERP"), _erpEmail,
+                Rotulo("Senha do ERP (só para o teste, não fica guardada)"), _erpSenha,
+                _testar),
+            Cartao(
+                Secao("Celular (Nexus Mobile)"),
+                Texto("Mostra um QR Code. No celular, entre com o e-mail e a senha do ERP. O celular só consulta."),
+                _parearErp),
+            Avancado("Avançado · projeto, empresa e chave do ERP", !erpConfigurado,
+                Rotulo("ID do projeto do ERP"), _erpProjeto,
+                Rotulo("Empresa do ERP"), _erpEmpresa,
+                Rotulo("Chave da API (Web API Key) do ERP"), _erpChave, _erpChaveEstado),
+            Avancado("Avançado · gravar no ERP", false,
+                _erpGravar, _erpGravarAviso, _enviarErp),
             _erpAviso);
         Preencher(_painelCatalogo,
-            Texto("Projeto Firebase PRÓPRIO do catálogo online do Nexus. Não use o projeto do ERP aqui."),
-            Rotulo("ID do projeto (ex.: minha-loja-1a2b3)"), _projeto,
-            Rotulo("Chave da API (Web API Key)"), _chave,
-            Rotulo("E-mail do login"), _email,
-            Rotulo(f.SenhaProtegida is null ? "Senha" : "Senha (deixe em branco para manter a salva)"), _senha,
-            Rotulo("Bucket do Storage (opcional)"), _bucket);
+            Cartao(
+                Secao("Catálogo online"),
+                Texto("A vitrine da loja na internet. Usa um projeto só dela, nunca o do ERP."),
+                Rotulo("E-mail do login do catálogo"), _email,
+                Rotulo(f.SenhaProtegida is null ? "Senha" : "Senha (em branco mantém a salva)"), _senha),
+            Avancado("Avançado · dados do projeto", !f.EstaCompleta,
+                Rotulo("ID do projeto (ex.: minha-loja-1a2b3)"), _projeto,
+                Rotulo("Chave da API (Web API Key)"), _chave,
+                Rotulo("Bucket do Storage (opcional)"), _bucket));
         Preencher(_painelOperacional,
-            Texto("Projeto Firebase PRÓPRIO da nuvem operacional (vendas). Deixe vazio para não usar."),
-            Rotulo("ID do projeto"), _opProjeto,
-            Rotulo("Chave da API"), _opChave,
-            Rotulo("Código da loja"), _opLoja,
-            _parear);
+            Cartao(
+                Secao("Nuvem das vendas"),
+                Texto("Para ver as vendas da loja no celular. Usa um projeto só dela. Vazio desliga."),
+                Rotulo("Código da loja"), _opLoja,
+                _parear),
+            Avancado("Avançado · dados do projeto", !o.EstaCompleta,
+                Rotulo("ID do projeto"), _opProjeto,
+                Rotulo("Chave da API"), _opChave));
 
-        var painel = new StackPanel
+        // Cabeçalho (padrão C6a): título, texto curto e as ações à direita.
+        var cab = new Grid { Margin = new Thickness(0, 0, 0, 16) };
+        cab.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        cab.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        cab.Children.Add(new StackPanel
         {
-            Margin = new Thickness(26, 22, 26, 22),
             Children =
             {
                 Titulo("Conexão com a nuvem"),
-                Texto("Cada loja usa o seu próprio projeto Firebase. Escolha a conexão, cole a configuração do projeto (a que o console do Firebase mostra) ou digite os campos. Os dados ficam só neste computador."),
-                Rotulo("Qual conexão configurar"), _conta,
+                Suave("Liga o Nexus à internet: ERP, catálogo e celular. Fica guardado só neste computador.", 13)
+            }
+        });
+        var acoes = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(12, 0, 0, 0), Children = { salvar, cancelar } };
+        Grid.SetColumn(acoes, 1);
+        cab.Children.Add(acoes);
+
+        // Três cartões de escolha com o estado de cada conexão em palavras simples.
+        var escolhas = new UniformGrid { Columns = 3, Margin = new Thickness(-4, 0, -4, 10) };
+        escolhas.Children.Add(Escolha(0, "ERP PDV Life", "Clientes, produtos e vendas", erpConfigurado));
+        escolhas.Children.Add(Escolha(1, "Catálogo online", "A vitrine na internet", f.EstaCompleta));
+        escolhas.Children.Add(Escolha(2, "Nuvem das vendas", "Vendas no celular", o.EstaCompleta));
+
+        var painel = new StackPanel
+        {
+            Margin = new Thickness(24, 20, 24, 20),
+            Children =
+            {
+                cab,
+                Rotulo("O que você quer ligar?"), _conta,
+                escolhas,
                 _colar,
+                Suave("Copiou a configuração no site do Firebase? Este botão preenche os campos da conexão escolhida.", 12, new Thickness(0, 0, 0, 14)),
                 _painelErp, _painelCatalogo, _painelOperacional,
-                new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 16, 0, 0), Children = { salvar, cancelar } },
                 _aviso
             }
         };
@@ -175,6 +226,66 @@ public sealed class ConexaoBancoWindow : Window
         _painelErp.Visibility = _conta.SelectedIndex == 0 ? Visibility.Visible : Visibility.Collapsed;
         _painelCatalogo.Visibility = _conta.SelectedIndex == 1 ? Visibility.Visible : Visibility.Collapsed;
         _painelOperacional.Visibility = _conta.SelectedIndex == 2 ? Visibility.Visible : Visibility.Collapsed;
+        for (var i = 0; i < _escolhas.Count; i++)
+        {
+            _escolhas[i].SetResourceReference(Border.BorderBrushProperty, i == _conta.SelectedIndex ? "CorPrimaria" : "CorBorda");
+            _escolhas[i].BorderThickness = new Thickness(i == _conta.SelectedIndex ? 2 : 1);
+        }
+    }
+
+    private readonly List<Border> _escolhas = new();
+
+    /// <summary>Cartão clicável de uma conexão: nome, para que serve e "Ligado"/"Não ligado".</summary>
+    private Border Escolha(int indice, string nome, string paraQue, bool ligado)
+    {
+        var estado = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 8, 0, 0) };
+        var ponto = new System.Windows.Shapes.Ellipse { Width = 8, Height = 8, Margin = new Thickness(0, 0, 6, 0), VerticalAlignment = VerticalAlignment.Center };
+        ponto.SetResourceReference(System.Windows.Shapes.Shape.FillProperty, ligado ? "CorPositivo" : "CorTextoSuave");
+        var texto = new TextBlock { Text = ligado ? "Ligado" : "Não ligado", FontSize = 12, FontWeight = FontWeights.SemiBold };
+        texto.SetResourceReference(TextBlock.ForegroundProperty, ligado ? "CorPositivo" : "CorTextoSuave");
+        estado.Children.Add(ponto);
+        estado.Children.Add(texto);
+        var titulo = new TextBlock { Text = nome, FontSize = 14, FontWeight = FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap };
+        titulo.SetResourceReference(TextBlock.ForegroundProperty, "CorTexto");
+        var cartao = new Border
+        {
+            CornerRadius = new CornerRadius(10),
+            Padding = new Thickness(12, 10, 12, 10),
+            Margin = new Thickness(4),
+            Cursor = System.Windows.Input.Cursors.Hand,
+            Child = new StackPanel { Children = { titulo, Suave(paraQue, 12), estado } }
+        };
+        cartao.SetResourceReference(Border.BackgroundProperty, "CorPainel");
+        System.Windows.Automation.AutomationProperties.SetName(cartao, nome);
+        cartao.MouseLeftButtonUp += (_, _) => _conta.SelectedIndex = indice;
+        _escolhas.Add(cartao);
+        return cartao;
+    }
+
+    private static Border Cartao(params UIElement[] itens)
+    {
+        var corpo = new StackPanel();
+        foreach (var i in itens) corpo.Children.Add(i);
+        var b = new Border { CornerRadius = new CornerRadius(10), BorderThickness = new Thickness(1), Padding = new Thickness(16), Margin = new Thickness(0, 0, 0, 12), Child = corpo };
+        b.SetResourceReference(Border.BackgroundProperty, "CorPainel");
+        b.SetResourceReference(Border.BorderBrushProperty, "CorBorda");
+        return b;
+    }
+
+    private static Expander Avancado(string titulo, bool aberto, params UIElement[] itens)
+    {
+        var cab = new TextBlock { Text = titulo, FontSize = 13.5, FontWeight = FontWeights.SemiBold };
+        cab.SetResourceReference(TextBlock.ForegroundProperty, "CorTexto");
+        var x = new Expander { Header = cab, IsExpanded = aberto, Margin = new Thickness(0, 0, 0, 10), Content = Cartao(itens) };
+        ((Border)x.Content).Margin = new Thickness(0, 8, 0, 0);
+        return x;
+    }
+
+    private static TextBlock Suave(string t, double tamanho, Thickness? margem = null)
+    {
+        var tb = new TextBlock { Text = t, FontSize = tamanho, TextWrapping = TextWrapping.Wrap, Margin = margem ?? new Thickness(0, 2, 0, 0) };
+        tb.SetResourceReference(TextBlock.ForegroundProperty, "CorTextoSuave");
+        return tb;
     }
 
     /// <summary>Grava o projeto e a empresa do ERP. A chave só muda se uma nova for digitada; o resto do erp.json é mantido.</summary>
@@ -294,8 +405,9 @@ public sealed class ConexaoBancoWindow : Window
 
     private static TextBox Campo() => new() { MinHeight = 34, Margin = new Thickness(0, 3, 0, 10) };
     private static PasswordBox Senha() => new() { MinHeight = 34, Margin = new Thickness(0, 3, 0, 10) };
-    private static TextBlock Rotulo(string t) => new() { Text = t, FontSize = 12, Opacity = 0.75 };
-    private static TextBlock Titulo(string t) => new() { Text = t, FontSize = 22, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 0, 0, 6) };
-    private static TextBlock Texto(string t) => new() { Text = t, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 14) };
-    private static TextBlock Secao(string t) => new() { Text = t, FontSize = 14, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 8, 0, 6) };
+    private static TextBlock Rotulo(string t) => Suave(t, 12.5, new Thickness(0));
+    private static TextBlock Titulo(string t) => Cor(new TextBlock { Text = t, FontSize = 22, FontWeight = FontWeights.SemiBold }, "CorTexto");
+    private static TextBlock Texto(string t) => Suave(t, 12.5, new Thickness(0, 4, 0, 12));
+    private static TextBlock Secao(string t) => Cor(new TextBlock { Text = t, FontSize = 15, FontWeight = FontWeights.SemiBold }, "CorTexto");
+    private static TextBlock Cor(TextBlock tb, string chave) { tb.SetResourceReference(TextBlock.ForegroundProperty, chave); return tb; }
 }

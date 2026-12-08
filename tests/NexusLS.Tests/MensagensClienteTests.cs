@@ -15,7 +15,7 @@ public class MensagensClienteTests
     public void Modelo_vazio_usa_o_texto_padrao()
     {
         var m = MensagensCliente.Montar("  ", "João", "Loja X", 100, 100, new DateTime(2026, 1, 2));
-        Assert.StartsWith("Olá, João! Aqui é da Loja X.", m);
+        Assert.StartsWith("Oi João, tudo bem? Aqui é da Loja X.", m);
         Assert.DoesNotContain("{", m);
     }
 

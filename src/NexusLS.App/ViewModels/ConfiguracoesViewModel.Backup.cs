@@ -65,6 +65,10 @@ public partial class ConfiguracoesViewModel
     [ObservableProperty] private OpcaoIntervaloBackup _intervaloSelecionado = null!;
     [ObservableProperty] private string _manterTexto = "20";
     [ObservableProperty] private string _ultimoBackupTexto = "";
+    /// <summary>Estado do backup em uma frase ("Tudo certo", "Backup atrasado"...), para o cartão de cima (8.14).</summary>
+    [ObservableProperty] private string _situacaoBackupTexto = "";
+    /// <summary>Nunca fez ou está atrasado: o cartão de cima fica em alerta.</summary>
+    [ObservableProperty] private bool _backupEmAlerta;
     [ObservableProperty] private string _avisoBackup = "";
     [ObservableProperty] private ItemBackup? _backupSelecionado;
     [ObservableProperty] private string _mensagemBackup = "";
@@ -169,7 +173,25 @@ public partial class ConfiguracoesViewModel
         Backups.Clear();
         foreach (var b in _backup.Servico.Listar(c.Pasta)) Backups.Add(new ItemBackup(b));
         AtualizarAvisoSegundaCopia();
-        UltimoBackupTexto = c.UltimoBackup is { } u ? $"Último backup: {u:dd/MM/yyyy HH:mm}" : "Ainda não foi feito nenhum backup.";
+        var agora = DateTime.Now;
+        UltimoBackupTexto = c.UltimoBackup is { } u ? $"Último backup: {QuandoFoiBackup(u, agora)}" : "Ainda não foi feito nenhum backup.";
+        var situacao = RegrasBackup.Situacao(c.UltimoBackup, agora, c.IntervaloHoras);
+        BackupEmAlerta = situacao is SituacaoBackup.Nunca or SituacaoBackup.Atrasado;
+        SituacaoBackupTexto = situacao switch
+        {
+            SituacaoBackup.Nunca => "Seus dados ainda não têm cópia",
+            SituacaoBackup.Atrasado => "Backup atrasado",
+            SituacaoBackup.SoManual => "Backup só quando você clicar",
+            _ => "Seus dados estão guardados"
+        };
+    }
+
+    /// <summary>"hoje às 14:00", "ontem às 09:30" ou "05/12/2026 às 18:00".</summary>
+    internal static string QuandoFoiBackup(DateTime d, DateTime agora)
+    {
+        var dias = (agora.Date - d.Date).Days;
+        var dia = dias switch { 0 => "hoje", 1 => "ontem", _ => d.ToString("dd/MM/yyyy") };
+        return $"{dia} às {d:HH:mm}";
     }
 
     private void MostrarBackup(string texto, bool erro)
