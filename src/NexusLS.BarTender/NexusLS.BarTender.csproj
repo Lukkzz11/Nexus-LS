@@ -23,4 +23,12 @@
     <AssemblyTitle>Nexus BarTender - Impressão de Etiquetas e Códigos de Barras</AssemblyTitle>
   </PropertyGroup>
 
+  <!-- Computador simples (4 GB de RAM, processador antigo): ver docs/DESEMPENHO_PC_FRACO.md -->
+  <PropertyGroup>
+    <PublishReadyToRun Condition="'$(RuntimeIdentifier)' != ''">true</PublishReadyToRun>
+    <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>
+    <TieredPGO>false</TieredPGO>
+    <SatelliteResourceLanguages>pt-BR</SatelliteResourceLanguages>
+  </PropertyGroup>
+
 </Project>

@@ -1,6 +1,6 @@
 # Desempenho em PC fraco (alvo: 4 GB de RAM)
 
-Pedido do dono em 9/12/2026: o Nexus LS precisa rodar liso num computador de loja simples, com cerca de **4 GB de RAM (DDR3)** e **processador muito antigo** (e disco comum). **Reforçado em 09/12/2026:** o **Modo leve** (seção 4 do `VISUAL_NOVO_NEXUS_LS.md`) tem que deixar o app "liso, liso" nesse tipo de máquina, não só desligar efeitos: vale para o Nexus LS e para o Nexus Etiquetas. **Nada disto foi feito ainda:** a tabela de Registro abaixo está vazia. Este arquivo é a lista de trabalho para quem for ajustar o app. Marque cada item ao concluir e registre o resultado medido.
+Pedido do dono em 9/12/2026: o Nexus LS precisa rodar liso num computador de loja simples, com cerca de **4 GB de RAM (DDR3)** e **processador muito antigo** (e disco comum). **Reforçado em 09/12/2026:** o **Modo leve** (seção 4 do `VISUAL_NOVO_NEXUS_LS.md`) tem que deixar o app "liso, liso" nesse tipo de máquina, não só desligar efeitos: vale para o Nexus LS e para o Nexus Etiquetas. **Primeira rodada feita em 09/12/2026 (v1.2.210):** veja o Registro no fim. O que falta (medir num PC fraco de verdade) está listado lá. Este arquivo é a lista de trabalho para quem for ajustar o app. Marque cada item ao concluir e registre o resultado medido.
 
 ## Meta
 
@@ -42,3 +42,7 @@ Nada de mudança que altere regra de negócio. Valem as regras do `PRESERVAR.md`
 | Data | O que foi feito | Memória parado | Memória após uso | Abertura |
 |---|---|---|---|---|
 | | (medição inicial) | | | |
+| 09/12/2026 | Medição inicial neste PC (rápido), versão publicada sem as mudanças abaixo, modo Simulação | cerca de 232 MB | não medido | cerca de 3 s com o programa já em cache do disco; cerca de 7 s na primeira vez |
+| 09/12/2026 | **Rodada 1 (v1.2.210):** pacote com código pré-compilado (ReadyToRun) no Nexus LS e no Nexus Etiquetas; coleta de lixo sem a thread de segundo plano; sem o perfilamento do JIT (TieredPGO); `ConserveMemory`; só o idioma pt-BR nos arquivos auxiliares. Já valia: modo leve automático abaixo de 6 GB de RAM ou até 2 núcleos. | não medido depois | não medido depois | não medido depois |
+
+**Honesto sobre o resultado:** a publicação com ReadyToRun foi feita e abre sem erro, mas **não medi o ganho** (o teste abria e fechava o programa na tela do dono, então foi interrompido). Pelo que se sabe do .NET, o pré-compilado é o ajuste que mais reduz o tempo de abertura em processador antigo, e a coleta sem thread extra poupa memória. **Falta:** medir antes e depois num PC fraco real (ou máquina virtual com 4 GB e 2 núcleos), conferir listas grandes sem virtualização (Mais vendidos e Mensagens a clientes usam lista simples dentro de rolagem) e a memória após 1 hora de uso.

@@ -37,4 +37,20 @@
     <AssemblyTitle>Nexus LS</AssemblyTitle>
   </PropertyGroup>
 
+  <!-- Computador simples (4 GB de RAM, processador antigo): ver docs/DESEMPENHO_PC_FRACO.md -->
+  <PropertyGroup>
+    <!-- Código já compilado no pacote: o programa abre sem recompilar tudo na hora (o que mais pesa em CPU antiga). Só na publicação. -->
+    <PublishReadyToRun Condition="'$(RuntimeIdentifier)' != ''">true</PublishReadyToRun>
+    <!-- Sem a coleta de lixo em segundo plano (uma thread e memória a menos) e sem o perfilamento que otimiza código "quente": pesa mais do que ajuda em PC fraco. -->
+    <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>
+    <TieredPGO>false</TieredPGO>
+    <!-- Só os textos em português: menos arquivos de idioma do WPF-UI no pacote. -->
+    <SatelliteResourceLanguages>pt-BR</SatelliteResourceLanguages>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Devolve memória ao Windows mais cedo. -->
+    <RuntimeHostConfigurationOption Include="System.GC.ConserveMemory" Value="5" />
+  </ItemGroup>
+
 </Project>

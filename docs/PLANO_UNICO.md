@@ -344,3 +344,19 @@ Referência, não plano: `MANUAL.md`, `MANUAL_LICENSE_MANAGER.md`, `NEXUS_MOVEL.
 1. Abrir o **Nexus Hub** e conferir o novo cartão **Nexus Catálogo** (clicar para instalar/atualizar ou abrir).
 2. Abrir o **Nexus Gestão** e clicar em **Abrir o Nexus Catálogo** (na seção Empresa) para confirmar que abre o app (ou avisa para abrir o Hub se ainda não estiver instalado).
 3. No instalador novo (`Nexus-Setup.exe`), conferir que **Nexus Catálogo** já vem marcado por padrão e pode ser desmarcado.
+
+### 7b.9 Conferido na documentação oficial em 09/12/2026 (WhatsApp e maquininha Mercado Pago)
+
+**WhatsApp Business (Cloud API), cobrança** (fonte: página de preços da Meta para desenvolvedores):
+- Cobrança por mensagem entregue, por categoria (marketing, utilidade, autenticação, serviço) e país do destinatário; mensagens que o cliente envia para a loja não são cobradas.
+- Janela de atendimento de 24 horas: aberta quando o cliente escreve; dentro dela dá para responder com mensagem livre; fora dela só com modelo (template) aprovado.
+- Conversa que começa por anúncio "Clique para WhatsApp": respostas dentro da janela são gratuitas e abrem uma janela gratuita de até 7 dias.
+- A partir de 01/10/2026: mensagens de serviço voltam a ser cobradas, com 1.000 gratuitas por número por mês; sem forma de pagamento cadastrada até 30/09/2026 a loja deixa de receber essas mensagens além da cota; mensagem de utilidade dentro da janela deixa de ser gratuita.
+- A cobrança em reais (BRL) começou em 01/07/2026. **Os valores exatos do Brasil ficam em tabelas (CSV/PDF) ligadas na página da Meta e não foram lidos.** Estimativas de terceiros (não oficiais, a conferir): utilidade ≈ R$ 0,04–0,05, autenticação ≈ R$ 0,15–0,19, marketing ≈ R$ 0,31–0,38 por mensagem. A página não menciona mensalidade da plataforma.
+- Não confirmado: custo de um provedor intermediário (BSP) e do número de telefone dedicado.
+
+**Maquininha Mercado Pago ligada ao programa (API Orders, tipo "point")** (fonte: documentação do Mercado Pago):
+- Terminais listados na documentação: Point Smart 1, Point Smart 2, Point Pro 2 e Point Pro 3. Point Tap (celular) e Tap to Pay no iPhone **não aparecem** na documentação dessa API.
+- Passos: criar loja e caixa (POS) pela API, parear o terminal pelo QR do aplicativo Mercado Pago, colocar o terminal em modo PDV, listar terminais, criar a ordem `POST /v1/orders` com valor, tipo de cartão (débito, crédito, voucher ou QR), parcelas (pré-seleção só em Pro 2 e Pro 3) e `terminal_id`. A ordem aparece na maquininha; o cliente aproxima, insere ou passa o cartão nela.
+- Resultado chega por webhook (`order.processed`, `order.failed`, `order.canceled`, `order.expired`...), com assinatura `x-signature`; resposta em até 22 s; reenvio a cada 15 min. Cancelamento e estorno total (até 90 dias) existem na API.
+- Reaproveita o que o programa já tem para o Pix: credencial do Mercado Pago, receptor de webhook e conferência.
