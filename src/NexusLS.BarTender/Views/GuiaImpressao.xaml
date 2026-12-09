@@ -8,13 +8,13 @@
             <Setter Property="Width" Value="24" />
             <Setter Property="Height" Value="24" />
             <Setter Property="CornerRadius" Value="12" />
-            <Setter Property="Background" Value="{StaticResource CorPrimaria}" />
+            <Setter Property="Background" Value="{DynamicResource CorPrimaria}" />
             <Setter Property="Margin" Value="0,0,10,0" />
             <Setter Property="VerticalAlignment" Value="Top" />
         </Style>
 
         <Style x:Key="TextoNumeroPasso" TargetType="TextBlock">
-            <Setter Property="Foreground" Value="{StaticResource CorSobrePrimaria}" />
+            <Setter Property="Foreground" Value="{DynamicResource CorSobrePrimaria}" />
             <Setter Property="FontWeight" Value="Bold" />
             <Setter Property="FontSize" Value="12" />
             <Setter Property="HorizontalAlignment" Value="Center" />
@@ -24,18 +24,18 @@
         <Style x:Key="TituloPasso" TargetType="TextBlock">
             <Setter Property="FontWeight" Value="SemiBold" />
             <Setter Property="FontSize" Value="13" />
-            <Setter Property="Foreground" Value="{StaticResource CorTexto}" />
+            <Setter Property="Foreground" Value="{DynamicResource CorTexto}" />
         </Style>
 
         <Style x:Key="TextoPasso" TargetType="TextBlock">
             <Setter Property="FontSize" Value="12" />
-            <Setter Property="Foreground" Value="{StaticResource CorTextoSuave}" />
+            <Setter Property="Foreground" Value="{DynamicResource CorTextoSuave}" />
             <Setter Property="TextWrapping" Value="Wrap" />
             <Setter Property="Margin" Value="0,2,0,0" />
         </Style>
     </UserControl.Resources>
 
-    <Border Background="{StaticResource CorSelecaoSuave}" BorderBrush="{StaticResource CorSelecao}" BorderThickness="1"
+    <Border Background="{DynamicResource CorSelecaoSuave}" BorderBrush="{DynamicResource CorSelecao}" BorderThickness="1"
             CornerRadius="{StaticResource RaioGrande}" Padding="18,14">
         <StackPanel>
             <Grid Margin="0,0,0,12">
@@ -44,8 +44,8 @@
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                    <ui:SymbolIcon Symbol="Lightbulb24" FontSize="18" Foreground="{StaticResource CorPrimaria}" Margin="0,0,8,0" VerticalAlignment="Center" />
-                    <TextBlock Text="Como imprimir etiquetas em 5 passos" FontWeight="Bold" FontSize="14" Foreground="{StaticResource CorTexto}" VerticalAlignment="Center" />
+                    <ui:SymbolIcon Symbol="Lightbulb24" FontSize="18" Foreground="{DynamicResource CorPrimaria}" Margin="0,0,8,0" VerticalAlignment="Center" />
+                    <TextBlock Text="Como imprimir etiquetas em 5 passos" FontWeight="Bold" FontSize="14" Foreground="{DynamicResource CorTexto}" VerticalAlignment="Center" />
                 </StackPanel>
                 <Button Grid.Column="1" Command="{Binding FecharGuiaImpressaoCommand}" Style="{StaticResource BotaoSecundario}" Padding="12,5"
                         AutomationProperties.Name="Fechar o guia de impressão">

@@ -59,6 +59,9 @@ public partial class App : Application
         }));
 
         base.OnStartup(e);
+        // Tema Claro / Escuro / Automático: o mesmo que o Nexus LS guardou neste computador.
+        try { Aparencia.GerenciadorDeTema.Iniciar(NexusLS.Core.Services.RegrasDeTema.Ler(new NexusLS.Core.Services.PreferenciasStore(NexusLS.Core.Services.PreferenciasStore.CaminhoPadrao()).Carregar().Tema)); }
+        catch (Exception erro) { RegistroDeLog.Falha("aplicar o tema", erro); }
         Log($"OnStartup {VersaoPrograma.Atual()}");
 
         AppDomain.CurrentDomain.UnhandledException += (_, args) =>

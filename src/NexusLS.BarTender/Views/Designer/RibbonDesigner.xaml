@@ -18,22 +18,22 @@
     </UserControl.Resources>
 
     <!-- Uma barra só: criar à esquerda, imprimir e salvar à direita. O resto fica nos menus. -->
-    <Border Background="{StaticResource CorPainel}" BorderBrush="{StaticResource CorBorda}" BorderThickness="0,0,0,1" Padding="12,8">
+    <Border Background="{DynamicResource CorPainel}" BorderBrush="{DynamicResource CorBorda}" BorderThickness="0,0,0,1" Padding="12,8">
         <DockPanel LastChildFill="False">
             <Button DockPanel.Dock="Left" Command="{Binding AbrirNovoDocumentoCommand}" Style="{StaticResource BotaoBarra}" ToolTip="Nova etiqueta (Ctrl+N)">
                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                    <ui:SymbolIcon Symbol="Add24" FontSize="14" Foreground="{StaticResource CorPrimaria}" Margin="0,0,5,0" VerticalAlignment="Center" />
+                    <ui:SymbolIcon Symbol="Add24" FontSize="14" Foreground="{DynamicResource CorPrimaria}" Margin="0,0,5,0" VerticalAlignment="Center" />
                     <TextBlock Text="Novo" VerticalAlignment="Center" />
                 </StackPanel>
             </Button>
             <Button DockPanel.Dock="Left" Command="{Binding AbrirGaleriaModelosCommand}" Style="{StaticResource BotaoBarra}">
                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                    <ui:SymbolIcon Symbol="Grid24" FontSize="14" Foreground="{StaticResource CorTextoSuave}" Margin="0,0,5,0" VerticalAlignment="Center" />
+                    <ui:SymbolIcon Symbol="Grid24" FontSize="14" Foreground="{DynamicResource CorTextoSuave}" Margin="0,0,5,0" VerticalAlignment="Center" />
                     <TextBlock Text="Modelos prontos" VerticalAlignment="Center" />
                 </StackPanel>
             </Button>
 
-            <Border DockPanel.Dock="Left" Width="1" Height="20" Background="{StaticResource CorBorda}" Margin="4,0,10,0" VerticalAlignment="Center" />
+            <Border DockPanel.Dock="Left" Width="1" Height="20" Background="{DynamicResource CorBorda}" Margin="4,0,10,0" VerticalAlignment="Center" />
 
             <Button DockPanel.Dock="Left" Command="{Binding DesfazerCommand}" Style="{StaticResource BotaoBarra}" Width="34" Padding="0" Margin="0,0,4,0" ToolTip="Desfazer (Ctrl+Z)" AutomationProperties.Name="Desfazer">
                 <ui:SymbolIcon Symbol="ArrowUndo24" FontSize="15" />
@@ -42,7 +42,7 @@
                 <ui:SymbolIcon Symbol="ArrowRedo24" FontSize="15" />
             </Button>
 
-            <Border DockPanel.Dock="Left" Width="1" Height="20" Background="{StaticResource CorBorda}" Margin="6,0,10,0" VerticalAlignment="Center" />
+            <Border DockPanel.Dock="Left" Width="1" Height="20" Background="{DynamicResource CorBorda}" Margin="6,0,10,0" VerticalAlignment="Center" />
 
             <Button DockPanel.Dock="Left" Style="{StaticResource BotaoBarra}" Content="Arrumar ▾" Click="AbrirMenu_Click" ToolTip="Alinhar, ordenar, copiar e agrupar">
                 <Button.ContextMenu>
@@ -94,13 +94,13 @@
             </Button>
             <Button DockPanel.Dock="Right" Command="{Binding ImprimirTesteCommand}" Style="{StaticResource BotaoBarra}" ToolTip="Imprime 1 etiqueta na impressora padrão">
                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                    <ui:SymbolIcon Symbol="Print24" FontSize="14" Foreground="{StaticResource CorTextoSuave}" Margin="0,0,5,0" VerticalAlignment="Center" />
+                    <ui:SymbolIcon Symbol="Print24" FontSize="14" Foreground="{DynamicResource CorTextoSuave}" Margin="0,0,5,0" VerticalAlignment="Center" />
                     <TextBlock Text="Imprimir teste" VerticalAlignment="Center" />
                 </StackPanel>
             </Button>
             <Button DockPanel.Dock="Right" Command="{Binding AbrirPreviaImpressaoCommand}" Style="{StaticResource BotaoBarra}" ToolTip="Ver todos os tamanhos antes de imprimir">
                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                    <ui:SymbolIcon Symbol="Eye24" FontSize="14" Foreground="{StaticResource CorTextoSuave}" Margin="0,0,5,0" VerticalAlignment="Center" />
+                    <ui:SymbolIcon Symbol="Eye24" FontSize="14" Foreground="{DynamicResource CorTextoSuave}" Margin="0,0,5,0" VerticalAlignment="Center" />
                     <TextBlock Text="Ver prévia" VerticalAlignment="Center" />
                 </StackPanel>
             </Button>

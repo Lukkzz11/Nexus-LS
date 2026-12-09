@@ -20,8 +20,8 @@
                 <Setter.Value>
                     <ControlTemplate TargetType="ListBoxItem">
                         <Border x:Name="BordaModelo"
-                                Background="{StaticResource CorSuperficieSuave}"
-                                BorderBrush="{StaticResource CorBorda}"
+                                Background="{DynamicResource CorSuperficieSuave}"
+                                BorderBrush="{DynamicResource CorBorda}"
                                 BorderThickness="1.5"
                                 CornerRadius="{StaticResource RaioMedio}"
                                 Padding="12,10">
@@ -29,12 +29,12 @@
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="BordaModelo" Property="Background" Value="{StaticResource CorHover}" />
-                                <Setter TargetName="BordaModelo" Property="BorderBrush" Value="{StaticResource CorPrimaria}" />
+                                <Setter TargetName="BordaModelo" Property="Background" Value="{DynamicResource CorHover}" />
+                                <Setter TargetName="BordaModelo" Property="BorderBrush" Value="{DynamicResource CorPrimaria}" />
                             </Trigger>
                             <Trigger Property="IsSelected" Value="True">
-                                <Setter TargetName="BordaModelo" Property="Background" Value="{StaticResource CorSelecaoSuave}" />
-                                <Setter TargetName="BordaModelo" Property="BorderBrush" Value="{StaticResource CorPrimaria}" />
+                                <Setter TargetName="BordaModelo" Property="Background" Value="{DynamicResource CorSelecaoSuave}" />
+                                <Setter TargetName="BordaModelo" Property="BorderBrush" Value="{DynamicResource CorPrimaria}" />
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -43,8 +43,8 @@
         </Style>
     </Window.Resources>
 
-    <Border Margin="18" Background="{StaticResource CorPainel}"
-            BorderBrush="{StaticResource CorBorda}" BorderThickness="1"
+    <Border Margin="18" Background="{DynamicResource CorPainel}"
+            BorderBrush="{DynamicResource CorBorda}" BorderThickness="1"
             CornerRadius="{StaticResource RaioGrande}">
         <Border.Effect>
             <DropShadowEffect Color="#0F172A" BlurRadius="32" ShadowDepth="10" Opacity="0.24" />
@@ -58,8 +58,8 @@
             </Grid.RowDefinitions>
 
             <!-- Cabeçalho -->
-            <Border Grid.Row="0" Padding="22,18" BorderBrush="{StaticResource CorBorda}" BorderThickness="0,0,0,1"
-                    Background="{StaticResource CorSuperficieSuave}" CornerRadius="10,10,0,0">
+            <Border Grid.Row="0" Padding="22,18" BorderBrush="{DynamicResource CorBorda}" BorderThickness="0,0,0,1"
+                    Background="{DynamicResource CorSuperficieSuave}" CornerRadius="10,10,0,0">
                 <Grid>
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto" />
@@ -68,23 +68,23 @@
                     </Grid.ColumnDefinitions>
 
                     <Border Grid.Column="0" Width="46" Height="46" CornerRadius="{StaticResource RaioMedio}"
-                            Background="{StaticResource CorTagExclusivaFundo}" BorderBrush="{StaticResource CorTagExclusivaBorda}"
+                            Background="{DynamicResource CorTagExclusivaFundo}" BorderBrush="{DynamicResource CorTagExclusivaBorda}"
                             BorderThickness="1" Margin="0,0,14,0" VerticalAlignment="Center">
-                        <ui:SymbolIcon Symbol="Sparkle24" FontSize="22" Foreground="{StaticResource CorTagExclusivaTexto}"
+                        <ui:SymbolIcon Symbol="Sparkle24" FontSize="22" Foreground="{DynamicResource CorTagExclusivaTexto}"
                                        HorizontalAlignment="Center" VerticalAlignment="Center" />
                     </Border>
 
                     <StackPanel Grid.Column="1" VerticalAlignment="Center">
                         <TextBlock Text="Padronizar Etiqueta do Catálogo" FontSize="20" FontWeight="Bold"
-                                   Foreground="{StaticResource CorTexto}" />
+                                   Foreground="{DynamicResource CorTexto}" />
                         <TextBlock Text="Escolha um modelo feito/salvo por você ou uma predefinição para deixar todas as etiquetas no mesmo padrão, mantendo Tamanho, Referência e Código de Barras (Ref + Tamanho) automáticos."
-                                   FontSize="12" Foreground="{StaticResource CorTextoSuave}" TextWrapping="Wrap" Margin="0,3,0,0" />
+                                   FontSize="12" Foreground="{DynamicResource CorTextoSuave}" TextWrapping="Wrap" Margin="0,3,0,0" />
                     </StackPanel>
 
                     <Button Grid.Column="2" Click="Fechar_Click"
                             Style="{StaticResource BotaoFantasma}" Width="34" Height="34" Padding="0"
                             VerticalAlignment="Top" ToolTip="Fechar" AutomationProperties.Name="Fechar">
-                        <ui:SymbolIcon Symbol="Dismiss24" FontSize="16" Foreground="{StaticResource CorTextoSuave}" />
+                        <ui:SymbolIcon Symbol="Dismiss24" FontSize="16" Foreground="{DynamicResource CorTextoSuave}" />
                     </Button>
                 </Grid>
             </Border>
@@ -112,7 +112,7 @@
                         </Grid.ColumnDefinitions>
                         <StackPanel>
                             <TextBlock Text="1. Escolha o modelo de etiqueta" FontSize="14" FontWeight="Bold"
-                                       Foreground="{StaticResource CorTexto}" />
+                                       Foreground="{DynamicResource CorTexto}" />
                             <TextBlock Text="Seus modelos salvos aparecem no topo da lista."
                                        Style="{StaticResource TextoApoio}" />
                         </StackPanel>
@@ -126,8 +126,8 @@
                         </Button>
                     </Grid>
 
-                    <Border Grid.Row="1" BorderBrush="{StaticResource CorBorda}" BorderThickness="1"
-                            CornerRadius="{StaticResource RaioMedio}" Background="{StaticResource CorPainel}" Padding="8">
+                    <Border Grid.Row="1" BorderBrush="{DynamicResource CorBorda}" BorderThickness="1"
+                            CornerRadius="{StaticResource RaioMedio}" Background="{DynamicResource CorPainel}" Padding="8">
                         <ListBox ItemsSource="{Binding OpcoesModelos}"
                                  SelectedItem="{Binding OpcaoSelecionada, Mode=TwoWay}"
                                  ItemContainerStyle="{StaticResource ItemModeloPadronizar}"
@@ -142,20 +142,20 @@
                                         </Grid.ColumnDefinitions>
                                         <StackPanel Grid.Column="0" VerticalAlignment="Center">
                                             <TextBlock Text="{Binding Titulo}" FontSize="13" FontWeight="Bold"
-                                                       Foreground="{StaticResource CorTexto}" TextTrimming="CharacterEllipsis" />
+                                                       Foreground="{DynamicResource CorTexto}" TextTrimming="CharacterEllipsis" />
                                             <TextBlock Text="{Binding Subtitulo}" FontSize="11.5"
-                                                       Foreground="{StaticResource CorTextoSuave}" Margin="0,2,0,0" />
+                                                       Foreground="{DynamicResource CorTextoSuave}" Margin="0,2,0,0" />
                                         </StackPanel>
                                         <Border Grid.Column="1" CornerRadius="4" Padding="7,3" Margin="8,0,0,0" VerticalAlignment="Center">
                                             <Border.Style>
                                                 <Style TargetType="Border">
-                                                    <Setter Property="Background" Value="{StaticResource CorSuperficieSubtil}" />
-                                                    <Setter Property="BorderBrush" Value="{StaticResource CorBordaCampo}" />
+                                                    <Setter Property="Background" Value="{DynamicResource CorSuperficieSubtil}" />
+                                                    <Setter Property="BorderBrush" Value="{DynamicResource CorBordaCampo}" />
                                                     <Setter Property="BorderThickness" Value="1" />
                                                     <Style.Triggers>
                                                         <DataTrigger Binding="{Binding EhDoUsuario}" Value="True">
-                                                            <Setter Property="Background" Value="{StaticResource CorTagExclusivaFundo}" />
-                                                            <Setter Property="BorderBrush" Value="{StaticResource CorTagExclusivaBorda}" />
+                                                            <Setter Property="Background" Value="{DynamicResource CorTagExclusivaFundo}" />
+                                                            <Setter Property="BorderBrush" Value="{DynamicResource CorTagExclusivaBorda}" />
                                                         </DataTrigger>
                                                     </Style.Triggers>
                                                 </Style>
@@ -163,10 +163,10 @@
                                             <TextBlock Text="{Binding OrigemBadge}" FontSize="9.5" FontWeight="Bold">
                                                 <TextBlock.Style>
                                                     <Style TargetType="TextBlock">
-                                                        <Setter Property="Foreground" Value="{StaticResource CorTextoSuave}" />
+                                                        <Setter Property="Foreground" Value="{DynamicResource CorTextoSuave}" />
                                                         <Style.Triggers>
                                                             <DataTrigger Binding="{Binding EhDoUsuario}" Value="True">
-                                                                <Setter Property="Foreground" Value="{StaticResource CorTagExclusivaTexto}" />
+                                                                <Setter Property="Foreground" Value="{DynamicResource CorTagExclusivaTexto}" />
                                                             </DataTrigger>
                                                         </Style.Triggers>
                                                     </Style>
@@ -183,14 +183,14 @@
                     <Border Grid.Row="2" Style="{StaticResource Painel}" Padding="14,12" Margin="0,12,0,0">
                         <StackPanel>
                             <TextBlock Text="2. Onde aplicar a padronização" FontSize="13" FontWeight="Bold"
-                                       Foreground="{StaticResource CorTexto}" Margin="0,0,0,8" />
+                                       Foreground="{DynamicResource CorTexto}" Margin="0,0,0,8" />
                             <RadioButton IsChecked="{Binding AplicarEmTodos, Mode=TwoWay}"
                                          Content="{Binding TextoEscopoTodos}"
-                                         FontWeight="SemiBold" Foreground="{StaticResource CorTexto}" Margin="0,0,0,6" />
+                                         FontWeight="SemiBold" Foreground="{DynamicResource CorTexto}" Margin="0,0,0,6" />
                             <RadioButton IsChecked="{Binding AplicarApenasFiltrados, Mode=TwoWay}"
                                          Content="{Binding TextoEscopoFiltrados}"
                                          IsEnabled="{Binding PodeFiltrados}"
-                                         Foreground="{StaticResource CorTexto}" />
+                                         Foreground="{DynamicResource CorTexto}" />
                         </StackPanel>
                     </Border>
                 </Grid>
@@ -211,18 +211,18 @@
                                     <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
                                 <TextBlock Text="Prévia do Padrão" FontSize="14" FontWeight="Bold"
-                                           Foreground="{StaticResource CorTexto}" VerticalAlignment="Center" />
-                                <Border Grid.Column="1" Background="{StaticResource CorSuperficieSubtil}"
-                                        BorderBrush="{StaticResource CorBordaCampo}" BorderThickness="1"
+                                           Foreground="{DynamicResource CorTexto}" VerticalAlignment="Center" />
+                                <Border Grid.Column="1" Background="{DynamicResource CorSuperficieSubtil}"
+                                        BorderBrush="{DynamicResource CorBordaCampo}" BorderThickness="1"
                                         CornerRadius="{StaticResource RaioPequeno}" Padding="8,3">
                                     <TextBlock Text="{Binding PreviaDimensoes}" FontSize="11" FontWeight="Bold"
-                                               Foreground="{StaticResource CorTexto}" />
+                                               Foreground="{DynamicResource CorTexto}" />
                                 </Border>
                             </Grid>
 
                             <WrapPanel Margin="0,8,0,0" VerticalAlignment="Center">
                                 <TextBlock Text="Testar tamanho:" FontSize="11" FontWeight="SemiBold"
-                                           Foreground="{StaticResource CorTextoSuave}" VerticalAlignment="Center" Margin="0,0,6,0" />
+                                           Foreground="{DynamicResource CorTextoSuave}" VerticalAlignment="Center" Margin="0,0,6,0" />
                                 <ItemsControl ItemsSource="{Binding TamanhosAmostra}">
                                     <ItemsControl.ItemsPanel>
                                         <ItemsPanelTemplate>
@@ -243,38 +243,38 @@
                         </StackPanel>
 
                         <!-- Imagem renderizada -->
-                        <Border Grid.Row="1" Background="{StaticResource CorFundoMesa}"
-                                BorderBrush="{StaticResource CorBorda}" BorderThickness="1"
+                        <Border Grid.Row="1" Background="{DynamicResource CorFundoMesa}"
+                                BorderBrush="{DynamicResource CorBorda}" BorderThickness="1"
                                 CornerRadius="{StaticResource RaioMedio}" Padding="14">
                             <Image Source="{Binding PreviaImagem}" Stretch="Uniform"
                                    HorizontalAlignment="Center" VerticalAlignment="Center" />
                         </Border>
 
                         <!-- Resumo da Regra Inteligente (Tamanho + Ref + Código) -->
-                        <Border Grid.Row="2" Background="{StaticResource CorSucessoFundo}"
-                                BorderBrush="{StaticResource CorSucessoBorda}" BorderThickness="1"
+                        <Border Grid.Row="2" Background="{DynamicResource CorSucessoFundo}"
+                                BorderBrush="{DynamicResource CorSucessoBorda}" BorderThickness="1"
                                 CornerRadius="{StaticResource RaioMedio}" Padding="12,10" Margin="0,12,0,0">
                             <StackPanel>
                                 <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
-                                    <ui:SymbolIcon Symbol="CheckmarkCircle24" FontSize="15" Foreground="{StaticResource CorSucessoTexto}"
+                                    <ui:SymbolIcon Symbol="CheckmarkCircle24" FontSize="15" Foreground="{DynamicResource CorSucessoTexto}"
                                                    Margin="0,0,6,0" VerticalAlignment="Center" />
                                     <TextBlock Text="Regras preservadas automaticamente" FontSize="12" FontWeight="Bold"
-                                               Foreground="{StaticResource CorSucessoTexto}" VerticalAlignment="Center" />
+                                               Foreground="{DynamicResource CorSucessoTexto}" VerticalAlignment="Center" />
                                 </StackPanel>
 
-                                <TextBlock FontSize="11" Foreground="{StaticResource CorTexto}" TextWrapping="Wrap" Margin="0,0,0,2">
+                                <TextBlock FontSize="11" Foreground="{DynamicResource CorTexto}" TextWrapping="Wrap" Margin="0,0,0,2">
                                     <Run Text="• Tamanho dinâmico: " FontWeight="SemiBold" />
-                                    <Run Text="{Binding PreviaTamanho, Mode=OneWay}" FontWeight="Bold" Foreground="{StaticResource CorPrimaria}" />
+                                    <Run Text="{Binding PreviaTamanho, Mode=OneWay}" FontWeight="Bold" Foreground="{DynamicResource CorPrimaria}" />
                                     <Run Text=" (muda em cada tamanho da grade)" />
                                 </TextBlock>
-                                <TextBlock FontSize="11" Foreground="{StaticResource CorTexto}" TextWrapping="Wrap" Margin="0,0,0,2">
+                                <TextBlock FontSize="11" Foreground="{DynamicResource CorTexto}" TextWrapping="Wrap" Margin="0,0,0,2">
                                     <Run Text="• Referência original mantida: " FontWeight="SemiBold" />
                                     <Run Text="{Binding PreviaReferencia, Mode=OneWay}" FontWeight="Bold" />
                                     <Run Text=" (não altera o cadastro)" />
                                 </TextBlock>
-                                <TextBlock FontSize="11" Foreground="{StaticResource CorTexto}" TextWrapping="Wrap">
+                                <TextBlock FontSize="11" Foreground="{DynamicResource CorTexto}" TextWrapping="Wrap">
                                     <Run Text="• Código de Barras (Ref + Tamanho): " FontWeight="SemiBold" />
-                                    <Run Text="{Binding PreviaCodigoBarras, Mode=OneWay}" FontWeight="Bold" Foreground="{StaticResource CorSucessoTexto}" />
+                                    <Run Text="{Binding PreviaCodigoBarras, Mode=OneWay}" FontWeight="Bold" Foreground="{DynamicResource CorSucessoTexto}" />
                                 </TextBlock>
                             </StackPanel>
                         </Border>
@@ -283,8 +283,8 @@
             </Grid>
 
             <!-- Rodapé -->
-            <Border Grid.Row="2" Padding="22,14" BorderBrush="{StaticResource CorBorda}" BorderThickness="0,1,0,0"
-                    Background="{StaticResource CorSuperficieSuave}" CornerRadius="0,0,10,10">
+            <Border Grid.Row="2" Padding="22,14" BorderBrush="{DynamicResource CorBorda}" BorderThickness="0,1,0,0"
+                    Background="{DynamicResource CorSuperficieSuave}" CornerRadius="0,0,10,10">
                 <Grid>
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />

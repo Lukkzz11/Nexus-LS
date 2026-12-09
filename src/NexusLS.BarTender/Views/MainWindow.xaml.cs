@@ -53,10 +53,26 @@ public partial class MainWindow : FluentWindow
 
     private bool _menuRecolhido;
 
+    /// <summary>Troca entre o tema claro e o escuro e guarda a escolha (a mesma preferência do Nexus LS neste computador).</summary>
+    private void AlternarTema_Click(object sender, RoutedEventArgs e)
+    {
+        var escuro = !Aparencia.GerenciadorDeTema.EscuroAtivo;
+        var modo = escuro ? NexusLS.Core.Services.ModoTema.Escuro : NexusLS.Core.Services.ModoTema.Claro;
+        Aparencia.GerenciadorDeTema.Definir(modo);
+        try
+        {
+            var store = new NexusLS.Core.Services.PreferenciasStore(NexusLS.Core.Services.PreferenciasStore.CaminhoPadrao());
+            var prefs = store.Carregar();
+            prefs.Tema = modo.ToString();
+            store.Salvar(prefs);
+        }
+        catch (Exception erro) { NexusLS.Core.Diagnostico.RegistroDeLog.Falha("guardar o tema", erro); }
+    }
+
     private void AlternarMenuLateral_Click(object sender, RoutedEventArgs e)
     {
         _menuRecolhido = !_menuRecolhido;
-        ColunaMenuLateral.Width = new GridLength(_menuRecolhido ? 68 : 230);
+        ColunaMenuLateral.Width = new GridLength(_menuRecolhido ? 74 : 228);
 
         var visibilidade = _menuRecolhido ? Visibility.Collapsed : Visibility.Visible;
         PainelTituloMenu.Visibility = visibilidade;

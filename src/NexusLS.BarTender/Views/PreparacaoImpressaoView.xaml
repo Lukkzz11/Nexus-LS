@@ -28,8 +28,8 @@
                 <Setter.Value>
                     <ControlTemplate TargetType="ListBoxItem">
                         <Border x:Name="Cartao"
-                                Background="{StaticResource CorSuperficieSuave}"
-                                BorderBrush="{StaticResource CorBordaCampo}"
+                                Background="{DynamicResource CorSuperficieSuave}"
+                                BorderBrush="{DynamicResource CorBordaCampo}"
                                 BorderThickness="1.5"
                                 CornerRadius="{StaticResource RaioMedio}"
                                 Padding="8,7">
@@ -37,12 +37,12 @@
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Cartao" Property="Background" Value="{StaticResource CorHover}" />
-                                <Setter TargetName="Cartao" Property="BorderBrush" Value="{StaticResource CorPrimaria}" />
+                                <Setter TargetName="Cartao" Property="Background" Value="{DynamicResource CorHover}" />
+                                <Setter TargetName="Cartao" Property="BorderBrush" Value="{DynamicResource CorPrimaria}" />
                             </Trigger>
                             <Trigger Property="IsSelected" Value="True">
-                                <Setter TargetName="Cartao" Property="Background" Value="{StaticResource CorSelecaoSuave}" />
-                                <Setter TargetName="Cartao" Property="BorderBrush" Value="{StaticResource CorPrimaria}" />
+                                <Setter TargetName="Cartao" Property="Background" Value="{DynamicResource CorSelecaoSuave}" />
+                                <Setter TargetName="Cartao" Property="BorderBrush" Value="{DynamicResource CorPrimaria}" />
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -64,18 +64,18 @@
                 <StackPanel Grid.Column="0">
                     <WrapPanel VerticalAlignment="Center">
                         <TextBlock Text="Preparação de Impressão" Style="{StaticResource TituloTela}" Margin="0,0,10,0" />
-                        <Border Background="{StaticResource CorSelecaoSuave}" BorderBrush="{StaticResource CorSelecao}"
+                        <Border Background="{DynamicResource CorSelecaoSuave}" BorderBrush="{DynamicResource CorSelecao}"
                                 BorderThickness="1" CornerRadius="{StaticResource RaioPequeno}" Padding="8,2"
                                 Margin="0,4,6,0" VerticalAlignment="Center">
                             <TextBlock Text="{Binding Selecao.Nome, TargetNullValue='Nenhum produto'}" FontSize="11.5"
-                                       FontWeight="SemiBold" Foreground="{StaticResource CorPrimaria}"
+                                       FontWeight="SemiBold" Foreground="{DynamicResource CorPrimaria}"
                                        MaxWidth="280" TextTrimming="CharacterEllipsis" />
                         </Border>
-                        <Border Background="{StaticResource CorSuperficieSubtil}" BorderBrush="{StaticResource CorBordaCampo}"
+                        <Border Background="{DynamicResource CorSuperficieSubtil}" BorderBrush="{DynamicResource CorBordaCampo}"
                                 BorderThickness="1" CornerRadius="{StaticResource RaioPequeno}" Padding="8,2"
                                 Margin="0,4,0,0" VerticalAlignment="Center">
                             <TextBlock Text="{Binding Selecao.ReferenciaExibicao, StringFormat='Ref. {0}'}" FontSize="11.5"
-                                       Foreground="{StaticResource CorTextoSuave}" />
+                                       Foreground="{DynamicResource CorTextoSuave}" />
                         </Border>
                     </WrapPanel>
                     <TextBlock Text="1. Confira as etiquetas e as quantidades.   2. Escolha a impressora.   3. Clique em Imprimir."
@@ -122,11 +122,11 @@
                                     <TextBlock Text="Uma imagem por tamanho com o modelo vinculado. Você pode ajustar as quantidades direto aqui."
                                                Style="{StaticResource TextoApoio}" Margin="0,2,0,0" />
                                 </StackPanel>
-                                <Border Grid.Column="1" Background="{StaticResource CorSuperficieSubtil}"
-                                        BorderBrush="{StaticResource CorBordaCampo}" BorderThickness="1"
+                                <Border Grid.Column="1" Background="{DynamicResource CorSuperficieSubtil}"
+                                        BorderBrush="{DynamicResource CorBordaCampo}" BorderThickness="1"
                                         CornerRadius="{StaticResource RaioPequeno}" Padding="9,4" VerticalAlignment="Top">
                                     <TextBlock Text="{Binding ModeloDimensoes, StringFormat='Etiqueta {0}'}"
-                                               FontSize="11.5" FontWeight="SemiBold" Foreground="{StaticResource CorTexto}" />
+                                               FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource CorTexto}" />
                                 </Border>
                             </Grid>
 
@@ -138,11 +138,11 @@
                                 </ItemsControl.ItemsPanel>
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
-                                        <Border Width="172" Background="{StaticResource CorSuperficieSuave}"
-                                                BorderBrush="{StaticResource CorBorda}" BorderThickness="1"
+                                        <Border Width="172" Background="{DynamicResource CorSuperficieSuave}"
+                                                BorderBrush="{DynamicResource CorBorda}" BorderThickness="1"
                                                 CornerRadius="{StaticResource RaioMedio}" Padding="8" Margin="0,0,10,10">
                                             <StackPanel>
-                                                <Border Background="White" BorderBrush="{StaticResource CorBorda}"
+                                                <Border Background="White" BorderBrush="{DynamicResource CorBorda}"
                                                         BorderThickness="1" CornerRadius="{StaticResource RaioPequeno}"
                                                         Height="88" Margin="0,0,0,7">
                                                     <Image Source="{Binding Imagem}" Stretch="Uniform" Margin="5" />
@@ -155,9 +155,9 @@
                                                     <StackPanel VerticalAlignment="Center">
                                                         <TextBlock Text="{Binding Tamanho, StringFormat='Tamanho {0}'}"
                                                                    FontSize="11.5" FontWeight="Bold"
-                                                                   Foreground="{StaticResource CorTexto}" />
+                                                                   Foreground="{DynamicResource CorTexto}" />
                                                         <TextBlock Text="{Binding CodigoBarras}" FontSize="9.5"
-                                                                   Foreground="{StaticResource CorTextoSuave}" />
+                                                                   Foreground="{DynamicResource CorTextoSuave}" />
                                                     </StackPanel>
 
                                                     <!-- Edição rápida de quantidade direto no cartão da prévia -->
@@ -185,16 +185,16 @@
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>
 
-                            <Border Background="{StaticResource CorSuperficieSubtil}" BorderBrush="{StaticResource CorBorda}"
+                            <Border Background="{DynamicResource CorSuperficieSubtil}" BorderBrush="{DynamicResource CorBorda}"
                                     BorderThickness="1" CornerRadius="{StaticResource RaioMedio}" Padding="12,9">
                                 <StackPanel Orientation="Horizontal">
                                     <ui:SymbolIcon Symbol="PaintBrush24" FontSize="14" Margin="0,0,8,0"
-                                                   Foreground="{StaticResource CorTextoSuave}" VerticalAlignment="Top" />
+                                                   Foreground="{DynamicResource CorTextoSuave}" VerticalAlignment="Top" />
                                     <StackPanel>
                                         <TextBlock Text="{Binding ModeloNome}" FontSize="12" FontWeight="SemiBold"
-                                                   Foreground="{StaticResource CorTexto}" TextTrimming="CharacterEllipsis" />
+                                                   Foreground="{DynamicResource CorTexto}" TextTrimming="CharacterEllipsis" />
                                         <TextBlock Text="{Binding ModeloAjuste}" FontSize="11" TextWrapping="Wrap"
-                                                   Foreground="{StaticResource CorTextoSuave}" Margin="0,2,0,0" />
+                                                   Foreground="{DynamicResource CorTextoSuave}" Margin="0,2,0,0" />
                                     </StackPanel>
                                 </StackPanel>
                             </Border>
@@ -213,18 +213,18 @@
                                     <TextBlock Text="Como será organizado" Style="{StaticResource TituloSecao}" />
                                     <TextBlock Text="{Binding MapaResumo}" Style="{StaticResource TextoApoio}" Margin="0,2,0,0" />
                                     <TextBlock Text="{Binding OrdemImpressao, StringFormat='Ordem: {0}'}" FontSize="11"
-                                               FontWeight="SemiBold" Foreground="{StaticResource CorTextoSuave}"
+                                               FontWeight="SemiBold" Foreground="{DynamicResource CorTextoSuave}"
                                                TextTrimming="CharacterEllipsis" Margin="0,3,0,0" />
                                 </StackPanel>
-                                <Border Grid.Column="1" Background="{StaticResource CorDestaqueFundo}"
-                                        BorderBrush="{StaticResource CorDestaqueBorda}" BorderThickness="1"
+                                <Border Grid.Column="1" Background="{DynamicResource CorDestaqueFundo}"
+                                        BorderBrush="{DynamicResource CorDestaqueBorda}" BorderThickness="1"
                                         CornerRadius="{StaticResource RaioPequeno}" Padding="10,5" VerticalAlignment="Top">
                                     <TextBlock Text="{Binding PaginasTexto}" FontSize="11.5" FontWeight="SemiBold"
-                                               Foreground="{StaticResource CorDestaqueTexto}" />
+                                               Foreground="{DynamicResource CorDestaqueTexto}" />
                                 </Border>
                             </Grid>
 
-                            <Border Background="White" BorderBrush="{StaticResource CorBorda}" BorderThickness="1"
+                            <Border Background="White" BorderBrush="{DynamicResource CorBorda}" BorderThickness="1"
                                     CornerRadius="{StaticResource RaioMedio}" Padding="10">
                                 <Border MaxWidth="{Binding MapaLarguraMaxima}" HorizontalAlignment="Center">
                                     <ItemsControl ItemsSource="{Binding MapaPagina}">
@@ -239,12 +239,12 @@
                                                         BorderThickness="1" Height="58">
                                                     <Border.Style>
                                                         <Style TargetType="Border">
-                                                            <Setter Property="Background" Value="{StaticResource CorSuperficieSuave}" />
-                                                            <Setter Property="BorderBrush" Value="{StaticResource CorBorda}" />
+                                                            <Setter Property="Background" Value="{DynamicResource CorSuperficieSuave}" />
+                                                            <Setter Property="BorderBrush" Value="{DynamicResource CorBorda}" />
                                                             <Style.Triggers>
                                                                 <DataTrigger Binding="{Binding Vazia}" Value="True">
                                                                     <Setter Property="Background" Value="#FBFCFD" />
-                                                                    <Setter Property="BorderBrush" Value="{StaticResource CorLinhaGrade}" />
+                                                                    <Setter Property="BorderBrush" Value="{DynamicResource CorLinhaGrade}" />
                                                                 </DataTrigger>
                                                             </Style.Triggers>
                                                         </Style>
@@ -254,7 +254,7 @@
                                                         <Border VerticalAlignment="Bottom" HorizontalAlignment="Right"
                                                                 Background="#B3FFFFFF" CornerRadius="3,0,5,0" Padding="5,1" Margin="0,0,0,0">
                                                             <TextBlock Text="{Binding Detalhe}" FontSize="9.5"
-                                                                       Foreground="{StaticResource CorTextoSuave}" />
+                                                                       Foreground="{DynamicResource CorTextoSuave}" />
                                                         </Border>
                                                     </Grid>
                                                 </Border>
@@ -284,7 +284,7 @@
                             <StackPanel Orientation="Horizontal" Margin="0,4,0,10">
                                 <Button Content="−" Command="{Binding DescerMenosCommand}" Style="{StaticResource BotaoSecundario}" Width="36" Height="32" Padding="0" />
                                 <TextBlock Text="{Binding DescerMm, StringFormat='{}{0} mm'}" Width="64" TextAlignment="Center"
-                                           VerticalAlignment="Center" FontWeight="SemiBold" Foreground="{StaticResource CorTexto}" />
+                                           VerticalAlignment="Center" FontWeight="SemiBold" Foreground="{DynamicResource CorTexto}" />
                                 <Button Content="+" Command="{Binding DescerMaisCommand}" Style="{StaticResource BotaoSecundario}" Width="36" Height="32" Padding="0" />
                             </StackPanel>
                             <Button Content="Salvar como padrão" Command="{Binding SalvarPredefinicaoCommand}"
@@ -292,7 +292,7 @@
                                     HorizontalAlignment="Stretch" Margin="0,0,0,10"
                                     ToolTip="Guarda impressora, papel, ajuste, desenho, tipo e quantidades. Imprimir não muda o padrão salvo." />
 
-                            <Border Background="{StaticResource CorSelecaoSuave}" BorderBrush="{StaticResource CorSelecao}"
+                            <Border Background="{DynamicResource CorSelecaoSuave}" BorderBrush="{DynamicResource CorSelecao}"
                                     BorderThickness="1" CornerRadius="{StaticResource RaioMedio}" Padding="12,10" Margin="0,0,0,10">
                                 <Grid>
                                     <Grid.ColumnDefinitions>
@@ -301,14 +301,14 @@
                                     </Grid.ColumnDefinitions>
                                     <StackPanel>
                                         <TextBlock Text="{Binding Selecao.Nome}" FontSize="13" FontWeight="Bold"
-                                                   Foreground="{StaticResource CorTexto}" TextTrimming="CharacterEllipsis" />
+                                                   Foreground="{DynamicResource CorTexto}" TextTrimming="CharacterEllipsis" />
                                         <TextBlock Text="{Binding Selecao.ReferenciaExibicao, StringFormat='Referência {0}'}"
-                                                   FontSize="11" Foreground="{StaticResource CorTextoSuave}" Margin="0,2,0,0" />
+                                                   FontSize="11" Foreground="{DynamicResource CorTextoSuave}" Margin="0,2,0,0" />
                                     </StackPanel>
                                     <StackPanel Grid.Column="1" VerticalAlignment="Center">
                                         <TextBlock Text="{Binding TotalEtiquetas}" FontSize="26" FontWeight="Black"
-                                                   Foreground="{StaticResource CorPrimaria}" HorizontalAlignment="Right" />
-                                        <TextBlock Text="etiquetas" FontSize="10.5" Foreground="{StaticResource CorTextoSuave}"
+                                                   Foreground="{DynamicResource CorPrimaria}" HorizontalAlignment="Right" />
+                                        <TextBlock Text="etiquetas" FontSize="10.5" Foreground="{DynamicResource CorTextoSuave}"
                                                    HorizontalAlignment="Right" />
                                     </StackPanel>
                                 </Grid>
@@ -323,26 +323,26 @@
                                                 <ColumnDefinition Width="Auto" />
                                             </Grid.ColumnDefinitions>
                                             <TextBlock Text="{Binding Tamanho, StringFormat='Tamanho {0}'}" FontSize="12"
-                                                       Foreground="{StaticResource CorTexto}" />
+                                                       Foreground="{DynamicResource CorTexto}" />
                                             <TextBlock Grid.Column="1" Text="{Binding Quantidade, StringFormat='{}{0} un.'}"
-                                                       FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource CorTexto}" />
+                                                       FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource CorTexto}" />
                                         </Grid>
                                     </DataTemplate>
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>
 
-                            <Separator Margin="0,8" Background="{StaticResource CorBorda}" />
+                            <Separator Margin="0,8" Background="{DynamicResource CorBorda}" />
 
                             <TextBlock Text="{Binding ResumoMidia}" FontSize="11" TextWrapping="Wrap"
-                                       Foreground="{StaticResource CorTextoSuave}" Margin="0,0,0,4" />
-                            <TextBlock FontSize="11" TextWrapping="Wrap" Foreground="{StaticResource CorTextoSuave}" Margin="0,0,0,12">
+                                       Foreground="{DynamicResource CorTextoSuave}" Margin="0,0,0,4" />
+                            <TextBlock FontSize="11" TextWrapping="Wrap" Foreground="{DynamicResource CorTextoSuave}" Margin="0,0,0,12">
                                 <Run Text="Impressora: " />
                                 <Run Text="{Binding ImpressoraSelecionada, Mode=OneWay, TargetNullValue='padrão do Windows'}" FontWeight="SemiBold" />
                                 <Run Text="{Binding PaginasTexto, Mode=OneWay, StringFormat=' · {0}'}" />
                             </TextBlock>
 
                             <!-- Aviso de incompatibilidade / medida inválida -->
-                            <Border Background="{StaticResource CorAvisoFundo}" BorderBrush="{StaticResource CorAvisoBorda}"
+                            <Border Background="{DynamicResource CorAvisoFundo}" BorderBrush="{DynamicResource CorAvisoBorda}"
                                     BorderThickness="1" CornerRadius="{StaticResource RaioMedio}" Padding="12,10" Margin="0,0,0,10"
                                     Visibility="{Binding TemAvisoMidia, Converter={StaticResource BoolParaVisibilidadeConverter}}">
                                 <Grid>
@@ -350,10 +350,10 @@
                                         <ColumnDefinition Width="Auto" />
                                         <ColumnDefinition Width="*" />
                                     </Grid.ColumnDefinitions>
-                                    <ui:SymbolIcon Grid.Column="0" Symbol="Warning24" FontSize="15" Foreground="{StaticResource CorAvisoTexto}"
+                                    <ui:SymbolIcon Grid.Column="0" Symbol="Warning24" FontSize="15" Foreground="{DynamicResource CorAvisoTexto}"
                                                    Margin="0,0,8,0" VerticalAlignment="Top" />
                                     <TextBlock Grid.Column="1" Text="{Binding AvisoMidia}" FontSize="11" TextWrapping="Wrap" LineHeight="16"
-                                               Foreground="{StaticResource CorAvisoTexto}" />
+                                               Foreground="{DynamicResource CorAvisoTexto}" />
                                 </Grid>
                             </Border>
 
@@ -369,10 +369,10 @@
                             <TextBlock Text="{Binding MensagemStatus}" FontSize="11" TextWrapping="Wrap" Margin="0,10,0,0">
                                 <TextBlock.Style>
                                     <Style TargetType="TextBlock">
-                                        <Setter Property="Foreground" Value="{StaticResource CorTextoSuave}" />
+                                        <Setter Property="Foreground" Value="{DynamicResource CorTextoSuave}" />
                                         <Style.Triggers>
                                             <DataTrigger Binding="{Binding EnvioConcluido}" Value="True">
-                                                <Setter Property="Foreground" Value="{StaticResource CorPositivo}" />
+                                                <Setter Property="Foreground" Value="{DynamicResource CorPositivo}" />
                                             </DataTrigger>
                                         </Style.Triggers>
                                     </Style>
@@ -390,7 +390,7 @@
                                           DisplayMemberPath="Nome" Margin="0,3,0,4"
                                           ToolTip="Referência de largura e sensores; confira no manual do seu modelo" />
                                 <TextBlock Text="{Binding PerfilImpressoraSelecionado.Observacao}" FontSize="10.5"
-                                           Foreground="{StaticResource CorTextoSuave}" TextWrapping="Wrap" Margin="0,0,0,10" />
+                                           Foreground="{DynamicResource CorTextoSuave}" TextWrapping="Wrap" Margin="0,0,0,10" />
 
                                 <TextBlock Text="Formato de mídia (escolha o modelo do papel)" Style="{StaticResource Rotulo}" />
                                 <ListBox ItemsSource="{Binding MidiasDisponiveis}"
@@ -410,13 +410,13 @@
                                                                        HorizontalAlignment="Left" VerticalAlignment="Center" />
                                                 <StackPanel Grid.Column="1" VerticalAlignment="Center">
                                                     <TextBlock Text="{Binding Nome}" FontSize="11.5" FontWeight="Bold"
-                                                               Foreground="{StaticResource CorTexto}" TextTrimming="CharacterEllipsis" />
+                                                               Foreground="{DynamicResource CorTexto}" TextTrimming="CharacterEllipsis" />
                                                     <StackPanel Orientation="Horizontal" Margin="0,2,0,0">
                                                         <TextBlock Text="{Binding Dimensoes}" FontSize="10.5" FontWeight="SemiBold"
-                                                                   Foreground="{StaticResource CorPrimaria}" />
-                                                        <TextBlock Text=" · " FontSize="10.5" Foreground="{StaticResource CorTextoSuave}" />
+                                                                   Foreground="{DynamicResource CorPrimaria}" />
+                                                        <TextBlock Text=" · " FontSize="10.5" Foreground="{DynamicResource CorTextoSuave}" />
                                                         <TextBlock Text="{Binding Distribuicao}" FontSize="10.5"
-                                                                   Foreground="{StaticResource CorTextoSuave}" />
+                                                                   Foreground="{DynamicResource CorTextoSuave}" />
                                                     </StackPanel>
                                                 </StackPanel>
                                             </Grid>
@@ -441,9 +441,9 @@
                                         <DataTemplate>
                                             <StackPanel>
                                                 <TextBlock Text="{Binding Nome}" FontSize="11" FontWeight="Bold"
-                                                           Foreground="{StaticResource CorTexto}" />
+                                                           Foreground="{DynamicResource CorTexto}" />
                                                 <TextBlock Text="{Binding Descricao}" FontSize="9.5"
-                                                           Foreground="{StaticResource CorTextoSuave}"
+                                                           Foreground="{DynamicResource CorTextoSuave}"
                                                            TextWrapping="Wrap" LineHeight="12" Margin="0,1,0,0" />
                                             </StackPanel>
                                         </DataTemplate>
@@ -473,9 +473,9 @@
                                                                        HorizontalAlignment="Left" VerticalAlignment="Center" />
                                                 <StackPanel Grid.Column="1" VerticalAlignment="Center">
                                                     <TextBlock Text="{Binding NomeCurto}" FontSize="11" FontWeight="Bold"
-                                                               Foreground="{StaticResource CorTexto}" TextTrimming="CharacterEllipsis" />
+                                                               Foreground="{DynamicResource CorTexto}" TextTrimming="CharacterEllipsis" />
                                                     <TextBlock Text="{Binding Descricao}" FontSize="9.5"
-                                                               Foreground="{StaticResource CorTextoSuave}" TextWrapping="Wrap" LineHeight="12" Margin="0,1,0,0" />
+                                                               Foreground="{DynamicResource CorTextoSuave}" TextWrapping="Wrap" LineHeight="12" Margin="0,1,0,0" />
                                                 </StackPanel>
                                             </Grid>
                                         </DataTemplate>

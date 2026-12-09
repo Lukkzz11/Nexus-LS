@@ -1,4 +1,4 @@
-<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+﻿<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
     <ResourceDictionary.MergedDictionaries>
@@ -12,7 +12,7 @@
 
     <!-- Base: forma, tamanho e o halo de foco. Cada variante define as cores e a troca de cor ao passar o mouse. -->
     <Style x:Key="BotaoBase" TargetType="Button">
-        <Setter Property="Padding" Value="16,8" />
+        <Setter Property="Padding" Value="14,6" />  <!-- 32 px de altura com o texto de 14 -->
         <Setter Property="Cursor" Value="Hand" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="FontWeight" Value="SemiBold" />
@@ -32,11 +32,6 @@
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsKeyboardFocused" Value="True">
-                            <Setter TargetName="borda" Property="Effect">
-                                <Setter.Value>
-                                    <DropShadowEffect ShadowDepth="0" BlurRadius="7" Color="#2563EB" Opacity="0.75" />
-                                </Setter.Value>
-                            </Setter>
                         </Trigger>
                         <Trigger Property="IsEnabled" Value="False">
                             <Setter TargetName="borda" Property="Opacity" Value="0.45" />
@@ -49,60 +44,60 @@
     </Style>
 
     <Style x:Key="BotaoPrimario" TargetType="Button" BasedOn="{StaticResource BotaoBase}">
-        <Setter Property="Background" Value="{StaticResource CorPrimaria}" />
-        <Setter Property="BorderBrush" Value="{StaticResource CorPrimaria}" />
-        <Setter Property="Foreground" Value="{StaticResource CorSobrePrimaria}" />
+        <Setter Property="Background" Value="{DynamicResource CorPrimaria}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource CorPrimaria}" />
+        <Setter Property="Foreground" Value="{DynamicResource CorSobrePrimaria}" />
         <Style.Triggers>
             <MultiTrigger>
                 <MultiTrigger.Conditions>
                     <Condition Property="IsMouseOver" Value="True" />
                     <Condition Property="IsEnabled" Value="True" />
                 </MultiTrigger.Conditions>
-                <Setter Property="Background" Value="{StaticResource CorPrimariaHover}" />
-                <Setter Property="BorderBrush" Value="{StaticResource CorPrimariaHover}" />
+                <Setter Property="Background" Value="{DynamicResource CorPrimariaHover}" />
+                <Setter Property="BorderBrush" Value="{DynamicResource CorPrimariaHover}" />
             </MultiTrigger>
             <Trigger Property="IsPressed" Value="True">
-                <Setter Property="Background" Value="{StaticResource CorPrimariaPressionada}" />
-                <Setter Property="BorderBrush" Value="{StaticResource CorPrimariaPressionada}" />
+                <Setter Property="Background" Value="{DynamicResource CorPrimariaPressionada}" />
+                <Setter Property="BorderBrush" Value="{DynamicResource CorPrimariaPressionada}" />
             </Trigger>
         </Style.Triggers>
     </Style>
 
     <Style x:Key="BotaoSecundario" TargetType="Button" BasedOn="{StaticResource BotaoBase}">
-        <Setter Property="Background" Value="{StaticResource CorPainel}" />
-        <Setter Property="BorderBrush" Value="{StaticResource CorBordaCampo}" />
-        <Setter Property="Foreground" Value="{StaticResource CorTexto}" />
+        <Setter Property="Background" Value="{DynamicResource CorPainel}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource CorBordaCampo}" />
+        <Setter Property="Foreground" Value="{DynamicResource CorTexto}" />
         <Style.Triggers>
             <MultiTrigger>
                 <MultiTrigger.Conditions>
                     <Condition Property="IsMouseOver" Value="True" />
                     <Condition Property="IsEnabled" Value="True" />
                 </MultiTrigger.Conditions>
-                <Setter Property="Background" Value="{StaticResource CorHover}" />
-                <Setter Property="BorderBrush" Value="{StaticResource CorBordaForte}" />
+                <Setter Property="Background" Value="{DynamicResource CorHover}" />
+                <Setter Property="BorderBrush" Value="{DynamicResource CorBordaForte}" />
             </MultiTrigger>
             <Trigger Property="IsPressed" Value="True">
-                <Setter Property="Background" Value="{StaticResource CorBorda}" />
+                <Setter Property="Background" Value="{DynamicResource CorBorda}" />
             </Trigger>
         </Style.Triggers>
     </Style>
 
     <Style x:Key="BotaoPerigo" TargetType="Button" BasedOn="{StaticResource BotaoBase}">
-        <Setter Property="Background" Value="{StaticResource CorPerigo}" />
-        <Setter Property="BorderBrush" Value="{StaticResource CorPerigo}" />
-        <Setter Property="Foreground" Value="{StaticResource CorSobrePrimaria}" />
+        <Setter Property="Background" Value="{DynamicResource CorPerigo}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource CorPerigo}" />
+        <Setter Property="Foreground" Value="{DynamicResource CorSobrePrimaria}" />
         <Style.Triggers>
             <MultiTrigger>
                 <MultiTrigger.Conditions>
                     <Condition Property="IsMouseOver" Value="True" />
                     <Condition Property="IsEnabled" Value="True" />
                 </MultiTrigger.Conditions>
-                <Setter Property="Background" Value="{StaticResource CorPerigoHover}" />
-                <Setter Property="BorderBrush" Value="{StaticResource CorPerigoHover}" />
+                <Setter Property="Background" Value="{DynamicResource CorPerigoHover}" />
+                <Setter Property="BorderBrush" Value="{DynamicResource CorPerigoHover}" />
             </MultiTrigger>
             <Trigger Property="IsPressed" Value="True">
-                <Setter Property="Background" Value="{StaticResource CorPerigoPressionado}" />
-                <Setter Property="BorderBrush" Value="{StaticResource CorPerigoPressionado}" />
+                <Setter Property="Background" Value="{DynamicResource CorPerigoPressionado}" />
+                <Setter Property="BorderBrush" Value="{DynamicResource CorPerigoPressionado}" />
             </Trigger>
         </Style.Triggers>
     </Style>
@@ -111,18 +106,18 @@
     <Style x:Key="BotaoFantasma" TargetType="Button" BasedOn="{StaticResource BotaoBase}">
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="BorderBrush" Value="Transparent" />
-        <Setter Property="Foreground" Value="{StaticResource CorTextoSuave}" />
+        <Setter Property="Foreground" Value="{DynamicResource CorTextoSuave}" />
         <Style.Triggers>
             <MultiTrigger>
                 <MultiTrigger.Conditions>
                     <Condition Property="IsMouseOver" Value="True" />
                     <Condition Property="IsEnabled" Value="True" />
                 </MultiTrigger.Conditions>
-                <Setter Property="Background" Value="{StaticResource CorHover}" />
-                <Setter Property="Foreground" Value="{StaticResource CorTexto}" />
+                <Setter Property="Background" Value="{DynamicResource CorHover}" />
+                <Setter Property="Foreground" Value="{DynamicResource CorTexto}" />
             </MultiTrigger>
             <Trigger Property="IsPressed" Value="True">
-                <Setter Property="Background" Value="{StaticResource CorBorda}" />
+                <Setter Property="Background" Value="{DynamicResource CorBorda}" />
             </Trigger>
         </Style.Triggers>
     </Style>
@@ -134,35 +129,97 @@
         <Setter Property="MinHeight" Value="{StaticResource AlturaControle}" />
     </Style>
 
-    <!-- RadioButton com cara de botão: o marcado fica azul. -->
-    <Style x:Key="BotaoOpcao" TargetType="RadioButton">
+    <!--
+        Segmentado (visual novo): RadioButtons lado a lado dentro de uma moldura, como "Todos | Estoque | Sobras".
+        Coloque-os num StackPanel horizontal dentro de um Border com o estilo MolduraSegmento.
+        O marcado fica azul-claro com texto azul.
+    -->
+    <Style x:Key="MolduraSegmento" TargetType="Border">
+        <Setter Property="Background" Value="{DynamicResource CorPainel}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource CorBordaCampo}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="{StaticResource RaioMedio}" />
+        <Setter Property="Height" Value="{StaticResource AlturaControle}" />
+        <Setter Property="ClipToBounds" Value="True" />
+    </Style>
+    <Style x:Key="Segmento" TargetType="RadioButton">
         <Setter Property="Cursor" Value="Hand" />
-        <Setter Property="FontWeight" Value="SemiBold" />
-        <Setter Property="FontSize" Value="{StaticResource TamCorpo}" />
-        <Setter Property="Foreground" Value="{StaticResource CorTexto}" />
+        <Setter Property="FontSize" Value="13" />
+        <Setter Property="Foreground" Value="{DynamicResource CorTexto}" />
         <Setter Property="FocusVisualStyle" Value="{x:Null}" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="RadioButton">
-                    <Border x:Name="borda" Background="{StaticResource CorPainel}" BorderBrush="{StaticResource CorBordaCampo}"
-                            BorderThickness="1" CornerRadius="{StaticResource RaioMedio}" Padding="12,8">
+                    <Border x:Name="fundo" Background="Transparent" BorderBrush="{DynamicResource CorBordaCampo}" BorderThickness="1,0,0,0" Padding="12,0">
                         <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="borda" Property="BorderBrush" Value="{StaticResource CorPrimaria}" />
-                        </Trigger>
-                        <Trigger Property="IsChecked" Value="True">
-                            <Setter TargetName="borda" Property="Background" Value="{StaticResource CorPrimaria}" />
-                            <Setter TargetName="borda" Property="BorderBrush" Value="{StaticResource CorPrimaria}" />
-                            <Setter Property="Foreground" Value="{StaticResource CorSobrePrimaria}" />
+                            <Setter TargetName="fundo" Property="Background" Value="{DynamicResource CorHover}" />
                         </Trigger>
                         <Trigger Property="IsKeyboardFocused" Value="True">
-                            <Setter TargetName="borda" Property="Effect">
-                                <Setter.Value>
-                                    <DropShadowEffect ShadowDepth="0" BlurRadius="7" Color="#2563EB" Opacity="0.75" />
-                                </Setter.Value>
-                            </Setter>
+                            <Setter TargetName="fundo" Property="Background" Value="{DynamicResource CorSelecaoSuave}" />
+                        </Trigger>
+                        <Trigger Property="IsChecked" Value="True">
+                            <Setter TargetName="fundo" Property="Background" Value="{DynamicResource CorSelecao}" />
+                            <Setter Property="Foreground" Value="{DynamicResource CorMenuAtivoTexto}" />
+                            <Setter Property="FontWeight" Value="SemiBold" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <!-- O primeiro segmento não tem o fio à esquerda. -->
+    <Style x:Key="SegmentoPrimeiro" TargetType="RadioButton" BasedOn="{StaticResource Segmento}">
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="RadioButton">
+                    <Border x:Name="fundo" Background="Transparent" Padding="12,0">
+                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="fundo" Property="Background" Value="{DynamicResource CorHover}" />
+                        </Trigger>
+                        <Trigger Property="IsKeyboardFocused" Value="True">
+                            <Setter TargetName="fundo" Property="Background" Value="{DynamicResource CorSelecaoSuave}" />
+                        </Trigger>
+                        <Trigger Property="IsChecked" Value="True">
+                            <Setter TargetName="fundo" Property="Background" Value="{DynamicResource CorSelecao}" />
+                            <Setter Property="Foreground" Value="{DynamicResource CorMenuAtivoTexto}" />
+                            <Setter Property="FontWeight" Value="SemiBold" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- RadioButton com cara de botão: o marcado fica azul. -->
+    <Style x:Key="BotaoOpcao" TargetType="RadioButton">
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="FontSize" Value="17" />
+        <Setter Property="Foreground" Value="{DynamicResource CorTexto}" />
+        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="RadioButton">
+                    <Border x:Name="borda" Background="{DynamicResource CorPainel}" BorderBrush="{DynamicResource CorBordaCampo}"
+                            BorderThickness="1" CornerRadius="{StaticResource RaioMedio}" Padding="8,11">
+                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="borda" Property="BorderBrush" Value="{DynamicResource CorPrimaria}" />
+                        </Trigger>
+                        <Trigger Property="IsChecked" Value="True">
+                            <Setter TargetName="borda" Property="Background" Value="{DynamicResource CorPrimaria}" />
+                            <Setter TargetName="borda" Property="BorderBrush" Value="{DynamicResource CorPrimaria}" />
+                            <Setter Property="Foreground" Value="{DynamicResource CorSobrePrimaria}" />
+                        </Trigger>
+                        <Trigger Property="IsKeyboardFocused" Value="True">
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>

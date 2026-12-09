@@ -11,8 +11,8 @@
 
     <UserControl.Resources>
         <Style x:Key="SubsecaoCard" TargetType="Border">
-            <Setter Property="Background" Value="{StaticResource CorCabecalho}" />
-            <Setter Property="BorderBrush" Value="{StaticResource CorBorda}" />
+            <Setter Property="Background" Value="{DynamicResource CorCabecalho}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource CorBorda}" />
             <Setter Property="BorderThickness" Value="1" />
             <Setter Property="CornerRadius" Value="{StaticResource RaioMedio}" />
             <Setter Property="Padding" Value="12" />
@@ -21,7 +21,7 @@
     </UserControl.Resources>
 
     <!-- ==================== DIREITA: PAINEL INSPECTOR CONTEXTUAL & CAMADAS ==================== -->
-    <Border Background="{StaticResource CorPainel}" BorderBrush="{StaticResource CorBorda}" BorderThickness="1,0,0,0" Padding="14,12">
+    <Border Background="{DynamicResource CorPainel}" BorderBrush="{DynamicResource CorBorda}" BorderThickness="1,0,0,0" Padding="14,12">
         <Grid>
             <Grid.RowDefinitions>
                 <!-- 0: Abas Seletoras: Propriedades / Camadas -->
@@ -31,7 +31,7 @@
             </Grid.RowDefinitions>
 
             <!-- SELETOR DE ABAS DO INSPECTOR (PROPRIEDADES vs CAMADAS) -->
-            <Border Grid.Row="0" Background="{StaticResource CorSuperficieSubtil}" CornerRadius="{StaticResource RaioPequeno}" Padding="3" Margin="0,0,0,12">
+            <Border Grid.Row="0" Background="{DynamicResource CorSuperficieSubtil}" CornerRadius="{StaticResource RaioPequeno}" Padding="3" Margin="0,0,0,12">
                 <Grid>
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
@@ -43,7 +43,7 @@
                         <Button.Style>
                             <Style TargetType="Button">
                                 <Setter Property="Background" Value="Transparent" />
-                                <Setter Property="Foreground" Value="{StaticResource CorTextoSuave}" />
+                                <Setter Property="Foreground" Value="{DynamicResource CorTextoSuave}" />
                                 <Setter Property="FontWeight" Value="SemiBold" />
                                 <Setter Property="FontSize" Value="{StaticResource TamPequeno}" />
                                 <Setter Property="Cursor" Value="Hand" />
@@ -59,7 +59,7 @@
                                 <Style.Triggers>
                                     <DataTrigger Binding="{Binding AbaInspetorAtiva}" Value="Propriedades">
                                         <Setter Property="Background" Value="White" />
-                                        <Setter Property="Foreground" Value="{StaticResource CorPrimaria}" />
+                                        <Setter Property="Foreground" Value="{DynamicResource CorPrimaria}" />
                                         <Setter Property="FontWeight" Value="Bold" />
                                     </DataTrigger>
                                 </Style.Triggers>
@@ -76,7 +76,7 @@
                         <Button.Style>
                             <Style TargetType="Button">
                                 <Setter Property="Background" Value="Transparent" />
-                                <Setter Property="Foreground" Value="{StaticResource CorTextoSuave}" />
+                                <Setter Property="Foreground" Value="{DynamicResource CorTextoSuave}" />
                                 <Setter Property="FontWeight" Value="SemiBold" />
                                 <Setter Property="FontSize" Value="{StaticResource TamPequeno}" />
                                 <Setter Property="Cursor" Value="Hand" />
@@ -92,7 +92,7 @@
                                 <Style.Triggers>
                                     <DataTrigger Binding="{Binding AbaInspetorAtiva}" Value="Camadas">
                                         <Setter Property="Background" Value="White" />
-                                        <Setter Property="Foreground" Value="{StaticResource CorPrimaria}" />
+                                        <Setter Property="Foreground" Value="{DynamicResource CorPrimaria}" />
                                         <Setter Property="FontWeight" Value="Bold" />
                                     </DataTrigger>
                                 </Style.Triggers>
@@ -101,8 +101,8 @@
                         <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
                             <ui:SymbolIcon Symbol="Layer24" FontSize="14" Margin="0,0,5,0" VerticalAlignment="Center" />
                             <TextBlock Text="Camadas" VerticalAlignment="Center" />
-                            <Border Background="{StaticResource CorSelecao}" CornerRadius="8" Padding="5,1" Margin="6,0,0,0" VerticalAlignment="Center">
-                                <TextBlock Text="{Binding TotalCamadas}" Foreground="{StaticResource CorDestaqueTexto}" FontSize="10" FontWeight="Bold" />
+                            <Border Background="{DynamicResource CorSelecao}" CornerRadius="8" Padding="5,1" Margin="6,0,0,0" VerticalAlignment="Center">
+                                <TextBlock Text="{Binding TotalCamadas}" Foreground="{DynamicResource CorDestaqueTexto}" FontSize="10" FontWeight="Bold" />
                             </Border>
                         </StackPanel>
                     </Button>
@@ -127,11 +127,11 @@
 
                         <!-- CONTEXTO A: PROPRIEDADES DA FOLHA (quando nenhum objeto está selecionado) -->
                         <StackPanel Visibility="{Binding ElementoSelecionado, Converter={StaticResource NullParaColapsadoConverter}, ConverterParameter=invert}">
-                            <Border Background="{StaticResource CorSuperficieSuave}" BorderBrush="{StaticResource CorBorda}" BorderThickness="1" CornerRadius="{StaticResource RaioMedio}" Padding="14" Margin="0,0,0,12">
+                            <Border Background="{DynamicResource CorSuperficieSuave}" BorderBrush="{DynamicResource CorBorda}" BorderThickness="1" CornerRadius="{StaticResource RaioMedio}" Padding="14" Margin="0,0,0,12">
                                 <StackPanel>
                                     <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
-                                        <ui:SymbolIcon Symbol="DocumentPageBottomCenter24" FontSize="18" Foreground="{StaticResource CorPrimaria}" Margin="0,0,6,0" VerticalAlignment="Center" />
-                                        <TextBlock Text="Propriedades da Folha" FontWeight="Bold" FontSize="13.5" Foreground="{StaticResource CorTexto}" VerticalAlignment="Center" />
+                                        <ui:SymbolIcon Symbol="DocumentPageBottomCenter24" FontSize="18" Foreground="{DynamicResource CorPrimaria}" Margin="0,0,6,0" VerticalAlignment="Center" />
+                                        <TextBlock Text="Propriedades da Folha" FontWeight="Bold" FontSize="13.5" Foreground="{DynamicResource CorTexto}" VerticalAlignment="Center" />
                                     </StackPanel>
                                     <TextBlock Text="Dimensões físicas reais e orientação da etiqueta em milímetros:" Style="{StaticResource TextoApoio}" Margin="0,0,0,12" />
 
@@ -161,7 +161,7 @@
                                     </Button>
 
                                     <!-- Predefinições Rápidas de Tamanho -->
-                                    <TextBlock Text="MEDIDAS PRONTAS DA FOLHA (MM)" Foreground="{StaticResource CorTextoSuave}" FontSize="{StaticResource TamMicro}" FontWeight="Bold" Margin="0,0,0,6" />
+                                    <TextBlock Text="MEDIDAS PRONTAS DA FOLHA (MM)" Foreground="{DynamicResource CorTextoSuave}" FontSize="{StaticResource TamMicro}" FontWeight="Bold" Margin="0,0,0,6" />
                                     <UniformGrid Columns="2" Margin="0,0,0,8">
                                         <Button Command="{Binding DefinirTamanhoFolhaCommand}" CommandParameter="35x60" Style="{StaticResource BotaoSecundario}" Margin="0,0,3,4" Padding="4,5" Content="35 × 60 mm (Tag)" FontSize="11" />
                                         <Button Command="{Binding DefinirTamanhoFolhaCommand}" CommandParameter="50x30" Style="{StaticResource BotaoSecundario}" Margin="3,0,0,4" Padding="4,5" Content="50 × 30 mm" FontSize="11" />
@@ -177,7 +177,7 @@
                             <!-- Opções de Guias e Grade da Prancheta -->
                             <Border Style="{StaticResource SubsecaoCard}">
                                 <StackPanel>
-                                    <TextBlock Text="AJUDAS NA TELA" FontWeight="Bold" FontSize="11" Foreground="{StaticResource CorTexto}" Margin="0,0,0,8" />
+                                    <TextBlock Text="AJUDAS NA TELA" FontWeight="Bold" FontSize="11" Foreground="{DynamicResource CorTexto}" Margin="0,0,0,8" />
                                     <CheckBox Content="Grade de 5 mm" IsChecked="{Binding MostrarGrade, Mode=TwoWay}" Margin="0,0,0,6" />
                                     <CheckBox Content="Ímã e guias de alinhamento" IsChecked="{Binding SnapGrade, Mode=TwoWay}" Margin="0,0,0,6" />
                                     <CheckBox Content="Mostrar dados reais" IsChecked="{Binding MostrarDadosReais, Mode=TwoWay}" />
@@ -188,7 +188,7 @@
                         <!-- CONTEXTO B: PROPRIEDADES DO OBJETO SELECIONADO -->
                         <StackPanel Visibility="{Binding ElementoSelecionado, Converter={StaticResource NullParaColapsadoConverter}}">
                             <!-- Cabeçalho Contextual do Objeto -->
-                            <Border Background="{StaticResource CorSuperficieSuave}" BorderBrush="{StaticResource CorBorda}" BorderThickness="1" CornerRadius="{StaticResource RaioMedio}" Padding="10,8" Margin="0,0,0,10">
+                            <Border Background="{DynamicResource CorSuperficieSuave}" BorderBrush="{DynamicResource CorBorda}" BorderThickness="1" CornerRadius="{StaticResource RaioMedio}" Padding="10,8" Margin="0,0,0,10">
                                 <StackPanel>
                                     <Grid Margin="0,0,0,8">
                                         <Grid.ColumnDefinitions>
@@ -197,8 +197,8 @@
                                         </Grid.ColumnDefinitions>
 
                                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                            <Border Background="{StaticResource CorSelecaoSuave}" BorderBrush="{StaticResource CorSelecao}" BorderThickness="1" CornerRadius="4" Padding="8,2">
-                                                <TextBlock Text="{Binding ElementoSelecionado.Tipo}" Foreground="{StaticResource CorPrimaria}" FontSize="11" FontWeight="Bold" />
+                                            <Border Background="{DynamicResource CorSelecaoSuave}" BorderBrush="{DynamicResource CorSelecao}" BorderThickness="1" CornerRadius="4" Padding="8,2">
+                                                <TextBlock Text="{Binding ElementoSelecionado.Tipo}" Foreground="{DynamicResource CorPrimaria}" FontSize="11" FontWeight="Bold" />
                                             </Border>
                                         </StackPanel>
 
@@ -210,9 +210,9 @@
                                                     <Style TargetType="Button" BasedOn="{StaticResource BotaoSecundario}">
                                                         <Style.Triggers>
                                                             <DataTrigger Binding="{Binding ElementoSelecionado.ManterProporcao}" Value="True">
-                                                                <Setter Property="Background" Value="{StaticResource CorSelecao}" />
-                                                                <Setter Property="BorderBrush" Value="{StaticResource CorPrimaria}" />
-                                                                <Setter Property="Foreground" Value="{StaticResource CorPrimaria}" />
+                                                                <Setter Property="Background" Value="{DynamicResource CorSelecao}" />
+                                                                <Setter Property="BorderBrush" Value="{DynamicResource CorPrimaria}" />
+                                                                <Setter Property="Foreground" Value="{DynamicResource CorPrimaria}" />
                                                             </DataTrigger>
                                                         </Style.Triggers>
                                                     </Style>
@@ -226,9 +226,9 @@
                                                     <Style TargetType="Button" BasedOn="{StaticResource BotaoSecundario}">
                                                         <Style.Triggers>
                                                             <DataTrigger Binding="{Binding ElementoSelecionado.Bloqueado}" Value="True">
-                                                                <Setter Property="Background" Value="{StaticResource CorAvisoFundo}" />
-                                                                <Setter Property="BorderBrush" Value="{StaticResource CorAvisoBorda}" />
-                                                                <Setter Property="Foreground" Value="{StaticResource CorAvisoTexto}" />
+                                                                <Setter Property="Background" Value="{DynamicResource CorAvisoFundo}" />
+                                                                <Setter Property="BorderBrush" Value="{DynamicResource CorAvisoBorda}" />
+                                                                <Setter Property="Foreground" Value="{DynamicResource CorAvisoTexto}" />
                                                             </DataTrigger>
                                                         </Style.Triggers>
                                                     </Style>
@@ -246,7 +246,7 @@
                             <!-- Geometria e Posicionamento em Milímetros -->
                             <Border Style="{StaticResource SubsecaoCard}">
                                 <StackPanel>
-                                    <TextBlock Text="GEOMETRIA &amp; POSIÇÃO (MM)" FontWeight="Bold" FontSize="10.5" Foreground="{StaticResource CorTextoSuave}" Margin="0,0,0,8" />
+                                    <TextBlock Text="GEOMETRIA &amp; POSIÇÃO (MM)" FontWeight="Bold" FontSize="10.5" Foreground="{DynamicResource CorTextoSuave}" Margin="0,0,0,8" />
 
                                     <UniformGrid Columns="2" Margin="0,0,0,8">
                                         <StackPanel Margin="0,0,4,0">
@@ -277,9 +277,9 @@
                                                 <Style TargetType="Button" BasedOn="{StaticResource BotaoSecundario}">
                                                     <Style.Triggers>
                                                         <DataTrigger Binding="{Binding ElementoSelecionado.Rotacao}" Value="0">
-                                                            <Setter Property="Background" Value="{StaticResource CorSelecaoSuave}" />
-                                                            <Setter Property="BorderBrush" Value="{StaticResource CorPrimaria}" />
-                                                            <Setter Property="Foreground" Value="{StaticResource CorPrimaria}" />
+                                                            <Setter Property="Background" Value="{DynamicResource CorSelecaoSuave}" />
+                                                            <Setter Property="BorderBrush" Value="{DynamicResource CorPrimaria}" />
+                                                            <Setter Property="Foreground" Value="{DynamicResource CorPrimaria}" />
                                                             <Setter Property="FontWeight" Value="Bold" />
                                                         </DataTrigger>
                                                     </Style.Triggers>
@@ -291,9 +291,9 @@
                                                 <Style TargetType="Button" BasedOn="{StaticResource BotaoSecundario}">
                                                     <Style.Triggers>
                                                         <DataTrigger Binding="{Binding ElementoSelecionado.Rotacao}" Value="90">
-                                                            <Setter Property="Background" Value="{StaticResource CorSelecaoSuave}" />
-                                                            <Setter Property="BorderBrush" Value="{StaticResource CorPrimaria}" />
-                                                            <Setter Property="Foreground" Value="{StaticResource CorPrimaria}" />
+                                                            <Setter Property="Background" Value="{DynamicResource CorSelecaoSuave}" />
+                                                            <Setter Property="BorderBrush" Value="{DynamicResource CorPrimaria}" />
+                                                            <Setter Property="Foreground" Value="{DynamicResource CorPrimaria}" />
                                                             <Setter Property="FontWeight" Value="Bold" />
                                                         </DataTrigger>
                                                     </Style.Triggers>
@@ -305,9 +305,9 @@
                                                 <Style TargetType="Button" BasedOn="{StaticResource BotaoSecundario}">
                                                     <Style.Triggers>
                                                         <DataTrigger Binding="{Binding ElementoSelecionado.Rotacao}" Value="180">
-                                                            <Setter Property="Background" Value="{StaticResource CorSelecaoSuave}" />
-                                                            <Setter Property="BorderBrush" Value="{StaticResource CorPrimaria}" />
-                                                            <Setter Property="Foreground" Value="{StaticResource CorPrimaria}" />
+                                                            <Setter Property="Background" Value="{DynamicResource CorSelecaoSuave}" />
+                                                            <Setter Property="BorderBrush" Value="{DynamicResource CorPrimaria}" />
+                                                            <Setter Property="Foreground" Value="{DynamicResource CorPrimaria}" />
                                                             <Setter Property="FontWeight" Value="Bold" />
                                                         </DataTrigger>
                                                     </Style.Triggers>
@@ -319,9 +319,9 @@
                                                 <Style TargetType="Button" BasedOn="{StaticResource BotaoSecundario}">
                                                     <Style.Triggers>
                                                         <DataTrigger Binding="{Binding ElementoSelecionado.Rotacao}" Value="270">
-                                                            <Setter Property="Background" Value="{StaticResource CorSelecaoSuave}" />
-                                                            <Setter Property="BorderBrush" Value="{StaticResource CorPrimaria}" />
-                                                            <Setter Property="Foreground" Value="{StaticResource CorPrimaria}" />
+                                                            <Setter Property="Background" Value="{DynamicResource CorSelecaoSuave}" />
+                                                            <Setter Property="BorderBrush" Value="{DynamicResource CorPrimaria}" />
+                                                            <Setter Property="Foreground" Value="{DynamicResource CorPrimaria}" />
                                                             <Setter Property="FontWeight" Value="Bold" />
                                                         </DataTrigger>
                                                     </Style.Triggers>
@@ -336,7 +336,7 @@
                             <StackPanel Visibility="{Binding ElementoSelecionado.Tipo, Converter={StaticResource TipoElementoVisibilidadeConverter}, ConverterParameter=Texto}">
                                 <Border Style="{StaticResource SubsecaoCard}">
                                     <StackPanel>
-                                        <TextBlock Text="TIPOGRAFIA &amp; CONTEÚDO" FontWeight="Bold" Foreground="{StaticResource CorTexto}" FontSize="11.5" Margin="0,0,0,8" />
+                                        <TextBlock Text="TIPOGRAFIA &amp; CONTEÚDO" FontWeight="Bold" Foreground="{DynamicResource CorTexto}" FontSize="11.5" Margin="0,0,0,8" />
 
                                         <TextBlock Text="Campo Vinculado do Produto" Style="{StaticResource Rotulo}" Margin="0,0,0,4" />
                                         <ComboBox ItemsSource="{Binding VariaveisDisponiveis}"
@@ -390,9 +390,9 @@
                                                     <Style TargetType="Button" BasedOn="{StaticResource BotaoSecundario}">
                                                         <Style.Triggers>
                                                             <DataTrigger Binding="{Binding ElementoSelecionado.Alinhamento}" Value="Left">
-                                                                <Setter Property="Background" Value="{StaticResource CorSelecaoSuave}" />
-                                                                <Setter Property="BorderBrush" Value="{StaticResource CorPrimaria}" />
-                                                                <Setter Property="Foreground" Value="{StaticResource CorPrimaria}" />
+                                                                <Setter Property="Background" Value="{DynamicResource CorSelecaoSuave}" />
+                                                                <Setter Property="BorderBrush" Value="{DynamicResource CorPrimaria}" />
+                                                                <Setter Property="Foreground" Value="{DynamicResource CorPrimaria}" />
                                                                 <Setter Property="FontWeight" Value="Bold" />
                                                             </DataTrigger>
                                                         </Style.Triggers>
@@ -408,9 +408,9 @@
                                                     <Style TargetType="Button" BasedOn="{StaticResource BotaoSecundario}">
                                                         <Style.Triggers>
                                                             <DataTrigger Binding="{Binding ElementoSelecionado.Alinhamento}" Value="Center">
-                                                                <Setter Property="Background" Value="{StaticResource CorSelecaoSuave}" />
-                                                                <Setter Property="BorderBrush" Value="{StaticResource CorPrimaria}" />
-                                                                <Setter Property="Foreground" Value="{StaticResource CorPrimaria}" />
+                                                                <Setter Property="Background" Value="{DynamicResource CorSelecaoSuave}" />
+                                                                <Setter Property="BorderBrush" Value="{DynamicResource CorPrimaria}" />
+                                                                <Setter Property="Foreground" Value="{DynamicResource CorPrimaria}" />
                                                                 <Setter Property="FontWeight" Value="Bold" />
                                                             </DataTrigger>
                                                         </Style.Triggers>
@@ -426,9 +426,9 @@
                                                     <Style TargetType="Button" BasedOn="{StaticResource BotaoSecundario}">
                                                         <Style.Triggers>
                                                             <DataTrigger Binding="{Binding ElementoSelecionado.Alinhamento}" Value="Right">
-                                                                <Setter Property="Background" Value="{StaticResource CorSelecaoSuave}" />
-                                                                <Setter Property="BorderBrush" Value="{StaticResource CorPrimaria}" />
-                                                                <Setter Property="Foreground" Value="{StaticResource CorPrimaria}" />
+                                                                <Setter Property="Background" Value="{DynamicResource CorSelecaoSuave}" />
+                                                                <Setter Property="BorderBrush" Value="{DynamicResource CorPrimaria}" />
+                                                                <Setter Property="Foreground" Value="{DynamicResource CorPrimaria}" />
                                                                 <Setter Property="FontWeight" Value="Bold" />
                                                             </DataTrigger>
                                                         </Style.Triggers>
@@ -475,7 +475,7 @@
                             <StackPanel Visibility="{Binding ElementoSelecionado.Tipo, Converter={StaticResource TipoElementoVisibilidadeConverter}, ConverterParameter=CodigoBarras}">
                                 <Border Style="{StaticResource SubsecaoCard}">
                                     <StackPanel>
-                                        <TextBlock Text="CÓDIGO DE BARRAS &amp; QR CODE" FontWeight="Bold" Foreground="{StaticResource CorTexto}" FontSize="11.5" Margin="0,0,0,8" />
+                                        <TextBlock Text="CÓDIGO DE BARRAS &amp; QR CODE" FontWeight="Bold" Foreground="{DynamicResource CorTexto}" FontSize="11.5" Margin="0,0,0,8" />
 
                                         <TextBlock Text="Simbologia / Tipo" Style="{StaticResource Rotulo}" Margin="0,0,0,4" />
                                         <ComboBox ItemsSource="{Binding TiposCodigoDisponiveis}"
@@ -494,14 +494,14 @@
                                                   IsChecked="{Binding ElementoSelecionado.MostrarTextoLegivel, Mode=TwoWay}"
                                                   Margin="0,2,0,10" />
 
-                                        <Border Background="{StaticResource CorInformacaoFundo}" BorderBrush="{StaticResource CorInformacaoBorda}" BorderThickness="1" CornerRadius="{StaticResource RaioPequeno}" Padding="8,6">
+                                        <Border Background="{DynamicResource CorInformacaoFundo}" BorderBrush="{DynamicResource CorInformacaoBorda}" BorderThickness="1" CornerRadius="{StaticResource RaioPequeno}" Padding="8,6">
                                             <Grid>
                                                 <Grid.ColumnDefinitions>
                                                     <ColumnDefinition Width="Auto" />
                                                     <ColumnDefinition Width="*" />
                                                 </Grid.ColumnDefinitions>
-                                                <ui:SymbolIcon Grid.Column="0" Symbol="Info24" FontSize="14" Foreground="{StaticResource CorInformacaoTexto}" Margin="0,1,6,0" VerticalAlignment="Top" />
-                                                <TextBlock Grid.Column="1" Text="Vinculado ao produto: gera automaticamente Referência + Ordem do Tamanho (ex: 14021 para Tam 42, 14022 para Tam 44)." FontSize="10.5" Foreground="{StaticResource CorInformacaoTitulo}" TextWrapping="Wrap" />
+                                                <ui:SymbolIcon Grid.Column="0" Symbol="Info24" FontSize="14" Foreground="{DynamicResource CorInformacaoTexto}" Margin="0,1,6,0" VerticalAlignment="Top" />
+                                                <TextBlock Grid.Column="1" Text="Vinculado ao produto: gera automaticamente Referência + Ordem do Tamanho (ex: 14021 para Tam 42, 14022 para Tam 44)." FontSize="10.5" Foreground="{DynamicResource CorInformacaoTitulo}" TextWrapping="Wrap" />
                                             </Grid>
                                         </Border>
                                     </StackPanel>
@@ -512,7 +512,7 @@
                             <StackPanel Visibility="{Binding ElementoSelecionado.Tipo, Converter={StaticResource TipoElementoVisibilidadeConverter}, ConverterParameter=Imagem}">
                                 <Border Style="{StaticResource SubsecaoCard}">
                                     <StackPanel>
-                                        <TextBlock Text="LOGOTIPO &amp; IMAGEM" FontWeight="Bold" Foreground="{StaticResource CorTexto}" FontSize="11.5" Margin="0,0,0,8" />
+                                        <TextBlock Text="LOGOTIPO &amp; IMAGEM" FontWeight="Bold" Foreground="{DynamicResource CorTexto}" FontSize="11.5" Margin="0,0,0,8" />
 
                                         <Button Command="{Binding TrocarImagemElementoCommand}" Style="{StaticResource BotaoSecundario}" HorizontalAlignment="Stretch" Padding="10,7" Margin="0,0,0,10">
                                             <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
@@ -531,7 +531,7 @@
                             <StackPanel Visibility="{Binding ElementoSelecionado.Tipo, Converter={StaticResource TipoElementoVisibilidadeConverter}, ConverterParameter=Forma}">
                                 <Border Style="{StaticResource SubsecaoCard}">
                                     <StackPanel>
-                                        <TextBlock Text="BORDA &amp; PREENCHIMENTO" FontWeight="Bold" Foreground="{StaticResource CorTexto}" FontSize="11.5" Margin="0,0,0,8" />
+                                        <TextBlock Text="BORDA &amp; PREENCHIMENTO" FontWeight="Bold" Foreground="{DynamicResource CorTexto}" FontSize="11.5" Margin="0,0,0,8" />
 
                                         <Grid Margin="0,0,0,8">
                                             <Grid.ColumnDefinitions>
@@ -606,7 +606,7 @@
                         <TextBlock Text="Renomeie, oculte, bloqueie ou reordene os elementos" Style="{StaticResource TextoApoio}" Margin="0,0,0,10" />
 
                         <!-- Barra de Ferramentas das Camadas -->
-                        <Border Background="{StaticResource CorSuperficieSuave}" BorderBrush="{StaticResource CorBorda}" BorderThickness="1" CornerRadius="{StaticResource RaioPequeno}" Padding="6,4" Margin="0,0,0,10">
+                        <Border Background="{DynamicResource CorSuperficieSuave}" BorderBrush="{DynamicResource CorBorda}" BorderThickness="1" CornerRadius="{StaticResource RaioPequeno}" Padding="6,4" Margin="0,0,0,10">
                             <Grid>
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*" />
@@ -633,19 +633,19 @@
                                         <ui:SymbolIcon Symbol="Copy24" FontSize="13" />
                                     </Button>
                                     <Button Command="{Binding ExcluirSelecionadoCommand}" Style="{StaticResource BotaoSecundario}" Width="26" Height="26" Padding="0" ToolTip="Excluir camada (Del)" AutomationProperties.Name="Excluir camada">
-                                        <ui:SymbolIcon Symbol="Delete24" FontSize="13" Foreground="{StaticResource CorPerigo}" />
+                                        <ui:SymbolIcon Symbol="Delete24" FontSize="13" Foreground="{DynamicResource CorPerigo}" />
                                     </Button>
                                 </StackPanel>
                             </Grid>
                         </Border>
 
                         <!-- Lista de Camadas (Topo da lista = Frente da prancheta) -->
-                        <Border Background="White" BorderBrush="{StaticResource CorBorda}" BorderThickness="1" CornerRadius="{StaticResource RaioMedio}">
+                        <Border Background="White" BorderBrush="{DynamicResource CorBorda}" BorderThickness="1" CornerRadius="{StaticResource RaioMedio}">
                             <ScrollViewer MaxHeight="480" VerticalScrollBarVisibility="Auto">
                                 <ItemsControl ItemsSource="{Binding CamadasOrdenadas}">
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate DataType="{x:Type models:ElementoDesign}">
-                                            <Border BorderBrush="{StaticResource CorBorda}" BorderThickness="0,0,0,1" Padding="8,6" Cursor="Hand">
+                                            <Border BorderBrush="{DynamicResource CorBorda}" BorderThickness="0,0,0,1" Padding="8,6" Cursor="Hand">
                                                 <Border.InputBindings>
                                                     <MouseBinding MouseAction="LeftClick"
                                                                   Command="{Binding DataContext.SelecionarElementoCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
@@ -656,11 +656,11 @@
                                                         <Setter Property="Background" Value="White" />
                                                         <Style.Triggers>
                                                             <DataTrigger Binding="{Binding IsSelected}" Value="True">
-                                                                <Setter Property="Background" Value="{StaticResource CorDestaqueFundo}" />
-                                                                <Setter Property="BorderBrush" Value="{StaticResource CorPrimaria}" />
+                                                                <Setter Property="Background" Value="{DynamicResource CorDestaqueFundo}" />
+                                                                <Setter Property="BorderBrush" Value="{DynamicResource CorPrimaria}" />
                                                             </DataTrigger>
                                                             <Trigger Property="IsMouseOver" Value="True">
-                                                                <Setter Property="Background" Value="{StaticResource CorSuperficieSuave}" />
+                                                                <Setter Property="Background" Value="{DynamicResource CorSuperficieSuave}" />
                                                             </Trigger>
                                                         </Style.Triggers>
                                                     </Style>
@@ -684,10 +684,10 @@
                                                         <ui:SymbolIcon Symbol="Eye24" FontSize="14">
                                                             <ui:SymbolIcon.Style>
                                                                 <Style TargetType="ui:SymbolIcon">
-                                                                    <Setter Property="Foreground" Value="{StaticResource CorPrimaria}" />
+                                                                    <Setter Property="Foreground" Value="{DynamicResource CorPrimaria}" />
                                                                     <Style.Triggers>
                                                                         <DataTrigger Binding="{Binding Visivel}" Value="False">
-                                                                            <Setter Property="Foreground" Value="{StaticResource CorBordaCampo}" />
+                                                                            <Setter Property="Foreground" Value="{DynamicResource CorBordaCampo}" />
                                                                             <Setter Property="Symbol" Value="EyeOff24" />
                                                                         </DataTrigger>
                                                                     </Style.Triggers>
@@ -705,10 +705,10 @@
                                                         <ui:SymbolIcon Symbol="LockOpen24" FontSize="13">
                                                             <ui:SymbolIcon.Style>
                                                                 <Style TargetType="ui:SymbolIcon">
-                                                                    <Setter Property="Foreground" Value="{StaticResource CorBordaForte}" />
+                                                                    <Setter Property="Foreground" Value="{DynamicResource CorBordaForte}" />
                                                                     <Style.Triggers>
                                                                         <DataTrigger Binding="{Binding Bloqueado}" Value="True">
-                                                                            <Setter Property="Foreground" Value="{StaticResource CorAviso}" />
+                                                                            <Setter Property="Foreground" Value="{DynamicResource CorAviso}" />
                                                                             <Setter Property="Symbol" Value="LockClosed24" />
                                                                         </DataTrigger>
                                                                     </Style.Triggers>
@@ -718,30 +718,30 @@
                                                     </Button>
 
                                                     <!-- Ícone Distintivo do Tipo de Objeto -->
-                                                    <Border Grid.Column="2" Background="{StaticResource CorSuperficieSubtil}" CornerRadius="4" Width="26" Height="26" Margin="0,0,8,0" VerticalAlignment="Center">
-                                                        <ui:SymbolIcon Symbol="Document24" FontSize="13" Foreground="{StaticResource CorTextoSuave}" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                                    <Border Grid.Column="2" Background="{DynamicResource CorSuperficieSubtil}" CornerRadius="4" Width="26" Height="26" Margin="0,0,8,0" VerticalAlignment="Center">
+                                                        <ui:SymbolIcon Symbol="Document24" FontSize="13" Foreground="{DynamicResource CorTextoSuave}" HorizontalAlignment="Center" VerticalAlignment="Center">
                                                             <ui:SymbolIcon.Style>
                                                                 <Style TargetType="ui:SymbolIcon">
                                                                     <Style.Triggers>
                                                                         <DataTrigger Binding="{Binding Tipo}" Value="Texto">
                                                                             <Setter Property="Symbol" Value="TextFont24" />
-                                                                            <Setter Property="Foreground" Value="{StaticResource CorPrimaria}" />
+                                                                            <Setter Property="Foreground" Value="{DynamicResource CorPrimaria}" />
                                                                         </DataTrigger>
                                                                         <DataTrigger Binding="{Binding Tipo}" Value="CodigoBarras">
                                                                             <Setter Property="Symbol" Value="BarcodeScanner24" />
-                                                                            <Setter Property="Foreground" Value="{StaticResource CorPositivo}" />
+                                                                            <Setter Property="Foreground" Value="{DynamicResource CorPositivo}" />
                                                                         </DataTrigger>
                                                                         <DataTrigger Binding="{Binding Tipo}" Value="Imagem">
                                                                             <Setter Property="Symbol" Value="Image24" />
-                                                                            <Setter Property="Foreground" Value="{StaticResource CorTagExclusivaTexto}" />
+                                                                            <Setter Property="Foreground" Value="{DynamicResource CorTagExclusivaTexto}" />
                                                                         </DataTrigger>
                                                                         <DataTrigger Binding="{Binding Tipo}" Value="Retangulo">
                                                                             <Setter Property="Symbol" Value="Square24" />
-                                                                            <Setter Property="Foreground" Value="{StaticResource CorAviso}" />
+                                                                            <Setter Property="Foreground" Value="{DynamicResource CorAviso}" />
                                                                         </DataTrigger>
                                                                         <DataTrigger Binding="{Binding Tipo}" Value="Linha">
                                                                             <Setter Property="Symbol" Value="LineHorizontal124" />
-                                                                            <Setter Property="Foreground" Value="{StaticResource CorTextoSuave}" />
+                                                                            <Setter Property="Foreground" Value="{DynamicResource CorTextoSuave}" />
                                                                         </DataTrigger>
                                                                     </Style.Triggers>
                                                                 </Style>
@@ -753,30 +753,30 @@
                                                     <StackPanel Grid.Column="3" VerticalAlignment="Center">
                                                         <TextBox Text="{Binding Nome, UpdateSourceTrigger=PropertyChanged}"
                                                                  Background="Transparent" BorderThickness="0" FontSize="12" FontWeight="SemiBold"
-                                                                 Padding="2,0" Foreground="{StaticResource CorTexto}">
+                                                                 Padding="2,0" Foreground="{DynamicResource CorTexto}">
                                                             <TextBox.InputBindings>
                                                                 <MouseBinding MouseAction="LeftClick"
                                                                               Command="{Binding DataContext.SelecionarElementoCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                                                               CommandParameter="{Binding}" />
                                                             </TextBox.InputBindings>
                                                         </TextBox>
-                                                        <TextBlock Text="{Binding ResumoCamada}" FontSize="10" Foreground="{StaticResource CorTextoSuave}" Margin="2,1,0,0" TextTrimming="CharacterEllipsis" />
+                                                        <TextBlock Text="{Binding ResumoCamada}" FontSize="10" Foreground="{DynamicResource CorTextoSuave}" Margin="2,1,0,0" TextTrimming="CharacterEllipsis" />
                                                     </StackPanel>
 
                                                     <!-- Reordenar Rápido & Badge de Grupo -->
                                                     <StackPanel Grid.Column="4" Orientation="Horizontal" VerticalAlignment="Center">
-                                                        <Border Background="{StaticResource CorTagExclusivaFundo}" BorderBrush="{StaticResource CorTagExclusivaBorda}" BorderThickness="1" CornerRadius="4" Padding="5,1" Margin="0,0,4,0" VerticalAlignment="Center"
+                                                        <Border Background="{DynamicResource CorTagExclusivaFundo}" BorderBrush="{DynamicResource CorTagExclusivaBorda}" BorderThickness="1" CornerRadius="4" Padding="5,1" Margin="0,0,4,0" VerticalAlignment="Center"
                                                                 Visibility="{Binding GrupoId, Converter={StaticResource NullParaColapsadoConverter}}">
-                                                            <TextBlock Text="{Binding NomeGrupo, TargetNullValue='Grupo'}" FontSize="9" FontWeight="Bold" Foreground="{StaticResource CorTagExclusivaTexto}" />
+                                                            <TextBlock Text="{Binding NomeGrupo, TargetNullValue='Grupo'}" FontSize="9" FontWeight="Bold" Foreground="{DynamicResource CorTagExclusivaTexto}" />
                                                         </Border>
 
                                                         <Button Command="{Binding DataContext.SubirCamadaCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                                                 CommandParameter="{Binding}" Width="20" Height="20" Padding="0" Background="Transparent" BorderThickness="0" ToolTip="Subir camada">
-                                                            <ui:SymbolIcon Symbol="ChevronUp24" FontSize="11" Foreground="{StaticResource CorTextoSuave}" />
+                                                            <ui:SymbolIcon Symbol="ChevronUp24" FontSize="11" Foreground="{DynamicResource CorTextoSuave}" />
                                                         </Button>
                                                         <Button Command="{Binding DataContext.DescerCamadaCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                                                 CommandParameter="{Binding}" Width="20" Height="20" Padding="0" Background="Transparent" BorderThickness="0" ToolTip="Descer camada">
-                                                            <ui:SymbolIcon Symbol="ChevronDown24" FontSize="11" Foreground="{StaticResource CorTextoSuave}" />
+                                                            <ui:SymbolIcon Symbol="ChevronDown24" FontSize="11" Foreground="{DynamicResource CorTextoSuave}" />
                                                         </Button>
                                                     </StackPanel>
                                                 </Grid>
@@ -787,14 +787,14 @@
                             </ScrollViewer>
                         </Border>
 
-                        <Border Background="{StaticResource CorSuperficieSuave}" BorderBrush="{StaticResource CorBorda}" BorderThickness="1" CornerRadius="{StaticResource RaioPequeno}" Padding="10,8" Margin="0,10,0,0">
+                        <Border Background="{DynamicResource CorSuperficieSuave}" BorderBrush="{DynamicResource CorBorda}" BorderThickness="1" CornerRadius="{StaticResource RaioPequeno}" Padding="10,8" Margin="0,10,0,0">
                             <Grid>
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="Auto" />
                                     <ColumnDefinition Width="*" />
                                 </Grid.ColumnDefinitions>
-                                <ui:SymbolIcon Grid.Column="0" Symbol="Info24" FontSize="14" Foreground="{StaticResource CorTextoSuave}" Margin="0,1,6,0" VerticalAlignment="Top" />
-                                <TextBlock Grid.Column="1" Text="Clique em qualquer camada para selecioná-la no canvas ou edite o nome diretamente na lista." FontSize="10.5" Foreground="{StaticResource CorTextoSuave}" TextWrapping="Wrap" />
+                                <ui:SymbolIcon Grid.Column="0" Symbol="Info24" FontSize="14" Foreground="{DynamicResource CorTextoSuave}" Margin="0,1,6,0" VerticalAlignment="Top" />
+                                <TextBlock Grid.Column="1" Text="Clique em qualquer camada para selecioná-la no canvas ou edite o nome diretamente na lista." FontSize="10.5" Foreground="{DynamicResource CorTextoSuave}" TextWrapping="Wrap" />
                             </Grid>
                         </Border>
                     </StackPanel>

@@ -13,8 +13,8 @@
         FontFamily="{StaticResource FonteTexto}">
 
     <Border Margin="16"
-            Background="{StaticResource CorPainel}"
-            BorderBrush="{StaticResource CorBorda}"
+            Background="{DynamicResource CorPainel}"
+            BorderBrush="{DynamicResource CorBorda}"
             BorderThickness="1"
             CornerRadius="{StaticResource RaioGrande}">
         <Border.Effect>
@@ -37,24 +37,24 @@
 
                 <Border x:Name="BordaIcone" Grid.Column="0" Width="40" Height="40"
                         CornerRadius="{StaticResource RaioMedio}" Margin="0,0,14,0"
-                        Background="{StaticResource CorSelecaoSuave}"
+                        Background="{DynamicResource CorSelecaoSuave}"
                         VerticalAlignment="Top">
                     <ui:SymbolIcon x:Name="IconeTipo" Symbol="Info24" FontSize="22"
-                                   Foreground="{StaticResource CorPrimaria}"
+                                   Foreground="{DynamicResource CorPrimaria}"
                                    HorizontalAlignment="Center" VerticalAlignment="Center" />
                 </Border>
 
                 <StackPanel Grid.Column="1" VerticalAlignment="Center">
                     <TextBlock x:Name="TxtTitulo" Text="Nexus Etiquetas"
                                FontWeight="Bold" FontSize="{StaticResource TamSecao}"
-                               Foreground="{StaticResource CorTexto}" TextWrapping="Wrap" />
+                               Foreground="{DynamicResource CorTexto}" TextWrapping="Wrap" />
                 </StackPanel>
             </Grid>
 
             <!-- Corpo: Mensagem -->
             <TextBlock Grid.Row="1" x:Name="TxtMensagem" Text="Mensagem"
                        FontSize="{StaticResource TamCorpo}"
-                       Foreground="{StaticResource CorTexto}"
+                       Foreground="{DynamicResource CorTexto}"
                        LineHeight="20"
                        TextWrapping="Wrap" Margin="0,0,0,24" />
 

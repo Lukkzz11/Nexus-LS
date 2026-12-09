@@ -18,7 +18,7 @@
         </Style>
     </UserControl.Resources>
 
-    <Border Background="{StaticResource CorPainel}" BorderBrush="{StaticResource CorBorda}" BorderThickness="0,0,1,0" Padding="12,10">
+    <Border Background="{DynamicResource CorPainel}" BorderBrush="{DynamicResource CorBorda}" BorderThickness="0,0,1,0" Padding="12,10">
         <ScrollViewer VerticalScrollBarVisibility="Auto">
             <StackPanel>
                 <TextBlock Text="Dados do produto" Style="{StaticResource Rotulo}" Margin="0,0,0,8" />
