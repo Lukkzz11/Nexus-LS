@@ -126,6 +126,9 @@
     <DataTemplate DataType="{x:Type vm:AtividadesViewModel}">
         <views:AtividadesView />
     </DataTemplate>
+    <DataTemplate DataType="{x:Type vm:VendaAtacadoViewModel}">
+        <views:VendaAtacadoView />
+    </DataTemplate>
     <DataTemplate DataType="{x:Type vm:OrcamentosViewModel}">
         <views:OrcamentosView />
     </DataTemplate>

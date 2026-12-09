@@ -229,6 +229,7 @@ A interface usa a biblioteca **[WPF-UI](https://github.com/lepoco/wpfui)** (esti
 
 - Windows 10 ou 11
 - [SDK do .NET](https://dotnet.microsoft.com/download) 10 (confira com `dotnet --version`)
+- Meta de desempenho: rodar liso em PC com 4 GB de RAM (plano e medidas em `docs/DESEMPENHO_PC_FRACO.md`)
 
 ## Como rodar e testar
 

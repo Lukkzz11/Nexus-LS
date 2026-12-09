@@ -19,6 +19,9 @@ public sealed class ContainerDeServicos
     public ProdutoService Produtos { get; }
     public EstoqueService Estoque { get; }
     public VendaService Vendas { get; }
+    /// <summary>Venda atacadista rápida: achar o produto e relatório só do atacado.</summary>
+    public AtacadoRapidoService AtacadoRapido { get; }
+    public RelatorioAtacado RelatorioAtacado { get; }
     public TrocaService Trocas { get; }
     public NexusLS.Core.Etiquetas.ModeloEtiquetaStore ModelosEtiqueta { get; }
     public CaixaService Caixa { get; }
@@ -109,6 +112,8 @@ public sealed class ContainerDeServicos
         Estoque = new(fabrica);
         Planilhas = new(fabrica, Produtos, Estoque);
         Vendas = new(fabrica);
+        AtacadoRapido = new(Produtos);
+        RelatorioAtacado = new(fabrica);
         Trocas = new(fabrica);
         ModelosEtiqueta = new(NexusLS.Core.Etiquetas.ModeloEtiquetaStore.CaminhoPadrao());
         Caixa = new(fabrica);

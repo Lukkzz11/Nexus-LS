@@ -97,11 +97,122 @@ Conferido em 02/12/2026, na versão publicada 1.2.126 (pelos commits e releases;
 | **Loja Online** | Fotos, atacado, link ou QR, site público e pedido voltando ao Nexus. Decisões abertas: site completo ou só catálogo com carrinho; fechar o pedido só por WhatsApp ou com Pix e cartão; hospedagem grátis ou domínio próprio; substituir a vitrine do Nexus ou conviver; só varejo ou também atacado; nome. Ver `IDEIA_NEXUS_LOJA_ONLINE.md` | G |
 | **NFC-e** | Hoje só há o XML de conferência. Falta: escolher o provedor (Focus NFe, NFE.io...), certificado A1, CSC, NCM dos produtos, código do município (IBGE) e as respostas do contador (regime, credenciamento, CFOP e CSOSN, IBS e CBS). Ver `DECISAO_NFCE.md` | G |
 | **Estúdio de artes** | Escopo; há trabalho sem commit no Order Separator (`E:\estamparia-manager`, branch `preparar-hub` sem juntar) | G |
+| **Pagamentos Mercado Pago (cartão, link, taxas) e WhatsApp oficial (Cloud API) ligados ao catálogo** | Só planejado: ver a seção 7b (requisitos, custos a conferir e etapas). Não começou | G |
+| **Desempenho em PC fraco (4 GB de RAM DDR3, processador antigo): Modo leve liso** | Só anotado. Lista de trabalho e metas em `DESEMPENHO_PC_FRACO.md` (medir antes, listas virtualizadas, consultas, imagens, efeitos, inicialização). Falta medir numa máquina limitada e registrar os números | M/G |
 | **Pix SyncPay** | Só a tarifa está no código; a integração não existe. Você ainda não sabe as faixas de tarifa (01/12): confirmar nas contas antes de seguir | M |
 | **Maquininha** | A loja usa **Cielo** (resposta de 01/12), então o caminho do Mercado Pago Point não serve. Falta ver com a Cielo qual terminal e qual integração (LIO, TEF ou API) aceitam o Nexus, e um dia de teste. Ver `maquineta-cartao.md` | M/G |
 | **Conexão com o Corel** | Combinar o que ligar | — |
 | **Banco local criptografado** | Prova de conceito feita (`POC_BANCO_CRIPTOGRAFADO.md`): funciona, custa cerca de 17% de velocidade em volume grande e exige refazer o backup. Recomendação: BitLocker e senha do backup agora; implantar só se houver exigência. Decisão sua | G |
 | **Assinatura digital dos programas** | Comprar o certificado de assinatura de código | P |
+
+## 7b. Planejamento futuro: Mercado Pago, WhatsApp oficial e o fluxo do catálogo (só registrado em 09/12/2026)
+
+> **Nada disto foi implementado.** É só requisito, pesquisa e ordem de trabalho. Não muda o funcionamento atual. **Preços e regras abaixo não estão confirmados:** o que veio de pesquisa está marcado "a conferir" e precisa ser visto na página oficial (e na conta da loja) antes de qualquer decisão. Pesquisa feita em 09/12/2026.
+
+### 7b.1 O que já existe hoje (para não refazer)
+
+- **Pix pelo Mercado Pago já funciona no PDV:** `Core/Pagamentos/MercadoPagoGateway.cs` (cria a cobrança, consulta, estorno total, confere o token), `ReceptorWebhookPix.cs` (ouve o aviso em `127.0.0.1`, via túnel Cloudflare; o aviso só diz **qual** pagamento mudou e a situação real é sempre consultada na API, então um aviso falso não baixa nada), `RepositorioPixSqlite.cs`, `ConferenciaPix.cs`, `ConfiguracaoPagamentos.cs` e as telas `PixCobrancaWindow` e `ConfiguracaoPagamentosWindow`. O token fica no armazenamento protegido do Windows. Só `approved` conta como pago; status desconhecido continua pendente. Há chave de idempotência (o estorno e a cobrança não duplicam).
+- **WhatsApp hoje é manual:** abre o WhatsApp com a mensagem pronta (`WhatsAppWindow`, Mensagens para clientes, comprovante). **O envio é sempre manual**, sem API.
+- Falta tudo o que é **cartão**, **link de pagamento**, **taxas e valor líquido**, **conciliação** e o **catálogo online cobrando**.
+
+### 7b.2 Integração de pagamentos (Mercado Pago)
+
+**Funcionalidades desejadas**
+
+| # | Funcionalidade | Observação |
+|---|---|---|
+| 1 | **Pix**: QR Code dinâmico e "copia e cola" na venda | Já existe no PDV; falta levar para o pedido do catálogo e para o celular. |
+| 2 | **Link de pagamento** (cartão pelo celular do cliente) | A conferir: o Mercado Pago tem "link de pagamento" próprio; ver se a API cria o link por pedido. |
+| 3 | **Cartão de crédito** à vista e parcelado | Parcelas e juros dependem do que a conta e o produto escolhido oferecem (a conferir). |
+| 4 | **Confirmação automática** por webhook: aprovado, recusado, cancelado, estornado | Já há o receptor do Pix; ampliar para os outros status e para o catálogo. |
+| 5 | **Baixa automática** do pedido/venda só quando o pagamento estiver aprovado | Regra existente: só `approved` conta. |
+| 6 | **Conciliação**: cada pagamento ligado à sua venda ou pedido | Guardar o id do pagamento do Mercado Pago em cada venda/pedido. |
+| 7 | **Taxas e valor líquido** por pagamento | A API devolve as tarifas (a conferir quais campos); registrar bruto, taxa e líquido. |
+| 8 | **Segurança**: credenciais protegidas, aviso validado, sem baixa duplicada | Ver requisitos técnicos. |
+
+**Checkout Pro × Checkout Transparente (a avaliar; o que as páginas oficiais dizem)**
+
+| | Checkout Pro | Checkout Transparente (API) |
+|---|---|---|
+| Como é | O cliente vai para uma página do Mercado Pago e paga lá. | O pagamento acontece dentro do nosso site/app; nós montamos a tela. |
+| Esforço | Menor; o ambiente de pagamento é do Mercado Pago. | Maior; mais controle e mais responsabilidade com segurança. |
+| Pix | Aceita. | Aceita; nós mostramos o QR Code e o "copia e cola" pela API (a documentação pede chave Pix cadastrada). |
+| Aviso do resultado | Pelo webhook (não pela página de retorno). | Pelo webhook. |
+
+A documentação oficial informa que a API de Payments antiga do Transparente segue funcionando, mas só recebe correções de segurança e estabilidade; existe uma API nova (pedidos/Orders). **Antes de escolher, ler a referência atual da API.** Primeira inclinação, a confirmar: **Pix no catálogo e no PDV continua pela API (já existe)** e **cartão por link de pagamento / Checkout Pro**, porque a loja não precisa guardar dados de cartão. Decidir com o Lucas.
+
+### 7b.3 Integração oficial do WhatsApp (WhatsApp Business Platform, Cloud API da Meta)
+
+**Funcionalidades desejadas**
+
+- Mensagens automáticas para clientes; confirmação de pedido com **código, produtos, quantidades e valores**.
+- Envio do **link/QR de Pix e de cartão**; aviso de **pagamento confirmado**.
+- Avisos de **separação, preparação e disponibilidade** do pedido.
+- **Conversa cliente ↔ loja** (caixa de entrada), **consulta de pedido pelo WhatsApp** ("meu pedido 123") e, mais para frente, **atendimento automatizado**.
+- **Catálogo online ligado ao WhatsApp** (o pedido do site gera a mensagem; o cliente responde ali).
+
+**O que a documentação oficial da Meta diz (resumo, a conferir na fonte)**
+
+- Existe uma **janela de atendimento de 24 horas**: quando o cliente escreve (ou liga), abre-se a janela; dentro dela a loja pode mandar mensagem livre. **Fora dela, só mensagem modelo (template) aprovada pela Meta.** Cada nova mensagem do cliente reinicia as 24 horas.
+- Mensagens iniciadas pela loja usam **templates** com categoria (marketing, utilidade, autenticação, serviço). Confirmação de pedido, link de pagamento e "pedido pronto" tendem a ser **utilidade** (a conferir como a Meta classifica cada texto; a Meta pode reclassificar).
+- Só se pode escrever para quem **aceitou receber** ("opt-in"). **A conferir** a regra exata de consentimento e como registrar no cadastro do cliente.
+- Há **limite de contatos novos por dia** (messaging limits) que cresce com o uso.
+- A cobrança passou a ser **por mensagem** (desde julho de 2025), por categoria e país do destinatário.
+
+### 7b.4 Fluxo integrado: catálogo → WhatsApp → pagamento → pedido
+
+1. O cliente abre o **catálogo online**.
+2. Escolhe produtos e quantidades.
+3. Finaliza o pedido.
+4. O **Nexus LS gera um código único** do pedido (precisa ser aceito mesmo que a internet caia no meio: ver "Offline" abaixo).
+5. O cliente recebe a **confirmação pelo WhatsApp** (template de utilidade com código, itens, quantidades e valor).
+6. O sistema oferece o pagamento: **Pix** (QR/copia e cola) ou **cartão** (link).
+7. O **Mercado Pago avisa por webhook** (aprovado, recusado, cancelado, estornado).
+8. O Nexus **atualiza o pedido sozinho** (e manda "pagamento confirmado" pelo WhatsApp).
+9. A loja vê o pedido pago na lista de **Pedidos** (separação → pronto → entregue) e cada mudança de etapa pode avisar o cliente.
+
+Cuidados do fluxo: o pedido do catálogo **não baixa estoque** até o pagamento aprovado (ou até a loja confirmar, se a venda for "a combinar"); pedido pago duas vezes ou aviso repetido **não** pode baixar duas vezes; pagamento recusado volta o pedido para "aguardando pagamento".
+
+### 7b.5 Requisitos técnicos
+
+- **Arquitetura local primeiro.** O Nexus LS continua local (SQLite), funcionando sem internet. As integrações ficam **num módulo à parte**, com **fila de envio (outbox) no SQLite**: o PDV grava a venda e segue; o módulo envia quando houver internet e tenta de novo se falhar. **Falha de internet, do Mercado Pago ou da Meta nunca pode impedir uma venda presencial.**
+- **Quem recebe os webhooks?** O PC da loja não tem endereço público. Hoje o Pix usa túnel Cloudflare para `127.0.0.1`. Para o catálogo e o WhatsApp (que precisam estar no ar mesmo com o PC desligado) a opção a estudar é um **receptor na nuvem** (já usamos Firebase) que guarda os avisos e o Nexus busca/aplica quando abrir. **A decidir:** túnel no PC × função na nuvem.
+- **Segurança:** tokens do Mercado Pago e da Meta no armazenamento protegido do Windows (nunca no código nem no banco comum); **validar a assinatura** dos webhooks (Mercado Pago e Meta têm cabeçalho de assinatura, a conferir o formato); resposta rápida ao aviso (a documentação do Mercado Pago pede resposta HTTP 200/201 em poucos segundos, com reenvio se falhar; a conferir o prazo exato); **idempotência** (id do pagamento + chave única), **consultar a API** em vez de confiar no corpo do aviso (já é a regra do Pix).
+- **Dados novos no banco (migração aditiva, só quando for implementar):** id e status do pagamento por venda/pedido; bruto, taxa e líquido; telefone e **opt-in do WhatsApp** por cliente; registro das mensagens enviadas/recebidas (id da mensagem, status entregue/lido); fila de saída. **Sem apagar nem mudar o que existe.**
+- **Conta e configuração:** conta **Mercado Pago empresarial** (já usada no Pix); conta **Meta Business** verificada; app de WhatsApp Business Platform; templates enviados para aprovação; número de telefone registrado.
+- **LGPD:** só mandar mensagem a quem aceitou; permitir sair ("pare"); guardar prova do aceite (ver `LGPD.md`).
+- **Convivência com o que já existe:** o envio **manual** pelo WhatsApp continua (é o plano B quando a API cair ou o cliente não aceitou).
+
+### 7b.6 Custos (nada de valor inventado; a conferir)
+
+| Item | O que se sabe | O que falta conferir |
+|---|---|---|
+| **Mercado Pago, Pix** | As páginas do próprio Mercado Pago mostram valores **diferentes** conforme o produto (link de pagamento, maquininha, checkout) e há promoções para conta nova. | Ver no simulador da conta da loja a tarifa de Pix para o produto que vamos usar. |
+| **Mercado Pago, cartão** | A tarifa muda com o **prazo para receber** o dinheiro e com o número de parcelas (parcelado fica mais caro). Sem mensalidade, paga-se por venda (segundo a página de links de pagamento). | Tabela atual por parcela e prazo, na conta da loja. |
+| **WhatsApp (Meta)** | Cobrança **por mensagem**, por categoria (marketing, utilidade, autenticação, serviço) e país; valores em **reais** para o Brasil, faturados pela Meta no Brasil (segundo a documentação). Mensagens de **serviço dentro da janela de 24 h** são tratadas como mensagens livres de atendimento (a conferir se há custo). Tarifas só mudam no início de trimestre. | **Tabela oficial em reais** (páginas de terceiros divulgam números que não conferimos; não usar). |
+| **Provedor intermediário (BSP)** | Podemos falar direto com a Cloud API da Meta ou usar um provedor. Provedor costuma cobrar **mensalidade e/ou margem por mensagem** (a conferir caso a caso). | Decidir se usamos provedor; pedir orçamento. |
+| **Hospedagem do receptor de avisos** | Firebase/Cloudflare têm planos gratuitos com limites. | Conferir o uso estimado. |
+| **Custo mensal estimado** | **Não calculado.** Fórmula para quando houver os números: `pagamentos × taxa + mensagens de cada categoria × tarifa + provedor + hospedagem`. | Pegar com a loja o **volume mensal** de pedidos online, de pagamentos e de mensagens por pedido (confirmação, link, pago, separando, pronto = cerca de 5 por pedido). |
+
+**Mesmo número de WhatsApp da loja?** Em princípio é possível usar o número da loja, mas é uma decisão importante: a documentação da Meta trata de **cadastrar o número na plataforma** e há um caminho para quem **já usa o aplicativo WhatsApp Business** (cadastro "embutido", coexistência). **A conferir exatamente o que acontece com o app e a conversa atual** antes de mexer. Alternativa segura: **um número novo só para a API** e manter o atual como está.
+
+### 7b.7 Etapas possíveis (ordem sugerida, nada começou)
+
+1. **Decidir e conferir** (sem código): tarifas reais na conta do Mercado Pago, tabela oficial do WhatsApp em reais, usar provedor ou direto, número da loja ou novo, onde ficam os webhooks.
+2. **Base comum:** fila de saída no SQLite, tabela de pagamentos e de mensagens, tela de status das integrações na Configurações, tudo **desligado por padrão**.
+3. **Mercado Pago, pedido do catálogo:** Pix do pedido (reaproveita o que existe), baixa por webhook, conciliação e taxas/líquido.
+4. **Mercado Pago, cartão:** link de pagamento ou Checkout Pro para o pedido, parcelas, estorno.
+5. **WhatsApp, só avisos:** templates de utilidade (pedido recebido, pago, pronto) para quem aceitou; registro de entregue/lido.
+6. **Fluxo completo do catálogo** (seção 7b.4) com testes de falha (sem internet, aviso repetido, pagamento recusado, estorno).
+7. **Conversa e consulta de pedido** pelo WhatsApp (caixa de entrada na Gestão).
+8. **Atendimento automatizado** (último, depois de medir o que os clientes perguntam).
+
+**Testes obrigatórios quando for implementar:** aviso repetido não baixa duas vezes; aviso falso não baixa; internet caída no meio do pedido; PDV vende normal com a internet fora; estorno desfaz a baixa; pagamento aprovado depois de o pedido ser cancelado; cliente sem opt-in não recebe mensagem.
+
+### 7b.8 Fontes consultadas (09/12/2026; conferir de novo antes de decidir)
+
+- Mercado Pago: [Checkout Transparente (API Payments)](https://www.mercadopago.com.br/developers/pt/docs/checkout-api-payments/overview), [Checkout Pro (visão geral)](https://www.mercadopago.com.br/developers/en/docs/checkout-pro-orders/overview), [Checkout Pro × Transparente](https://www.mercadopago.com.br/blog/checkout-transparente-vs-pro-ecommerce), [link de pagamento](https://www.mercadopago.com.br/ferramentas-para-vender/link-de-pagamento), [taxa do Pix](https://www.mercadopago.com.br/blog/evitar-cobranca-taxa-pix).
+- Meta: [Preços da WhatsApp Business Platform](https://developers.facebook.com/documentation/business-messaging/whatsapp/pricing), [mensagens de serviço e janela de 24 h](https://developers.facebook.com/documentation/business-messaging/whatsapp/messages/send-messages), [templates](https://developers.facebook.com/documentation/business-messaging/whatsapp/templates/overview), [começar com a Cloud API](https://developers.facebook.com/documentation/business-messaging/whatsapp/get-started), [cadastro de quem já usa o app Business](https://developers.facebook.com/documentation/business-messaging/whatsapp/embedded-signup/onboarding-business-app-users/).
 
 ## 8. Como cada item é feito
 

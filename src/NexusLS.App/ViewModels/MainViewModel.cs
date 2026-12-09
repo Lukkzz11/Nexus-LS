@@ -7,7 +7,7 @@ using NexusLS.Core.Models;
 namespace NexusLS.App.ViewModels;
 
 /// <summary>Os itens do menu lateral. O nome do item é também o "Tag" do botão: assim o menu destaca o da tela aberta.</summary>
-public enum ItemMenu { Inicio, Pdv, VendaCliente, Caixa, Pedidos, MaisVendidos, Desempenho, EstoqueDaLoja, ResumoEstoque, Fabrica, CalculadoraPrecos, Compras, Fornecedores, Etiquetas, Clientes, MensagensClientes, Agenda, EditorCatalogo, Financeiro, ContasESaldos, Relatorios, CatalogoOnline, Funcionarios, Atividades, Configuracoes, Trocas, RelatorioFinanceiro, RelatorioProdutos, GestaoEmpresa, EntradasESaidas, Gaveta, Secretaria, Orcamentos, Planilhas }
+public enum ItemMenu { Inicio, Pdv, VendaCliente, Caixa, Pedidos, MaisVendidos, Desempenho, EstoqueDaLoja, ResumoEstoque, Fabrica, CalculadoraPrecos, Compras, Fornecedores, Etiquetas, Clientes, MensagensClientes, Agenda, EditorCatalogo, Financeiro, ContasESaldos, Relatorios, CatalogoOnline, Funcionarios, Atividades, Configuracoes, Trocas, RelatorioFinanceiro, RelatorioProdutos, GestaoEmpresa, EntradasESaidas, Gaveta, Secretaria, Orcamentos, Planilhas, VendaAtacado }
 
 /// <summary>
 /// ViewModel = a "lógica da tela". Ele guarda os dados que a tela mostra e os comandos dos botões,
@@ -73,6 +73,7 @@ public partial class MainViewModel : ObservableObject
             case ItemMenu.Inicio: IrParaInicio(); break;
             case ItemMenu.Pdv: IrParaPdv(); break;
             case ItemMenu.VendaCliente: IrParaVendaCliente(); break;
+            case ItemMenu.VendaAtacado: IrParaVendaAtacado(); break;
             case ItemMenu.Caixa: IrParaCaixa(); break;
             case ItemMenu.Pedidos: IrParaPedidos(); break;
             case ItemMenu.Orcamentos: IrParaOrcamentos(); break;
@@ -146,6 +147,11 @@ public partial class MainViewModel : ObservableObject
         var meta = cfgMeta.MostrarNoResumo ? await NexusLS.Core.Metas.MetaDoDia.SituacaoDeHojeAsync(_servicos.Vendas, cfgMeta, DateTime.Now) : null;
         return NexusLS.Core.Metas.ResumoDoDia.Montar(hoje, doDia, totalSemanaPassada, campeao, meta);
     }
+
+    /// <summary>Venda atacadista rápida: monta o pedido por modelo e grade de tamanhos e grava pelo mesmo VendaService do PDV.</summary>
+    [RelayCommand]
+    private void IrParaVendaAtacado() => Abrir(new VendaAtacadoViewModel(_servicos.AtacadoRapido, _servicos.Vendas, _servicos.Clientes,
+        _servicos.RelatorioAtacado, _servicos.Caixa, _servicos.Cupons), ItemMenu.VendaAtacado);
 
     [RelayCommand] private void IrParaTrocas() => Abrir(new TrocasViewModel(_servicos.Trocas, _servicos.Cupons), ItemMenu.Trocas);
     [RelayCommand]
@@ -234,7 +240,7 @@ public partial class MainViewModel : ObservableObject
     private static bool Permitido(ItemMenu item) => item switch
     {
         ItemMenu.Inicio => true,
-        ItemMenu.Pdv or ItemMenu.VendaCliente => Sessao.Pode(Permissao.Vender),
+        ItemMenu.Pdv or ItemMenu.VendaCliente or ItemMenu.VendaAtacado => Sessao.Pode(Permissao.Vender),
         ItemMenu.Caixa or ItemMenu.Trocas => Sessao.Pode(Permissao.Caixa),
         ItemMenu.Pedidos or ItemMenu.Orcamentos => Sessao.Pode(Permissao.Vender),
         ItemMenu.MaisVendidos or ItemMenu.Desempenho or ItemMenu.Relatorios => Sessao.Pode(Permissao.Relatorios),

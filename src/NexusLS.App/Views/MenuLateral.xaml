@@ -220,6 +220,13 @@
                         <TextBlock Text="Venda Cliente" Style="{StaticResource RotuloMenu}" />
                     </StackPanel>
                 </Button>
+                <Button Tag="VendaAtacado" Visibility="{Binding VerPdv, Converter={StaticResource BoolVis}}" AutomationProperties.Name="Venda atacadista rápida" Style="{StaticResource ItemDoMenu}" Command="{Binding IrParaVendaAtacadoCommand}"
+                        ToolTip="Venda atacadista rápida: monta o pedido por modelo e grade de tamanhos">
+                    <StackPanel Orientation="Horizontal">
+                        <v:IconeNexus Nome="estoque" Style="{StaticResource IconeNexusDoMenu}" />
+                        <TextBlock Text="Atacado rápido" Style="{StaticResource RotuloMenu}" />
+                    </StackPanel>
+                </Button>
                 <Button Tag="Caixa" Visibility="{Binding VerCaixa, Converter={StaticResource BoolVis}}" AutomationProperties.Name="Caixa" Style="{StaticResource ItemDoMenu}" Command="{Binding IrParaCaixaCommand}">
                     <StackPanel Orientation="Horizontal">
                         <v:IconeNexus Nome="caixa" Style="{StaticResource IconeNexusDoMenu}" />

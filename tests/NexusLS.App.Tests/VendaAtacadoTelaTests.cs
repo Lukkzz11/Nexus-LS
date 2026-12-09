@@ -1,0 +1,57 @@
+using System.IO;
+using NexusLS.App.ViewModels;
+using NexusLS.App.Views;
+using NexusLS.Core.Models;
+using NexusLS.Core.Services;
+using NexusLS.Tests.Infra;
+
+namespace NexusLS.App.Tests;
+
+/// <summary>Venda atacadista rápida: a tela abre (XAML válido) e o fluxo busca → grade → pedido → conferência funciona de ponta a ponta.</summary>
+public class VendaAtacadoTelaTests : IDisposable
+{
+    private readonly BancoDeTeste _banco = new();
+    public void Dispose() => _banco.Dispose();
+
+    [Fact]
+    public async Task Tela_abre_e_o_fluxo_completo_grava_a_venda()
+    {
+        var produtos = new ProdutoService(_banco.Fabrica);
+        var estoque = new EstoqueService(_banco.Fabrica);
+        var prod = await produtos.CadastrarAsync(new DadosProduto("Bermuda Tactel", null, 8000, 3000, 0, "1025", 5000));
+        await produtos.AdicionarGradeAsync(prod.Id, new[] { "P", "M", "G" });
+        foreach (var t in new[] { "P", "M", "G" }) await estoque.AjustarAsync(prod.Id, TipoMovimentacao.Entrada, 30, null, t);
+
+        var vm = new VendaAtacadoViewModel(new AtacadoRapidoService(produtos), new VendaService(_banco.Fabrica),
+            new ClienteService(_banco.Fabrica), new RelatorioAtacado(_banco.Fabrica));
+        var saida = Environment.GetEnvironmentVariable("NEXUSLS_PRINTS");
+        void Foto(string nome) { if (!string.IsNullOrWhiteSpace(saida)) { Directory.CreateDirectory(saida); Capturador.Desenhar(() => new VendaAtacadoView { DataContext = vm }, Path.Combine(saida, nome), 1400, 820); } }
+
+        // O XAML carrega sem erro (com outro VM: a tela fica presa à thread dela).
+        Capturador.Rodar(() => _ = new VendaAtacadoView { DataContext = new VendaAtacadoViewModel(new AtacadoRapidoService(produtos),
+            new VendaService(_banco.Fabrica), new ClienteService(_banco.Fabrica), new RelatorioAtacado(_banco.Fabrica)) });
+
+        vm.Busca = "1025";
+        await vm.BuscarCommand.ExecuteAsync(null);
+        Assert.True(vm.GradeAberta, vm.Mensagem);
+        Assert.Equal(new[] { "P", "M", "G" }, vm.Grade.Where(g => g.Pode).Select(g => g.Tamanho).ToArray()); // a linha "Sem tamanho" do atacado vem sem estoque
+        vm.Grade[0].QuantidadeTexto = "5"; vm.Grade[1].QuantidadeTexto = "10"; vm.Grade[2].QuantidadeTexto = "15";
+        vm.ConfirmarGradeCommand.Execute(null);
+        Assert.False(vm.GradeAberta);
+        Assert.Equal("30 peças", vm.TotalPecasTexto);
+        Assert.Single(vm.Produtos);
+
+        vm.IrParaConferenciaCommand.Execute(null);
+        Assert.True(vm.EmConferencia);
+        await vm.FinalizarCommand.ExecuteAsync(null);
+        Assert.True(vm.Concluida);
+
+        var grade = await produtos.ListarTamanhosAsync(prod.Id);
+        Assert.Equal(25, grade.Single(t => t.Tamanho == "P").Estoque);
+        Assert.Equal(20, grade.Single(t => t.Tamanho == "M").Estoque);
+        Assert.Equal(15, grade.Single(t => t.Tamanho == "G").Estoque);
+        await vm.CarregarResumoCommand.ExecuteAsync(null);
+        Assert.Equal("30", vm.ResumoPecas);
+        Foto("atacado-concluida.png"); // por último: a tela fica presa à thread dela
+    }
+}
