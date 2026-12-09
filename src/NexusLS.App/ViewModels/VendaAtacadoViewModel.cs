@@ -100,6 +100,26 @@ public partial class VendaAtacadoViewModel : ViewModelBase
         _ = CarregarTelaAsync(CarregarResumoAsync);
     }
 
+    /// <summary>Pergunta sim/não antes de apagar trabalho (a tela troca por uma janela de verdade; nos testes responde sim).</summary>
+    public Func<string, bool> Confirmar { get; set; } = _ => true;
+
+    /// <summary>Aviso no topo quando não dá para finalizar (caixa fechado ou de outro dia): melhor saber antes de montar 100 peças.</summary>
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(TemAvisoCaixa))] private string _avisoCaixa = "";
+    public bool TemAvisoCaixa => AvisoCaixa.Length > 0;
+
+    public async Task VerificarCaixaAsync()
+    {
+        if (_caixa is null) return;
+        try
+        {
+            var aberto = await _caixa.ObterAbertoAsync();
+            AvisoCaixa = aberto is null ? "O caixa está fechado. Você pode montar o pedido, mas para finalizar abra o caixa antes."
+                : aberto.DataAbertura.Date < DateTime.Today ? $"O caixa aberto em {aberto.DataAbertura:dd/MM} é de um dia anterior. Feche-o e abra o de hoje antes de finalizar."
+                : "";
+        }
+        catch { AvisoCaixa = ""; }
+    }
+
     /// <summary>A tela pede o cursor de volta na busca (o leitor de código "digita" ali).</summary>
     public event Action? PedirFocoBusca;
     /// <summary>A tela pede o cursor no primeiro tamanho da grade.</summary>
@@ -393,6 +413,7 @@ public partial class VendaAtacadoViewModel : ViewModelBase
     private void RemoverProduto(LinhaPedidoAtacado? linha)
     {
         if (linha is null || _pedido.Finalizado) return;
+        if (!Confirmar($"Tirar \"{linha.Nome}\" ({linha.Pecas} peças) do pedido?")) return;
         _pedido.RemoverProduto(linha.ProdutoId);
         AtualizarPedido();
         PedirFocoBusca?.Invoke();
@@ -402,6 +423,7 @@ public partial class VendaAtacadoViewModel : ViewModelBase
     private void LimparPedido()
     {
         if (_pedido.Finalizado) return;
+        if (!_pedido.Vazio && !Confirmar($"Apagar o pedido inteiro ({_pedido.TotalPecas} peças)?")) return;
         _pedido.Limpar();
         FecharGrade();
         DescontoTexto = "";
@@ -516,6 +538,7 @@ public partial class VendaAtacadoViewModel : ViewModelBase
             var venda = await _pedido.FinalizarAsync(_vendas, Forma, desconto, recebido, Parcelas, pct);
             Concluida = true;
             EmConferencia = false;
+            AvisoCaixa = "";
             ConcluidaTexto = $"Venda #{venda.Id} finalizada · {_pedido.TotalPecas} peça(s) · {Dinheiro.Formatar(venda.TotalCentavos)}"
                 + (venda.TrocoCentavos > 0 ? $" · troco {Dinheiro.Formatar(venda.TrocoCentavos)}" : "");
             MostrarSucesso(ConcluidaTexto);

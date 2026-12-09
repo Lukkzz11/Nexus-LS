@@ -70,6 +70,10 @@
 
                     <!-- busca grande -->
                     <StackPanel Grid.Row="1" Margin="0,0,0,14">
+                    <Border Style="{StaticResource FaixaAviso}" Margin="0,0,0,10" Visibility="{Binding TemAvisoCaixa, Converter={StaticResource BoolVis}}" x:Name="FaixaCaixa">
+                        <TextBlock Text="{Binding AvisoCaixa}" TextWrapping="Wrap" FontWeight="SemiBold" />
+                    </Border>
+
                         <Border Style="{StaticResource Painel}" Padding="14,6">
                             <Grid>
                                 <Grid.ColumnDefinitions>

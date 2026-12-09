@@ -63,4 +63,25 @@ public class VendaAtacadoTelaTests : IDisposable
             Capturador.Desenhar(() => new VendaAtacadoView { DataContext = vm2 }, Path.Combine(saida, "atacado-grade.png"), 1400, 820);
         } // por último: a tela fica presa à thread dela
     }
+
+    [Fact]
+    public async Task Limpar_e_remover_pedem_confirmacao_e_o_pedido_sobrevive_ao_nao()
+    {
+        var produtos = new ProdutoService(_banco.Fabrica);
+        var p = await produtos.CadastrarAsync(new DadosProduto("Bermuda", null, 8000, 3000, 0, "1025", 5000));
+        await produtos.AdicionarGradeAsync(p.Id, new[] { "P", "M" });
+        foreach (var t in new[] { "P", "M" }) await new EstoqueService(_banco.Fabrica).AjustarAsync(p.Id, TipoMovimentacao.Entrada, 40, null, t);
+        var vm = new VendaAtacadoViewModel(new AtacadoRapidoService(produtos), new VendaService(_banco.Fabrica), new ClienteService(_banco.Fabrica),
+            new RelatorioAtacado(_banco.Fabrica)) { Confirmar = _ => false };
+        vm.Busca = "1025"; await vm.BuscarCommand.ExecuteAsync(null);
+        vm.Grade[0].QuantidadeTexto = "20"; vm.ConfirmarGradeCommand.Execute(null);
+
+        vm.LimparPedidoCommand.Execute(null);
+        vm.RemoverProdutoCommand.Execute(vm.Produtos[0]);
+        Assert.Equal("20 peças", vm.TotalPecasTexto); // respondeu "não": nada se perdeu
+
+        vm.Confirmar = _ => true;
+        vm.LimparPedidoCommand.Execute(null);
+        Assert.Equal("0 peças", vm.TotalPecasTexto);
+    }
 }

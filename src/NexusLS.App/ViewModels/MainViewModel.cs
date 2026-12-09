@@ -150,8 +150,19 @@ public partial class MainViewModel : ObservableObject
 
     /// <summary>Venda atacadista rápida: monta o pedido por modelo e grade de tamanhos e grava pelo mesmo VendaService do PDV.</summary>
     [RelayCommand]
-    private void IrParaVendaAtacado() => Abrir(new VendaAtacadoViewModel(_servicos.AtacadoRapido, _servicos.Vendas, _servicos.Clientes,
-        _servicos.RelatorioAtacado, _servicos.Caixa, _servicos.Cupons), ItemMenu.VendaAtacado);
+    private void IrParaVendaAtacado()
+    {
+        // O pedido em montagem sobrevive a uma ida a outra tela (um pedido de 100+ peças não pode sumir por um clique no menu).
+        _atacado ??= new VendaAtacadoViewModel(_servicos.AtacadoRapido, _servicos.Vendas, _servicos.Clientes,
+            _servicos.RelatorioAtacado, _servicos.Caixa, _servicos.Cupons)
+        {
+            Confirmar = texto => NexusLS.App.CaixaDeMensagem.Mostrar(texto, "Nexus", System.Windows.MessageBoxButton.YesNo, System.Windows.MessageBoxImage.Warning) == System.Windows.MessageBoxResult.Yes
+        };
+        Abrir(_atacado, ItemMenu.VendaAtacado);
+        _ = _atacado.VerificarCaixaAsync();
+    }
+
+    private VendaAtacadoViewModel? _atacado;
 
     [RelayCommand] private void IrParaTrocas() => Abrir(new TrocasViewModel(_servicos.Trocas, _servicos.Cupons), ItemMenu.Trocas);
     [RelayCommand]
