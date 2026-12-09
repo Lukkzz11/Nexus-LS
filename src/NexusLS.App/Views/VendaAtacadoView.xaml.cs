@@ -57,8 +57,8 @@ public partial class VendaAtacadoView : UserControl
         if (_vm is null || e.OriginalSource is not TextBox caixa || caixa.DataContext is not LinhaGradeAtacadoViewModel linha) return;
         switch (e.Key)
         {
-            case Key.Down: caixa.MoveFocus(new TraversalRequest(FocusNavigationDirection.Next)); e.Handled = true; break;
-            case Key.Up: caixa.MoveFocus(new TraversalRequest(FocusNavigationDirection.Previous)); e.Handled = true; break;
+            case Key.Down or Key.Right: caixa.MoveFocus(new TraversalRequest(FocusNavigationDirection.Next)); e.Handled = true; break;
+            case Key.Up or Key.Left: caixa.MoveFocus(new TraversalRequest(FocusNavigationDirection.Previous)); e.Handled = true; break;
             case Key.Add or Key.OemPlus: linha.MaisCommand.Execute(null); caixa.SelectAll(); e.Handled = true; break;
             case Key.Subtract or Key.OemMinus: linha.MenosCommand.Execute(null); caixa.SelectAll(); e.Handled = true; break;
             case Key.Enter: if (_vm.ConfirmarGradeCommand.CanExecute(null)) _vm.ConfirmarGradeCommand.Execute(null); e.Handled = true; break;

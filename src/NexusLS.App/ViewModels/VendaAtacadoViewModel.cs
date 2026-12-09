@@ -18,7 +18,7 @@ public partial class LinhaGradeAtacadoViewModel : ObservableObject
         Disponivel = disponivel;
         _mudou = mudou;
         Info = semControle ? "sem controle de estoque"
-            : disponivel > 0 ? $"{disponivel} em estoque" + (jaNoPedido > 0 ? $" · {jaNoPedido} já no pedido" : "")
+            : disponivel > 0 ? $"{disponivel} em estoque"
             : "esgotado";
     }
 
@@ -35,12 +35,14 @@ public partial class LinhaGradeAtacadoViewModel : ObservableObject
     public int Quantidade => int.TryParse(QuantidadeTexto.Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out var q) ? q : 0;
     public bool Invalida => QuantidadeTexto.Trim().Length > 0 && !int.TryParse(QuantidadeTexto.Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out _);
     public bool PassouDoEstoque => Quantidade > Disponivel;
+    public bool TemQuantidade => Quantidade > 0;
 
     partial void OnQuantidadeTextoChanged(string value)
     {
         OnPropertyChanged(nameof(Quantidade));
         OnPropertyChanged(nameof(Invalida));
         OnPropertyChanged(nameof(PassouDoEstoque));
+        OnPropertyChanged(nameof(TemQuantidade));
         _mudou();
     }
 
@@ -49,7 +51,17 @@ public partial class LinhaGradeAtacadoViewModel : ObservableObject
 }
 
 /// <summary>Um produto já lançado no pedido: a grade em uma linha ("P×5, M×10"), as peças e o subtotal.</summary>
-public sealed record LinhaPedidoAtacado(int ProdutoId, string Referencia, string Nome, string Grade, int Pecas, string PrecoUnitario, string Subtotal);
+public sealed record LinhaPedidoAtacado(int ProdutoId, string Referencia, string Nome, string Grade, int Pecas, string PrecoUnitario, string Subtotal,
+    IReadOnlyList<string> Celulas);
+
+/// <summary>Um botão de forma de pagamento (chip) na tela de conferência.</summary>
+public partial class OpcaoFormaAtacado : ObservableObject
+{
+    public OpcaoFormaAtacado(FormaPagamento forma, string nome) { Forma = forma; Nome = nome; }
+    public FormaPagamento Forma { get; }
+    public string Nome { get; }
+    [ObservableProperty] private bool _selecionada;
+}
 
 /// <summary>Uma venda atacadista já gravada, para a lista de histórico.</summary>
 public sealed record LinhaHistoricoAtacado(int VendaId, string Data, string Cliente, int Pecas, string Total, bool Cancelada);
@@ -84,6 +96,7 @@ public partial class VendaAtacadoViewModel : ViewModelBase
         _caixa = caixa;
         _cupons = cupons;
         Periodo = Periodos[1];
+        MarcarForma();
         _ = CarregarTelaAsync(CarregarResumoAsync);
     }
 
@@ -127,6 +140,7 @@ public partial class VendaAtacadoViewModel : ViewModelBase
     {
         if (c is null || _pedido.Finalizado) return;
         Cliente = c;
+        EscolhendoCliente = false;
         _pedido.ClienteId = c.Id;
         ClientesEncontrados.Clear();
         BuscaCliente = "";
@@ -140,6 +154,9 @@ public partial class VendaAtacadoViewModel : ViewModelBase
         _pedido.ClienteId = null;
     }
 
+    /// <summary>A busca de cliente fica escondida atrás do botão "Escolher cliente" (a tela fica limpa).</summary>
+    [ObservableProperty] private bool _escolhendoCliente;
+    [RelayCommand] private void AlternarEscolhaDeCliente() => EscolhendoCliente = !EscolhendoCliente;
     [RelayCommand] private void AbrirCadastroRapido() { CadastrandoCliente = true; NovoClienteNome = BuscaCliente; }
     [RelayCommand] private void FecharCadastroRapido() => CadastrandoCliente = false;
 
@@ -158,7 +175,8 @@ public partial class VendaAtacadoViewModel : ViewModelBase
 
     // ---------------- busca do produto / leitor ----------------
 
-    [ObservableProperty] private string _busca = "";
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(BuscaVazia))] private string _busca = "";
+    public bool BuscaVazia => string.IsNullOrEmpty(Busca);
 
     [RelayCommand]
     private Task Buscar() => ExecutarAsync(async () =>
@@ -304,15 +322,25 @@ public partial class VendaAtacadoViewModel : ViewModelBase
 
     partial void OnDescontoTextoChanged(string value) => RecalcularTotais();
 
+    private static readonly string[] OrdemTamanhos = { "PP", "P", "M", "G", "GG", "XG", "XGG", "36", "38", "40", "42", "44", "46", "48" };
+
+    /// <summary>Cabeçalho das colunas de tamanho do pedido (uma coluna por tamanho usado em qualquer modelo).</summary>
+    public ObservableCollection<string> ColunasTamanho { get; } = new();
+
     private void AtualizarPedido()
     {
         Produtos.Clear();
+        var usados = _pedido.Linhas.Select(l => l.Tamanho).Distinct()
+            .OrderBy(t => { var i = Array.IndexOf(OrdemTamanhos, t); return i < 0 ? 99 : i; }).ThenBy(t => t).ToList();
+        Trocar(ColunasTamanho, usados.Select(t => t == Tamanhos.SemTamanho ? "—" : t));
         foreach (var g in _pedido.Grupos())
         {
             var linhasDoProduto = _pedido.Linhas.Where(l => l.ProdutoId == g.ProdutoId).ToList();
             var unit = linhasDoProduto.Count == 0 ? 0 : linhasDoProduto[0].PrecoUnitarioCentavos;
+            var celulas = usados.Select(t => linhasDoProduto.Where(l => l.Tamanho == t).Sum(l => l.Quantidade))
+                .Select(q => q > 0 ? q.ToString(CultureInfo.InvariantCulture) : "·").ToList();
             Produtos.Add(new LinhaPedidoAtacado(g.ProdutoId, g.Referencia ?? "—", g.Nome,
-                g.Grade.Length == 0 ? "sem tamanho" : g.Grade, g.Quantidade, Dinheiro.Formatar(unit), Dinheiro.Formatar(g.TotalCentavos)));
+                g.Grade.Length == 0 ? "sem tamanho" : g.Grade, g.Quantidade, Dinheiro.Formatar(unit), Dinheiro.Formatar(g.TotalCentavos), celulas));
         }
         QuantidadeDeProdutos = Produtos.Count;
         RecalcularTotais();
@@ -390,7 +418,7 @@ public partial class VendaAtacadoViewModel : ViewModelBase
 
     public static string NomeDaForma(FormaPagamento f) => SelecaoPagamento.Nome(f);
 
-    [ObservableProperty, NotifyPropertyChangedFor(nameof(EmMontagem))] private bool _emConferencia;
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(EmMontagem), nameof(RotuloTotal))] private bool _emConferencia;
     [ObservableProperty] private FormaPagamento _forma = FormaPagamento.Pix;
     [ObservableProperty] private int _parcelas = 1;
     [ObservableProperty] private string _recebidoTexto = "";
@@ -398,6 +426,19 @@ public partial class VendaAtacadoViewModel : ViewModelBase
     [ObservableProperty, NotifyPropertyChangedFor(nameof(EmMontagem))] private bool _concluida;
     [ObservableProperty] private string _concluidaTexto = "";
     public bool EmMontagem => !EmConferencia && !Concluida;
+    public string RotuloTotal => EmConferencia ? "Conferência · total a pagar" : "Total do pedido";
+    public IReadOnlyList<OpcaoFormaAtacado> OpcoesForma { get; } = Formas.Select(f => new OpcaoFormaAtacado(f, SelecaoPagamento.Nome(f))).ToList();
+
+    [RelayCommand]
+    private void EscolherForma(OpcaoFormaAtacado? o)
+    {
+        if (o is not null) Forma = o.Forma;
+    }
+
+    private void MarcarForma()
+    {
+        foreach (var o in OpcoesForma) o.Selecionada = o.Forma == Forma;
+    }
     public bool FormaEhDinheiro => Forma == FormaPagamento.Dinheiro;
     public bool FormaEhCredito => Forma == FormaPagamento.CartaoCredito;
     public static IReadOnlyList<int> OpcoesParcelas { get; } = new[] { 1, 2, 3, 4 };
@@ -405,6 +446,7 @@ public partial class VendaAtacadoViewModel : ViewModelBase
 
     partial void OnFormaChanged(FormaPagamento value)
     {
+        MarcarForma();
         OnPropertyChanged(nameof(FormaEhDinheiro));
         OnPropertyChanged(nameof(FormaEhCredito));
         if (value != FormaPagamento.CartaoCredito) Parcelas = 1;

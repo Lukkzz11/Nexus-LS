@@ -52,6 +52,15 @@ public class VendaAtacadoTelaTests : IDisposable
         Assert.Equal(15, grade.Single(t => t.Tamanho == "G").Estoque);
         await vm.CarregarResumoCommand.ExecuteAsync(null);
         Assert.Equal("30", vm.ResumoPecas);
-        Foto("atacado-concluida.png"); // por último: a tela fica presa à thread dela
+        Foto("atacado-concluida.png");
+        if (!string.IsNullOrWhiteSpace(saida))
+        {
+            var vm2 = new VendaAtacadoViewModel(new AtacadoRapidoService(produtos), new VendaService(_banco.Fabrica), new ClienteService(_banco.Fabrica), new RelatorioAtacado(_banco.Fabrica));
+            vm2.Busca = "1025"; await vm2.BuscarCommand.ExecuteAsync(null);
+            vm2.Grade[0].QuantidadeTexto = "4"; vm2.Grade[1].QuantidadeTexto = "6"; vm2.ConfirmarGradeCommand.Execute(null);
+            vm2.Busca = "1025"; await vm2.BuscarCommand.ExecuteAsync(null);
+            vm2.Grade[1].QuantidadeTexto = "3"; vm2.Grade[2].QuantidadeTexto = "8";
+            Capturador.Desenhar(() => new VendaAtacadoView { DataContext = vm2 }, Path.Combine(saida, "atacado-grade.png"), 1400, 820);
+        } // por último: a tela fica presa à thread dela
     }
 }
