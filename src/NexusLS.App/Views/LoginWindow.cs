@@ -26,7 +26,7 @@ public sealed class LoginWindow : Window
     private readonly WrapPanel _cartoes = new() { Margin = new Thickness(0, 8, 0, 18) };
     private readonly ComboBox _lista = new() { DisplayMemberPath = nameof(Funcionario.Nome), MinHeight = 42, FontSize = 15, Margin = new Thickness(0, 8, 0, 18), Visibility = Visibility.Collapsed };
     private readonly PasswordBox _pin = new() { MinHeight = 48, FontSize = 22, MaxLength = 8, Margin = new Thickness(0, 8, 0, 0), Padding = new Thickness(12, 0, 12, 0), VerticalContentAlignment = VerticalAlignment.Center };
-    private readonly PontosDoPin _pontos = new();
+    private readonly PontosDoPin _pontos = new() { HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(14, 0, 0, 0) };
     private readonly Cadeado _cadeado = new() { HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 0, 0, 10), Visibility = Visibility.Collapsed };
     private readonly TextBlock _erro = new() { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 10, 0, 0), MinHeight = 20, FontSize = 13 };
     private readonly Button _entrar = new() { IsDefault = true, MinHeight = 46, FontSize = 15, Margin = new Thickness(0, 4, 0, 0), HorizontalContentAlignment = HorizontalAlignment.Center };
