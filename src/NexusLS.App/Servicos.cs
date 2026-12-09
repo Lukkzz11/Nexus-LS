@@ -88,6 +88,8 @@ public sealed class ContainerDeServicos
     public NexusLS.Core.Vitrine.IPublicadorVitrine PublicadorVitrine { get; }
     public NexusLS.Core.Vitrine.ServicoCatalogoWeb CatalogoWeb { get; }
     public RascunhoService Rascunho { get; }
+    /// <summary>O pedido da Venda atacadista rápida em montagem (arquivo próprio, não mistura com o rascunho do PDV).</summary>
+    public RascunhoService RascunhoAtacado { get; }
     public IDbContextFactory<PdvDbContext> FabricaBanco { get; }
     public NexusLS.Core.Sincronizacao.Firebase.GestorLogin Login { get; }
     public NexusLS.Core.Sincronizacao.ProcessadorFila Fila { get; }
@@ -249,5 +251,6 @@ public sealed class ContainerDeServicos
             }
         });
         Rascunho = new(new RascunhoStore(RascunhoStore.CaminhoPadrao()), fabrica);
+        RascunhoAtacado = new(new RascunhoStore(System.IO.Path.Combine(System.IO.Path.GetDirectoryName(RascunhoStore.CaminhoPadrao())!, "rascunho-atacado.json")), fabrica);
     }
 }

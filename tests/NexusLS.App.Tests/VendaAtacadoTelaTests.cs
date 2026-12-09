@@ -84,4 +84,59 @@ public class VendaAtacadoTelaTests : IDisposable
         vm.LimparPedidoCommand.Execute(null);
         Assert.Equal("0 peças", vm.TotalPecasTexto);
     }
+
+    [Fact]
+    public async Task Pedido_volta_do_disco_depois_de_fechar_o_programa_e_some_depois_de_finalizar()
+    {
+        var produtos = new ProdutoService(_banco.Fabrica);
+        var p = await produtos.CadastrarAsync(new DadosProduto("Bermuda", null, 8000, 3000, 0, "1025", 5000));
+        await produtos.AdicionarGradeAsync(p.Id, new[] { "P", "M" });
+        foreach (var t in new[] { "P", "M" }) await new EstoqueService(_banco.Fabrica).AjustarAsync(p.Id, TipoMovimentacao.Entrada, 40, null, t);
+        var arquivo = Path.Combine(Path.GetTempPath(), "rasc-atacado-" + Guid.NewGuid().ToString("N") + ".json");
+        try
+        {
+            VendaAtacadoViewModel Novo() => new(new AtacadoRapidoService(produtos), new VendaService(_banco.Fabrica), new ClienteService(_banco.Fabrica),
+                new RelatorioAtacado(_banco.Fabrica), rascunho: new RascunhoService(new RascunhoStore(arquivo), _banco.Fabrica));
+
+            var antes = Novo();
+            antes.Busca = "1025"; await antes.BuscarCommand.ExecuteAsync(null);
+            antes.Grade[0].QuantidadeTexto = "7"; antes.Grade[1].QuantidadeTexto = "9"; antes.ConfirmarGradeCommand.Execute(null);
+            antes.DescontoTexto = "5%";
+            Assert.True(File.Exists(arquivo));
+
+            var depois = Novo(); // "abriu o programa de novo"
+            await depois.RestaurarRascunhoAsync();
+            Assert.Equal("16 peças", depois.TotalPecasTexto);
+            Assert.Equal("5%", depois.DescontoTexto);
+
+            await depois.FinalizarCommand.ExecuteAsync(null);
+            Assert.True(depois.Concluida);
+            Assert.False(File.Exists(arquivo)); // vendido: não volta no dia seguinte
+        }
+        finally { File.Delete(arquivo); }
+    }
+
+    [Fact]
+    public async Task Ler_outro_modelo_com_quantidades_digitadas_pergunta_antes_de_descartar()
+    {
+        var produtos = new ProdutoService(_banco.Fabrica);
+        foreach (var rf in new[] { "1025", "2001" })
+        {
+            var p = await produtos.CadastrarAsync(new DadosProduto("Modelo " + rf, null, 8000, 3000, 0, rf, 5000));
+            await produtos.AdicionarGradeAsync(p.Id, new[] { "P" });
+            await new EstoqueService(_banco.Fabrica).AjustarAsync(p.Id, TipoMovimentacao.Entrada, 40, null, "P");
+        }
+        var vm = new VendaAtacadoViewModel(new AtacadoRapidoService(produtos), new VendaService(_banco.Fabrica), new ClienteService(_banco.Fabrica),
+            new RelatorioAtacado(_banco.Fabrica)) { Confirmar = _ => false };
+        vm.Busca = "1025"; await vm.BuscarCommand.ExecuteAsync(null);
+        vm.Grade[0].QuantidadeTexto = "12";
+
+        vm.Busca = "2001"; await vm.BuscarCommand.ExecuteAsync(null);
+        Assert.Equal("Modelo 1025", vm.GradeNome);       // disse "não": continua na grade, com as 12 peças
+        Assert.Equal(12, vm.Grade[0].Quantidade);
+
+        vm.Confirmar = _ => true;
+        vm.Busca = "2001"; await vm.BuscarCommand.ExecuteAsync(null);
+        Assert.Equal("Modelo 2001", vm.GradeNome);
+    }
 }

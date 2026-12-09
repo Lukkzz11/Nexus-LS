@@ -153,12 +153,14 @@ public partial class MainViewModel : ObservableObject
     private void IrParaVendaAtacado()
     {
         // O pedido em montagem sobrevive a uma ida a outra tela (um pedido de 100+ peças não pode sumir por um clique no menu).
+        var primeiraVez = _atacado is null;
         _atacado ??= new VendaAtacadoViewModel(_servicos.AtacadoRapido, _servicos.Vendas, _servicos.Clientes,
-            _servicos.RelatorioAtacado, _servicos.Caixa, _servicos.Cupons)
+            _servicos.RelatorioAtacado, _servicos.Caixa, _servicos.Cupons, _servicos.RascunhoAtacado)
         {
             Confirmar = texto => NexusLS.App.CaixaDeMensagem.Mostrar(texto, "Nexus", System.Windows.MessageBoxButton.YesNo, System.Windows.MessageBoxImage.Warning) == System.Windows.MessageBoxResult.Yes
         };
         Abrir(_atacado, ItemMenu.VendaAtacado);
+        if (primeiraVez) _ = _atacado.RestaurarRascunhoAsync();
         _ = _atacado.VerificarCaixaAsync();
     }
 
@@ -292,6 +294,7 @@ public partial class MainViewModel : ObservableObject
         var f = PedirLogin();
         if (f is null) return;
         Sessao.Entrar(f);
+        _atacado = null; // o pedido em montagem é de quem estava no balcão: a próxima pessoa não herda
         IrParaInicio(); // cada pessoa recomeça pelo Início
     }
 

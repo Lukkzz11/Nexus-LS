@@ -369,4 +369,17 @@ public class AtacadoRapidoTests : IDisposable
         var historico = await _relatorio.HistoricoAsync(Hoje, Hoje);
         Assert.Equal(2, historico.Count);
     }
+
+    [Fact]
+    public async Task Produto_sem_nenhum_preco_nao_entra_no_pedido()
+    {
+        var prod = await _produtos.CadastrarAsync(new DadosProduto("Brinde", null, 0, 0, 0, "0001", 0));
+        await _produtos.AdicionarGradeAsync(prod.Id, new[] { "P" });
+        await _estoque.AjustarAsync(prod.Id, TipoMovimentacao.Entrada, 10, null, "P");
+        var l = await LerAsync("0001");
+        var pedido = new PedidoAtacado();
+        var erro = Assert.Throws<RegraDeNegocioException>(() => pedido.AdicionarGrade(l.Produto, l.Grade, Q(1, 0, 0, 0)));
+        Assert.Contains("sem preço", erro.Message);
+        Assert.True(pedido.Vazio);
+    }
 }

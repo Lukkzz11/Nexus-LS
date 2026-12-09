@@ -56,10 +56,15 @@ public class AtacadoRapidoService
 /// </summary>
 public class PedidoAtacado
 {
-    private readonly Carrinho _carrinho = new();
+    private readonly Carrinho _carrinho;
     private Venda? _vendaGravada;
 
-    public PedidoAtacado() => _carrinho.MudarTabela(TabelaPreco.Atacado);
+    /// <summary>Pedido novo, ou refeito a partir de um carrinho restaurado do rascunho em disco.</summary>
+    public PedidoAtacado(Carrinho? restaurado = null)
+    {
+        _carrinho = restaurado ?? new Carrinho();
+        _carrinho.MudarTabela(TabelaPreco.Atacado);
+    }
 
     /// <summary>Código desta tentativa: a mesma chave nunca grava duas vendas (Enter repetido, travamento, reenvio).</summary>
     public Guid ChaveUnica { get; private set; } = Guid.NewGuid();
@@ -83,6 +88,7 @@ public class PedidoAtacado
     public IReadOnlyList<LinhaCarrinho> AdicionarGrade(Produto produto, IReadOnlyList<ProdutoTamanho> grade, IReadOnlyDictionary<string, int> quantidades)
     {
         GarantirAberto();
+        GarantirPreco(produto);
         var pedidos = new List<(ProdutoTamanho Tamanho, int Quantidade)>();
         foreach (var (nome, quantidade) in quantidades)
         {
@@ -115,6 +121,7 @@ public class PedidoAtacado
     public LinhaCarrinho AdicionarPeca(Produto produto, ProdutoTamanho tamanho, int quantidade = 1)
     {
         GarantirAberto();
+        GarantirPreco(produto);
         return _carrinho.Adicionar(produto, tamanho, quantidade);
     }
 
@@ -164,6 +171,13 @@ public class PedidoAtacado
             descontoPercentual, parcelas, ClienteId, ChaveUnica);
         _vendaGravada = await vendas.FinalizarAsync(pedido);
         return _vendaGravada;
+    }
+
+    /// <summary>Produto sem preço (nem de atacado nem de varejo) entraria a R$ 0,00 sem ninguém perceber: barra antes.</summary>
+    private void GarantirPreco(Produto produto)
+    {
+        if (_carrinho.PrecoDeTabela(produto) <= 0)
+            throw new RegraDeNegocioException($"O produto \"{produto.Nome}\" está sem preço. Cadastre o preço de atacado (ou de varejo) antes de vender.");
     }
 
     private void GarantirAberto()

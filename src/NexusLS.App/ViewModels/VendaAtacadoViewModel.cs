@@ -79,6 +79,7 @@ public partial class VendaAtacadoViewModel : ViewModelBase
     private readonly ClienteService _clientes;
     private readonly CaixaService? _caixa;
     private readonly CupomService? _cupons;
+    private readonly RascunhoService? _rascunho;
     private readonly RelatorioAtacado _relatorio;
     private PedidoAtacado _pedido = new();
     private LeituraAtacado? _leitura;
@@ -87,8 +88,9 @@ public partial class VendaAtacadoViewModel : ViewModelBase
     private bool _ocupado;
 
     public VendaAtacadoViewModel(AtacadoRapidoService atacado, VendaService vendas, ClienteService clientes, RelatorioAtacado relatorio,
-        CaixaService? caixa = null, CupomService? cupons = null)
+        CaixaService? caixa = null, CupomService? cupons = null, RascunhoService? rascunho = null)
     {
+        _rascunho = rascunho;
         _atacado = atacado;
         _vendas = vendas;
         _clientes = clientes;
@@ -162,6 +164,7 @@ public partial class VendaAtacadoViewModel : ViewModelBase
         Cliente = c;
         EscolhendoCliente = false;
         _pedido.ClienteId = c.Id;
+        GuardarRascunho();
         ClientesEncontrados.Clear();
         BuscaCliente = "";
         PedirFocoBusca?.Invoke();
@@ -172,6 +175,7 @@ public partial class VendaAtacadoViewModel : ViewModelBase
     {
         Cliente = null;
         _pedido.ClienteId = null;
+        GuardarRascunho();
     }
 
     /// <summary>A busca de cliente fica escondida atrás do botão "Escolher cliente" (a tela fica limpa).</summary>
@@ -213,6 +217,13 @@ public partial class VendaAtacadoViewModel : ViewModelBase
                 MostrarErro($"Não achei nenhum produto com \"{texto}\". Confira a referência, o código de barras ou o nome.");
                 Busca = "";
                 PedirFocoBusca?.Invoke();
+                return;
+            }
+            if (leitura.Tamanho is null && GradeAberta && Grade.Sum(g => g.Quantidade) > 0
+                && !Confirmar($"A grade de \"{GradeNome}\" tem {Grade.Sum(g => g.Quantidade)} peça(s) digitadas que ainda não foram adicionadas ao pedido.\n\nDescartar e abrir outro modelo?"))
+            {
+                Busca = "";
+                PedirFocoGrade?.Invoke();
                 return;
             }
             Busca = "";
@@ -340,7 +351,44 @@ public partial class VendaAtacadoViewModel : ViewModelBase
 
     public bool PedidoVazio => QuantidadeDeProdutos == 0;
 
-    partial void OnDescontoTextoChanged(string value) => RecalcularTotais();
+    partial void OnDescontoTextoChanged(string value)
+    {
+        RecalcularTotais();
+        GuardarRascunho();
+    }
+
+    /// <summary>O pedido em montagem vai para o disco a cada mudança: se o programa fechar ou o computador desligar, ele volta.</summary>
+    private void GuardarRascunho()
+    {
+        if (_rascunho is null || _restaurando) return;
+        try
+        {
+            if (_pedido.Finalizado) _rascunho.Descartar();
+            else _rascunho.Salvar(_pedido.Carrinho, DescontoTexto, _pedido.ClienteId);
+        }
+        catch (Exception ex) { NexusLS.Core.Diagnostico.RegistroDeLog.Falha("guardar o pedido do atacado", ex); }
+    }
+
+    private bool _restaurando;
+
+    /// <summary>Traz de volta o pedido que ficou no meio (confere de novo produto, tamanho e estoque no banco).</summary>
+    public async Task RestaurarRascunhoAsync()
+    {
+        if (_rascunho is null || !_pedido.Vazio) return;
+        try
+        {
+            var r = await _rascunho.RestaurarAsync();
+            if (r is null) return;
+            _restaurando = true;
+            _pedido = new PedidoAtacado(r.Carrinho) { ClienteId = r.ClienteId };
+            if (r.ClienteId is int id) Cliente = await _clientes.ObterAtivoAsync(id);
+            DescontoTexto = r.DescontoTexto ?? "";
+            _restaurando = false;
+            AtualizarPedido();
+            MostrarSucesso($"Pedido anterior restaurado: {_pedido.TotalPecas} peças." + (r.Avisos.Count > 0 ? " " + string.Join(" ", r.Avisos) : ""));
+        }
+        catch (Exception ex) { _restaurando = false; NexusLS.Core.Diagnostico.RegistroDeLog.Falha("restaurar o pedido do atacado", ex); }
+    }
 
     private static readonly string[] OrdemTamanhos = { "PP", "P", "M", "G", "GG", "XG", "XGG", "36", "38", "40", "42", "44", "46", "48" };
 
@@ -364,6 +412,7 @@ public partial class VendaAtacadoViewModel : ViewModelBase
         }
         QuantidadeDeProdutos = Produtos.Count;
         RecalcularTotais();
+        GuardarRascunho();
         IrParaConferenciaCommand.NotifyCanExecuteChanged();
     }
 
@@ -539,6 +588,7 @@ public partial class VendaAtacadoViewModel : ViewModelBase
             Concluida = true;
             EmConferencia = false;
             AvisoCaixa = "";
+            GuardarRascunho(); // vendida: o rascunho não pode voltar no próximo dia
             ConcluidaTexto = $"Venda #{venda.Id} finalizada · {_pedido.TotalPecas} peça(s) · {Dinheiro.Formatar(venda.TotalCentavos)}"
                 + (venda.TrocoCentavos > 0 ? $" · troco {Dinheiro.Formatar(venda.TrocoCentavos)}" : "");
             MostrarSucesso(ConcluidaTexto);

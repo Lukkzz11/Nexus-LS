@@ -43,6 +43,13 @@ public partial class ClienteService
         _agora = agora ?? (() => DateTime.Now);
     }
 
+    /// <summary>Um cliente ativo pelo código, ou nulo (usado ao restaurar um pedido guardado).</summary>
+    public async Task<Cliente?> ObterAtivoAsync(int id)
+    {
+        await using var db = await _fabrica.CreateDbContextAsync();
+        return await db.Clientes.AsNoTracking().FirstOrDefaultAsync(c => c.Id == id && c.Ativo);
+    }
+
     public async Task<Cliente> CadastrarAsync(DadosCliente dados)
     {
         Validar(dados);
