@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type DragEvent } from "react";
+import { forwardRef, useEffect, useImperativeHandle, useRef, useState, type DragEvent } from "react";
 import { api } from "../lib/api";
 import { formatarTamanho, hashArquivo, validarArquivo } from "../lib/arquivos";
 
@@ -6,9 +6,12 @@ type Item = {
   id: string; arquivo: File; hash: string; previa?: string;
   estado: "pronto" | "enviando" | "enviado" | "erro" | "invalido";
   msg?: string; link?: string; duplicado?: boolean;
+  originais?: Blob[]; // fotos originais da captura; liberadas quando o envio é confirmado
 };
 
-export default function EnviarArquivos({ podeEnviar, aoMudar }: { podeEnviar: boolean; aoMudar?: () => void }) {
+export type FilaRef = { adicionar: (arquivos: File[], originais?: Blob[]) => Promise<void> };
+
+const EnviarArquivos = forwardRef<FilaRef, { podeEnviar: boolean; aoMudar?: () => void }>(function EnviarArquivos({ podeEnviar, aoMudar }, ref) {
   const [itens, setItens] = useState<Item[]>([]);
   const [arrastando, setArrastando] = useState(false);
   const entrada = useRef<HTMLInputElement>(null);
@@ -17,14 +20,14 @@ export default function EnviarArquivos({ podeEnviar, aoMudar }: { podeEnviar: bo
 
   const atualizar = (id: string, p: Partial<Item>) => setItens((l) => l.map((i) => (i.id === id ? { ...i, ...p } : i)));
 
-  async function adicionar(lista: FileList | File[]) {
+  async function adicionar(lista: FileList | File[], originais?: Blob[]) {
     const novos: Item[] = [];
     for (const arquivo of Array.from(lista)) {
       const v = await validarArquivo(arquivo);
       const hash = v.ok ? await hashArquivo(arquivo) : "";
       const previa = v.ok && v.mime.startsWith("image/") ? URL.createObjectURL(arquivo) : undefined;
       if (previa) urls.current.push(previa);
-      novos.push({ id: crypto.randomUUID(), arquivo, hash, previa, estado: v.ok ? "pronto" : "invalido", msg: v.ok ? undefined : v.erro });
+      novos.push({ id: crypto.randomUUID(), arquivo, hash, previa, originais, estado: v.ok ? "pronto" : "invalido", msg: v.ok ? undefined : v.erro });
     }
     setItens((atual) => {
       const hashes = new Set(atual.map((i) => i.hash).filter(Boolean));
@@ -36,13 +39,15 @@ export default function EnviarArquivos({ podeEnviar, aoMudar }: { podeEnviar: bo
     });
   }
 
+  useImperativeHandle(ref, () => ({ adicionar: (a, o) => adicionar(a, o) }));
+
   async function enviar(item: Item) {
     atualizar(item.id, { estado: "enviando", msg: undefined });
     const fd = new FormData();
     fd.append("arquivo", item.arquivo, item.arquivo.name);
     try {
       const r = await api<{ link: string; duplicado?: boolean }>("/api/documentos/enviar", { corpo: fd });
-      atualizar(item.id, { estado: "enviado", link: r.link, duplicado: r.duplicado });
+      atualizar(item.id, { estado: "enviado", link: r.link, duplicado: r.duplicado, originais: undefined });
       aoMudar?.();
     } catch (e) { atualizar(item.id, { estado: "erro", msg: (e as Error).message }); }
   }
@@ -87,4 +92,6 @@ export default function EnviarArquivos({ podeEnviar, aoMudar }: { podeEnviar: bo
       )}
     </div>
   );
-}
+});
+
+export default EnviarArquivos;
