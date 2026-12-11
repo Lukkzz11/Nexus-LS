@@ -25,7 +25,7 @@ export type FilaRef = { adicionar: (arquivos: File[], originais?: Blob[]) => Pro
 const reais = (v: number) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 const dataBr = (d: string) => d.split("-").reverse().join("/");
 
-const EnviarArquivos = forwardRef<FilaRef, { podeEnviar: boolean; aoMudar?: () => void }>(function EnviarArquivos({ podeEnviar, aoMudar }, ref) {
+const EnviarArquivos = forwardRef<FilaRef, { podeEnviar: boolean; aoMudar?: () => void; aoContar?: (n: number) => void }>(function EnviarArquivos({ podeEnviar, aoMudar, aoContar }, ref) {
   const [itens, setItens] = useState<Item[]>([]);
   const [arrastando, setArrastando] = useState(false);
   const entrada = useRef<HTMLInputElement>(null);
@@ -102,6 +102,7 @@ const EnviarArquivos = forwardRef<FilaRef, { podeEnviar: boolean; aoMudar?: () =
   const soltar = (ev: DragEvent) => { ev.preventDefault(); setArrastando(false); void adicionar(ev.dataTransfer.files); };
   const pendentes = itens.filter((i) => i.estado === "pronto" || i.estado === "erro").length;
   const lendo = itens.some((i) => i.analisando);
+  useEffect(() => { aoContar?.(pendentes); }, [pendentes, aoContar]);
 
   return (
     <div>

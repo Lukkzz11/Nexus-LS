@@ -4,6 +4,7 @@ import { FieldValue } from "firebase-admin/firestore";
 import { db } from "./firebase.js";
 import { ErroDrive, clienteDoUsuario } from "./drive.js";
 import { md5, nomeSeguro, sha256, validar } from "./arquivos.js";
+import { registrarOperacao } from "./historico.js";
 
 const HIST = "documentos_historico";
 const MAX_TENTATIVAS = 5;
@@ -15,7 +16,7 @@ export type Resultado = { id: string; status: "enviado"; nome: string; driveId: 
  * então reenviar o mesmo arquivo (ou repetir após falha) nunca cria cópia duplicada.
  * "enviado" só é gravado depois que o Drive devolve o arquivo e o MD5 confere.
  */
-export async function enviarAoDrive(uid: string, arq: { buffer: Buffer; nomeOriginal: string }, opc: { nome?: string; pastaId?: string; meta?: { categoria?: string | null; dataDocumento?: string | null; valor?: number | null; emissor?: string | null } }): Promise<Resultado> {
+export async function enviarAoDrive(uid: string, arq: { buffer: Buffer; nomeOriginal: string }, opc: { nome?: string; pastaId?: string; pastaCaminho?: string; usuarioEmail?: string; meta?: { categoria?: string | null; dataDocumento?: string | null; valor?: number | null; emissor?: string | null } }): Promise<Resultado> {
   const v = validar(arq.buffer);
   if (!v.ok) throw new ErroDrive("ARQUIVO_INVALIDO", v.erro);
   const hash = sha256(arq.buffer);
@@ -35,7 +36,7 @@ export async function enviarAoDrive(uid: string, arq: { buffer: Buffer; nomeOrig
     if (d?.status === "enviando" && Date.now() - Date.parse(d.atualizadoEm) < 120_000) return { emAndamento: true };
     if ((d?.tentativas ?? 0) >= MAX_TENTATIVAS) return { esgotado: true };
     t.set(ref, {
-      uid, hash, nomeOriginal: arq.nomeOriginal, nomeFinal: nome, mime: v.tipo.mime, tamanho: arq.buffer.length,
+      uid, usuarioEmail: opc.usuarioEmail ?? null, pastaCaminho: opc.pastaCaminho ?? dados.pastaPrincipal?.nome ?? null, hash, nomeOriginal: arq.nomeOriginal, nomeFinal: nome, mime: v.tipo.mime, tamanho: arq.buffer.length,
       pastaId, ...(opc.meta ?? {}), status: "enviando", tentativas: (d?.tentativas ?? 0) + 1, erro: FieldValue.delete(),
       criadoEm: d?.criadoEm ?? new Date().toISOString(), atualizadoEm: new Date().toISOString(),
     }, { merge: true });
@@ -63,10 +64,12 @@ export async function enviarAoDrive(uid: string, arq: { buffer: Buffer; nomeOrig
     }
     const link = f.webViewLink ?? `https://drive.google.com/file/d/${f.id}/view`;
     await ref.set({ status: "enviado", driveId: f.id, link, nomeFinal: f.name ?? nome, enviadoEm: new Date().toISOString(), atualizadoEm: new Date().toISOString() }, { merge: true });
+    await registrarOperacao(uid, "enviar", "ok", { id, nome: f.name ?? nome, pastaId });
     return { id, status: "enviado", nome: f.name ?? nome, driveId: f.id, link };
   } catch (e) {
     const msg = (e as Error).message || "Erro desconhecido";
     await ref.set({ status: "erro", erro: msg.slice(0, 300), atualizadoEm: new Date().toISOString() }, { merge: true });
+    await registrarOperacao(uid, "enviar", "erro", { id, erro: msg.slice(0, 200) });
     throw new ErroDrive("ENVIO_FALHOU", `Não foi possível enviar: ${msg}`);
   }
 }

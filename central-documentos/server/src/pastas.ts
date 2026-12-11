@@ -107,7 +107,7 @@ export async function salvarRegras(uid: string, regras: Regras, pastas: Pasta[],
 }
 
 /** O destino enviado pelo navegador só vale se for uma pasta conhecida do usuário (nunca um ID arbitrário). */
-export async function pastaPermitida(uid: string, pastaId: string): Promise<boolean> {
-  if (!ID_OK.test(pastaId)) return false;
-  return (await listarPastas(uid)).some((p) => p.id === pastaId);
+export async function pastaPermitida(uid: string, pastaId: string): Promise<Pasta | null> {
+  if (!ID_OK.test(pastaId)) return null;
+  return (await listarPastas(uid)).find((p) => p.id === pastaId) ?? null;
 }
