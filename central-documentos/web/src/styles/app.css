@@ -87,3 +87,11 @@ select{font:inherit;padding:.6rem .7rem;border:1px solid var(--linha);border-rad
 @media(max-width:700px){.conf-corpo{grid-template-columns:1fr}.conf-previa{min-height:200px}}
 .lista-pastas{margin:.5rem 0 .75rem;padding-left:1.1rem}.lista-pastas li{margin:.15rem 0}
 .cartao label{margin:.5rem 0}.regras{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:.5rem .9rem}
+.filtros{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:.6rem;margin:.75rem 0}
+.historico{list-style:none;padding:0;margin:.75rem 0;display:grid;gap:.5rem}
+.h-item{background:var(--card);border:1px solid var(--linha);border-radius:12px;padding:.7rem .9rem;display:flex;flex-direction:column;gap:.3rem}
+.h-topo{display:flex;justify-content:space-between;gap:.5rem;align-items:center}.h-topo b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.h-meta{display:flex;flex-wrap:wrap;gap:.2rem .9rem;font-size:.85rem;color:var(--suave)}
+.h-erro{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center}
+.selo{font-size:.75rem;padding:.1rem .55rem;border-radius:999px;border:1px solid var(--linha);flex:none}
+.selo-enviado{background:#e5f3ee;color:var(--acento-esc);border-color:#b9ddd0}.selo-erro,.selo-interrompido{background:#f8e4e1;color:var(--erro);border-color:#e8bdb7}

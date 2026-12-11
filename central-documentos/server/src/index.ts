@@ -10,13 +10,19 @@ import { CATEGORIAS, categoriaPorId, comporNome } from "./ia/categorias.js";
 import { sanearCampos } from "./ia/resultado.js";
 import { criarSubpasta, lerRegras, listarPastas, pastaPermitida, registrarPasta, salvarRegras } from "./pastas.js";
 import { sugerirPasta } from "./sugestao.js";
+import { listarHistorico, registrarOperacao } from "./historico.js";
 import { db, exigirLogin, type ReqUsuario } from "./firebase.js";
 import { ErroDrive, clienteDoUsuario, desconectar, lerState, salvarConexao, urlDeAutorizacao, validarPastaPrincipal } from "./drive.js";
 
 const app = express();
 const WEB = process.env.WEB_ORIGIN ?? "http://localhost:5180";
 app.use(cors({ origin: WEB }));
+app.disable("x-powered-by");
+app.use((_q, res, next) => { res.setHeader("X-Content-Type-Options", "nosniff"); res.setHeader("Referrer-Policy", "no-referrer"); res.setHeader("Cache-Control", "no-store"); next(); });
 app.use(express.json({ limit: "1mb" }));
+// Limite geral por usuário autenticado (além do limite específico das análises por IA).
+const podeUsarApi = criarLimitador(Number(process.env.API_LIMITE_POR_MINUTO ?? 120), 60_000);
+const limitarApi: express.RequestHandler = (req, res, next) => (podeUsarApi((req as ReqUsuario).uid) ? next() : void res.status(429).json({ erro: "Muitas requisições. Aguarde um instante." }));
 
 const erro = (res: express.Response, e: unknown) => {
   if (e instanceof ErroDrive) return void res.status(["DRIVE_DESCONECTADO","DRIVE_REVOGADO"].includes(e.codigo) ? 409 : e.codigo === "ENVIO_FALHOU" ? 502 : 400).json({ codigo: e.codigo, erro: e.message });
@@ -26,7 +32,7 @@ const erro = (res: express.Response, e: unknown) => {
 
 app.get("/api/saude", (_q, r) => r.json({ ok: true }));
 
-app.get("/api/drive/status", exigirLogin, async (req, res) => {
+app.get("/api/drive/status", exigirLogin, limitarApi, async (req, res) => {
   const d = (await db.collection("documentos_usuarios").doc((req as ReqUsuario).uid).get()).data();
   res.json({
     conectado: !!d?.driveConectado, email: d?.driveEmail ?? null,
@@ -34,7 +40,7 @@ app.get("/api/drive/status", exigirLogin, async (req, res) => {
   });
 });
 
-app.post("/api/drive/conectar", exigirLogin, (req, res) => {
+app.post("/api/drive/conectar", exigirLogin, limitarApi, (req, res) => {
   try { res.json({ url: urlDeAutorizacao((req as ReqUsuario).uid) }); } catch (e) { erro(res, e); }
 });
 
@@ -48,19 +54,19 @@ app.get("/api/drive/callback", async (req, res) => {
   catch (e) { console.error(e); destino("drive=falha"); }
 });
 
-app.post("/api/drive/desconectar", exigirLogin, async (req, res) => {
-  try { await desconectar((req as ReqUsuario).uid); res.json({ ok: true }); } catch (e) { erro(res, e); }
+app.post("/api/drive/desconectar", exigirLogin, limitarApi, async (req, res) => {
+  try { const uid = (req as ReqUsuario).uid; await desconectar(uid); await registrarOperacao(uid, "drive_desconectado", "ok"); res.json({ ok: true }); } catch (e) { erro(res, e); }
 });
 
 // Token de acesso de curta duração (~1h) só para o Google Picker abrir no navegador. O refresh token nunca sai do servidor.
-app.post("/api/drive/picker", exigirLogin, async (req, res) => {
+app.post("/api/drive/picker", exigirLogin, limitarApi, async (req, res) => {
   try {
     const { accessToken } = await clienteDoUsuario((req as ReqUsuario).uid);
     res.json({ accessToken, apiKey: process.env.GOOGLE_PICKER_API_KEY ?? "", appId: (process.env.GOOGLE_CLIENT_ID ?? "").split("-")[0] });
   } catch (e) { erro(res, e); }
 });
 
-app.post("/api/drive/pasta-principal", exigirLogin, async (req, res) => {
+app.post("/api/drive/pasta-principal", exigirLogin, limitarApi, async (req, res) => {
   const id = String(req.body?.id ?? "");
   if (!/^[\w-]{10,}$/.test(id)) return void res.status(400).json({ erro: "ID de pasta inválido." });
   try { res.json(await validarPastaPrincipal((req as ReqUsuario).uid, id)); } catch (e) { erro(res, e); }
@@ -76,7 +82,7 @@ const lerMeta = (bruto: unknown) => {
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: TAMANHO_MAX, files: 1 } });
 
 // Validação no servidor antes de qualquer envio (formato real, tamanho, integridade básica).
-app.post("/api/documentos/validar", exigirLogin, upload.single("arquivo"), (req, res) => {
+app.post("/api/documentos/validar", exigirLogin, limitarApi, upload.single("arquivo"), (req, res) => {
   if (!req.file) return void res.status(400).json({ erro: "Nenhum arquivo recebido." });
   const v = validar(req.file.buffer);
   v.ok ? res.json({ ok: true, mime: v.tipo.mime }) : res.status(400).json({ ok: false, erro: v.erro });
@@ -92,10 +98,10 @@ async function sugestaoPara(uid: string, categoria: string) {
 
 const podeAnalisar = criarLimitador(Number(process.env.IA_LIMITE_POR_HORA ?? 40));
 
-app.get("/api/documentos/categorias", exigirLogin, (_q, res) => res.json(CATEGORIAS.map(({ id, nome }) => ({ id, nome }))));
+app.get("/api/documentos/categorias", exigirLogin, limitarApi, (_q, res) => res.json(CATEGORIAS.map(({ id, nome }) => ({ id, nome }))));
 
 // Lê o documento com IA: categoria, dados, nome sugerido e possíveis duplicatas. Não envia nada ao Drive.
-app.post("/api/documentos/analisar", exigirLogin, upload.single("arquivo"), async (req, res) => {
+app.post("/api/documentos/analisar", exigirLogin, limitarApi, upload.single("arquivo"), async (req, res) => {
   if (!req.file) return void res.status(400).json({ erro: "Nenhum arquivo recebido." });
   const v = validar(req.file.buffer);
   if (!v.ok) return void res.status(400).json({ erro: v.erro });
@@ -113,37 +119,46 @@ app.post("/api/documentos/analisar", exigirLogin, upload.single("arquivo"), asyn
 });
 
 // Muda a categoria na conferência: recompõe o nome e o destino sem chamar a IA de novo.
-app.post("/api/documentos/reclassificar", exigirLogin, async (req, res) => {
+app.post("/api/documentos/reclassificar", exigirLogin, limitarApi, async (req, res) => {
   const cat = categoriaPorId(String(req.body?.categoria ?? ""));
   const ext = ["pdf", "jpg", "png", "webp"].includes(req.body?.ext) ? req.body.ext : "pdf";
   res.json({ categoria: cat.id, categoriaNome: cat.nome, nomeSugerido: comporNome(cat, sanearCampos(req.body?.campos), ext), pastaSugerida: await sugestaoPara((req as ReqUsuario).uid, cat.id) });
 });
 
-app.get("/api/pastas", exigirLogin, async (req, res) => {
+app.get("/api/historico", exigirLogin, limitarApi, async (req, res) => {
+  try {
+    const q = req.query, t = (v: unknown) => (typeof v === "string" && v.length <= 100 ? v : undefined);
+    const limite = Math.min(200, Math.max(1, Number(q.limite) || 100));
+    res.json(await listarHistorico((req as ReqUsuario).uid, { q: t(q.q), categoria: t(q.categoria), status: t(q.status), de: t(q.de), ate: t(q.ate) }, limite));
+  } catch (e) { erro(res, e); }
+});
+
+app.get("/api/pastas", exigirLogin, limitarApi, async (req, res) => {
   try { const uid = (req as ReqUsuario).uid; const [pastas, regras] = await Promise.all([listarPastas(uid), lerRegras(uid)]); res.json({ pastas, regras }); } catch (e) { erro(res, e); }
 });
-app.post("/api/pastas/registrar", exigirLogin, async (req, res) => {
+app.post("/api/pastas/registrar", exigirLogin, limitarApi, async (req, res) => {
   try { res.json(await registrarPasta((req as ReqUsuario).uid, String(req.body?.id ?? ""))); } catch (e) { erro(res, e); }
 });
 // Só cria quando o usuário pede (e confirma na tela); antes procura pasta de mesmo nome para não duplicar.
-app.post("/api/pastas/criar", exigirLogin, async (req, res) => {
-  try { res.json(await criarSubpasta((req as ReqUsuario).uid, String(req.body?.paiId ?? ""), String(req.body?.nome ?? ""))); } catch (e) { erro(res, e); }
+app.post("/api/pastas/criar", exigirLogin, limitarApi, async (req, res) => {
+  try { const uid = (req as ReqUsuario).uid; const r = await criarSubpasta(uid, String(req.body?.paiId ?? ""), String(req.body?.nome ?? "")); await registrarOperacao(uid, "pasta_criada", "ok", { id: r.id, caminho: r.caminho, jaExistia: r.jaExistia }); res.json(r); } catch (e) { erro(res, e); }
 });
-app.put("/api/regras", exigirLogin, async (req, res) => {
+app.put("/api/regras", exigirLogin, limitarApi, async (req, res) => {
   try {
     const uid = (req as ReqUsuario).uid;
     res.json({ regras: await salvarRegras(uid, req.body?.regras ?? {}, await listarPastas(uid), CATEGORIAS.map((c) => c.id)) });
   } catch (e) { erro(res, e); }
 });
 
-app.post("/api/documentos/enviar", exigirLogin, upload.single("arquivo"), async (req, res) => {
+app.post("/api/documentos/enviar", exigirLogin, limitarApi, upload.single("arquivo"), async (req, res) => {
   if (!req.file) return void res.status(400).json({ erro: "Nenhum arquivo recebido." });
   try {
     const uid = (req as ReqUsuario).uid;
     const pastaId = req.body?.pastaId ? String(req.body.pastaId) : undefined;
-    if (pastaId && !(await pastaPermitida(uid, pastaId))) return void res.status(400).json({ codigo: "PASTA_DESCONHECIDA", erro: "Pasta de destino inválida." });
+    const pasta = pastaId ? await pastaPermitida(uid, pastaId) : null;
+    if (pastaId && !pasta) return void res.status(400).json({ codigo: "PASTA_DESCONHECIDA", erro: "Pasta de destino inválida." });
     const nomeOriginal = Buffer.from(req.file.originalname, "latin1").toString("utf8");
-    res.json(await enviarAoDrive(uid, { buffer: req.file.buffer, nomeOriginal }, { nome: req.body?.nome, pastaId, meta: lerMeta(req.body?.meta) }));
+    res.json(await enviarAoDrive(uid, { buffer: req.file.buffer, nomeOriginal }, { nome: req.body?.nome, pastaId, pastaCaminho: pasta?.caminho, usuarioEmail: (req as ReqUsuario).email, meta: lerMeta(req.body?.meta) }));
   } catch (e) { erro(res, e); }
 });
 
