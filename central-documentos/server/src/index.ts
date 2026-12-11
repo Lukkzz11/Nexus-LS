@@ -4,6 +4,9 @@ import express from "express";
 import multer from "multer";
 import { TAMANHO_MAX, validar } from "./arquivos.js";
 import { enviarAoDrive } from "./envio.js";
+import { acharSemelhantes, analisarDocumento, criarLimitador } from "./ia/analisar.js";
+import { provedorDoAmbiente } from "./ia/provedores.js";
+import { CATEGORIAS } from "./ia/categorias.js";
 import { db, exigirLogin, type ReqUsuario } from "./firebase.js";
 import { ErroDrive, clienteDoUsuario, desconectar, lerState, salvarConexao, urlDeAutorizacao, validarPastaPrincipal } from "./drive.js";
 
@@ -60,6 +63,13 @@ app.post("/api/drive/pasta-principal", exigirLogin, async (req, res) => {
   try { res.json(await validarPastaPrincipal((req as ReqUsuario).uid, id)); } catch (e) { erro(res, e); }
 });
 
+const lerMeta = (bruto: unknown) => {
+  try {
+    const m = JSON.parse(String(bruto ?? "{}"));
+    const txt = (v: unknown) => (typeof v === "string" ? v.slice(0, 120) : null);
+    return { categoria: CATEGORIAS.some((c) => c.id === m.categoria) ? m.categoria : null, dataDocumento: /^\d{4}-\d{2}-\d{2}$/.test(m.dataDocumento) ? m.dataDocumento : null, valor: typeof m.valor === "number" && Number.isFinite(m.valor) ? m.valor : null, emissor: txt(m.emissor) };
+  } catch { return {}; }
+};
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: TAMANHO_MAX, files: 1 } });
 
 // Validação no servidor antes de qualquer envio (formato real, tamanho, integridade básica).
@@ -69,11 +79,33 @@ app.post("/api/documentos/validar", exigirLogin, upload.single("arquivo"), (req,
   v.ok ? res.json({ ok: true, mime: v.tipo.mime }) : res.status(400).json({ ok: false, erro: v.erro });
 });
 
+const podeAnalisar = criarLimitador(Number(process.env.IA_LIMITE_POR_HORA ?? 40));
+
+app.get("/api/documentos/categorias", exigirLogin, (_q, res) => res.json(CATEGORIAS.map(({ id, nome }) => ({ id, nome }))));
+
+// Lê o documento com IA: categoria, dados, nome sugerido e possíveis duplicatas. Não envia nada ao Drive.
+app.post("/api/documentos/analisar", exigirLogin, upload.single("arquivo"), async (req, res) => {
+  if (!req.file) return void res.status(400).json({ erro: "Nenhum arquivo recebido." });
+  const v = validar(req.file.buffer);
+  if (!v.ok) return void res.status(400).json({ erro: v.erro });
+  const prov = provedorDoAmbiente();
+  if (!prov) return void res.status(503).json({ codigo: "IA_NAO_CONFIGURADA", erro: "A análise por IA ainda não foi configurada no servidor." });
+  const uid = (req as ReqUsuario).uid;
+  if (!podeAnalisar(uid)) return void res.status(429).json({ erro: "Limite de análises por hora atingido. Tente mais tarde." });
+  try {
+    const a = await analisarDocumento(prov, req.file.buffer);
+    const snap = await db.collection("documentos_historico").where("uid", "==", uid).where("categoria", "==", a.categoria).limit(200).get();
+    const semelhantes = acharSemelhantes(a, snap.docs.map((d) => ({ id: d.id, ...(d.data() as object) })))
+      .map((h) => ({ id: h.id, nome: h.nomeFinal, link: h.link }));
+    res.json({ ...a, semelhantes });
+  } catch (e) { console.error("[ia]", (e as Error).message); res.status(502).json({ codigo: "IA_FALHOU", erro: (e as Error).message }); }
+});
+
 app.post("/api/documentos/enviar", exigirLogin, upload.single("arquivo"), async (req, res) => {
   if (!req.file) return void res.status(400).json({ erro: "Nenhum arquivo recebido." });
   try {
     const nomeOriginal = Buffer.from(req.file.originalname, "latin1").toString("utf8");
-    res.json(await enviarAoDrive((req as ReqUsuario).uid, { buffer: req.file.buffer, nomeOriginal }, { nome: req.body?.nome }));
+    res.json(await enviarAoDrive((req as ReqUsuario).uid, { buffer: req.file.buffer, nomeOriginal }, { nome: req.body?.nome, meta: lerMeta(req.body?.meta) }));
   } catch (e) { erro(res, e); }
 });
 

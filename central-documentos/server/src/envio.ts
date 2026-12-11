@@ -15,7 +15,7 @@ export type Resultado = { id: string; status: "enviado"; nome: string; driveId: 
  * então reenviar o mesmo arquivo (ou repetir após falha) nunca cria cópia duplicada.
  * "enviado" só é gravado depois que o Drive devolve o arquivo e o MD5 confere.
  */
-export async function enviarAoDrive(uid: string, arq: { buffer: Buffer; nomeOriginal: string }, opc: { nome?: string; pastaId?: string }): Promise<Resultado> {
+export async function enviarAoDrive(uid: string, arq: { buffer: Buffer; nomeOriginal: string }, opc: { nome?: string; pastaId?: string; meta?: { categoria?: string | null; dataDocumento?: string | null; valor?: number | null; emissor?: string | null } }): Promise<Resultado> {
   const v = validar(arq.buffer);
   if (!v.ok) throw new ErroDrive("ARQUIVO_INVALIDO", v.erro);
   const hash = sha256(arq.buffer);
@@ -36,7 +36,7 @@ export async function enviarAoDrive(uid: string, arq: { buffer: Buffer; nomeOrig
     if ((d?.tentativas ?? 0) >= MAX_TENTATIVAS) return { esgotado: true };
     t.set(ref, {
       uid, hash, nomeOriginal: arq.nomeOriginal, nomeFinal: nome, mime: v.tipo.mime, tamanho: arq.buffer.length,
-      pastaId, status: "enviando", tentativas: (d?.tentativas ?? 0) + 1, erro: FieldValue.delete(),
+      pastaId, ...(opc.meta ?? {}), status: "enviando", tentativas: (d?.tentativas ?? 0) + 1, erro: FieldValue.delete(),
       criadoEm: d?.criadoEm ?? new Date().toISOString(), atualizadoEm: new Date().toISOString(),
     }, { merge: true });
     return {};

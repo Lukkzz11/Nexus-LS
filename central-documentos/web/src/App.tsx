@@ -9,6 +9,8 @@ import Configuracoes from "./pages/Configuracoes";
 
 const DevScanner = import.meta.env.DEV ? lazy(() => import("./pages/DevScanner")) : null;
 
+const DevFila = import.meta.env.DEV ? lazy(() => import("./pages/DevFila")) : null;
+
 function Protegida() {
   const { user, carregando } = useAuth();
   if (carregando) return <div className="tela-carregando">Carregando…</div>;
@@ -22,6 +24,7 @@ export default function App() {
     <Routes>
       <Route path="/entrar" element={!carregando && user ? <Navigate to="/" replace /> : <Login />} />
       {DevScanner && <Route path="/dev/scanner" element={<Suspense fallback={null}><DevScanner /></Suspense>} />}
+      {DevFila && <Route path="/dev/fila" element={<Suspense fallback={null}><DevFila /></Suspense>} />}
       <Route element={<Protegida />}>
         <Route path="/" element={<Inicio />} />
         <Route path="/historico" element={<Historico />} />

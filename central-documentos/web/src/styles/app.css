@@ -67,3 +67,11 @@ h2{font-size:1.1rem;margin:1.25rem 0 .5rem}
 .sc-mais{font-size:1.6rem}
 .sc-fim{display:flex;justify-content:space-between;gap:.5rem;padding-bottom:env(safe-area-inset-bottom)}
 .sc-fim .btn-secundario{color:#fff;border-color:#4a524d}
+.item{flex-wrap:wrap}
+.ia-bloco{display:flex;flex-direction:column;gap:.15rem;margin-top:.25rem}
+.ia-tipo{font-weight:600;font-size:.85rem!important;color:var(--acento)!important}
+.ia-tipo em{font-style:normal;color:var(--suave);font-weight:400}.ia-tipo em.baixa{color:var(--erro)}
+.ia-nome{font-size:.9rem;padding:.35rem .5rem}
+.ia-lendo{color:var(--acento)!important}
+.aviso-mini{background:#fbf1d6;border-radius:8px;padding:.25rem .5rem;color:#6b5600!important}
+.aviso-mini a{margin-left:.35rem}
