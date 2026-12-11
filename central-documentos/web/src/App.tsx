@@ -1,0 +1,29 @@
+import { Navigate, Outlet, Route, Routes } from "react-router-dom";
+import { useAuth } from "./lib/auth";
+import Shell from "./components/Shell";
+import Login from "./pages/Login";
+import Inicio from "./pages/Inicio";
+import Historico from "./pages/Historico";
+import Configuracoes from "./pages/Configuracoes";
+
+function Protegida() {
+  const { user, carregando } = useAuth();
+  if (carregando) return <div className="tela-carregando">Carregando…</div>;
+  if (!user) return <Navigate to="/entrar" replace />;
+  return <Shell><Outlet /></Shell>;
+}
+
+export default function App() {
+  const { user, carregando } = useAuth();
+  return (
+    <Routes>
+      <Route path="/entrar" element={!carregando && user ? <Navigate to="/" replace /> : <Login />} />
+      <Route element={<Protegida />}>
+        <Route path="/" element={<Inicio />} />
+        <Route path="/historico" element={<Historico />} />
+        <Route path="/configuracoes" element={<Configuracoes />} />
+      </Route>
+      <Route path="*" element={<Navigate to="/" replace />} />
+    </Routes>
+  );
+}

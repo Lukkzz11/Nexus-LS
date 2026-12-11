@@ -1,0 +1,11 @@
+// TRECHO para MESCLAR no firestore.rules do projeto pdv---lifesurf (NÃO publicar este arquivo sozinho:
+// o deploy substitui as regras inteiras e quebraria o Life). Dentro de `match /databases/{database}/documents`:
+function docDono() { return request.auth != null && resource.data.uid == request.auth.uid; }
+function docNovoDono() { return request.auth != null && request.resource.data.uid == request.auth.uid; }
+
+// Guarda o refresh token cifrado: o navegador NUNCA lê; o status vem pela API do servidor.
+match /documentos_usuarios/{uid}      { allow read, write: if false; }
+match /documentos_configuracoes/{uid} { allow read, write: if request.auth != null && request.auth.uid == uid; }
+match /documentos_pastas/{id}         { allow read: if docDono(); allow write: if false; }   // escrita só pelo servidor
+match /documentos_historico/{id}      { allow read: if docDono(); allow write: if false; }
+match /documentos_operacoes/{id}      { allow read: if docDono(); allow write: if false; }
