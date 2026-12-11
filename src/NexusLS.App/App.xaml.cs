@@ -355,7 +355,11 @@ public partial class App : Application
     {
         _ = VerificarBackupAutomaticoAsync();
         var relogio = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMinutes(15) };
-        relogio.Tick += async (_, _) => await VerificarBackupAutomaticoAsync();
+        relogio.Tick += async (_, _) =>
+        {
+            if (Aparencia.GerenciadorDeDesempenho.AdiarTarefaDeFundo("backup")) return;   // muito leve: espera a venda acabar
+            await VerificarBackupAutomaticoAsync();
+        };
         relogio.Start();
     }
 

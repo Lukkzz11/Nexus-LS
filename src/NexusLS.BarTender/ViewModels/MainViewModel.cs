@@ -312,7 +312,7 @@ public partial class MainViewModel : ObservableObject
         {
             _debounceBuscaTimer = new System.Windows.Threading.DispatcherTimer
             {
-                Interval = TimeSpan.FromMilliseconds(250)
+                Interval = TimeSpan.FromMilliseconds(NexusLS.BarTender.Aparencia.DesempenhoEtiquetas.AtrasoDaBuscaMs)
             };
             _debounceBuscaTimer.Tick += (_, _) =>
             {
@@ -322,6 +322,7 @@ public partial class MainViewModel : ObservableObject
             };
         }
 
+        _debounceBuscaTimer.Interval = TimeSpan.FromMilliseconds(NexusLS.BarTender.Aparencia.DesempenhoEtiquetas.AtrasoDaBuscaMs);
         _debounceBuscaTimer.Stop();
         _debounceBuscaTimer.Start();
     }

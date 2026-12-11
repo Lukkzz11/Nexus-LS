@@ -2,7 +2,7 @@
 
 Pedido do dono em 9/12/2026: o Nexus LS precisa rodar liso num computador de loja simples, com cerca de **4 GB de RAM (DDR3)** e **processador muito antigo** (e disco comum). **Reforçado em 09/12/2026:** o **Modo leve** (seção 4 do `VISUAL_NOVO_NEXUS_LS.md`) tem que deixar o app "liso, liso" nesse tipo de máquina, não só desligar efeitos: vale para o Nexus LS e para o Nexus Etiquetas. **Primeira rodada feita em 09/12/2026 (v1.2.210):** veja o Registro no fim. O que falta (medir num PC fraco de verdade) está listado lá. Este arquivo é a lista de trabalho para quem for ajustar o app. Marque cada item ao concluir e registre o resultado medido.
 
-**11/12/2026 (v1.2.213):** modo **Muito leve** feito e escolha dele no **Nexus Hub** (tela Diagnóstico). Veja a seção 4.1 do `VISUAL_NOVO_NEXUS_LS.md` para o que ainda falta.
+**11/12/2026 (v1.2.213):** modo **Muito leve** feito e escolha dele no **Nexus Hub** (tela Diagnóstico). **v1.2.214:** fotos em miniatura, sem tela de descanso, tarefas de fundo (sincronização, backup, ERP, licença) esperam a venda (no máximo 30 min), aviso único na 1ª abertura em PC fraco (Hub) e o Etiquetas lê a escolha. Falta só medir num PC fraco de verdade.
 
 ## Meta
 

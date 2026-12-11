@@ -67,7 +67,11 @@ public partial class SincronizacaoViewModel : ViewModelBase
         }
 
         _relogio = new System.Windows.Threading.DispatcherTimer { Interval = Intervalo };
-        _relogio.Tick += async (_, _) => await CicloAsync();
+        _relogio.Tick += async (_, _) =>
+        {
+            if (NexusLS.App.Aparencia.GerenciadorDeDesempenho.AdiarTarefaDeFundo("sincronizacao")) return;   // muito leve: espera a venda acabar
+            await CicloAsync();
+        };
         _relogio.Start();
     }
 

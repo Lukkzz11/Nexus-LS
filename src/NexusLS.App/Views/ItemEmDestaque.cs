@@ -95,7 +95,7 @@ public sealed class ItemEmDestaque : Border
             var b = new BitmapImage();
             b.BeginInit();
             b.CacheOption = BitmapCacheOption.OnLoad; // não prende o arquivo
-            b.DecodePixelWidth = 600;
+            b.DecodePixelWidth = NexusLS.App.Aparencia.GerenciadorDeDesempenho.LarguraDeFoto(600);
             b.UriSource = new Uri(caminho);
             b.EndInit();
             b.Freeze();

@@ -357,6 +357,7 @@ public partial class PdvViewModel : ViewModelBase, IEditorCarrinho
             item.Atualizar();
         }
 
+        NexusLS.App.Aparencia.GerenciadorDeDesempenho.VendaEmAndamento = !_carrinho.Vazio;
         OnPropertyChanged(nameof(CarrinhoVazio));
         OnPropertyChanged(nameof(DicaFinalizar));
         OnPropertyChanged(nameof(SubtotalTexto));

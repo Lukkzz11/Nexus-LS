@@ -274,6 +274,7 @@ public partial class TelaDoClienteWindow : Window
     public async Task VerificarDescansoAsync()
     {
         if (_configDescanso is null || _carregarDescanso is null || Descanso.Ativa || _montandoDescanso) return;
+        if (!NexusLS.App.Aparencia.GerenciadorDeDesempenho.DescansoPermitido) return;   // muito leve: sem tela de descanso
         if (!_pdv.CarrinhoVazio || _pdv.EmPagamento) return;
         var config = _configDescanso();
         if (!config.Ligada || Relogio() - _ultimaAtividade < TimeSpan.FromMinutes(config.MinutosValidos)) return;

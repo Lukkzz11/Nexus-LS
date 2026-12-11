@@ -86,6 +86,59 @@ public sealed class ModoLeveTests : IDisposable
     }
 
     [Fact]
+    public void Muito_leve_usa_foto_pequena_e_sem_descanso_e_o_Completo_volta_ao_normal()
+    {
+        Capturador.Rodar(() => GerenciadorDeDesempenho.Aplicar(ModoDesempenho.MuitoLeve));
+        Assert.Equal(180, GerenciadorDeDesempenho.LarguraDeFoto(600));
+        Assert.Equal(180, GerenciadorDeDesempenho.LarguraDeFoto(400));
+        Assert.Equal(100, GerenciadorDeDesempenho.LarguraDeFoto(100));   // nunca aumenta
+        Assert.False(GerenciadorDeDesempenho.DescansoPermitido);
+
+        Capturador.Rodar(() => GerenciadorDeDesempenho.Aplicar(ModoDesempenho.Leve));
+        Assert.Equal(600, GerenciadorDeDesempenho.LarguraDeFoto(600));
+        Assert.True(GerenciadorDeDesempenho.DescansoPermitido);
+    }
+
+    [Fact]
+    public void Tarefa_de_fundo_espera_a_venda_so_no_muito_leve_e_por_no_maximo_30_minutos()
+    {
+        var t0 = new DateTime(2026, 12, 11, 10, 0, 0);
+        try
+        {
+            Capturador.Rodar(() => GerenciadorDeDesempenho.Aplicar(ModoDesempenho.MuitoLeve));
+            GerenciadorDeDesempenho.VendaEmAndamento = false;
+            Assert.False(GerenciadorDeDesempenho.AdiarTarefaDeFundo("backup", t0));          // sem venda: roda
+
+            GerenciadorDeDesempenho.VendaEmAndamento = true;
+            Assert.True(GerenciadorDeDesempenho.AdiarTarefaDeFundo("backup", t0));           // com venda: espera
+            Assert.True(GerenciadorDeDesempenho.AdiarTarefaDeFundo("backup", t0.AddMinutes(29)));
+            Assert.False(GerenciadorDeDesempenho.AdiarTarefaDeFundo("backup", t0.AddMinutes(31)));   // passou do limite: roda
+            Assert.True(GerenciadorDeDesempenho.AdiarTarefaDeFundo("backup", t0.AddMinutes(32)));    // e recomeça a contar
+
+            Capturador.Rodar(() => GerenciadorDeDesempenho.Aplicar(ModoDesempenho.Completo));
+            GerenciadorDeDesempenho.VendaEmAndamento = true;
+            Assert.False(GerenciadorDeDesempenho.AdiarTarefaDeFundo("backup", t0));          // completo: nunca espera
+        }
+        finally { GerenciadorDeDesempenho.VendaEmAndamento = false; }
+    }
+
+    [Fact]
+    public void Aviso_de_PC_fraco_fica_marcado_e_o_resto_das_preferencias_continua()
+    {
+        var store = new PreferenciasStore(_arquivo);
+        var p = store.Carregar();
+        Assert.False(p.PcFracoAvisado);
+        p.PcFracoAvisado = true;
+        p.ZoomPercentual = 110;
+        store.Salvar(p);
+        store.SalvarDesempenho(ModoDesempenho.Completo);
+        var depois = new PreferenciasStore(_arquivo).Carregar();
+        Assert.True(depois.PcFracoAvisado);
+        Assert.Equal(110, depois.ZoomPercentual);
+        Assert.Equal("Completo", depois.Desempenho);
+    }
+
+    [Fact]
     public async Task Mudar_o_arquivo_de_fora_aplica_o_modo_novo_sem_reabrir()
     {
         var store = new PreferenciasStore(_arquivo);

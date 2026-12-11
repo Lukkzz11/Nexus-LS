@@ -62,6 +62,8 @@ public partial class App : Application
         // Tema Claro / Escuro / Automático: o mesmo que o Nexus LS guardou neste computador.
         try { Aparencia.GerenciadorDeTema.Iniciar(NexusLS.Core.Services.RegrasDeTema.Ler(new NexusLS.Core.Services.PreferenciasStore(NexusLS.Core.Services.PreferenciasStore.CaminhoPadrao()).Carregar().Tema)); }
         catch (Exception erro) { RegistroDeLog.Falha("aplicar o tema", erro); }
+        try { Aparencia.DesempenhoEtiquetas.Iniciar(); }   // mesma escolha de desempenho do Nexus LS e do Hub
+        catch (Exception erro) { RegistroDeLog.Falha("aplicar o desempenho", erro); }
         Log($"OnStartup {VersaoPrograma.Atual()}");
 
         AppDomain.CurrentDomain.UnhandledException += (_, args) =>

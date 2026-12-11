@@ -85,6 +85,7 @@ public partial class MainWindow : Window
         _ = VerificarLojaOnlineNuvemAsync(silencioso: true);
         _ = VerificarAlinhavoNuvemAsync(silencioso: true);
         _ = CarregarCatalogoAsync();
+        Dispatcher.BeginInvoke(AvisarPcFracoUmaVez, System.Windows.Threading.DispatcherPriority.ApplicationIdle);
 
         // Faz checagem automática e não bloqueante do Git vs Instalado na inicialização
         _ = VerificarAtualizacoesGitBackgroundAsync();

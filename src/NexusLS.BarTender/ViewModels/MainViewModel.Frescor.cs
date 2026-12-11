@@ -32,7 +32,7 @@ public partial class MainViewModel
     {
         if (_vigiaDoBanco is not null) return;
 
-        _vigiaDoBanco = new DispatcherTimer { Interval = TimeSpan.FromSeconds(15) };
+        _vigiaDoBanco = new DispatcherTimer { Interval = NexusLS.BarTender.Aparencia.DesempenhoEtiquetas.IntervaloDoBanco };
         _vigiaDoBanco.Tick += (_, _) => VerificarSeBancoMudou();
         _vigiaDoBanco.Start();
     }

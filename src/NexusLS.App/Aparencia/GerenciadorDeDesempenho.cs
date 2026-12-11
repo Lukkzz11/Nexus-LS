@@ -34,6 +34,36 @@ public static class GerenciadorDeDesempenho
     /// <summary>Quantos produtos a busca do PDV mostra (menos no muito leve).</summary>
     public static int LimiteDaBusca => MuitoLeve ? 40 : 200;
 
+    /// <summary>A tela de descanso (vitrine) só roda fora do muito leve.</summary>
+    public static bool DescansoPermitido => !MuitoLeve;
+
+    /// <summary>Largura máxima (pixels) para decodificar uma foto: no muito leve, miniatura pequena (menos memória e processador).</summary>
+    public static int LarguraDeFoto(int normal) => MuitoLeve ? Math.Min(normal, 180) : normal;
+
+    /// <summary>O PDV avisa se há venda em andamento (itens no carrinho).</summary>
+    public static bool VendaEmAndamento { get; set; }
+
+    /// <summary>Quanto tempo no máximo uma tarefa de fundo pode ser adiada por causa da venda (para o backup e a licença nunca ficarem sem rodar).</summary>
+    public static readonly TimeSpan AdiamentoMaximo = TimeSpan.FromMinutes(30);
+    private static readonly Dictionary<string, DateTime> _adiadas = new();
+
+    /// <summary>
+    /// Verdadeiro se a tarefa de fundo (sincronização, backup, envio ao ERP, licença) deve esperar a próxima volta:
+    /// só no muito leve, com venda em andamento, e por no máximo <see cref="AdiamentoMaximo"/> seguidos.
+    /// </summary>
+    public static bool AdiarTarefaDeFundo(string tarefa, DateTime? agora = null)
+    {
+        var hora = agora ?? DateTime.Now;
+        lock (_adiadas)
+        {
+            if (!MuitoLeve || !VendaEmAndamento) { _adiadas.Remove(tarefa); return false; }
+            if (!_adiadas.TryGetValue(tarefa, out var desde)) { _adiadas[tarefa] = hora; return true; }
+            if (hora - desde < AdiamentoMaximo) return true;
+            _adiadas.Remove(tarefa);   // passou do limite: roda agora
+            return false;
+        }
+    }
+
     /// <summary>Animações em código só rodam no visual completo e com os "efeitos de animação" do Windows ligados.</summary>
     public static bool AnimacoesAtivas => !Leve && !Pausadas && SystemParameters.ClientAreaAnimation;
 
@@ -49,6 +79,7 @@ public static class GerenciadorDeDesempenho
         Modo = modo;
         Leve = RegrasDeDesempenho.UsarLeve(modo, Computador);
         MuitoLeve = RegrasDeDesempenho.UsarMuitoLeve(modo, Computador);
+        lock (_adiadas) _adiadas.Clear();
         if (Application.Current is not { } app) { Mudou?.Invoke(); return; }
 
         var mesclados = app.Resources.MergedDictionaries;

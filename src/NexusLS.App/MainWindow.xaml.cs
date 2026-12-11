@@ -135,7 +135,11 @@ public partial class MainWindow : FluentWindow
         {
             await vm.VerificarLicencaNuvemAsync();
             var timerLicenca = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMinutes(15) };
-            timerLicenca.Tick += async (_, _) => await vm.VerificarLicencaNuvemAsync();
+            timerLicenca.Tick += async (_, _) =>
+            {
+                if (Aparencia.GerenciadorDeDesempenho.AdiarTarefaDeFundo("licenca")) return;   // muito leve: espera a venda acabar
+                await vm.VerificarLicencaNuvemAsync();
+            };
             timerLicenca.Start();
         };
         // Fechar o app com o caixa aberto não é permitido: leva o operador para a conferência do caixa.

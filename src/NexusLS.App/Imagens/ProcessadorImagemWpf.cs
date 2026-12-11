@@ -55,7 +55,7 @@ public sealed class ProcessadorImagemWpf : IProcessadorImagem
             img.CacheOption = BitmapCacheOption.OnLoad;
             img.CreateOptions = BitmapCreateOptions.IgnoreImageCache;
             img.UriSource = new Uri(caminho);
-            img.DecodePixelWidth = 400;
+            img.DecodePixelWidth = NexusLS.App.Aparencia.GerenciadorDeDesempenho.LarguraDeFoto(400);
             img.EndInit();
             img.Freeze();
             return img;

@@ -246,6 +246,7 @@ public sealed class ContainerDeServicos
             using var relogio = new PeriodicTimer(TimeSpan.FromSeconds(30));
             while (await relogio.WaitForNextTickAsync())
             {
+                if (NexusLS.App.Aparencia.GerenciadorDeDesempenho.AdiarTarefaDeFundo("envio-erp")) continue;   // muito leve: espera a venda acabar
                 try { await EnvioErpAuto.TentarAsync(); }
                 catch (Exception erro) { /* o envio automático nunca derruba o programa; a próxima volta tenta de novo */ RegistroDeLog.Falha("envio automático ao ERP", erro); }
             }

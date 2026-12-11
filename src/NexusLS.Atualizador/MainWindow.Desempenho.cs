@@ -58,6 +58,35 @@ public partial class MainWindow
         }
     }
 
+    /// <summary>Primeira abertura num PC simples: explica que o Nexus vai ficar no muito leve e deixa escolher. Pergunta uma vez só.</summary>
+    private void AvisarPcFracoUmaVez()
+    {
+        try
+        {
+            if (Environment.GetCommandLineArgs().Any(a => a.Equals("--capturar-prints", StringComparison.OrdinalIgnoreCase))) return;
+            var prefs = _preferencias.Carregar();
+            if (prefs.PcFracoAvisado) return;
+            var modo = RegrasDeDesempenho.Ler(prefs.Desempenho);
+            var pc = DetectarComputador();
+            if (!RegrasDeDesempenho.UsarMuitoLeve(modo, pc)) return;   // PC bom (ou a pessoa já escolheu): nada a avisar
+
+            prefs.PcFracoAvisado = true;
+            _preferencias.Salvar(prefs);   // marca antes de perguntar: nunca repete
+
+            var manter = JanelaDialogo.Confirmar("Computador simples",
+                $"Este computador é simples ({pc.NucleosLogicos} núcleos, {TextoBr.Numero(pc.MemoriaGb, "0.#")} GB de memória).\n\n" +
+                "Para o Nexus ficar rápido, ele vai usar o modo Muito leve: menos efeitos, busca mais calma e listas menores.\n\n" +
+                "Você pode mudar isso a qualquer hora em Diagnóstico › Desempenho.",
+                this, "Manter Muito leve", "Deixar completo");
+            if (!manter)
+            {
+                _preferencias.SalvarDesempenho(ModoDesempenho.Completo);
+                CarregarDesempenho();
+            }
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+    }
+
     private void CmbDesempenho_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
         if (CmbDesempenho.SelectedItem is not OpcaoModo o) return;

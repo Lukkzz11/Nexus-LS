@@ -17,6 +17,9 @@ public class Preferencias
     /// <summary>Desempenho do visual: "Automatico" (olha o computador), "Leve", "MuitoLeve" ou "Completo". Veja <see cref="RegrasDeDesempenho"/>.</summary>
     public string Desempenho { get; set; } = nameof(ModoDesempenho.Automatico);
 
+    /// <summary>Já avisou (uma vez só) que este computador é simples e o Nexus vai usar o modo muito leve.</summary>
+    public bool PcFracoAvisado { get; set; }
+
     /// <summary>Menu lateral recolhido (só os ícones).</summary>
     public bool MenuRecolhido { get; set; }
 
