@@ -1,3 +1,4 @@
+using System.IO;
 using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Media;
@@ -24,6 +25,15 @@ public static class GerenciadorDeDesempenho
     /// <summary>Verdadeiro quando o visual leve está aplicado agora.</summary>
     public static bool Leve { get; private set; }
 
+    /// <summary>Verdadeiro no "muito leve" (PC bem fraco): além do visual leve, a busca do PDV espera mais e as listas vêm menores.</summary>
+    public static bool MuitoLeve { get; private set; }
+
+    /// <summary>Quanto o PDV espera depois da última tecla para buscar (mais longo no muito leve: menos buscas no banco).</summary>
+    public static int AtrasoDaBuscaMs => MuitoLeve ? 600 : 120;
+
+    /// <summary>Quantos produtos a busca do PDV mostra (menos no muito leve).</summary>
+    public static int LimiteDaBusca => MuitoLeve ? 40 : 200;
+
     /// <summary>Animações em código só rodam no visual completo e com os "efeitos de animação" do Windows ligados.</summary>
     public static bool AnimacoesAtivas => !Leve && !Pausadas && SystemParameters.ClientAreaAnimation;
 
@@ -38,6 +48,7 @@ public static class GerenciadorDeDesempenho
     {
         Modo = modo;
         Leve = RegrasDeDesempenho.UsarLeve(modo, Computador);
+        MuitoLeve = RegrasDeDesempenho.UsarMuitoLeve(modo, Computador);
         if (Application.Current is not { } app) { Mudou?.Invoke(); return; }
 
         var mesclados = app.Resources.MergedDictionaries;
@@ -52,6 +63,44 @@ public static class GerenciadorDeDesempenho
             _leve = null;
         }
         Mudou?.Invoke();
+    }
+
+    private static FileSystemWatcher? _vigia;
+    private static System.Threading.Timer? _espera;
+
+    /// <summary>
+    /// Fica de olho no arquivo de preferências: se o Nexus Hub (ou outra janela) trocar o desempenho, o modo novo vale na hora,
+    /// sem reabrir o programa.
+    /// </summary>
+    /// <param name="caminho">O preferencias.json.</param>
+    /// <param name="ler">Lê o modo gravado no arquivo.</param>
+    public static void Vigiar(string caminho, Func<ModoDesempenho> ler)
+    {
+        try
+        {
+            var pasta = Path.GetDirectoryName(caminho)!;
+            Directory.CreateDirectory(pasta);
+            _vigia = new FileSystemWatcher(pasta, Path.GetFileName(caminho)) { NotifyFilter = NotifyFilters.LastWrite | NotifyFilters.FileName | NotifyFilters.Size };
+            void Mudou(object? _, FileSystemEventArgs __)
+            {
+                // o arquivo é gravado em duas etapas (temporário + troca): espera um instante e lê uma vez só
+                _espera?.Dispose();
+                _espera = new System.Threading.Timer(_ =>
+                {
+                    try
+                    {
+                        var modo = ler();
+                        if (modo != Modo) Application.Current?.Dispatcher.BeginInvoke(() => Aplicar(modo));
+                    }
+                    catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+                }, null, 400, System.Threading.Timeout.Infinite);
+            }
+            _vigia.Changed += Mudou;
+            _vigia.Created += Mudou;
+            _vigia.Renamed += (s, e) => Mudou(s, e);
+            _vigia.EnableRaisingEvents = true;
+        }
+        catch (Exception e) when (e is IOException or ArgumentException or UnauthorizedAccessException) { }
     }
 
     private static InfoComputador Detectar()

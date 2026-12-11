@@ -27,6 +27,78 @@ public sealed class ModoLeveTests : IDisposable
     public void Automatico_decide_pelo_computador(int nucleos, double gb, bool video, bool leve) =>
         Assert.Equal(leve, RegrasDeDesempenho.UsarLeve(ModoDesempenho.Automatico, new InfoComputador(nucleos, gb, video)));
 
+    [Theory]
+    [InlineData(8, 16.0, true, false)]   // máquina boa: não é muito leve
+    [InlineData(8, 8.0, false, false)]   // sem vídeo, mas 8 núcleos e 8 GB: só leve
+    [InlineData(4, 4.0, true, true)]     // 4 GB: muito leve
+    [InlineData(2, 8.0, false, true)]    // sem vídeo e 2 núcleos: muito leve
+    [InlineData(2, 8.0, true, false)]    // 2 núcleos com vídeo e 8 GB: só leve
+    public void Automatico_escolhe_muito_leve_em_pc_bem_fraco(int nucleos, double gb, bool video, bool muitoLeve)
+    {
+        var pc = new InfoComputador(nucleos, gb, video);
+        Assert.Equal(muitoLeve, RegrasDeDesempenho.UsarMuitoLeve(ModoDesempenho.Automatico, pc));
+        if (muitoLeve) Assert.EndsWith("→ muito leve", RegrasDeDesempenho.Descrever(pc));
+    }
+
+    [Fact]
+    public void Muito_leve_manual_vale_em_qualquer_pc_e_tambem_e_leve()
+    {
+        var forte = new InfoComputador(16, 32, true);
+        Assert.True(RegrasDeDesempenho.UsarMuitoLeve(ModoDesempenho.MuitoLeve, forte));
+        Assert.True(RegrasDeDesempenho.UsarLeve(ModoDesempenho.MuitoLeve, forte));
+        Assert.False(RegrasDeDesempenho.UsarMuitoLeve(ModoDesempenho.Leve, new InfoComputador(1, 2, false)));
+        Assert.False(RegrasDeDesempenho.UsarMuitoLeve(ModoDesempenho.Completo, new InfoComputador(1, 2, false)));
+        Assert.Equal(ModoDesempenho.MuitoLeve, RegrasDeDesempenho.Ler("MuitoLeve"));
+    }
+
+    [Fact]
+    public void Hub_grava_so_o_desempenho_e_nao_perde_o_resto()
+    {
+        var store = new PreferenciasStore(_arquivo);
+        var p = store.Carregar();
+        p.ZoomPercentual = 125;
+        p.Tema = "Escuro";
+        p.MarcaNome = "Minha Loja";
+        store.Salvar(p);
+
+        new PreferenciasStore(_arquivo).SalvarDesempenho(ModoDesempenho.MuitoLeve);
+
+        var depois = new PreferenciasStore(_arquivo).Carregar();
+        Assert.Equal("MuitoLeve", depois.Desempenho);
+        Assert.Equal(125, depois.ZoomPercentual);
+        Assert.Equal("Escuro", depois.Tema);
+        Assert.Equal("Minha Loja", depois.MarcaNome);
+    }
+
+    [Fact]
+    public void Muito_leve_deixa_a_busca_do_PDV_mais_calma_e_o_Completo_volta_ao_normal()
+    {
+        Capturador.Rodar(() => GerenciadorDeDesempenho.Aplicar(ModoDesempenho.MuitoLeve));
+        Assert.True(GerenciadorDeDesempenho.MuitoLeve);
+        Assert.True(GerenciadorDeDesempenho.Leve);
+        Assert.Equal(600, GerenciadorDeDesempenho.AtrasoDaBuscaMs);
+        Assert.Equal(40, GerenciadorDeDesempenho.LimiteDaBusca);
+
+        Capturador.Rodar(() => GerenciadorDeDesempenho.Aplicar(ModoDesempenho.Completo));
+        Assert.False(GerenciadorDeDesempenho.MuitoLeve);
+        Assert.Equal(120, GerenciadorDeDesempenho.AtrasoDaBuscaMs);
+        Assert.Equal(200, GerenciadorDeDesempenho.LimiteDaBusca);
+    }
+
+    [Fact]
+    public async Task Mudar_o_arquivo_de_fora_aplica_o_modo_novo_sem_reabrir()
+    {
+        var store = new PreferenciasStore(_arquivo);
+        store.Salvar(new Preferencias { Desempenho = "Completo" });
+        Capturador.Rodar(() => GerenciadorDeDesempenho.Aplicar(ModoDesempenho.Completo));
+        Capturador.Rodar(() => GerenciadorDeDesempenho.Vigiar(_arquivo, () => RegrasDeDesempenho.Ler(new PreferenciasStore(_arquivo).Carregar().Desempenho)));
+
+        store.SalvarDesempenho(ModoDesempenho.MuitoLeve);   // é o que o Hub faz
+
+        for (var i = 0; i < 100 && !GerenciadorDeDesempenho.MuitoLeve; i++) await Task.Delay(50);
+        Assert.True(GerenciadorDeDesempenho.MuitoLeve);
+    }
+
     [Fact]
     public void Leve_e_Completo_ignoram_o_computador()
     {

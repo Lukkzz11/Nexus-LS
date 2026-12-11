@@ -40,6 +40,7 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        CarregarDesempenho();
         var versaoHub = VersaoDoHub();
         TxtHubVersaoRodape.Text = "Nexus Hub v" + versaoHub;
         TxtHubVersaoSobre.Text = "v" + versaoHub;

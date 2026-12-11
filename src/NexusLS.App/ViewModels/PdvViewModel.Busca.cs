@@ -21,7 +21,7 @@ public partial class PdvViewModel
         var cts = _buscaCts = new CancellationTokenSource();
         try
         {
-            await Task.Delay(120, cts.Token); // espera o operador parar de digitar
+            await Task.Delay(NexusLS.App.Aparencia.GerenciadorDeDesempenho.AtrasoDaBuscaMs, cts.Token); // espera o operador parar de digitar
             texto = texto.Trim();
             if (texto.Length == 0)
             {
@@ -33,7 +33,7 @@ public partial class PdvViewModel
             if (cts.IsCancellationRequested) return;
 
             Resultados.Clear();
-            foreach (var p in lista.Take(200)) Resultados.Add(p); // tudo o que casa; a lista rola
+            foreach (var p in lista.Take(NexusLS.App.Aparencia.GerenciadorDeDesempenho.LimiteDaBusca)) Resultados.Add(p); // tudo o que casa; a lista rola
             ResultadoSelecionado = Resultados.FirstOrDefault();
         }
         catch (OperationCanceledException)

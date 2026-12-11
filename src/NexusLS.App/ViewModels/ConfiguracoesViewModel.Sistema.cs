@@ -54,6 +54,7 @@ public partial class ConfiguracoesViewModel
     {
         new("Automático (recomendado)", ModoDesempenho.Automatico, "Automático", "O Nexus olha o computador e escolhe. Recomendado."),
         new("Sempre leve", ModoDesempenho.Leve, "Sempre leve", "Sem animações, sombras e efeitos. Para computador fraco ou antigo."),
+        new("Muito leve", ModoDesempenho.MuitoLeve, "Muito leve", "Tudo do leve, mais busca mais calma e listas menores. Para computador bem fraco (4 GB ou menos)."),
         new("Completo", ModoDesempenho.Completo, "Completo", "Com todas as animações. Para computador bom.")
     };
 
@@ -93,6 +94,7 @@ public partial class ConfiguracoesViewModel
     public string SituacaoDesempenho => DesempenhoSelecionado?.Modo switch
     {
         ModoDesempenho.Leve => "Você escolheu manualmente. Agora: modo leve ligado.",
+        ModoDesempenho.MuitoLeve => "Você escolheu manualmente. Agora: modo muito leve ligado.",
         ModoDesempenho.Completo => "Você escolheu manualmente. Agora: modo completo.",
         _ => DescricaoComputador.Contains("→ leve") ? "O Automático escolheu o modo leve para este computador." : "O Automático deixou completo: este computador aguenta."
     };

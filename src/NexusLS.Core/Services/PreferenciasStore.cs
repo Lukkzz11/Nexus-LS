@@ -14,7 +14,7 @@ public class Preferencias
     /// <summary>Tema das cores: "Automatico" (segue o Windows), "Claro" ou "Escuro". Veja <see cref="RegrasDeTema"/>.</summary>
     public string Tema { get; set; } = nameof(ModoTema.Automatico);
 
-    /// <summary>Desempenho do visual: "Automatico" (olha o computador), "Leve" ou "Completo". Veja <see cref="RegrasDeDesempenho"/>.</summary>
+    /// <summary>Desempenho do visual: "Automatico" (olha o computador), "Leve", "MuitoLeve" ou "Completo". Veja <see cref="RegrasDeDesempenho"/>.</summary>
     public string Desempenho { get; set; } = nameof(ModoDesempenho.Automatico);
 
     /// <summary>Menu lateral recolhido (só os ícones).</summary>
@@ -61,6 +61,14 @@ public class PreferenciasStore
             return p;
         }
         catch (Exception ex) when (ex is IOException or JsonException or UnauthorizedAccessException) { return new(); }
+    }
+
+    /// <summary>Muda só o desempenho (usado pelo Nexus Hub): lê o arquivo, troca esse campo e grava, sem mexer no resto.</summary>
+    public void SalvarDesempenho(ModoDesempenho modo)
+    {
+        var p = Carregar();
+        p.Desempenho = modo.ToString();
+        Salvar(p);
     }
 
     public void Salvar(Preferencias p)

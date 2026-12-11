@@ -1806,6 +1806,22 @@
                             </StackPanel>
                         </UniformGrid>
                     </Border>
+
+                    <!-- Desempenho deste computador (o mesmo arquivo de preferências do Nexus LS) -->
+                    <Border Style="{StaticResource CardBranco}" Padding="22,18" Margin="0,18,0,0">
+                        <StackPanel>
+                            <TextBlock Text="DESEMPENHO DESTE COMPUTADOR" FontSize="10.5" FontWeight="Bold" Foreground="#64748B" />
+                            <TextBlock Text="Computador fraco? Escolha um modo mais leve" FontSize="16" FontWeight="ExtraBold" Foreground="#0F172A" Margin="0,4,0,0" />
+                            <TextBlock x:Name="TxtDesempenhoPc" Text="" FontSize="12.5" Foreground="#475569" Margin="0,6,0,0" TextWrapping="Wrap" />
+                            <TextBlock x:Name="TxtDesempenhoRecomendacao" Text="" FontSize="12.5" FontWeight="SemiBold" Foreground="#0067B8" Margin="0,2,0,0" TextWrapping="Wrap" />
+                            <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
+                                <ComboBox x:Name="CmbDesempenho" Width="300" FontSize="13" SelectionChanged="CmbDesempenho_SelectionChanged" />
+                                <Button x:Name="BtnSalvarDesempenho" Content="Salvar" Style="{StaticResource BotaoHeroGhost}" Margin="12,0,0,0" Padding="18,6" Click="BtnSalvarDesempenho_Click" Background="#0067B8" />
+                            </StackPanel>
+                            <TextBlock x:Name="TxtDesempenhoDescricao" Text="" FontSize="12" Foreground="#64748B" Margin="0,8,0,0" TextWrapping="Wrap" />
+                            <TextBlock x:Name="TxtDesempenhoSalvo" Text="" FontSize="12" FontWeight="SemiBold" Foreground="#15803D" Margin="0,6,0,0" TextWrapping="Wrap" />
+                        </StackPanel>
+                    </Border>
                 </StackPanel>
             </ScrollViewer>
 

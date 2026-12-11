@@ -121,6 +121,10 @@ public partial class App : Application
         // Modo leve: Automático olha o computador (vídeo, memória, núcleos); a pessoa pode fixar Leve ou Completo nas Configurações.
         Aparencia.GerenciadorDeDesempenho.Aplicar(NexusLS.Core.Services.RegrasDeDesempenho.Ler(Servicos.Preferencias.Carregar().Desempenho));
 
+        // O Nexus Hub também pode trocar o desempenho (mesmo arquivo de preferências): o modo novo vale na hora.
+        Aparencia.GerenciadorDeDesempenho.Vigiar(NexusLS.Core.Services.PreferenciasStore.CaminhoPadrao(),
+            () => NexusLS.Core.Services.RegrasDeDesempenho.Ler(Servicos.Preferencias.Carregar().Desempenho));
+
         // Ao entrar em qualquer campo de texto pelo teclado (Tab), seleciona tudo:
         // quem digita por cima não precisa apagar o "0" que já estava lá.
         EventManager.RegisterClassHandler(typeof(System.Windows.Controls.TextBox),
