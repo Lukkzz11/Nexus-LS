@@ -39,6 +39,8 @@ export function mensagemErro(e: unknown): string {
   const mapa: Record<string, string> = {
     "auth/invalid-credential": "E-mail ou senha incorretos.",
     "auth/invalid-login-credentials": "E-mail ou senha incorretos.",
+    "auth/popup-blocked": "O navegador bloqueou a janela do Google. Libere pop-ups para este site e tente de novo.",
+    "auth/cancelled-popup-request": "Já existe uma janela de login aberta.",
     "auth/user-disabled": "Esta conta está desativada.",
     "auth/unauthorized-domain": "Este endereço do site não está autorizado no Firebase (Authorized domains).",
     "auth/wrong-password": "E-mail ou senha incorretos.",
