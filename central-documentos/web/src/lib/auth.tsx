@@ -38,6 +38,9 @@ export function mensagemErro(e: unknown): string {
   const code = (e as { code?: string })?.code ?? "";
   const mapa: Record<string, string> = {
     "auth/invalid-credential": "E-mail ou senha incorretos.",
+    "auth/invalid-login-credentials": "E-mail ou senha incorretos.",
+    "auth/user-disabled": "Esta conta está desativada.",
+    "auth/unauthorized-domain": "Este endereço do site não está autorizado no Firebase (Authorized domains).",
     "auth/wrong-password": "E-mail ou senha incorretos.",
     "auth/user-not-found": "Não existe conta com esse e-mail.",
     "auth/invalid-email": "E-mail inválido.",
@@ -46,5 +49,5 @@ export function mensagemErro(e: unknown): string {
     "auth/operation-not-allowed": "Este método de login não está habilitado no projeto.",
     "auth/network-request-failed": "Sem conexão com a internet.",
   };
-  return mapa[code] ?? "Não foi possível entrar. Tente novamente.";
+  return mapa[code] ?? `Não foi possível entrar${code ? ` (${code})` : ""}. Tente novamente.`;
 }
