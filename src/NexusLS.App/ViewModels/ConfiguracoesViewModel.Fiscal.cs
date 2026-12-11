@@ -22,6 +22,41 @@ public partial class ConfiguracoesViewModel
     [ObservableProperty] private bool _mensagemFiscalEhErro;
     public ObservableCollection<string> ChecklistFiscal { get; } = new();
 
+    // ----- Passos da preparação (modelo aprovado em 08/12/2026): cada passo abre o seu painel lateral -----
+    [ObservableProperty] private bool _passoEmpresaOk;
+    [ObservableProperty] private bool _passoRegimeOk;
+    [ObservableProperty] private bool _passoCodigosOk;
+    [ObservableProperty] private bool _passoCscOk;
+    [ObservableProperty] private string _progressoFiscalTexto = "";
+    [ObservableProperty] private double _progressoFiscalValor;
+    /// <summary>Qual painel lateral está aberto: "" (nenhum), "regime", "codigos" ou "csc".</summary>
+    [ObservableProperty] private string _gavetaFiscal = "";
+    public bool GavetaRegimeAberta => GavetaFiscal == "regime";
+    public bool GavetaCodigosAberta => GavetaFiscal == "codigos";
+    public bool GavetaCscAberta => GavetaFiscal == "csc";
+    public bool GavetaFiscalAberta => GavetaFiscal != "";
+    /// <summary>A página liga isto para abrir a página "Dados da loja" (o passo da empresa é preenchido lá).</summary>
+    public Action? AbrirPaginaLoja { get; set; }
+
+    partial void OnGavetaFiscalChanged(string value)
+    {
+        OnPropertyChanged(nameof(GavetaRegimeAberta));
+        OnPropertyChanged(nameof(GavetaCodigosAberta));
+        OnPropertyChanged(nameof(GavetaCscAberta));
+        OnPropertyChanged(nameof(GavetaFiscalAberta));
+    }
+
+    [RelayCommand] private void AbrirGavetaFiscal(string qual) { MensagemFiscal = ""; GavetaFiscal = qual; }
+    [RelayCommand] private void FecharGavetaFiscal() => GavetaFiscal = "";
+    [RelayCommand] private void IrParaLoja() => AbrirPaginaLoja?.Invoke();
+
+    [RelayCommand]
+    private void SalvarGavetaFiscal()
+    {
+        SalvarFiscal();
+        if (!MensagemFiscalEhErro) GavetaFiscal = "";
+    }
+
     // ----- Conferência de uma nota de teste (só monta o XML para olhar; NÃO emite, NÃO assina, NÃO envia) -----
     private ConferenciaNfce? _conferenciaNfce;
     private ResultadoNfce? _ultimaConferencia;
@@ -97,6 +132,7 @@ public partial class ConfiguracoesViewModel
     partial void OnRegimeFiscalChanged(string? value) => AtualizarChecklistFiscal();
     partial void OnSerieFiscalChanged(string value) => AtualizarChecklistFiscal();
     partial void OnCscIdFiscalChanged(string value) => AtualizarChecklistFiscal();
+    partial void OnNcmPadraoFiscalChanged(string value) => AtualizarChecklistFiscal();
 
     private static string? ChaveRegime(string? nome) =>
         PreparoFiscal.Regimes.Where(p => p.Value == nome).Select(p => p.Key).FirstOrDefault();
@@ -106,8 +142,19 @@ public partial class ConfiguracoesViewModel
     {
         ChecklistFiscal.Clear();
         int.TryParse(SerieFiscal, out var serie);
-        foreach (var i in PreparoFiscal.Verificar(Documento, InscricaoEstadual, CidadeUf, ChaveRegime(RegimeFiscal), serie, CscIdFiscal))
+        var itens = PreparoFiscal.Verificar(Documento, InscricaoEstadual, CidadeUf, ChaveRegime(RegimeFiscal), serie, CscIdFiscal);
+        foreach (var i in itens)
             ChecklistFiscal.Add((i.Ok ? "✔  " : "✖  ") + i.Texto);
+
+        // Os 6 passos do modelo: empresa (3 itens da Loja), regime, ambiente (sempre pronto: tem valor padrão),
+        // códigos padrão (NCM), CSC e série, e o certificado (só na etapa de emissão, por isso não conta).
+        PassoEmpresaOk = itens.Take(3).All(i => i.Ok);
+        PassoRegimeOk = itens[3].Ok;
+        PassoCodigosOk = !string.IsNullOrWhiteSpace(NcmPadraoFiscal);
+        PassoCscOk = itens[4].Ok && itens[5].Ok;
+        var prontos = (PassoEmpresaOk ? 1 : 0) + (PassoRegimeOk ? 1 : 0) + 1 + (PassoCodigosOk ? 1 : 0) + (PassoCscOk ? 1 : 0);
+        ProgressoFiscalTexto = $"{prontos} de 5 passos prontos (o certificado digital entra só na emissão)";
+        ProgressoFiscalValor = prontos / 5.0;
     }
 
     [RelayCommand]

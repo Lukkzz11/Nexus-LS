@@ -52,9 +52,8 @@ public sealed class ConexaoBancoWindow : Window
         _erp = erp ?? PadraoDoPrograma(s => s.ErpConfig);
         _contaErp = contaErp ?? PadraoDoPrograma(s => s.ContaErp);
         Title = "Nexus LS · Conexão com a nuvem";
-        Width = 620;
-        MaxHeight = 820;
-        SizeToContent = SizeToContent.Height;
+        Width = 840;
+        Height = 560;
         ResizeMode = ResizeMode.NoResize;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
         SetResourceReference(BackgroundProperty, "CorFundo");
@@ -87,11 +86,7 @@ public sealed class ConexaoBancoWindow : Window
         _conta.SelectionChanged += (_, _) => MostrarPainel();
         _conta.Visibility = Visibility.Collapsed; // a escolha agora é pelos cartões de cima (8.14); a lista fica por trás
 
-        var salvar = new Button { Content = "Salvar", IsDefault = true, Margin = new Thickness(0, 0, 8, 0) };
-        salvar.SetResourceReference(StyleProperty, "BotaoPrimario");
         _testar.SetResourceReference(StyleProperty, "BotaoPrimario");
-        var cancelar = new Button { Content = "Cancelar", IsCancel = true };
-        cancelar.SetResourceReference(StyleProperty, "BotaoSecundario");
         foreach (var b in new[] { _enviarErp, _parear, _parearErp, _colar })
         {
             b.SetResourceReference(StyleProperty, "BotaoSecundario");
@@ -142,8 +137,11 @@ public sealed class ConexaoBancoWindow : Window
                 Rotulo("ID do projeto"), _opProjeto,
                 Rotulo("Chave da API"), _opChave));
 
-        // Cabeçalho (padrão C6a): título, texto curto e as ações à direita.
-        var cab = new Grid { Margin = new Thickness(0, 0, 0, 16) };
+        // Tela principal: três cartões com a situação de cada conexão; "Conectar/Editar" abre o painel lateral de cadastro.
+        var fechar = new Button { Content = "Fechar" };
+        fechar.SetResourceReference(StyleProperty, "BotaoSecundario");
+        fechar.Click += (_, _) => { DialogResult = _salvou; };
+        var cab = new Grid { Margin = new Thickness(0, 0, 0, 18) };
         cab.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         cab.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         cab.Children.Add(new StackPanel
@@ -154,33 +152,56 @@ public sealed class ConexaoBancoWindow : Window
                 Suave("Liga o Nexus à internet: ERP, catálogo e celular. Fica guardado só neste computador.", 13)
             }
         });
-        var acoes = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(12, 0, 0, 0), Children = { salvar, cancelar } };
-        Grid.SetColumn(acoes, 1);
-        cab.Children.Add(acoes);
+        Grid.SetColumn(fechar, 1);
+        cab.Children.Add(fechar);
 
-        // Três cartões de escolha com o estado de cada conexão em palavras simples.
-        var escolhas = new UniformGrid { Columns = 3, Margin = new Thickness(-4, 0, -4, 10) };
-        escolhas.Children.Add(Escolha(0, "ERP PDV Life", "Clientes, produtos e vendas", erpConfigurado));
-        escolhas.Children.Add(Escolha(1, "Catálogo online", "A vitrine na internet", f.EstaCompleta));
-        escolhas.Children.Add(Escolha(2, "Nuvem das vendas", "Vendas no celular", o.EstaCompleta));
-
-        var painel = new StackPanel
+        _estados = new[]
         {
-            Margin = new Thickness(24, 20, 24, 20),
-            Children =
-            {
-                cab,
-                Rotulo("O que você quer ligar?"), _conta,
-                escolhas,
-                _colar,
-                Suave("Copiou a configuração no site do Firebase? Este botão preenche os campos da conexão escolhida.", 12, new Thickness(0, 0, 0, 14)),
-                _painelErp, _painelCatalogo, _painelOperacional,
-                _aviso
-            }
+            (erpConfigurado, !string.IsNullOrWhiteSpace(e.ProjectId)),
+            (f.EstaCompleta, !string.IsNullOrWhiteSpace(f.ProjectId) || !string.IsNullOrWhiteSpace(f.ApiKey)),
+            (o.EstaCompleta, !string.IsNullOrWhiteSpace(o.ProjectId) || !string.IsNullOrWhiteSpace(o.ApiKey)),
         };
-        Content = new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Content = painel };
+        var escolhas = new UniformGrid { Columns = 3, Margin = new Thickness(-6, 0, -6, 0) };
+        escolhas.Children.Add(Escolha(0, "ERP PDV Life", "Clientes, produtos, estoque e vendas da loja.", "M4,19 V9 L12,4 L20,9 V19 Z M9,19 V13 H15 V19"));
+        escolhas.Children.Add(Escolha(1, "Catálogo online", "A vitrine da loja na internet, num projeto só dela.", "M3,5 H21 V16 H3 Z M8,20 H16 M12,16 V20"));
+        escolhas.Children.Add(Escolha(2, "Vendas no celular", "Veja as vendas da loja no Nexus Mobile.", "M7,3 H17 V21 H7 Z M11,18 H13"));
+
+        var principal = new StackPanel { Margin = new Thickness(24, 20, 24, 20), Children = { cab, escolhas } };
+
+        // Painel lateral de cadastro (entra da direita, com o resto da tela escurecido).
+        _gavetaTitulo = Cor(new TextBlock { FontSize = 18, FontWeight = FontWeights.SemiBold }, "CorTexto");
+        var salvarGaveta = new Button { Content = "Salvar", IsDefault = true, Margin = new Thickness(8, 0, 0, 0) };
+        salvarGaveta.SetResourceReference(StyleProperty, "BotaoPrimario");
+        var cancelarGaveta = new Button { Content = "Cancelar" };
+        cancelarGaveta.SetResourceReference(StyleProperty, "BotaoSecundario");
+        var rodape = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 12, 0, 0), Children = { cancelarGaveta, salvarGaveta } };
+        var corpo = new StackPanel { Children = { _colar, _painelErp, _painelCatalogo, _painelOperacional, _aviso } };
+        _colar.Margin = new Thickness(0, 10, 0, 10);
+        var conteudoGaveta = new DockPanel { LastChildFill = true, Margin = new Thickness(22, 20, 22, 18) };
+        DockPanel.SetDock(_gavetaTitulo, Dock.Top);
+        DockPanel.SetDock(rodape, Dock.Bottom);
+        conteudoGaveta.Children.Add(_gavetaTitulo);
+        conteudoGaveta.Children.Add(rodape);
+        conteudoGaveta.Children.Add(new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Content = corpo });
+        var lateral = new Border { Width = 440, HorizontalAlignment = HorizontalAlignment.Right, Child = conteudoGaveta, RenderTransform = _deslocaGaveta,
+            Effect = new System.Windows.Media.Effects.DropShadowEffect { BlurRadius = 30, ShadowDepth = 0, Opacity = 0.35 } };
+        lateral.SetResourceReference(Border.BackgroundProperty, "CorPainel");
+        var veu = new Border { Background = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromArgb(0x66, 0x0F, 0x17, 0x2A)) };
+        veu.MouseLeftButtonUp += (_, _) => FecharGaveta();
+        _gaveta.Children.Add(veu);
+        _gaveta.Children.Add(lateral);
+        _gaveta.Visibility = Visibility.Collapsed;
+        cancelarGaveta.Click += (_, _) => FecharGaveta();
+        salvarGaveta.Click += (_, _) => { if (Salvar()) { AtualizarEstados(); FecharGaveta(); } };
+        PreviewKeyDown += (_, ev) =>
+        {
+            if (ev.Key != System.Windows.Input.Key.Escape || _gaveta.Visibility != Visibility.Visible) return;
+            FecharGaveta();
+            ev.Handled = true;
+        };
+
+        Content = new Grid { Children = { new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Content = principal }, _gaveta } };
         MostrarPainel();
-        salvar.Click += (_, _) => Salvar();
         _colar.Click += (_, _) => ColarConfiguracao();
         _parearErp.Click += (_, _) =>
         {
@@ -212,7 +233,6 @@ public sealed class ConexaoBancoWindow : Window
         };
         _enviarErp.Click += async (_, _) => await EnviarAoErpAsync();
         _testar.Click += async (_, _) => await TestarAsync();
-        cancelar.Click += (_, _) => DialogResult = false;
     }
 
     private static T? PadraoDoPrograma<T>(Func<ContainerDeServicos, T> escolher) where T : class
@@ -226,39 +246,90 @@ public sealed class ConexaoBancoWindow : Window
         _painelErp.Visibility = _conta.SelectedIndex == 0 ? Visibility.Visible : Visibility.Collapsed;
         _painelCatalogo.Visibility = _conta.SelectedIndex == 1 ? Visibility.Visible : Visibility.Collapsed;
         _painelOperacional.Visibility = _conta.SelectedIndex == 2 ? Visibility.Visible : Visibility.Collapsed;
-        for (var i = 0; i < _escolhas.Count; i++)
+    }
+
+    private readonly Grid _gaveta = new();
+    private readonly System.Windows.Media.TranslateTransform _deslocaGaveta = new();
+    private TextBlock _gavetaTitulo = null!;
+    private bool _salvou;
+    private (bool Ligada, bool Parcial)[] _estados = Array.Empty<(bool, bool)>();
+    private readonly List<(Border Barra, TextBlock Selo, System.Windows.Shapes.Ellipse Ponto, Button Botao)> _cartoes = new();
+    private static readonly string[] Nomes = { "ERP PDV Life", "Catálogo online", "Vendas no celular" };
+
+    private void AbrirGaveta(int indice)
+    {
+        _conta.SelectedIndex = indice;
+        _gavetaTitulo.Text = Nomes[indice];
+        _aviso.Text = "";
+        _gaveta.Visibility = Visibility.Visible;
+        if (Aparencia.GerenciadorDeDesempenho.AnimacoesAtivas)
         {
-            _escolhas[i].SetResourceReference(Border.BorderBrushProperty, i == _conta.SelectedIndex ? "CorPrimaria" : "CorBorda");
-            _escolhas[i].BorderThickness = new Thickness(i == _conta.SelectedIndex ? 2 : 1);
+            _deslocaGaveta.BeginAnimation(System.Windows.Media.TranslateTransform.XProperty, new System.Windows.Media.Animation.DoubleAnimation(40, 0, TimeSpan.FromMilliseconds(250)));
+            _gaveta.BeginAnimation(OpacityProperty, new System.Windows.Media.Animation.DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(200)));
         }
     }
 
-    private readonly List<Border> _escolhas = new();
-
-    /// <summary>Cartão clicável de uma conexão: nome, para que serve e "Ligado"/"Não ligado".</summary>
-    private Border Escolha(int indice, string nome, string paraQue, bool ligado)
+    private void FecharGaveta()
     {
-        var estado = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 8, 0, 0) };
-        var ponto = new System.Windows.Shapes.Ellipse { Width = 8, Height = 8, Margin = new Thickness(0, 0, 6, 0), VerticalAlignment = VerticalAlignment.Center };
-        ponto.SetResourceReference(System.Windows.Shapes.Shape.FillProperty, ligado ? "CorPositivo" : "CorTextoSuave");
-        var texto = new TextBlock { Text = ligado ? "Ligado" : "Não ligado", FontSize = 12, FontWeight = FontWeights.SemiBold };
-        texto.SetResourceReference(TextBlock.ForegroundProperty, ligado ? "CorPositivo" : "CorTextoSuave");
-        estado.Children.Add(ponto);
-        estado.Children.Add(texto);
-        var titulo = new TextBlock { Text = nome, FontSize = 14, FontWeight = FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap };
-        titulo.SetResourceReference(TextBlock.ForegroundProperty, "CorTexto");
+        _gaveta.BeginAnimation(OpacityProperty, null);
+        _gaveta.Visibility = Visibility.Collapsed;
+    }
+
+    /// <summary>Confere de novo, depois de salvar, o que está ligado e atualiza os selos dos cartões.</summary>
+    private void AtualizarEstados()
+    {
+        var f = _firebase.Carregar();
+        var o = _operacional.Carregar();
+        var e = _erp?.Carregar() ?? new ConfiguracaoErp();
+        _estados = new[]
+        {
+            (e.EstaCompleta, !string.IsNullOrWhiteSpace(e.ProjectId)),
+            (f.EstaCompleta, !string.IsNullOrWhiteSpace(f.ProjectId) || !string.IsNullOrWhiteSpace(f.ApiKey)),
+            (o.EstaCompleta, !string.IsNullOrWhiteSpace(o.ProjectId) || !string.IsNullOrWhiteSpace(o.ApiKey)),
+        };
+        for (var i = 0; i < _cartoes.Count; i++) PintarCartao(i);
+    }
+
+    private void PintarCartao(int i)
+    {
+        var (ligada, parcial) = _estados[i];
+        var (cor, texto) = ligada ? ("CorPositivo", "Conectado") : parcial ? ("CorAviso", "Falta preencher") : ("CorTextoSuave", "Desligado");
+        var c = _cartoes[i];
+        c.Selo.Text = texto;
+        c.Selo.SetResourceReference(TextBlock.ForegroundProperty, cor);
+        c.Ponto.SetResourceReference(System.Windows.Shapes.Shape.FillProperty, cor);
+        c.Barra.SetResourceReference(Border.BorderBrushProperty, ligada ? "CorPositivo" : parcial ? "CorAviso" : "CorBorda");
+        c.Botao.Content = ligada ? "Editar" : parcial ? "Continuar" : "Conectar";
+        c.Botao.SetResourceReference(StyleProperty, ligada ? "BotaoSecundario" : "BotaoPrimario");
+    }
+
+    /// <summary>Cartão de uma conexão: ícone, nome, para que serve, a situação e o botão que abre o painel de cadastro.</summary>
+    private Border Escolha(int indice, string nome, string paraQue, string icone)
+    {
+        var ic = new Border { Width = 38, Height = 38, CornerRadius = new CornerRadius(8), HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 0, 0, 8),
+            Child = new System.Windows.Shapes.Path { Data = System.Windows.Media.Geometry.Parse(icone), StrokeThickness = 1.8, Width = 22, Height = 22, Stretch = System.Windows.Media.Stretch.Uniform,
+                StrokeLineJoin = System.Windows.Media.PenLineJoin.Round, StrokeStartLineCap = System.Windows.Media.PenLineCap.Round, StrokeEndLineCap = System.Windows.Media.PenLineCap.Round } };
+        ic.SetResourceReference(Border.BackgroundProperty, "CorSelecaoSuave");
+        ((System.Windows.Shapes.Path)ic.Child).SetResourceReference(System.Windows.Shapes.Shape.StrokeProperty, "CorPrimaria");
+        var ponto = new System.Windows.Shapes.Ellipse { Width = 7, Height = 7, Margin = new Thickness(0, 0, 6, 0), VerticalAlignment = VerticalAlignment.Center };
+        var selo = new TextBlock { FontSize = 12, FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center };
+        var botao = new Button { Padding = new Thickness(14, 5, 14, 5), HorizontalAlignment = HorizontalAlignment.Right };
+        botao.Click += (_, _) => AbrirGaveta(indice);
+        System.Windows.Automation.AutomationProperties.SetName(botao, nome);
+        var rodape = new DockPanel { Margin = new Thickness(0, 14, 0, 0) };
+        DockPanel.SetDock(botao, Dock.Right);
+        var estado = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center, Children = { ponto, selo } };
+        rodape.Children.Add(botao);
+        rodape.Children.Add(estado);
+        var titulo = Cor(new TextBlock { Text = nome, FontSize = 15, FontWeight = FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap }, "CorTexto");
         var cartao = new Border
         {
-            CornerRadius = new CornerRadius(10),
-            Padding = new Thickness(12, 10, 12, 10),
-            Margin = new Thickness(4),
-            Cursor = System.Windows.Input.Cursors.Hand,
-            Child = new StackPanel { Children = { titulo, Suave(paraQue, 12), estado } }
+            CornerRadius = new CornerRadius(8), BorderThickness = new Thickness(1, 3, 1, 1), Padding = new Thickness(16, 14, 16, 14), Margin = new Thickness(6),
+            Child = new StackPanel { Children = { ic, titulo, Suave(paraQue, 12.5), rodape } }
         };
         cartao.SetResourceReference(Border.BackgroundProperty, "CorPainel");
-        System.Windows.Automation.AutomationProperties.SetName(cartao, nome);
-        cartao.MouseLeftButtonUp += (_, _) => _conta.SelectedIndex = indice;
-        _escolhas.Add(cartao);
+        _cartoes.Add((cartao, selo, ponto, botao));
+        PintarCartao(indice);
         return cartao;
     }
 
@@ -375,7 +446,7 @@ public sealed class ConexaoBancoWindow : Window
         Mensagem(_aviso, $"Configuração colada (projeto {c.ProjectId}). Confira os campos e clique em Salvar.", erro: false);
     }
 
-    private void Salvar()
+    private bool Salvar()
     {
         try
         {
@@ -384,11 +455,13 @@ public sealed class ConexaoBancoWindow : Window
                 _firebase.Salvar(new ConfiguracaoFirebase { ProjectId = _projeto.Text, ApiKey = _chave.Text, Email = _email.Text, Bucket = _bucket.Text }, _senha.Password);
             if (!string.IsNullOrWhiteSpace(_opProjeto.Text) || !string.IsNullOrWhiteSpace(_opChave.Text))
                 _operacional.Salvar(new ConfiguracaoOperacional { ProjectId = _opProjeto.Text, ApiKey = _opChave.Text, LojaId = _opLoja.Text });
-            DialogResult = true;
+            _salvou = true;
+            return true;
         }
         catch (RegraDeNegocioException ex)
         {
             Mensagem(_aviso, ex.Message, erro: true);
+            return false;
         }
     }
 

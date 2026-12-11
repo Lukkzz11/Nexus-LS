@@ -30,7 +30,20 @@ public partial class ConfiguracoesView : UserControl
         {
             if (e.OldValue is INotifyPropertyChanged antigo) antigo.PropertyChanged -= AoMudarPropriedade;
             if (e.NewValue is INotifyPropertyChanged novo) novo.PropertyChanged += AoMudarPropriedade;
+            if (e.NewValue is ConfiguracoesViewModel conf) conf.AbrirPaginaLoja = () => Ir("loja");
         };
+        // Esc fecha o painel lateral da página Fiscal antes de qualquer outra coisa.
+        PreviewKeyDown += (_, ev) =>
+        {
+            if (ev.Key != System.Windows.Input.Key.Escape || DataContext is not ConfiguracoesViewModel { GavetaFiscalAberta: true } conf) return;
+            conf.FecharGavetaFiscalCommand.Execute(null);
+            ev.Handled = true;
+        };
+    }
+
+    private void FecharGavetaFiscal_Click(object sender, System.Windows.Input.MouseButtonEventArgs e)
+    {
+        if (DataContext is ConfiguracoesViewModel conf) conf.FecharGavetaFiscalCommand.Execute(null);
     }
 
     // ---- Menu lateral ----

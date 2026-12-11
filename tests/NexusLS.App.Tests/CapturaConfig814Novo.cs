@@ -88,7 +88,7 @@ public sealed class CapturaConfig814Novo : IDisposable
                 var conteudo = (FrameworkElement)w.Content;
                 w.Content = null;
                 return conteudo;
-            }, Path.Combine(saida, nome), 660, 740);
+            }, Path.Combine(saida, nome), 780, 700);
         }
 
         CapturarJanela("cfg-814-pagamentos-claro.png");
@@ -132,7 +132,67 @@ public sealed class CapturaConfig814Novo : IDisposable
                 w.Content = null;
                 conteudo.SetResourceReference(System.Windows.Controls.Control.BackgroundProperty, "CorFundo");
                 return new System.Windows.Controls.Border { Child = conteudo, Background = (System.Windows.Media.Brush)Application.Current.FindResource("CorFundo") };
-            }, Path.Combine(saida, $"cfg-814-nuvem-{sufixo}.png"), 620, 900);
+            }, Path.Combine(saida, $"cfg-814-nuvem-{sufixo}.png"), 780, 560);
+        }
+
+        Capturar("claro");
+        Capturador.Rodar(() => NexusLS.App.Aparencia.GerenciadorDeTema.Aplicar(true));
+        try { Capturar("escuro"); }
+        finally { Capturador.Rodar(() => NexusLS.App.Aparencia.GerenciadorDeTema.Aplicar(false)); }
+    }
+
+    [Fact]
+    public void Gera_nuvem_pagamentos_e_fiscal_com_o_painel_lateral_aberto()
+    {
+        var saida = Saida();
+        if (saida is null) return;
+        Directory.CreateDirectory(_pastaTmp);
+        var firebase = new ConfiguracaoFirebaseStore(Path.Combine(_pastaTmp, "firebase2.json"), new ProtetorFalso());
+        var operacional = new NexusLS.Core.Sincronizacao.Operacional.ConfiguracaoOperacionalStore(Path.Combine(_pastaTmp, "operacional2.json"));
+        var erp = new NexusLS.Core.Importacao.Erp.ConfiguracaoErpStore(Path.Combine(_pastaTmp, "erp2.json"));
+        erp.Salvar(new NexusLS.Core.Importacao.Erp.ConfiguracaoErp { ProjectId = "pdv-loja", ApiKey = "k", EmpresaId = "loja-principal" });
+        var store = new ConfiguracaoPagamentosStore(Path.Combine(_pastaTmp, "pag2.json"), new ProtetorFalso());
+        var repo = new RepositorioPixSqlite(_banco.Fabrica);
+        var pix = new ServicoPix(Array.Empty<IGatewayPix>(), repo);
+        var config = new ConfiguracaoService(_banco.Fabrica);
+        ConfiguracoesViewModel? vm = null;
+        Capturador.Rodar(() =>
+        {
+            vm = new ConfiguracoesViewModel(config, new CupomService(_banco.Fabrica, config, new ImpressoraDeMentira()));
+            vm.UsarSeguranca(new ConfiguracaoSegurancaStore(Path.Combine(_pastaTmp, "seg2.json")));
+            vm.UsarFiscal();
+        });
+
+        void Abrir(object janela, string metodo) =>
+            janela.GetType().GetMethod(metodo, System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!.Invoke(janela, metodo == "AbrirGaveta" ? new object[] { 0 } : null);
+
+        void Capturar(string sufixo)
+        {
+            foreach (var aberta in new[] { false, true })
+            {
+                var t = aberta ? "painel" : "tela";
+                Capturador.Desenhar(() =>
+                {
+                    var w = new ConexaoBancoWindow(firebase, operacional, erp, null);
+                    if (aberta) Abrir(w, "AbrirGaveta");
+                    var c = (FrameworkElement)w.Content; w.Content = null;
+                    return c;
+                }, Path.Combine(saida, $"nuvem-{t}-{sufixo}.png"), 780, 560);
+                Capturador.Desenhar(() =>
+                {
+                    var w = new ConfiguracaoPagamentosWindow(store, repo, pix);
+                    if (aberta) Abrir(w, "AbrirCadastroMp");
+                    var c = (FrameworkElement)w.Content; w.Content = null;
+                    return c;
+                }, Path.Combine(saida, $"pagamentos-{t}-{sufixo}.png"), 780, 700);
+                Capturador.Desenhar(() =>
+                {
+                    var v = new ConfiguracoesView { DataContext = vm };
+                    v.Ir("fiscal");
+                    if (aberta) vm!.AbrirGavetaFiscalCommand.Execute("csc");
+                    return v;
+                }, Path.Combine(saida, $"fiscal-{t}-{sufixo}.png"), 1440, 860);
+            }
         }
 
         Capturar("claro");

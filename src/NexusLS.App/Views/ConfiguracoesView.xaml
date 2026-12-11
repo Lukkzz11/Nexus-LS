@@ -580,163 +580,246 @@
                         </Border>
                     </StackPanel>
                 </ScrollViewer>
-                <ScrollViewer x:Name="PgFiscal" Visibility="Collapsed" VerticalScrollBarVisibility="Auto" Padding="0,2,12,0">
+                <Grid x:Name="PgFiscal" Visibility="Collapsed">
+                  <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="0,2,12,0">
                     <StackPanel MaxWidth="820" HorizontalAlignment="Left" Margin="0,0,0,24">
-                        <Grid Margin="0,0,0,16">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="Auto" />
-                            </Grid.ColumnDefinitions>
-                            <StackPanel>
-                                <TextBlock Text="Fiscal" FontSize="22" FontWeight="SemiBold" Foreground="{DynamicResource CorTexto}" />
-                                <TextBlock Text="Dados para nota fiscal (NFC-e)." Foreground="{DynamicResource CorTextoSuave}" FontSize="13" Margin="0,2,0,0" />
-                            </StackPanel>
-                            <Button Grid.Column="1" Content="Salvar" Style="{StaticResource BotaoPrimario}" VerticalAlignment="Top"
-                                    Visibility="{Binding TemSeguranca, Converter={StaticResource BoolVis}}"
-                                    Command="{Binding SalvarFiscalCommand}" />
-                        </Grid>
+                        <StackPanel Margin="0,0,0,16">
+                            <TextBlock Text="Fiscal" FontSize="22" FontWeight="SemiBold" Foreground="{DynamicResource CorTexto}" />
+                            <TextBlock Text="Dados para nota fiscal (NFC-e). O Nexus ainda não emite nota: deixe tudo pronto aqui." Foreground="{DynamicResource CorTextoSuave}" FontSize="13" Margin="0,2,0,0" TextWrapping="Wrap" />
+                        </StackPanel>
 
                         <Border Style="{StaticResource Painel}" Margin="0,0,0,14" Visibility="{Binding TemSeguranca, Converter={StaticResource BoolVis}}">
-                            <StackPanel>
-                                <TextBlock Text="Configuração básica" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource CorTexto}" />
-                                <TextBlock Foreground="{DynamicResource CorTextoSuave}" FontSize="12.5" TextWrapping="Wrap" Margin="0,4,0,14"
-                                           Text="O Nexus ainda não emite nota fiscal. Deixe os dados básicos prontos aqui — o certificado digital entra só na etapa de emissão." />
-
-                                <Grid>
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="*" />
-                                        <ColumnDefinition Width="16" />
-                                        <ColumnDefinition Width="*" />
-                                    </Grid.ColumnDefinitions>
-                                    <StackPanel>
-                                        <TextBlock Text="Regime tributário" Style="{StaticResource Rotulo}" Margin="0,0,0,4" />
-                                        <ComboBox ItemsSource="{Binding RegimesFiscais}" SelectedItem="{Binding RegimeFiscal}"
-                                                  Padding="8,7" AutomationProperties.Name="Regime tributário" />
-                                    </StackPanel>
-                                    <StackPanel Grid.Column="2">
-                                        <TextBlock Text="Ambiente" Style="{StaticResource Rotulo}" Margin="0,0,0,4" />
-                                        <ComboBox ItemsSource="{Binding AmbientesFiscais}" SelectedItem="{Binding AmbienteFiscal}"
-                                                  Padding="8,7" AutomationProperties.Name="Ambiente" />
-                                    </StackPanel>
-                                </Grid>
-
-                                <TextBlock Text="{Binding MensagemFiscal}" TextWrapping="Wrap" Margin="0,12,0,0"
-                                           Visibility="{Binding MensagemFiscal, Converter={StaticResource TextoVis}}">
-                                    <TextBlock.Style>
-                                        <Style TargetType="TextBlock">
-                                            <Setter Property="Foreground" Value="{DynamicResource CorPositivo}" />
-                                            <Style.Triggers>
-                                                <DataTrigger Binding="{Binding MensagemFiscalEhErro}" Value="True">
-                                                    <Setter Property="Foreground" Value="{DynamicResource CorNegativo}" />
-                                                </DataTrigger>
-                                            </Style.Triggers>
-                                        </Style>
-                                    </TextBlock.Style>
-                                </TextBlock>
-                            </StackPanel>
+                            <Grid>
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                                <StackPanel Margin="0,0,16,0">
+                                    <TextBlock Text="Preparação da nota fiscal" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource CorTexto}" />
+                                    <ProgressBar Minimum="0" Maximum="1" Value="{Binding ProgressoFiscalValor, Mode=OneWay}" Height="6" Margin="0,8,0,6" Foreground="{DynamicResource CorPositivo}" />
+                                    <TextBlock Text="{Binding ProgressoFiscalTexto}" FontSize="12.5" Foreground="{DynamicResource CorTextoSuave}" />
+                                </StackPanel>
+                                <Button Grid.Column="1" Content="Conferir de novo" Style="{StaticResource BotaoSecundario}" VerticalAlignment="Center" Command="{Binding AtualizarChecklistFiscalCommand}" />
+                            </Grid>
                         </Border>
 
                         <Border Style="{StaticResource Painel}" Margin="0,0,0,14" Visibility="{Binding TemSeguranca, Converter={StaticResource BoolVis}}">
                             <StackPanel>
-                                <Grid>
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="*" />
-                                        <ColumnDefinition Width="Auto" />
-                                    </Grid.ColumnDefinitions>
-                                    <TextBlock Text="O que já está pronto" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource CorTexto}" VerticalAlignment="Center" />
-                                    <Button Grid.Column="1" Content="Conferir de novo" Style="{StaticResource BotaoSecundario}"
-                                            Command="{Binding AtualizarChecklistFiscalCommand}" />
-                                </Grid>
-                                <!-- ✔ verde e ✖ vermelho, em linguagem comum -->
-                                <ItemsControl ItemsSource="{Binding ChecklistFiscal}" Margin="0,10,0,0">
-                                    <ItemsControl.ItemTemplate>
-                                        <DataTemplate>
-                                            <TextBlock Text="{Binding}" FontSize="13" Margin="0,1,0,1">
+                                <Border BorderBrush="{DynamicResource CorBorda}" BorderThickness="0,0,0,1" Padding="0,12">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions><ColumnDefinition Width="42" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                                        <Border Width="28" Height="28" CornerRadius="14" HorizontalAlignment="Left" VerticalAlignment="Center">
+                                            <Border.Style>
+                                                <Style TargetType="Border">
+                                                    <Setter Property="Background" Value="{DynamicResource CorHover}" />
+                                                    <Style.Triggers><DataTrigger Binding="{Binding PassoEmpresaOk}" Value="True"><Setter Property="Background" Value="{DynamicResource CorSelecaoSuave}" /></DataTrigger></Style.Triggers>
+                                                </Style>
+                                            </Border.Style>
+                                            <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center" FontWeight="Bold" FontSize="13">
                                                 <TextBlock.Style>
                                                     <Style TargetType="TextBlock">
-                                                        <Setter Property="Foreground" Value="{DynamicResource CorNegativo}" />
-                                                        <Style.Triggers>
-                                                            <DataTrigger Binding="{Binding Converter={StaticResource ComecaComOk}}" Value="True">
-                                                                <Setter Property="Foreground" Value="{DynamicResource CorPositivo}" />
-                                                            </DataTrigger>
-                                                        </Style.Triggers>
+                                                        <Setter Property="Text" Value="1" />
+                                                        <Setter Property="Foreground" Value="{DynamicResource CorTextoSuave}" />
+                                                        <Style.Triggers><DataTrigger Binding="{Binding PassoEmpresaOk}" Value="True"><Setter Property="Text" Value="✓" /><Setter Property="Foreground" Value="{DynamicResource CorPositivo}" /></DataTrigger></Style.Triggers>
                                                     </Style>
                                                 </TextBlock.Style>
                                             </TextBlock>
+                                        </Border>
+                                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                            <TextBlock Text="Dados da empresa" FontWeight="SemiBold" Foreground="{DynamicResource CorTexto}" />
+                                            <TextBlock Text="CNPJ, inscrição estadual e cidade da loja (preenchidos em Dados da loja)." FontSize="12.5" TextWrapping="Wrap" Foreground="{DynamicResource CorTextoSuave}" />
+                                        </StackPanel>
+                                        <Button Grid.Column="2" Content="Abrir Dados da loja" Command="{Binding IrParaLojaCommand}" Style="{StaticResource BotaoSecundario}" Padding="12,4" VerticalAlignment="Center" AutomationProperties.Name="Dados da empresa">
+                                            </Button>
+                                    </Grid>
+                                </Border>
+                                <Border BorderBrush="{DynamicResource CorBorda}" BorderThickness="0,0,0,1" Padding="0,12">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions><ColumnDefinition Width="42" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                                        <Border Width="28" Height="28" CornerRadius="14" HorizontalAlignment="Left" VerticalAlignment="Center">
+                                            <Border.Style>
+                                                <Style TargetType="Border">
+                                                    <Setter Property="Background" Value="{DynamicResource CorHover}" />
+                                                    <Style.Triggers><DataTrigger Binding="{Binding PassoRegimeOk}" Value="True"><Setter Property="Background" Value="{DynamicResource CorSelecaoSuave}" /></DataTrigger></Style.Triggers>
+                                                </Style>
+                                            </Border.Style>
+                                            <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center" FontWeight="Bold" FontSize="13">
+                                                <TextBlock.Style>
+                                                    <Style TargetType="TextBlock">
+                                                        <Setter Property="Text" Value="2" />
+                                                        <Setter Property="Foreground" Value="{DynamicResource CorTextoSuave}" />
+                                                        <Style.Triggers><DataTrigger Binding="{Binding PassoRegimeOk}" Value="True"><Setter Property="Text" Value="✓" /><Setter Property="Foreground" Value="{DynamicResource CorPositivo}" /></DataTrigger></Style.Triggers>
+                                                    </Style>
+                                                </TextBlock.Style>
+                                            </TextBlock>
+                                        </Border>
+                                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                            <TextBlock Text="Regime tributário e ambiente" FontWeight="SemiBold" Foreground="{DynamicResource CorTexto}" />
+                                            <TextBlock Text="Em teste (homologação), nenhuma nota tem valor fiscal." FontSize="12.5" TextWrapping="Wrap" Foreground="{DynamicResource CorTextoSuave}" />
+                                        </StackPanel>
+                                        <Button Grid.Column="2" Content="Editar" Command="{Binding AbrirGavetaFiscalCommand}" CommandParameter="regime" Style="{StaticResource BotaoSecundario}" Padding="12,4" VerticalAlignment="Center" AutomationProperties.Name="Regime tributário e ambiente">
+                                            </Button>
+                                    </Grid>
+                                </Border>
+                                <Border BorderBrush="{DynamicResource CorBorda}" BorderThickness="0,0,0,1" Padding="0,12">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions><ColumnDefinition Width="42" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                                        <Border Width="28" Height="28" CornerRadius="14" HorizontalAlignment="Left" VerticalAlignment="Center">
+                                            <Border.Style>
+                                                <Style TargetType="Border">
+                                                    <Setter Property="Background" Value="{DynamicResource CorHover}" />
+                                                    <Style.Triggers><DataTrigger Binding="{Binding PassoCodigosOk}" Value="True"><Setter Property="Background" Value="{DynamicResource CorSelecaoSuave}" /></DataTrigger></Style.Triggers>
+                                                </Style>
+                                            </Border.Style>
+                                            <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center" FontWeight="Bold" FontSize="13">
+                                                <TextBlock.Style>
+                                                    <Style TargetType="TextBlock">
+                                                        <Setter Property="Text" Value="3" />
+                                                        <Setter Property="Foreground" Value="{DynamicResource CorTextoSuave}" />
+                                                        <Style.Triggers><DataTrigger Binding="{Binding PassoCodigosOk}" Value="True"><Setter Property="Text" Value="✓" /><Setter Property="Foreground" Value="{DynamicResource CorPositivo}" /></DataTrigger></Style.Triggers>
+                                                    </Style>
+                                                </TextBlock.Style>
+                                            </TextBlock>
+                                        </Border>
+                                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                            <TextBlock Text="Códigos padrão" FontWeight="SemiBold" Foreground="{DynamicResource CorTexto}" />
+                                            <TextBlock Text="NCM padrão e CFOP (vazio usa 5102)." FontSize="12.5" TextWrapping="Wrap" Foreground="{DynamicResource CorTextoSuave}" />
+                                        </StackPanel>
+                                        <Button Grid.Column="2" Content="Cadastrar" Command="{Binding AbrirGavetaFiscalCommand}" CommandParameter="codigos" Style="{StaticResource BotaoPrimario}" Padding="12,4" VerticalAlignment="Center" AutomationProperties.Name="Códigos padrão">
+                                            </Button>
+                                    </Grid>
+                                </Border>
+                                <Border BorderBrush="{DynamicResource CorBorda}" BorderThickness="0,0,0,1" Padding="0,12">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions><ColumnDefinition Width="42" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                                        <Border Width="28" Height="28" CornerRadius="14" HorizontalAlignment="Left" VerticalAlignment="Center">
+                                            <Border.Style>
+                                                <Style TargetType="Border">
+                                                    <Setter Property="Background" Value="{DynamicResource CorHover}" />
+                                                    <Style.Triggers><DataTrigger Binding="{Binding PassoCscOk}" Value="True"><Setter Property="Background" Value="{DynamicResource CorSelecaoSuave}" /></DataTrigger></Style.Triggers>
+                                                </Style>
+                                            </Border.Style>
+                                            <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center" FontWeight="Bold" FontSize="13">
+                                                <TextBlock.Style>
+                                                    <Style TargetType="TextBlock">
+                                                        <Setter Property="Text" Value="4" />
+                                                        <Setter Property="Foreground" Value="{DynamicResource CorTextoSuave}" />
+                                                        <Style.Triggers><DataTrigger Binding="{Binding PassoCscOk}" Value="True"><Setter Property="Text" Value="✓" /><Setter Property="Foreground" Value="{DynamicResource CorPositivo}" /></DataTrigger></Style.Triggers>
+                                                    </Style>
+                                                </TextBlock.Style>
+                                            </TextBlock>
+                                        </Border>
+                                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                            <TextBlock Text="CSC e série da nota" FontWeight="SemiBold" Foreground="{DynamicResource CorTexto}" />
+                                            <TextBlock Text="Código de segurança do contribuinte, dado pela SEFAZ." FontSize="12.5" TextWrapping="Wrap" Foreground="{DynamicResource CorTextoSuave}" />
+                                        </StackPanel>
+                                        <Button Grid.Column="2" Content="Cadastrar" Command="{Binding AbrirGavetaFiscalCommand}" CommandParameter="csc" Style="{StaticResource BotaoPrimario}" Padding="12,4" VerticalAlignment="Center" AutomationProperties.Name="CSC e série da nota">
+                                            </Button>
+                                    </Grid>
+                                </Border>
+                                <Grid Margin="0,12,0,0">
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="42" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                                    <Border Width="28" Height="28" CornerRadius="14" HorizontalAlignment="Left" Background="{DynamicResource CorHover}"><TextBlock Text="5" HorizontalAlignment="Center" VerticalAlignment="Center" FontWeight="Bold" FontSize="13" Foreground="{DynamicResource CorTextoSuave}" /></Border>
+                                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                        <TextBlock Text="Certificado digital" FontWeight="SemiBold" Foreground="{DynamicResource CorTexto}" />
+                                        <TextBlock Text="Entra só na etapa de emissão." FontSize="12.5" Foreground="{DynamicResource CorTextoSuave}" />
+                                    </StackPanel>
+                                    <TextBlock Grid.Column="2" Text="Mais tarde" VerticalAlignment="Center" FontSize="12" Foreground="{DynamicResource CorTextoSuave}" />
+                                </Grid>
+                            </StackPanel>
+                        </Border>
+
+                        <Border Style="{StaticResource Painel}" Visibility="{Binding TemSeguranca, Converter={StaticResource BoolVis}}">
+                            <StackPanel>
+                                <TextBlock Text="Conferir uma nota de teste" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource CorTexto}" />
+                                <TextBlock Foreground="{DynamicResource CorTextoSuave}" FontSize="12.5" TextWrapping="Wrap" Margin="0,4,0,12"
+                                           Text="Não emite nota nem envia para a SEFAZ. Apenas monta um arquivo de conferência com a última venda para ver se os cadastros estão completos." />
+                                <WrapPanel>
+                                    <Button Content="Conferir uma nota de teste" Style="{StaticResource BotaoSecundario}" Margin="0,0,8,6" Command="{Binding ConferirNotaTesteCommand}" />
+                                    <Button Content="Salvar XML de conferência" Style="{StaticResource BotaoSecundario}" Margin="0,0,8,6"
+                                            Command="{Binding SalvarXmlConferenciaCommand}" IsEnabled="{Binding PodeSalvarXmlConferencia}" />
+                                </WrapPanel>
+                                <ItemsControl ItemsSource="{Binding ResultadoNotaTeste}" Margin="0,10,0,0">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <TextBlock Text="{Binding}" TextWrapping="Wrap" Margin="0,2" Foreground="{DynamicResource CorTexto}" />
                                         </DataTemplate>
                                     </ItemsControl.ItemTemplate>
                                 </ItemsControl>
                             </StackPanel>
                         </Border>
-
-                        <Expander IsExpanded="False" Visibility="{Binding TemSeguranca, Converter={StaticResource BoolVis}}">
-                            <Expander.Header>
-                                <TextBlock Text="Avançado · Série, CSC, NCM, CFOP e nota de teste" FontSize="13.5" FontWeight="SemiBold"
-                                           Foreground="{DynamicResource CorTexto}" />
-                            </Expander.Header>
-                            <StackPanel Margin="0,8,0,0">
-                                <Border Style="{StaticResource Painel}" Margin="0,0,0,12">
-                                    <StackPanel>
-                                        <TextBlock Text="Códigos fiscais padrão" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource CorTexto}" Margin="0,0,0,10" />
-                                        <Grid>
-                                            <Grid.ColumnDefinitions>
-                                                <ColumnDefinition Width="*" />
-                                                <ColumnDefinition Width="16" />
-                                                <ColumnDefinition Width="*" />
-                                            </Grid.ColumnDefinitions>
-                                            <Grid.RowDefinitions>
-                                                <RowDefinition Height="Auto" />
-                                                <RowDefinition Height="12" />
-                                                <RowDefinition Height="Auto" />
-                                            </Grid.RowDefinitions>
-                                            <StackPanel>
-                                                <TextBlock Text="Série da nota" Style="{StaticResource Rotulo}" Margin="0,0,0,4" />
-                                                <TextBox Text="{Binding SerieFiscal, UpdateSourceTrigger=PropertyChanged}" Padding="8,7"
-                                                         AutomationProperties.Name="Série da nota" />
-                                            </StackPanel>
-                                            <StackPanel Grid.Column="2">
-                                                <TextBlock Text="ID do CSC (só o número)" Style="{StaticResource Rotulo}" Margin="0,0,0,4" />
-                                                <TextBox Text="{Binding CscIdFiscal, UpdateSourceTrigger=PropertyChanged}" Padding="8,7"
-                                                         AutomationProperties.Name="ID do CSC (só o número)" />
-                                            </StackPanel>
-                                            <StackPanel Grid.Row="2">
-                                                <TextBlock Text="NCM padrão (8 números)" Style="{StaticResource Rotulo}" Margin="0,0,0,4" />
-                                                <TextBox Text="{Binding NcmPadraoFiscal, UpdateSourceTrigger=PropertyChanged}" Padding="8,7"
-                                                         AutomationProperties.Name="NCM padrão (8 números)" />
-                                            </StackPanel>
-                                            <StackPanel Grid.Row="2" Grid.Column="2">
-                                                <TextBlock Text="CFOP padrão (vazio = 5102)" Style="{StaticResource Rotulo}" Margin="0,0,0,4" />
-                                                <TextBox Text="{Binding CfopPadraoFiscal, UpdateSourceTrigger=PropertyChanged}" Padding="8,7"
-                                                         AutomationProperties.Name="CFOP padrão (4 números, vazio = 5102)" />
-                                            </StackPanel>
-                                        </Grid>
-                                    </StackPanel>
-                                </Border>
-
-                                <Border Style="{StaticResource Painel}">
-                                    <StackPanel>
-                                        <TextBlock Text="Conferir uma nota de teste" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource CorTexto}" />
-                                        <TextBlock Foreground="{DynamicResource CorTextoSuave}" FontSize="12.5" TextWrapping="Wrap" Margin="0,4,0,12"
-                                                   Text="Não emite nota nem envia para a SEFAZ. Apenas monta um arquivo de conferência com a última venda para ver se os cadastros estão completos." />
-                                        <WrapPanel>
-                                            <Button Content="Conferir uma nota de teste" Style="{StaticResource BotaoSecundario}" Margin="0,0,8,6"
-                                                    Command="{Binding ConferirNotaTesteCommand}" />
-                                            <Button Content="Salvar XML de conferência" Style="{StaticResource BotaoSecundario}" Margin="0,0,8,6"
-                                                    Command="{Binding SalvarXmlConferenciaCommand}" IsEnabled="{Binding PodeSalvarXmlConferencia}" />
-                                        </WrapPanel>
-                                        <ItemsControl ItemsSource="{Binding ResultadoNotaTeste}" Margin="0,10,0,0">
-                                            <ItemsControl.ItemTemplate>
-                                                <DataTemplate>
-                                                    <TextBlock Text="{Binding}" TextWrapping="Wrap" Margin="0,2" Foreground="{DynamicResource CorTexto}" />
-                                                </DataTemplate>
-                                            </ItemsControl.ItemTemplate>
-                                        </ItemsControl>
-                                    </StackPanel>
-                                </Border>
-                            </StackPanel>
-                        </Expander>
                     </StackPanel>
-                </ScrollViewer>
+                  </ScrollViewer>
+                    <Grid Visibility="{Binding GavetaRegimeAberta, Converter={StaticResource BoolVis}}" Panel.ZIndex="50">
+                        <Border Background="#660F172A" MouseLeftButtonUp="FecharGavetaFiscal_Click" />
+                        <Border Width="440" HorizontalAlignment="Right" Background="{DynamicResource CorPainel}">
+                            <Border.Effect><DropShadowEffect BlurRadius="30" ShadowDepth="0" Opacity="0.35" /></Border.Effect>
+                            <DockPanel Margin="22,20,22,18">
+                                <TextBlock DockPanel.Dock="Top" Text="Regime e ambiente" FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource CorTexto}" />
+                                <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
+                                    <Button Content="Cancelar" Style="{StaticResource BotaoSecundario}" Command="{Binding FecharGavetaFiscalCommand}" />
+                                    <Button Content="Salvar" Style="{StaticResource BotaoPrimario}" Margin="8,0,0,0" Command="{Binding SalvarGavetaFiscalCommand}" />
+                                </StackPanel>
+                                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                                    <StackPanel>
+                                <TextBlock Text="Regime tributário" Style="{StaticResource Rotulo}" Margin="0,12,0,4" />
+                                <ComboBox ItemsSource="{Binding RegimesFiscais}" SelectedItem="{Binding RegimeFiscal}" Padding="8,7" AutomationProperties.Name="Regime tributário" />
+                                <TextBlock Text="Ambiente" Style="{StaticResource Rotulo}" Margin="0,12,0,4" />
+                                <ComboBox ItemsSource="{Binding AmbientesFiscais}" SelectedItem="{Binding AmbienteFiscal}" Padding="8,7" AutomationProperties.Name="Ambiente" />
+                                <TextBlock Text="Em teste (homologação), nenhuma nota tem valor fiscal." FontSize="12" Foreground="{DynamicResource CorTextoSuave}" Margin="0,6,0,0" />
+                                        <TextBlock Text="{Binding MensagemFiscal}" TextWrapping="Wrap" Margin="0,12,0,0" Foreground="{DynamicResource CorNegativo}"
+                                                   Visibility="{Binding MensagemFiscalEhErro, Converter={StaticResource BoolVis}}" />
+                                    </StackPanel>
+                                </ScrollViewer>
+                            </DockPanel>
+                        </Border>
+                    </Grid>
+                    <Grid Visibility="{Binding GavetaCodigosAberta, Converter={StaticResource BoolVis}}" Panel.ZIndex="50">
+                        <Border Background="#660F172A" MouseLeftButtonUp="FecharGavetaFiscal_Click" />
+                        <Border Width="440" HorizontalAlignment="Right" Background="{DynamicResource CorPainel}">
+                            <Border.Effect><DropShadowEffect BlurRadius="30" ShadowDepth="0" Opacity="0.35" /></Border.Effect>
+                            <DockPanel Margin="22,20,22,18">
+                                <TextBlock DockPanel.Dock="Top" Text="Códigos fiscais padrão" FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource CorTexto}" />
+                                <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
+                                    <Button Content="Cancelar" Style="{StaticResource BotaoSecundario}" Command="{Binding FecharGavetaFiscalCommand}" />
+                                    <Button Content="Salvar" Style="{StaticResource BotaoPrimario}" Margin="8,0,0,0" Command="{Binding SalvarGavetaFiscalCommand}" />
+                                </StackPanel>
+                                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                                    <StackPanel>
+                                <TextBlock Text="NCM padrão (8 números)" Style="{StaticResource Rotulo}" Margin="0,12,0,4" />
+                                <TextBox Text="{Binding NcmPadraoFiscal, UpdateSourceTrigger=PropertyChanged}" Padding="8,7" AutomationProperties.Name="NCM padrão (8 números)" />
+                                <TextBlock Text="CFOP padrão (vazio = 5102)" Style="{StaticResource Rotulo}" Margin="0,12,0,4" />
+                                <TextBox Text="{Binding CfopPadraoFiscal, UpdateSourceTrigger=PropertyChanged}" Padding="8,7" AutomationProperties.Name="CFOP padrão (4 números, vazio = 5102)" />
+
+                                        <TextBlock Text="{Binding MensagemFiscal}" TextWrapping="Wrap" Margin="0,12,0,0" Foreground="{DynamicResource CorNegativo}"
+                                                   Visibility="{Binding MensagemFiscalEhErro, Converter={StaticResource BoolVis}}" />
+                                    </StackPanel>
+                                </ScrollViewer>
+                            </DockPanel>
+                        </Border>
+                    </Grid>
+                    <Grid Visibility="{Binding GavetaCscAberta, Converter={StaticResource BoolVis}}" Panel.ZIndex="50">
+                        <Border Background="#660F172A" MouseLeftButtonUp="FecharGavetaFiscal_Click" />
+                        <Border Width="440" HorizontalAlignment="Right" Background="{DynamicResource CorPainel}">
+                            <Border.Effect><DropShadowEffect BlurRadius="30" ShadowDepth="0" Opacity="0.35" /></Border.Effect>
+                            <DockPanel Margin="22,20,22,18">
+                                <TextBlock DockPanel.Dock="Top" Text="CSC e série" FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource CorTexto}" />
+                                <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
+                                    <Button Content="Cancelar" Style="{StaticResource BotaoSecundario}" Command="{Binding FecharGavetaFiscalCommand}" />
+                                    <Button Content="Salvar" Style="{StaticResource BotaoPrimario}" Margin="8,0,0,0" Command="{Binding SalvarGavetaFiscalCommand}" />
+                                </StackPanel>
+                                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                                    <StackPanel>
+                                <TextBlock Text="Série da nota" Style="{StaticResource Rotulo}" Margin="0,12,0,4" />
+                                <TextBox Text="{Binding SerieFiscal, UpdateSourceTrigger=PropertyChanged}" Padding="8,7" AutomationProperties.Name="Série da nota" />
+                                <TextBlock Text="ID do CSC (só o número)" Style="{StaticResource Rotulo}" Margin="0,12,0,4" />
+                                <TextBox Text="{Binding CscIdFiscal, UpdateSourceTrigger=PropertyChanged}" Padding="8,7" AutomationProperties.Name="ID do CSC (só o número)" />
+
+                                        <TextBlock Text="{Binding MensagemFiscal}" TextWrapping="Wrap" Margin="0,12,0,0" Foreground="{DynamicResource CorNegativo}"
+                                                   Visibility="{Binding MensagemFiscalEhErro, Converter={StaticResource BoolVis}}" />
+                                    </StackPanel>
+                                </ScrollViewer>
+                            </DockPanel>
+                        </Border>
+                    </Grid>
+                </Grid>
                 <ScrollViewer x:Name="PgSeguranca" Visibility="Collapsed" VerticalScrollBarVisibility="Auto" Padding="0,2,12,0">
                     <StackPanel MaxWidth="820" HorizontalAlignment="Left" Margin="0,0,0,24">
                         <Grid Margin="0,0,0,16">

@@ -52,19 +52,19 @@ public sealed class ConexaoBancoWindowTests : IDisposable
         var rede = new SemRede();
         var conta = new ContaErp(erp, new HttpClient(rede), new Protetor(), Path.Combine(_pasta, "sessao_erp.json"));
 
-        string? combo = null; var textos = new List<string>(); var senhas = new List<string>(); string? estadoChave = null;
+        var selos = new List<string>(); var textos = new List<string>(); var senhas = new List<string>(); string? estadoChave = null;
         Capturador.Rodar(() =>
         {
             var janela = new ConexaoBancoWindow(
                 new ConfiguracaoFirebaseStore(Path.Combine(_pasta, "firebase.json"), new Protetor()),
                 new ConfiguracaoOperacionalStore(Path.Combine(_pasta, "operacional.json")), erp, conta);
-            combo = ((ComboBox)Todos<ComboBox>(janela).First()).SelectedItem as string;
+            selos.AddRange(Todos<TextBlock>(janela).Select(t => t.Text).Where(t => t is "Conectado" or "Desligado" or "Desligado" or "Falta preencher"));
             textos.AddRange(Todos<TextBox>(janela).Select(t => t.Text));
             senhas.AddRange(Todos<PasswordBox>(janela).Select(p => p.Password));
             estadoChave = Todos<TextBlock>(janela).Select(t => t.Text).FirstOrDefault(t => t.StartsWith("Chave da API salva"));
         });
 
-        Assert.StartsWith("Importar do ERP PDV Life", combo);
+        Assert.Equal(new[] { "Conectado", "Desligado", "Desligado" }, selos);   // ERP ligado; catálogo e celular ainda não
         Assert.Contains("pdv---lifesurf", textos);
         Assert.Contains("lifesurf-principal", textos);
         Assert.DoesNotContain(textos, t => t.Contains(ChaveSecreta));
@@ -74,19 +74,19 @@ public sealed class ConexaoBancoWindowTests : IDisposable
     }
 
     [Fact]
-    public void Sem_erp_configurado_o_catalogo_continua_sendo_a_conta_escolhida_quando_ja_ha_projeto()
+    public void Sem_erp_configurado_o_catalogo_aparece_conectado_quando_ja_ha_projeto()
     {
         var firebase = new ConfiguracaoFirebaseStore(Path.Combine(_pasta, "firebase.json"), new Protetor());
         firebase.Salvar(new ConfiguracaoFirebase { ProjectId = "minha-loja-1a2b3", ApiKey = "k", Email = "a@b.com" }, "s");
         var erp = new ConfiguracaoErpStore(Path.Combine(_pasta, "erp.json"));
 
-        int indice = -1;
+        var selos = new List<string>();
         Capturador.Rodar(() =>
         {
             var janela = new ConexaoBancoWindow(firebase, new ConfiguracaoOperacionalStore(Path.Combine(_pasta, "operacional.json")), erp,
                 new ContaErp(erp, new HttpClient(new SemRede()), new Protetor(), Path.Combine(_pasta, "sessao_erp.json")));
-            indice = Todos<ComboBox>(janela).First().SelectedIndex;
+            selos.AddRange(Todos<TextBlock>(janela).Select(t => t.Text).Where(t => t is "Conectado" or "Desligado" or "Desligado" or "Falta preencher"));
         });
-        Assert.Equal(1, indice);
+        Assert.Equal(new[] { "Desligado", "Conectado", "Desligado" }, selos);
     }
 }
