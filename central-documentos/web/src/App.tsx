@@ -1,3 +1,4 @@
+import { Suspense, lazy } from "react";
 import { Navigate, Outlet, Route, Routes } from "react-router-dom";
 import { useAuth } from "./lib/auth";
 import Shell from "./components/Shell";
@@ -5,6 +6,8 @@ import Login from "./pages/Login";
 import Inicio from "./pages/Inicio";
 import Historico from "./pages/Historico";
 import Configuracoes from "./pages/Configuracoes";
+
+const DevScanner = import.meta.env.DEV ? lazy(() => import("./pages/DevScanner")) : null;
 
 function Protegida() {
   const { user, carregando } = useAuth();
@@ -18,6 +21,7 @@ export default function App() {
   return (
     <Routes>
       <Route path="/entrar" element={!carregando && user ? <Navigate to="/" replace /> : <Login />} />
+      {DevScanner && <Route path="/dev/scanner" element={<Suspense fallback={null}><DevScanner /></Suspense>} />}
       <Route element={<Protegida />}>
         <Route path="/" element={<Inicio />} />
         <Route path="/historico" element={<Historico />} />
