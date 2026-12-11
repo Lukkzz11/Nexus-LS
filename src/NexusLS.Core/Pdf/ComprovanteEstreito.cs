@@ -305,6 +305,23 @@ public static class ComprovanteEstreito
     private static (string Titulo, string? Selo, List<(string, string)> Linhas, string? Texto) Pagamento(Venda v, ConfiguracaoLoja loja, ExtrasDoComprovante extras)
     {
         var linhas = new List<(string, string)>();
+        if (v.Dividida)
+        {
+            foreach (var parte in v.Partes())
+                linhas.Add((SelecaoPagamento.Nome(parte.Forma) + (parte.Forma == FormaPagamento.CartaoCredito && parte.Parcelas > 1 ? $" {parte.Parcelas}×" : ""), R(parte.ValorCentavos)));
+            if (v.ValorRecebidoCentavos is > 0 and var recebido && v.TrocoCentavos > 0)
+            {
+                linhas.Add(("Dinheiro recebido", R(recebido)));
+                linhas.Add(("Troco", R(v.TrocoCentavos)));
+            }
+            string? aviso = null;
+            if (v.ValorAPrazoCentavos > 0)
+            {
+                var venc = extras.Vencimento ?? v.DataHora.Date.AddDays(ContaCorrente.PrazoEmDias);
+                aviso = $"Parte a prazo ({R(v.ValorAPrazoCentavos)}): vence em {venc:dd/MM/yyyy}.";
+            }
+            return ("Pagamento dividido", null, linhas, aviso);
+        }
         switch (v.FormaPagamento)
         {
             case FormaPagamento.APrazo:

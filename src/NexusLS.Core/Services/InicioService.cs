@@ -98,7 +98,7 @@ public class InicioService
         await using var db = await _fabrica.CreateDbContextAsync();
 
         // Vendas de ontem e de hoje (duas datas, uma consulta).
-        var vendas = await db.Vendas.AsNoTracking()
+        var vendas = await db.Vendas.AsNoTracking().Include(v => v.Pagamentos)
             .Where(v => v.DataHora >= ontem && v.DataHora < amanha)
             .Select(v => new { v.DataHora, v.Cancelada, v.TotalCentavos })
             .ToListAsync();
@@ -106,7 +106,7 @@ public class InicioService
 
         // Últimos 7 dias (hoje incluído): total por dia e o ranking por peças. Vendas canceladas ficam de fora.
         var inicioSemana = hoje.AddDays(-(DiasDaSemana - 1));
-        var semana = await db.Vendas.AsNoTracking().Include(v => v.Itens)
+        var semana = await db.Vendas.AsNoTracking().Include(v => v.Pagamentos).Include(v => v.Itens)
             .Where(v => !v.Cancelada && v.DataHora >= inicioSemana && v.DataHora < amanha)
             .OrderBy(v => v.Id)
             .ToListAsync();
@@ -174,8 +174,8 @@ public class InicioService
             || p.PrecoCustoCentavos <= 0 || string.IsNullOrWhiteSpace(p.CodigoBarras));
 
         // Dívidas: recalculadas das vendas a prazo e dos pagamentos, como na ficha do cliente.
-        var aPrazo = await db.Vendas.AsNoTracking()
-            .Where(v => v.FormaPagamento == FormaPagamento.APrazo && !v.Cancelada && v.ClienteId != null)
+        var aPrazo = await db.Vendas.AsNoTracking().Include(v => v.Pagamentos)
+            .Where(v => (v.FormaPagamento == FormaPagamento.APrazo || v.PrazoParteCentavos > 0) && !v.Cancelada && v.ClienteId != null)
             .ToListAsync();
         var pagamentos = await db.PagamentosCliente.AsNoTracking().ToListAsync();
         var ajustesTitulos = await db.AjustesTitulosPrazo.AsNoTracking().ToListAsync();

@@ -228,6 +228,10 @@ public class SelecaoPagamento
         _ => "A prazo"
     };
 
+    /// <summary>Texto curto das formas de uma venda dividida ("Dinheiro + Pix"); nas demais, o nome da forma.</summary>
+    public static string Resumo(Venda venda) =>
+        venda.Dividida ? string.Join(" + ", venda.Pagamentos.Select(p => Nome(p.Forma))) : Nome(venda.FormaPagamento);
+
     /// <summary>→ passa para a próxima forma; no fim volta à primeira.</summary>
     public void Proxima() => Trocar(+1);
 

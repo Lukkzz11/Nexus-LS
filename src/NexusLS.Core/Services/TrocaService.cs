@@ -555,7 +555,7 @@ public partial class TrocaService
     private static async Task ExigirQuePodeTrocarAsync(PdvDbContext db, Venda venda)
     {
         if (venda.Cancelada) throw new RegraDeNegocioException($"A venda #{venda.Id} está cancelada: não há o que trocar.");
-        if (venda.FormaPagamento == FormaPagamento.APrazo && venda.ClienteId is int cid)
+        if (venda.ValorAPrazoCentavos > 0 && venda.ClienteId is int cid)
         {
             var titulo = (await ClienteService.ContaAsync(db, cid)).Titulos.FirstOrDefault(t => t.VendaId == venda.Id);
             if (titulo is { SaldoCentavos: > 0 })

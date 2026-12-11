@@ -197,7 +197,9 @@ public partial class VendasViewModel : ViewModelBase
 
     /// <summary>"Pix", "Cartão crédito em 3x" (embaixo do total).</summary>
     public string TextoFormaVenda => Selecionada is not { } v ? ""
-        : SelecaoPagamento.Nome(v.FormaPagamento) + (v.Parcelas > 1 ? $" em {v.Parcelas}x" : "");
+        : v.Dividida
+            ? "Dividido: " + string.Join(" + ", v.Partes().Select(p => $"{SelecaoPagamento.Nome(p.Forma)} {Dinheiro.Formatar(p.ValorCentavos)}"))
+            : SelecaoPagamento.Nome(v.FormaPagamento) + (v.Parcelas > 1 ? $" em {v.Parcelas}x" : "");
 
     /// <summary>"troco R$ 10,00" só quando houve troco.</summary>
     public string TextoTroco => Selecionada is { TrocoCentavos: > 0 } v ? "troco " + Dinheiro.Formatar(v.TrocoCentavos) : "";

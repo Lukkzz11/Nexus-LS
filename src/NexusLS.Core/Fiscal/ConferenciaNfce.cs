@@ -17,14 +17,14 @@ public class ConferenciaNfce
     public async Task<ResultadoNfce> ConferirUltimaVendaAsync(ConfiguracaoSeguranca fiscal)
     {
         await using var db = await _fabrica.CreateDbContextAsync();
-        var venda = await db.Vendas.AsNoTracking().Include(v => v.Itens).OrderByDescending(v => v.Id).FirstOrDefaultAsync();
+        var venda = await db.Vendas.AsNoTracking().Include(v => v.Pagamentos).Include(v => v.Itens).OrderByDescending(v => v.Id).FirstOrDefaultAsync();
         return await ConferirAsync(db, venda, fiscal);
     }
 
     public async Task<ResultadoNfce> ConferirVendaAsync(int vendaId, ConfiguracaoSeguranca fiscal)
     {
         await using var db = await _fabrica.CreateDbContextAsync();
-        var venda = await db.Vendas.AsNoTracking().Include(v => v.Itens).FirstOrDefaultAsync(v => v.Id == vendaId);
+        var venda = await db.Vendas.AsNoTracking().Include(v => v.Pagamentos).Include(v => v.Itens).FirstOrDefaultAsync(v => v.Id == vendaId);
         return await ConferirAsync(db, venda, fiscal);
     }
 

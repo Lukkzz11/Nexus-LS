@@ -1955,6 +1955,39 @@ namespace NexusLS.Core.Migrations
                     b.ToTable("PagamentosCliente");
                 });
 
+            modelBuilder.Entity("NexusLS.Core.Models.PagamentoVenda", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("Forma")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("Parcelas")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long>("TrocoCentavos")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long>("ValorCentavos")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long?>("ValorRecebidoCentavos")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("VendaId")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Forma");
+
+                    b.HasIndex("VendaId");
+
+                    b.ToTable("PagamentosVenda");
+                });
+
             modelBuilder.Entity("NexusLS.Core.Models.PecaDefeito", b =>
                 {
                     b.Property<int>("Id")
@@ -2600,6 +2633,9 @@ namespace NexusLS.Core.Migrations
                     b.Property<int>("Parcelas")
                         .HasColumnType("INTEGER");
 
+                    b.Property<long>("PrazoParteCentavos")
+                        .HasColumnType("INTEGER");
+
                     b.Property<long>("SubtotalCentavos")
                         .HasColumnType("INTEGER");
 
@@ -2884,6 +2920,15 @@ namespace NexusLS.Core.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("NexusLS.Core.Models.PagamentoVenda", b =>
+                {
+                    b.HasOne("NexusLS.Core.Models.Venda", null)
+                        .WithMany("Pagamentos")
+                        .HasForeignKey("VendaId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("NexusLS.Core.Models.ProdutoTamanho", b =>
                 {
                     b.HasOne("NexusLS.Core.Models.Produto", null)
@@ -2963,6 +3008,8 @@ namespace NexusLS.Core.Migrations
             modelBuilder.Entity("NexusLS.Core.Models.Venda", b =>
                 {
                     b.Navigation("Itens");
+
+                    b.Navigation("Pagamentos");
                 });
 #pragma warning restore 612, 618
         }

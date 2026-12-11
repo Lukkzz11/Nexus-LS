@@ -95,8 +95,12 @@ public static class DocumentosPdf
 
         var forma = SelecaoPagamento.Nome(venda.FormaPagamento);
         if (venda.FormaPagamento == FormaPagamento.CartaoCredito && venda.Parcelas > 1) forma += $" em {venda.Parcelas}x";
+        if (venda.Dividida) forma = "Dividido";
         var pagamento = new List<(string, string)> { ("FORMA DE PAGAMENTO", forma) };
-        if (venda.FormaPagamento == FormaPagamento.Dinheiro && venda.ValorRecebidoCentavos is > 0)
+        if (venda.Dividida)
+            foreach (var parte in venda.Partes())
+                pagamento.Add((SelecaoPagamento.Nome(parte.Forma).ToUpperInvariant(), Dinheiro.Formatar(parte.ValorCentavos)));
+        if ((venda.FormaPagamento == FormaPagamento.Dinheiro || (venda.Dividida && venda.TrocoCentavos > 0)) && venda.ValorRecebidoCentavos is > 0)
         {
             pagamento.Add(("VALOR RECEBIDO", Dinheiro.Formatar(venda.ValorRecebidoCentavos.Value)));
             pagamento.Add(("TROCO", Dinheiro.Formatar(venda.TrocoCentavos)));
@@ -160,6 +164,7 @@ public static class DocumentosPdf
             {
                 var forma = SelecaoPagamento.Nome(v.FormaPagamento);
                 if (v.FormaPagamento == FormaPagamento.CartaoCredito && v.Parcelas > 1) forma += $" {v.Parcelas}x";
+                if (v.Dividida) forma = SelecaoPagamento.Resumo(v);
                 return new[] { "#" + v.Id, v.DataHora.ToString("HH:mm", Br), v.Operador ?? "", forma + (v.Cancelada ? " (CANCELADA)" : ""),
                     Dinheiro.Formatar(v.TotalCentavos) };
             }));

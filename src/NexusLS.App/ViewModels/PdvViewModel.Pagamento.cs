@@ -264,8 +264,9 @@ public partial class PdvViewModel
     private async Task FinalizarVendaAsync()
     {
         if (_pagamento is null) return;
+        var dividido = Etapa == EtapaPdv.PagamentoDividido && _dividido is not null;
 
-        if (EmAPrazo && ClienteDestacado is null && ClienteBusca.Trim().Length > 0)
+        if (!dividido && EmAPrazo && ClienteDestacado is null && ClienteBusca.Trim().Length > 0)
         {
             var novo = await _clientes.CadastrarAsync(new DadosCliente(ClienteBusca));
             ClientesResultado.Clear();
@@ -275,7 +276,7 @@ public partial class PdvViewModel
             return;
         }
 
-        var erro = _pagamento.Validar();
+        var erro = dividido ? _dividido!.Validar() : _pagamento.Validar();
         if (erro is not null)
         {
             MostrarErro(erro);
@@ -303,7 +304,12 @@ public partial class PdvViewModel
 
         // Pix automático: a venda só é gravada depois que o gateway confirma o pagamento (QR gerado não é venda paga).
         var chavePix = "pdv-" + _chaveVenda.ToString("N");
-        var pixAutomatico = _pagamento.Forma == FormaPagamento.Pix && Pix is not null && CobrarPix is not null && PixAutomaticoAtivo();
+        if (dividido && PixAutomaticoAtivo() && _dividido!.Partes.Any(p => p.Forma == FormaPagamento.Pix))
+        {
+            MostrarErro("O Pix automático ainda não funciona no pagamento dividido. Pague de uma forma só (Esc) ou desligue o Pix automático.");
+            return;
+        }
+        var pixAutomatico = !dividido && _pagamento.Forma == FormaPagamento.Pix && Pix is not null && CobrarPix is not null && PixAutomaticoAtivo();
         if (pixAutomatico)
         {
             bool aprovado;
@@ -321,12 +327,16 @@ public partial class PdvViewModel
         }
 
         var usouValeDaTroca = _valeDaTroca is not null && _pagamento.ValeCodigo == _valeDaTroca.Codigo;
-        var venda = await _vendas.FinalizarAsync(_pagamento.ParaPedido(_carrinho, _descontoResolvido) with { ChaveUnica = _chaveVenda });
+        var pedido = dividido ? _dividido!.ParaPedido(_carrinho, _descontoResolvido) : _pagamento.ParaPedido(_carrinho, _descontoResolvido);
+        var venda = await _vendas.FinalizarAsync(pedido with { ChaveUnica = _chaveVenda });
+        if (dividido) { _dividido = null; PartesLancadas.Clear(); }
 
         if (pixAutomatico && PixRepo is not null) await PixRepo.VincularVendaAsync(chavePix, venda.Id);
 
         var pagou = SelecaoPagamento.Nome(venda.FormaPagamento);
         if (venda.FormaPagamento == FormaPagamento.CartaoCredito && venda.Parcelas > 1) pagou += $" em {venda.Parcelas}x";
+        if (venda.Dividida)
+            pagou = "Dividido: " + string.Join(" + ", venda.Partes().Select(p => $"{SelecaoPagamento.Nome(p.Forma)} {Dinheiro.Formatar(p.ValorCentavos)}"));
         if (venda.ValeTrocaCentavos > 0 && venda.FormaPagamento != FormaPagamento.ValeTroca)
             pagou = $"Vale-troca {Dinheiro.Formatar(venda.ValeTrocaCentavos)} + {pagou} {Dinheiro.Formatar(venda.ValorPagoCentavos)}";
         SucessoTitulo = $"Venda #{venda.Id} finalizada!";

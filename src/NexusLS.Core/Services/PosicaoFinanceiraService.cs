@@ -57,7 +57,7 @@ public class PosicaoFinanceiraService
 
         int? ContaDaForma(FormaPagamento? forma) => forma is null or FormaPagamento.Dinheiro ? caixaId : bancoId;
 
-        var vendas = await db.Vendas.AsNoTracking().Where(v => !v.Cancelada).ToListAsync();
+        var vendas = await db.Vendas.AsNoTracking().Include(v => v.Pagamentos).Where(v => !v.Cancelada).ToListAsync();
         var liquidacoes = (await db.LiquidacoesCartao.AsNoTracking().Where(l => !l.Cancelada).ToListAsync())
             .ToDictionary(l => l.VendaId);
         var cheques = await db.ChequesRecebidos.AsNoTracking().ToListAsync();
@@ -70,7 +70,10 @@ public class PosicaoFinanceiraService
         foreach (var v in vendas)
         {
             var data = v.DataHora;
-            switch (v.FormaPagamento)
+            foreach (var parte in v.Partes())
+            {
+            var chave = v.Dividida ? $"venda:{v.Id}:{(int)parte.Forma}" : $"venda:{v.Id}";
+            switch (parte.Forma)
             {
                 case FormaPagamento.APrazo:
                     break; // sem dinheiro agora: vira título a receber (abaixo)
@@ -81,16 +84,16 @@ public class PosicaoFinanceiraService
                 case FormaPagamento.CartaoDebito or FormaPagamento.CartaoCredito:
                     if (liquidacoes.TryGetValue(v.Id, out var liq))
                     {
-                        lancs.Add(new($"venda:{v.Id}", OrigemFin.Venda, ClasseFin.Venda, SentidoFin.Entrada, SituacaoFin.Realizado,
-                            v.ValorPagoCentavos, liq.Data, ContaId: liq.ContaId, Descricao: $"Venda #{v.Id} (cartão)"));
+                        lancs.Add(new(chave, OrigemFin.Venda, ClasseFin.Venda, SentidoFin.Entrada, SituacaoFin.Realizado,
+                            parte.ValorCentavos, liq.Data, ContaId: liq.ContaId, Descricao: $"Venda #{v.Id} (cartão)"));
                         if (liq.TaxaCentavos > 0)
                             lancs.Add(new($"taxa-cartao:{v.Id}", OrigemFin.Cartao, ClasseFin.TarifaCartao, SentidoFin.Saida, SituacaoFin.Realizado,
                                 liq.TaxaCentavos, liq.Data, ContaId: liq.ContaId, Descricao: $"Taxa do cartão da venda #{v.Id}"));
                     }
                     else
                     {
-                        lancs.Add(new($"venda:{v.Id}", OrigemFin.Venda, ClasseFin.Venda, SentidoFin.Entrada, SituacaoFin.EmCompensacao,
-                            v.ValorPagoCentavos, data, DataPrevista: PrazosFinanceiros.PrevisaoDoCartao(data, v.FormaPagamento),
+                        lancs.Add(new(chave, OrigemFin.Venda, ClasseFin.Venda, SentidoFin.Entrada, SituacaoFin.EmCompensacao,
+                            parte.ValorCentavos, data, DataPrevista: PrazosFinanceiros.PrevisaoDoCartao(data, parte.Forma),
                             Descricao: $"Venda #{v.Id} (cartão a liquidar)"));
                     }
                     break;
@@ -102,9 +105,10 @@ public class PosicaoFinanceiraService
                     break;
 
                 default: // dinheiro e Pix: só o que entrou (a parte paga com vale-troca não é dinheiro)
-                    lancs.Add(new($"venda:{v.Id}", OrigemFin.Venda, ClasseFin.Venda, SentidoFin.Entrada, SituacaoFin.Realizado,
-                        v.ValorPagoCentavos, data, ContaId: ContaDaForma(v.FormaPagamento), Descricao: $"Venda #{v.Id}"));
+                    lancs.Add(new(chave, OrigemFin.Venda, ClasseFin.Venda, SentidoFin.Entrada, SituacaoFin.Realizado,
+                        parte.ValorCentavos, data, ContaId: ContaDaForma(parte.Forma), Descricao: $"Venda #{v.Id}" + (v.Dividida ? $" ({SelecaoPagamento.Nome(parte.Forma)})" : "")));
                     break;
+            }
             }
         }
 
@@ -147,7 +151,7 @@ public class PosicaoFinanceiraService
 
         // ---- dívidas de clientes em aberto (a receber) ----
         var ajustesTitulos = await db.AjustesTitulosPrazo.AsNoTracking().ToListAsync();
-        var aPrazo = vendas.Where(v => v.FormaPagamento == FormaPagamento.APrazo && v.ClienteId is not null).GroupBy(v => v.ClienteId!.Value);
+        var aPrazo = vendas.Where(v => v.ValorAPrazoCentavos > 0 && v.ClienteId is not null).GroupBy(v => v.ClienteId!.Value);
         foreach (var grupo in aPrazo)
         {
             var conta = ContaCorrente.Calcular(grupo, pagamentos.Where(p => p.ClienteId == grupo.Key), ajustesTitulos);
@@ -209,7 +213,7 @@ public class PosicaoFinanceiraService
         var vendasFin = doPeriodo.Select(v => new VendaFin($"venda:{v.Id}", v.DataHora, v.TotalCentavos,
             v.Itens.Sum(i => (i.CustoUnitarioCentavos ?? custosAtuais.GetValueOrDefault(i.ProdutoId)) * i.Quantidade),
             // abatimento/acréscimo no título a prazo: mexe na receita da venda (que em si nunca é alterada)
-            v.FormaPagamento == FormaPagamento.APrazo && vigentes.TryGetValue(v.Id, out var aj) ? aj.ValorNovoCentavos - v.TotalCentavos : 0)).ToList();
+            v.ValorAPrazoCentavos > 0 && vigentes.TryGetValue(v.Id, out var aj) ? aj.ValorNovoCentavos - v.ValorAPrazoCentavos : 0)).ToList();
 
         // ---- trocas do período: a peça voltou, o valor virou vale (devolução da receita) e o custo sai do CMV ----
         var devolucoes = await db.Devolucoes.AsNoTracking().Include(d => d.Itens)

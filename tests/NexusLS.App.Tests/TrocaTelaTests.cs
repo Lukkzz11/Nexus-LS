@@ -111,6 +111,72 @@ public sealed class TrocaTelaTests : IDisposable
     }
 
     [Fact]
+    public async Task F9_no_pagamento_divide_em_dinheiro_e_Pix_e_so_finaliza_quando_nao_falta_nada()
+    {
+        await _produtos.CadastrarAsync(new DadosProduto("Boné", "555", 2000, 800, 1), 10);
+        _pdv.Busca = "555";
+        _pdv.ProcessarTecla(ComandoTecla.Enter);
+        await AteAsync(() => _pdv.Etapa == EtapaPdv.Tamanho, "tamanho");
+        _pdv.ProcessarTecla(ComandoTecla.Enter);
+        await AteAsync(() => _pdv.Etapa == EtapaPdv.Quantidade, "quantidade");
+        _pdv.ProcessarTecla(ComandoTecla.Enter);
+        await AteAsync(() => _pdv.Etapa == EtapaPdv.Busca, "carrinho");
+        _pdv.ProcessarTecla(ComandoTecla.F10);
+        _pdv.ProcessarTecla(ComandoTecla.Enter);
+        Assert.Equal(EtapaPdv.Pagamento, _pdv.Etapa);
+
+        _pdv.ProcessarTecla(ComandoTecla.F9);
+        Assert.Equal(EtapaPdv.PagamentoDividido, _pdv.Etapa);
+        Assert.Equal("R$ 20,00", _pdv.DivididoFaltaTexto);
+
+        _pdv.DivididoValorTexto = "5,00";
+        _pdv.ProcessarTecla(ComandoTecla.Enter);                 // lança R$ 5,00 em dinheiro
+        Assert.Equal("R$ 15,00", _pdv.DivididoFaltaTexto);
+        Assert.Single(_pdv.PartesLancadas);
+
+        _pdv.ProcessarTecla(ComandoTecla.Enter);                 // Pix com o que falta (R$ 15,00)
+        Assert.Equal("R$ 0,00", _pdv.DivididoFaltaTexto);
+        Assert.True(_pdv.DivididoCompleto);
+        Assert.Equal(EtapaPdv.PagamentoDividido, _pdv.Etapa);
+
+        _pdv.ProcessarTecla(ComandoTecla.Enter);                 // finaliza
+        await AteAsync(() => _pdv.Etapa == EtapaPdv.Sucesso, "venda");
+
+        var venda = (await _vendas.ListarDoDiaAsync()).Single();
+        Assert.True(venda.Dividida);
+        Assert.Equal(2, venda.Pagamentos.Count);
+        Assert.Contains(venda.Pagamentos, p => p.Forma == FormaPagamento.Dinheiro && p.ValorCentavos == 500);
+        Assert.Contains(venda.Pagamentos, p => p.Forma == FormaPagamento.Pix && p.ValorCentavos == 1500);
+    }
+
+    [Fact]
+    public async Task F9_com_a_prazo_sem_cliente_nao_deixa_lancar_e_Esc_volta_ao_pagamento()
+    {
+        await _produtos.CadastrarAsync(new DadosProduto("Boné", "555", 2000, 800, 1), 10);
+        _pdv.Busca = "555";
+        _pdv.ProcessarTecla(ComandoTecla.Enter);
+        await AteAsync(() => _pdv.Etapa == EtapaPdv.Tamanho, "tamanho");
+        _pdv.ProcessarTecla(ComandoTecla.Enter);
+        await AteAsync(() => _pdv.Etapa == EtapaPdv.Quantidade, "quantidade");
+        _pdv.ProcessarTecla(ComandoTecla.Enter);
+        await AteAsync(() => _pdv.Etapa == EtapaPdv.Busca, "carrinho");
+        _pdv.ProcessarTecla(ComandoTecla.F10);
+        _pdv.ProcessarTecla(ComandoTecla.Enter);
+
+        _pdv.ProcessarTecla(ComandoTecla.F9);
+        // dinheiro → Pix → débito → crédito → a prazo
+        for (var i = 0; i < 4; i++) _pdv.ProcessarTecla(ComandoTecla.Direita);
+        _pdv.DivididoValorTexto = "5,00";
+        _pdv.ProcessarTecla(ComandoTecla.Enter);
+
+        Assert.Contains("cliente", _pdv.Mensagem, StringComparison.OrdinalIgnoreCase);
+        Assert.Empty(_pdv.PartesLancadas);
+
+        _pdv.ProcessarTecla(ComandoTecla.Esc);
+        Assert.Equal(EtapaPdv.Pagamento, _pdv.Etapa);
+    }
+
+    [Fact]
     public async Task Peca_com_defeito_nao_volta_ao_estoque_ganha_etiqueta_e_pode_ser_consertada()
     {
         var venda = await VendaDeDoisBonesAsync();

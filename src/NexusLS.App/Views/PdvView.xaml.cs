@@ -143,6 +143,10 @@ public partial class PdvView : UserControl
                 CaixaCliente.Focus();
                 CaixaCliente.SelectAll();
                 break;
+            case AlvoFoco.ValorDividido:
+                CaixaDivididoValor.Focus();
+                CaixaDivididoValor.SelectAll();
+                break;
             case AlvoFoco.MaisTamanhos:
                 ListaSomarTamanhos.UpdateLayout(); // os campos acabaram de nascer
                 ListaSomarTamanhos.MoveFocus(new TraversalRequest(FocusNavigationDirection.First));
@@ -184,6 +188,9 @@ public partial class PdvView : UserControl
                 return;
             case Key.F6 when vm.Etapa is EtapaPdv.Pagamento or EtapaPdv.Sucesso:
                 e.Handled = vm.ProcessarTecla(ComandoTecla.F6);
+                return;
+            case Key.F9 when vm.Etapa == EtapaPdv.Pagamento:
+                e.Handled = vm.ProcessarTecla(ComandoTecla.F9);
                 return;
             case Key.F7 when vm.Etapa == EtapaPdv.Sucesso:
                 e.Handled = vm.ProcessarTecla(ComandoTecla.F7);

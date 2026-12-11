@@ -82,8 +82,12 @@ public static class ResumoVendas
         long total = atuais.Sum(v => v.TotalCentavos), totalAntes = antes.Sum(v => v.TotalCentavos);
         int pecas = atuais.Sum(Pecas), pecasAntes = antes.Sum(Pecas);
 
-        var porForma = atuais.GroupBy(v => v.FormaPagamento)
-            .Select(g => new FormaTotal(g.Key, g.Sum(v => v.TotalCentavos), g.Count()))
+        var porForma = atuais
+            .SelectMany(v => v.Dividida
+                ? v.Partes().Select(p => (p.Forma, Valor: p.ValorCentavos))
+                : new[] { (v.FormaPagamento, Valor: v.TotalCentavos) })
+            .GroupBy(x => x.Item1)
+            .Select(g => new FormaTotal(g.Key, g.Sum(x => x.Valor), g.Count()))
             .OrderByDescending(f => f.ValorCentavos).ToList();
 
         var dias = new[] { DayOfWeek.Monday, DayOfWeek.Tuesday, DayOfWeek.Wednesday, DayOfWeek.Thursday, DayOfWeek.Friday, DayOfWeek.Saturday, DayOfWeek.Sunday };
@@ -188,7 +192,7 @@ public class ResumoVendasService
         var de = anterior.Inicio.Date;
         var ate = periodo.Fim.Date.AddDays(1);
         await using var db = await _fabrica.CreateDbContextAsync();
-        var vendas = await db.Vendas.AsNoTracking().Include(v => v.Itens)
+        var vendas = await db.Vendas.AsNoTracking().Include(v => v.Pagamentos).Include(v => v.Itens)
             .Where(v => v.DataHora >= de && v.DataHora < ate).ToListAsync();
         var cadastro = string.IsNullOrWhiteSpace(pesquisa)
             ? new List<ResumoVendas.ProdutoCadastro>()

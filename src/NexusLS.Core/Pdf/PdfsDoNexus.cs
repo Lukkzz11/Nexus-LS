@@ -36,7 +36,7 @@ public sealed class PdfsDoNexus
     private static string Var(double v) => $"{Seta(v)} {Math.Abs(v * 100).ToString("0.0", Br)}%";
     private static string Tam(string t) => t == Tamanhos.SemTamanho ? "único" : t;
     private static string PrimeiroNome(string nome) => nome.Split(' ', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault() ?? nome;
-    private static string Forma(Venda v) => SelecaoPagamento.Nome(v.FormaPagamento) + (v.Parcelas > 1 && v.FormaPagamento is FormaPagamento.CartaoCredito ? $" {v.Parcelas}×" : "");
+    private static string Forma(Venda v) => v.Dividida ? SelecaoPagamento.Resumo(v) : SelecaoPagamento.Nome(v.FormaPagamento) + (v.Parcelas > 1 && v.FormaPagamento is FormaPagamento.CartaoCredito ? $" {v.Parcelas}×" : "");
 
     private static readonly ColunaPdf[] ColunasPagamento =
     {
@@ -50,10 +50,10 @@ public sealed class PdfsDoNexus
         dia = dia.Date;
         meta ??= MetaAtual?.Invoke();
         await using var db = await _fabrica.CreateDbContextAsync();
-        var vendasDia = await db.Vendas.AsNoTracking().Include(v => v.Itens).Where(v => v.DataHora >= dia && v.DataHora < dia.AddDays(1)).ToListAsync();
+        var vendasDia = await db.Vendas.AsNoTracking().Include(v => v.Pagamentos).Include(v => v.Itens).Where(v => v.DataHora >= dia && v.DataHora < dia.AddDays(1)).ToListAsync();
         var validas = vendasDia.Where(v => !v.Cancelada).ToList();
         var passada = dia.AddDays(-7);
-        var vendasPassada = await db.Vendas.AsNoTracking().Include(v => v.Itens).Where(v => !v.Cancelada && v.DataHora >= passada && v.DataHora < passada.AddDays(1)).ToListAsync();
+        var vendasPassada = await db.Vendas.AsNoTracking().Include(v => v.Pagamentos).Include(v => v.Itens).Where(v => !v.Cancelada && v.DataHora >= passada && v.DataHora < passada.AddDays(1)).ToListAsync();
         var turnos = await db.Set<TurnoCaixa>().AsNoTracking().Where(t => t.DataAbertura >= dia && t.DataAbertura < dia.AddDays(1)).OrderBy(t => t.DataAbertura).ToListAsync();
         var idsTurnos = turnos.Select(t => t.Id).ToList();
         var movimentos = await db.Set<MovimentoCaixa>().AsNoTracking().Where(m => idsTurnos.Contains(m.TurnoId)).OrderBy(m => m.DataHora).ToListAsync();
@@ -102,7 +102,7 @@ public sealed class PdfsDoNexus
         }
 
         // Formas de pagamento + hora a hora
-        var formas = validas.GroupBy(v => v.FormaPagamento).Select(g => (Forma: g.Key, Qtd: g.Count(), Valor: g.Sum(v => v.TotalCentavos))).OrderByDescending(x => x.Valor).ToList();
+        var formas = validas.SelectMany(v => v.ValoresPorForma()).GroupBy(x => x.Forma).Select(g => (Forma: g.Key, Qtd: g.Count(), Valor: g.Sum(x => x.Valor))).OrderByDescending(x => x.Valor).ToList();
         var porHora = new long[24];
         foreach (var v in validas) porHora[v.DataHora.Hour] += v.TotalCentavos;
         var primeira = Math.Min(8, validas.Count == 0 ? 8 : validas.Min(v => v.DataHora.Hour));
@@ -145,7 +145,7 @@ public sealed class PdfsDoNexus
             d.Secao("Conferência do caixa (dinheiro)");
             if (turnos.Count == 0) { d.Paragrafo("O caixa não foi aberto neste dia.", cinza: true); return; }
             var linhas = new List<string[]> { new[] { "Troco de abertura", R(turnos.Sum(t => t.TrocoInicialCentavos)) } };
-            var dinheiro = validas.Where(v => v.FormaPagamento == FormaPagamento.Dinheiro).Sum(v => v.TotalCentavos);
+            var dinheiro = validas.SelectMany(v => v.ValoresPorForma()).Where(x => x.Forma == FormaPagamento.Dinheiro).Sum(x => x.Valor);
             linhas.Add(new[] { "Recebido em dinheiro", "+ " + R(dinheiro) });
             if (!movimentos.Any(m => m.Tipo == TipoMovimentoCaixa.Reforco)) linhas.Add(new[] { "Suprimento", R(0) });
             foreach (var m in movimentos)
@@ -195,8 +195,8 @@ public sealed class PdfsDoNexus
         // Mês inteiro compara com o mês anterior inteiro.
         if (de.Day == 1 && ate == de.AddMonths(1).AddDays(-1)) { antDe = de.AddMonths(-1); antAte = de.AddDays(-1); }
         await using var db = await _fabrica.CreateDbContextAsync();
-        var vendas = await db.Vendas.AsNoTracking().Include(v => v.Itens).Where(v => !v.Cancelada && v.DataHora >= de && v.DataHora < ate.AddDays(1)).ToListAsync();
-        var anteriores = await db.Vendas.AsNoTracking().Where(v => !v.Cancelada && v.DataHora >= antDe && v.DataHora < antAte.AddDays(1)).ToListAsync();
+        var vendas = await db.Vendas.AsNoTracking().Include(v => v.Pagamentos).Include(v => v.Itens).Where(v => !v.Cancelada && v.DataHora >= de && v.DataHora < ate.AddDays(1)).ToListAsync();
+        var anteriores = await db.Vendas.AsNoTracking().Include(v => v.Pagamentos).Where(v => !v.Cancelada && v.DataHora >= antDe && v.DataHora < antAte.AddDays(1)).ToListAsync();
         var produtos = await db.Produtos.AsNoTracking().Select(p => new { p.Id, p.Categoria, p.PrecoCustoCentavos }).ToDictionaryAsync(p => p.Id);
 
         var total = vendas.Sum(v => v.TotalCentavos);
@@ -231,7 +231,7 @@ public sealed class PdfsDoNexus
             doc.GraficoDeColunas(porDia.Select(d => d.Day.ToString(Br)).ToList(), valores, melhor, domingos, 95);
         }
 
-        var formas = vendas.GroupBy(v => v.FormaPagamento).Select(g => (Nome: SelecaoPagamento.Nome(g.Key), Valor: g.Sum(v => v.TotalCentavos))).OrderByDescending(x => x.Valor).ToList();
+        var formas = vendas.SelectMany(v => v.ValoresPorForma()).GroupBy(x => x.Forma).Select(g => (Nome: SelecaoPagamento.Nome(g.Key), Valor: g.Sum(x => x.Valor))).OrderByDescending(x => x.Valor).ToList();
         var categorias = vendas.SelectMany(v => v.Itens).GroupBy(i => produtos.TryGetValue(i.ProdutoId, out var p) && !string.IsNullOrWhiteSpace(p.Categoria) ? p.Categoria! : "Sem categoria")
             .Select(g => (Nome: g.Key, Valor: g.Sum(i => i.TotalCentavos))).OrderByDescending(x => x.Valor).Take(8).ToList();
         var somaItens = Math.Max(1, vendas.SelectMany(v => v.Itens).Sum(i => i.TotalCentavos));
@@ -462,11 +462,11 @@ public sealed class PdfsDoNexus
         var hoje = (agora ?? DateTime.Now).Date;
         await using var db = await _fabrica.CreateDbContextAsync();
         var c = await db.Clientes.AsNoTracking().FirstAsync(x => x.Id == clienteId);
-        var vendas = await db.Vendas.AsNoTracking().Include(v => v.Itens).Where(v => v.ClienteId == clienteId).OrderByDescending(v => v.DataHora).ToListAsync();
+        var vendas = await db.Vendas.AsNoTracking().Include(v => v.Pagamentos).Include(v => v.Itens).Where(v => v.ClienteId == clienteId).OrderByDescending(v => v.DataHora).ToListAsync();
         var validas = vendas.Where(v => !v.Cancelada).ToList();
         var conta = await ClienteService.ContaAsync(db, clienteId);
         var trocas = await db.Devolucoes.AsNoTracking().Where(d => d.ClienteId == clienteId).OrderByDescending(d => d.DataHora).Take(5).ToListAsync();
-        var mediaLoja = await db.Vendas.AsNoTracking().Where(v => !v.Cancelada).Select(v => (long?)v.TotalCentavos).AverageAsync() ?? 0;
+        var mediaLoja = await db.Vendas.AsNoTracking().Include(v => v.Pagamentos).Where(v => !v.Cancelada).Select(v => (long?)v.TotalCentavos).AverageAsync() ?? 0;
 
         var total = validas.Sum(v => v.TotalCentavos);
         var ticket = validas.Count == 0 ? 0 : total / validas.Count;
@@ -730,7 +730,7 @@ public sealed class PdfsDoNexus
         await using var db = await _fabrica.CreateDbContextAsync();
         var f = await db.Funcionarios.AsNoTracking().FirstAsync(x => x.Id == funcionarioId);
         cfg ??= SegurancaAtual?.Invoke() ?? new ConfiguracaoSeguranca();
-        var todas = await db.Vendas.AsNoTracking().Include(v => v.Itens).Where(v => v.DataHora >= de && v.DataHora < ate.AddDays(1)).ToListAsync();
+        var todas = await db.Vendas.AsNoTracking().Include(v => v.Pagamentos).Include(v => v.Itens).Where(v => v.DataHora >= de && v.DataHora < ate.AddDays(1)).ToListAsync();
         bool Minha(Venda v) => string.Equals(ComissaoCalculo.Nome(v.Operador), f.Nome.Trim(), StringComparison.OrdinalIgnoreCase);
         var minhas = todas.Where(v => !v.Cancelada && Minha(v)).ToList();
         var lojaValidas = todas.Where(v => !v.Cancelada).ToList();
@@ -826,7 +826,7 @@ public sealed class PdfsDoNexus
         await using var db = await _fabrica.CreateDbContextAsync();
         var f = await db.Funcionarios.AsNoTracking().FirstAsync(x => x.Id == funcionarioId);
         cfg ??= SegurancaAtual?.Invoke() ?? new ConfiguracaoSeguranca();
-        var vendas = (await db.Vendas.AsNoTracking().Where(v => !v.Cancelada && v.DataHora >= de.Date && v.DataHora < ate.Date.AddDays(1)).ToListAsync())
+        var vendas = (await db.Vendas.AsNoTracking().Include(v => v.Pagamentos).Where(v => !v.Cancelada && v.DataHora >= de.Date && v.DataHora < ate.Date.AddDays(1)).ToListAsync())
             .Where(v => string.Equals(ComissaoCalculo.Nome(v.Operador), f.Nome.Trim(), StringComparison.OrdinalIgnoreCase)).ToList();
         var linha = ComissaoCalculo.Calcular(vendas, Array.Empty<(string?, long)>(), cfg).FirstOrDefault();
         var comissao = linha?.ComissaoCentavos ?? 0;

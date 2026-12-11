@@ -28,6 +28,7 @@ public partial class PdvViewModel
             EtapaPdv.Quantidade => TeclaQuantidade(tecla),
             EtapaPdv.Desconto => TeclaDesconto(tecla),
             EtapaPdv.Pagamento => TeclaPagamento(tecla),
+            EtapaPdv.PagamentoDividido => TeclaPagamentoDividido(tecla),
             EtapaPdv.Troca => TeclaTroca(tecla),
             EtapaPdv.MaisTamanhos => TeclaMaisTamanhos(tecla),
             _ => TeclaSucesso(tecla)
@@ -174,6 +175,7 @@ public partial class PdvViewModel
             case ComandoTecla.F6:
                 _ = ExecutarOcupadoAsync(UsarValeAsync);
                 return true;
+            case ComandoTecla.F9: AbrirPagamentoDividido(); return true;
             case ComandoTecla.Esc: VoltarParaBusca(); return true;
             default: return false;
         }
@@ -253,7 +255,7 @@ public partial class PdvViewModel
     /// <summary>F2: foco na busca (e a tela seleciona o texto). Se há uma modal do fluxo aberta, ela é fechada.</summary>
     public void PedirBusca()
     {
-        if (Etapa is EtapaPdv.Tamanho or EtapaPdv.Quantidade or EtapaPdv.Desconto or EtapaPdv.Pagamento or EtapaPdv.Troca or EtapaPdv.MaisTamanhos)
+        if (Etapa is EtapaPdv.Tamanho or EtapaPdv.Quantidade or EtapaPdv.Desconto or EtapaPdv.Pagamento or EtapaPdv.PagamentoDividido or EtapaPdv.Troca or EtapaPdv.MaisTamanhos)
             VoltarParaBusca();
         else if (Etapa == EtapaPdv.Busca)
             FocoSolicitado?.Invoke(AlvoFoco.Busca);

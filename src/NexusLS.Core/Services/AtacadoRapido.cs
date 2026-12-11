@@ -207,7 +207,7 @@ public class RelatorioAtacado
     {
         var (ini, fim) = Janela(de, ate);
         await using var db = await _fabrica.CreateDbContextAsync();
-        var vendas = await db.Vendas.AsNoTracking().Include(v => v.Itens).Include(v => v.Cliente)
+        var vendas = await db.Vendas.AsNoTracking().Include(v => v.Pagamentos).Include(v => v.Itens).Include(v => v.Cliente)
             .Where(v => v.TabelaPreco == TabelaPreco.Atacado && !v.Cancelada && v.DataHora >= ini && v.DataHora < fim)
             .ToListAsync();
 
@@ -232,7 +232,7 @@ public class RelatorioAtacado
     {
         var (ini, fim) = Janela(de, ate);
         await using var db = await _fabrica.CreateDbContextAsync();
-        var vendas = await db.Vendas.AsNoTracking().Include(v => v.Itens).Include(v => v.Cliente)
+        var vendas = await db.Vendas.AsNoTracking().Include(v => v.Pagamentos).Include(v => v.Itens).Include(v => v.Cliente)
             .Where(v => v.TabelaPreco == TabelaPreco.Atacado && v.DataHora >= ini && v.DataHora < fim)
             .OrderByDescending(v => v.DataHora).ThenByDescending(v => v.Id).ToListAsync();
         return vendas.Select(v => new LinhaPedido(v.Id, v.DataHora, v.Cliente?.Nome ?? "Sem cliente identificado",

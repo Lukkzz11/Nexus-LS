@@ -137,7 +137,7 @@ public sealed class MontadorOperacional : IMontadorDocumentos
     private async Task<DocumentosMontados> MontarVendasAsync(IReadOnlyList<Guid> guids)
     {
         await using var db = await _fabrica.CreateDbContextAsync();
-        var vendas = await db.Vendas.AsNoTracking().Include(v => v.Itens).Where(v => guids.Contains(v.Guid)).ToListAsync();
+        var vendas = await db.Vendas.AsNoTracking().Include(v => v.Itens).Include(v => v.Pagamentos).Where(v => guids.Contains(v.Guid)).ToListAsync();
 
         var idsClientes = vendas.Where(v => v.ClienteId != null).Select(v => v.ClienteId!.Value).Distinct().ToList();
         var guidsClientes = await db.Clientes.AsNoTracking().Where(c => idsClientes.Contains(c.Id))
@@ -171,6 +171,13 @@ public sealed class MontadorOperacional : IMontadorDocumentos
                 ["motivoCancelamento"] = v.MotivoCancelamento,
                 ["canceladoPor"] = v.CanceladoPor,
                 ["estoqueDevolvido"] = v.EstoqueDevolvido,
+                // pagamento dividido: as partes (a forma principal continua em "formaPagamento" para quem não conhece a lista)
+                ["pagamentos"] = v.Pagamentos.OrderBy(p => p.Id).Select(p => (object?)new Dictionary<string, object?>
+                {
+                    ["forma"] = p.Forma.ToString(), ["valorCentavos"] = p.ValorCentavos, ["parcelas"] = p.Parcelas,
+                    ["valorRecebidoCentavos"] = p.ValorRecebidoCentavos, ["trocoCentavos"] = p.TrocoCentavos
+                }).ToList(),
+                ["prazoParteCentavos"] = v.PrazoParteCentavos,
                 ["itens"] = v.Itens.OrderBy(i => i.Id).Select(i => (object?)new Dictionary<string, object?>
                 {
                     ["produtoGuid"] = guidsProdutos.TryGetValue(i.ProdutoId, out var gp) ? gp : (Guid?)null,

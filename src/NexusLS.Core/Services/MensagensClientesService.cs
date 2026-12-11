@@ -145,7 +145,7 @@ public sealed class MensagensClientesService
         await using var db = await _fabrica.CreateDbContextAsync();
 
         var vendasPrazo = await db.Vendas.AsNoTracking()
-            .Where(v => !v.Cancelada && v.ClienteId != null && v.FormaPagamento == FormaPagamento.APrazo)
+            .Where(v => !v.Cancelada && v.ClienteId != null && (v.FormaPagamento == FormaPagamento.APrazo || v.PrazoParteCentavos > 0))
             .ToListAsync();
         if (vendasPrazo.Count == 0) return [];
 

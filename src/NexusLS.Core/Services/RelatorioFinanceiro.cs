@@ -63,6 +63,7 @@ public static class RelatorioFinanceiro
         foreach (var v in vs)
         {
             if (v.FormaPagamento == FormaPagamento.ValeTroca) { Soma(FormaPagamento.ValeTroca, v.TotalCentavos, 0, 0); continue; }
+            if (v.Dividida) { foreach (var parte in v.Partes()) Soma(parte.Forma, parte.ValorCentavos, 0, 0); continue; }
             var vale = Math.Clamp(v.ValeTrocaCentavos, 0, v.TotalCentavos);
             Soma(v.FormaPagamento, v.TotalCentavos - vale, 0, 0);
             if (vale > 0) Soma(FormaPagamento.ValeTroca, vale, 0, 0);
@@ -134,7 +135,7 @@ public class RelatorioFinanceiroService
         var de = periodo.Inicio.Date;
         var ate = periodo.Fim.Date.AddDays(1);
         await using var db = await _fabrica.CreateDbContextAsync().ConfigureAwait(false);
-        var vendas = await db.Vendas.AsNoTracking().Where(v => v.DataHora >= de && v.DataHora < ate && !v.Cancelada).ToListAsync().ConfigureAwait(false);
+        var vendas = await db.Vendas.AsNoTracking().Include(v => v.Pagamentos).Where(v => v.DataHora >= de && v.DataHora < ate && !v.Cancelada).ToListAsync().ConfigureAwait(false);
         var lancs = await db.LancamentosEmpresa.AsNoTracking().Where(l => l.Data >= de && l.Data < ate).ToListAsync().ConfigureAwait(false);
         var devs = await db.Devolucoes.AsNoTracking().Where(d => d.DataHora >= de && d.DataHora < ate && !d.Cancelada).ToListAsync().ConfigureAwait(false);
         return RelatorioFinanceiro.Gerar(vendas, lancs, devs, periodo);

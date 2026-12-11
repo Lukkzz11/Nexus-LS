@@ -50,7 +50,7 @@ public class VendaService
         // Mesma tentativa chegando de novo (Enter repetido, reenvio): devolve a venda que já existe, sem gravar outra.
         if (pedido.ChaveUnica is Guid chaveDaTentativa)
         {
-            var existente = await db.Vendas.Include(v => v.Itens).AsNoTracking().FirstOrDefaultAsync(v => v.ChaveUnica == chaveDaTentativa);
+            var existente = await db.Vendas.Include(v => v.Itens).Include(v => v.Pagamentos).AsNoTracking().FirstOrDefaultAsync(v => v.ChaveUnica == chaveDaTentativa);
             if (existente is not null) return existente;
         }
 
@@ -137,10 +137,10 @@ public class VendaService
         venda.SubtotalCentavos = venda.Itens.Sum(i => i.TotalCentavos);
         venda.ClienteId = await ValidarClienteAsync(db, pedido);
         var desconto = CalcularDesconto(venda, pedido);
-        await AplicarValeAsync(db, venda, pedido, venda.SubtotalCentavos - desconto);
+        if (!pedido.Dividido) await AplicarValeAsync(db, venda, pedido, venda.SubtotalCentavos - desconto);
         CalcularPagamento(venda, pedido, desconto);
-        if (venda.FormaPagamento == FormaPagamento.APrazo && venda.ClienteId is int clienteId)
-            await ValidarLimiteAsync(db, clienteId, venda.TotalCentavos);
+        if (venda.ValorAPrazoCentavos > 0 && venda.ClienteId is int clienteId)
+            await ValidarLimiteAsync(db, clienteId, venda.ValorAPrazoCentavos);
 
         // 5) 1º passo: grava a venda para o banco gerar o Id dela.
         db.Vendas.Add(venda);
@@ -174,8 +174,8 @@ public class VendaService
             await db.SaveChangesAsync();
         }
 
-        // 7) Venda a prazo também vira pedido (acompanhamento de separação e entrega), na mesma transação.
-        if (venda.FormaPagamento == FormaPagamento.APrazo)
+        // 7) Venda a prazo (inteira ou em parte) também vira pedido (acompanhamento de separação e entrega), na mesma transação.
+        if (venda.ValorAPrazoCentavos > 0)
         {
             var cliente = venda.ClienteId is int cid ? await db.Clientes.AsNoTracking().FirstOrDefaultAsync(c => c.Id == cid) : null;
             var pedidoDaVenda = PedidoService.DaVenda(venda, cliente?.Nome, cliente?.Telefone, venda.DataHora, operador);
@@ -212,7 +212,7 @@ public class VendaService
             throw new RegraDeNegocioException(
                 "Esta venda teve troca (peças devolvidas e vale-troca entregue). Cancele a troca antes, na tela Trocas, se o vale não foi usado.");
 
-        if (venda.FormaPagamento == FormaPagamento.APrazo && venda.ClienteId is int cid)
+        if (venda.ValorAPrazoCentavos > 0 && venda.ClienteId is int cid)
         {
             var titulo = (await ClienteService.ContaAsync(db, cid)).Titulos.FirstOrDefault(t => t.VendaId == venda.Id);
             if (titulo is { PagoCentavos: > 0 })
@@ -309,7 +309,7 @@ public class VendaService
             nomeNovo = cliente.Nome;
         }
 
-        if (venda.FormaPagamento == FormaPagamento.APrazo)
+        if (venda.ValorAPrazoCentavos > 0)
         {
             if (novoClienteId is null)
                 throw new RegraDeNegocioException("Venda a prazo precisa de um cliente. Escolha quem vai pagar.");
@@ -394,7 +394,7 @@ public class VendaService
     public async Task<Venda?> ObterAsync(int id)
     {
         await using var db = await _fabrica.CreateDbContextAsync();
-        return await db.Vendas.AsNoTracking().Include(v => v.Itens).Include(v => v.Cliente).FirstOrDefaultAsync(v => v.Id == id);
+        return await db.Vendas.AsNoTracking().Include(v => v.Itens).Include(v => v.Pagamentos).Include(v => v.Cliente).FirstOrDefaultAsync(v => v.Id == id);
     }
 
     /// <summary>Vendas de um dia (padrão: hoje), da mais recente para a mais antiga, incluindo as canceladas.</summary>
@@ -404,7 +404,7 @@ public class VendaService
         var fim = inicio.AddDays(1);
 
         await using var db = await _fabrica.CreateDbContextAsync();
-        return await db.Vendas.AsNoTracking().Include(v => v.Itens).Include(v => v.Cliente)
+        return await db.Vendas.AsNoTracking().Include(v => v.Itens).Include(v => v.Pagamentos).Include(v => v.Cliente)
             .Where(v => v.DataHora >= inicio && v.DataHora < fim)
             .OrderByDescending(v => v.DataHora).ThenByDescending(v => v.Id)
             .ToListAsync();
@@ -461,6 +461,14 @@ public class VendaService
                 throw new RegraDeNegocioException("Edite o preço da unidade OU o total da linha, não os dois.");
         }
 
+        if (pedido.Dividido)
+        {
+            ValidarPartes(pedido);
+            return;
+        }
+        if (pedido.Partes is { Count: 1 })
+            throw new RegraDeNegocioException("Para dividir o pagamento são precisas pelo menos 2 formas.");
+
         if (pedido.FormaPagamento == FormaPagamento.CartaoCredito)
         {
             if (pedido.Parcelas is < 1 or > 4)
@@ -472,12 +480,46 @@ public class VendaService
         }
     }
 
-    /// <summary>Confere o cliente. A venda a prazo exige cliente; nas demais ele é opcional.</summary>
+    /// <summary>Formas aceitas no pagamento dividido, no máximo uma de cada tipo (dinheiro, Pix, cartão, a prazo).</summary>
+    private static void ValidarPartes(PedidoVenda pedido)
+    {
+        var partes = pedido.Partes!;
+        if (partes.Count > 4)
+            throw new RegraDeNegocioException("O pagamento pode ser dividido em no máximo 4 formas.");
+        if (!string.IsNullOrWhiteSpace(pedido.ValeTrocaCodigo))
+            throw new RegraDeNegocioException("Vale-troca não pode ser misturado com pagamento dividido.");
+
+        var tipos = new HashSet<int>();
+        foreach (var p in partes)
+        {
+            if (p.Forma is FormaPagamento.Cheque or FormaPagamento.ValeTroca)
+                throw new RegraDeNegocioException("No pagamento dividido use dinheiro, Pix, cartão ou a prazo.");
+            if (p.ValorCentavos <= 0)
+                throw new RegraDeNegocioException("Cada parte do pagamento precisa ser maior que zero.");
+            var tipo = p.Forma is FormaPagamento.CartaoDebito or FormaPagamento.CartaoCredito ? 3 : (int)p.Forma;
+            if (!tipos.Add(tipo))
+                throw new RegraDeNegocioException("Não repita a mesma forma de pagamento: some os valores numa parte só.");
+            if (p.Forma == FormaPagamento.CartaoCredito)
+            {
+                if (p.Parcelas is < 1 or > 4)
+                    throw new RegraDeNegocioException("No cartão de crédito, as parcelas vão de 1 a 4.");
+            }
+            else if (p.Parcelas != 1)
+            {
+                throw new RegraDeNegocioException("Só o cartão de crédito pode ser parcelado.");
+            }
+        }
+    }
+
+    /// <summary>Confere o cliente. A venda a prazo (inteira ou em parte) exige cliente; nas demais ele é opcional.</summary>
     private static async Task<int?> ValidarClienteAsync(PdvDbContext db, PedidoVenda pedido)
     {
+        var temPrazo = pedido.Dividido
+            ? pedido.Partes!.Any(p => p.Forma == FormaPagamento.APrazo)
+            : pedido.FormaPagamento == FormaPagamento.APrazo;
         if (pedido.ClienteId is null)
         {
-            if (pedido.FormaPagamento == FormaPagamento.APrazo)
+            if (temPrazo)
                 throw new RegraDeNegocioException("A venda a prazo exige um cliente.");
             return null;
         }
@@ -553,6 +595,12 @@ public class VendaService
     /// <summary>Acréscimo do crédito (sobre o que falta pagar depois do vale), total e troco. A forma já está na venda.</summary>
     private static void CalcularPagamento(Venda venda, PedidoVenda pedido, long desconto)
     {
+        if (pedido.Dividido)
+        {
+            CalcularPagamentoDividido(venda, pedido, desconto);
+            return;
+        }
+
         var resto = venda.SubtotalCentavos - desconto - venda.ValeTrocaCentavos;
         venda.AcrescimoCentavos = venda.FormaPagamento == FormaPagamento.CartaoCredito
             ? TaxasCartao.Acrescimo(resto, pedido.Parcelas)
@@ -574,5 +622,55 @@ public class VendaService
             venda.ValorRecebidoCentavos = null; // as outras formas pagam exatamente o total
             venda.TrocoCentavos = 0;
         }
+    }
+
+    /// <summary>
+    /// Pagamento dividido: a soma das partes (sem acréscimo) tem de fechar com o valor da venda depois do desconto. O acréscimo do
+    /// crédito vale só para a parte do crédito; o troco só para a parte em dinheiro. A forma principal é a de maior valor.
+    /// </summary>
+    private static void CalcularPagamentoDividido(Venda venda, PedidoVenda pedido, long desconto)
+    {
+        var resto = venda.SubtotalCentavos - desconto;
+        var soma = pedido.Partes!.Sum(p => p.ValorCentavos);
+        if (soma != resto)
+            throw new RegraDeNegocioException(soma < resto
+                ? $"Faltam {Dinheiro.Formatar(resto - soma)} para fechar o valor da venda ({Dinheiro.Formatar(resto)})."
+                : $"As partes passam {Dinheiro.Formatar(soma - resto)} do valor da venda ({Dinheiro.Formatar(resto)}).");
+
+        venda.AcrescimoCentavos = 0;
+        venda.ValorRecebidoCentavos = null;
+        venda.TrocoCentavos = 0;
+        venda.Parcelas = 1;
+        venda.PrazoParteCentavos = 0;
+        foreach (var parte in pedido.Partes!)
+        {
+            var pagamento = new PagamentoVenda { Forma = parte.Forma, ValorCentavos = parte.ValorCentavos, Parcelas = 1 };
+            if (parte.Forma == FormaPagamento.CartaoCredito)
+            {
+                var acrescimo = TaxasCartao.Acrescimo(parte.ValorCentavos, parte.Parcelas);
+                venda.AcrescimoCentavos = acrescimo;
+                venda.Parcelas = parte.Parcelas;
+                pagamento.Parcelas = parte.Parcelas;
+                pagamento.ValorCentavos += acrescimo;
+            }
+            else if (parte.Forma == FormaPagamento.Dinheiro)
+            {
+                var recebido = parte.ValorRecebidoCentavos ?? parte.ValorCentavos;
+                if (recebido < parte.ValorCentavos)
+                    throw new RegraDeNegocioException("O valor recebido em dinheiro é menor que a parte paga em dinheiro.");
+                pagamento.ValorRecebidoCentavos = recebido;
+                pagamento.TrocoCentavos = recebido - parte.ValorCentavos;
+                venda.ValorRecebidoCentavos = recebido;
+                venda.TrocoCentavos = pagamento.TrocoCentavos;
+            }
+            else if (parte.Forma == FormaPagamento.APrazo)
+            {
+                venda.PrazoParteCentavos = parte.ValorCentavos;
+            }
+            venda.Pagamentos.Add(pagamento);
+        }
+
+        venda.TotalCentavos = resto + venda.AcrescimoCentavos;
+        venda.FormaPagamento = venda.Pagamentos.OrderByDescending(p => p.ValorCentavos).First().Forma;
     }
 }

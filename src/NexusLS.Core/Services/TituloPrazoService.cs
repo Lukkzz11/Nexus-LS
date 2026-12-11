@@ -44,7 +44,7 @@ public class TituloPrazoService
         var venda = await db.Vendas.AsNoTracking().FirstOrDefaultAsync(v => v.Id == vendaId)
                     ?? throw new RegraDeNegocioException("Venda não encontrada.");
         if (venda.Cancelada) throw new RegraDeNegocioException("Venda cancelada não tem título a editar.");
-        if (venda.FormaPagamento != FormaPagamento.APrazo || venda.ClienteId is not int clienteId)
+        if (venda.ValorAPrazoCentavos <= 0 || venda.ClienteId is not int clienteId)
             throw new RegraDeNegocioException("Só venda a prazo, de um cliente, tem título a editar.");
 
         var conta = await ClienteService.ContaAsync(db, clienteId);
@@ -91,7 +91,7 @@ public class TituloPrazoService
     public async Task<IReadOnlyList<AjusteDoTitulo>> HistoricoDoClienteAsync(int clienteId)
     {
         await using var db = await _fabrica.CreateDbContextAsync();
-        var ids = await db.Vendas.AsNoTracking().Where(v => v.ClienteId == clienteId && v.FormaPagamento == FormaPagamento.APrazo)
+        var ids = await db.Vendas.AsNoTracking().Where(v => v.ClienteId == clienteId && (v.FormaPagamento == FormaPagamento.APrazo || v.PrazoParteCentavos > 0))
             .Select(v => v.Id).ToListAsync();
         var ajustes = await db.AjustesTitulosPrazo.AsNoTracking().Where(a => ids.Contains(a.VendaId)).ToListAsync();
         return ajustes.OrderByDescending(a => a.CriadoEm).ThenByDescending(a => a.Id)

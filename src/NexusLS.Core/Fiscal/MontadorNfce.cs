@@ -249,13 +249,17 @@ public static class MontadorNfce
         long pago = venda.TotalCentavos - venda.ValeTrocaCentavos;
         if (pago > 0)
         {
-            long vPag = pago;
-            if (venda.FormaPagamento == FormaPagamento.Dinheiro && venda.ValorRecebidoCentavos is > 0) vPag = venda.ValorRecebidoCentavos.Value;
-            var det = new XElement(Ns + "detPag", E("indPag", venda.FormaPagamento == FormaPagamento.APrazo ? "1" : "0"),
-                E("tPag", CodigoPagamento(venda.FormaPagamento)), E("vPag", Dec2(vPag)));
-            if (venda.FormaPagamento is FormaPagamento.CartaoCredito or FormaPagamento.CartaoDebito)
-                det.Add(new XElement(Ns + "card", E("tpIntegra", "2")));
-            pag.Add(det);
+            // Uma linha por forma (venda de uma forma só tem uma; a dividida tem uma por parte).
+            foreach (var parte in venda.Partes())
+            {
+                long vPag = parte.ValorCentavos;
+                if (parte.Forma == FormaPagamento.Dinheiro && parte.ValorRecebidoCentavos is > 0) vPag = parte.ValorRecebidoCentavos.Value;
+                var det = new XElement(Ns + "detPag", E("indPag", parte.Forma == FormaPagamento.APrazo ? "1" : "0"),
+                    E("tPag", CodigoPagamento(parte.Forma)), E("vPag", Dec2(vPag)));
+                if (parte.Forma is FormaPagamento.CartaoCredito or FormaPagamento.CartaoDebito)
+                    det.Add(new XElement(Ns + "card", E("tpIntegra", "2")));
+                pag.Add(det);
+            }
         }
         if (venda.ValeTrocaCentavos > 0)
             pag.Add(new XElement(Ns + "detPag", E("indPag", "0"), E("tPag", "99"), E("vPag", Dec2(venda.ValeTrocaCentavos)), E("xPag", "Vale-troca")));
@@ -271,7 +275,7 @@ public static class MontadorNfce
         avisos.Add("A tributação (ICMS CSOSN 102, PIS/COFINS CST 07) é provisória: confirme com o contador antes de emitir.");
         if (ibsCbsInformado) avisos.Add("IBS/CBS: o XML leva só o CST e o cClassTrib dos produtos classificados; bases, alíquotas e valores (grupo gIBSCBS da NT 2025.002) ainda não são calculados pelo Nexus.");
         if (producao) avisos.Add("O ambiente está em Produção, mas este arquivo é só de conferência.");
-        if (venda.Parcelas > 1 && venda.FormaPagamento == FormaPagamento.CartaoCredito) avisos.Add("Venda parcelada no cartão: a nota informa só o valor total; confirme o tratamento do acréscimo com o contador.");
+        if (venda.Parcelas > 1 && venda.Partes().Any(p => p.Forma == FormaPagamento.CartaoCredito)) avisos.Add("Venda parcelada no cartão: a nota informa só o valor total; confirme o tratamento do acréscimo com o contador.");
 
         var nfe = new XElement(Ns + "NFe", infNfe);           // sem o nó Signature: não assinado
         var documento = new XDocument(new XComment($" {AvisoNaoAssinado} "), nfe);

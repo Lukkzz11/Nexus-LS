@@ -261,7 +261,7 @@ public class DesempenhoService
 
         var de = anterior.Inicio.Date;
         var ate = periodo.Fim.Date.AddDays(1);
-        var vendas = await db.Vendas.AsNoTracking().Include(v => v.Itens).Include(v => v.Cliente)
+        var vendas = await db.Vendas.AsNoTracking().Include(v => v.Pagamentos).Include(v => v.Itens).Include(v => v.Cliente)
             .Where(v => !v.Cancelada && v.DataHora >= de && v.DataHora < ate).ToListAsync();
 
         var produtos = await db.Produtos.AsNoTracking()
@@ -294,7 +294,7 @@ public class DesempenhoService
     {
         await using var db = await _fabrica.CreateDbContextAsync();
         var ate = periodo.Fim.Date.AddDays(1);
-        var vendas = await db.Vendas.AsNoTracking().Include(v => v.Itens).Include(v => v.Cliente)
+        var vendas = await db.Vendas.AsNoTracking().Include(v => v.Pagamentos).Include(v => v.Itens).Include(v => v.Cliente)
             .Where(v => !v.Cancelada && v.DataHora >= periodo.Inicio.Date && v.DataHora < ate).ToListAsync();
         var cadastro = (await db.Produtos.AsNoTracking().Select(p => new { p.Id, p.Categoria, p.PrecoCustoCentavos }).ToListAsync())
             .ToDictionary(p => p.Id, p => (p.Categoria, Custo: p.PrecoCustoCentavos));

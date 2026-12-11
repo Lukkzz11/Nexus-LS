@@ -364,7 +364,7 @@
                                     </DataGridTemplateColumn.CellTemplate>
                                 </DataGridTemplateColumn>
                                 <DataGridTextColumn Header="Pagamento" Width="*"
-                                                    Binding="{Binding FormaPagamento, Mode=OneWay, Converter={StaticResource FormaPag}}" />
+                                                    Binding="{Binding PagamentoTexto, Mode=OneWay}" />
                                 <DataGridTextColumn Header="Total" Width="100" ElementStyle="{StaticResource ColunaNumero}"
                                                     Binding="{Binding TotalCentavos, Mode=OneWay, Converter={StaticResource Centavos}}" />
                                 <DataGridTemplateColumn Header="Situação" Width="110">

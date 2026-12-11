@@ -59,4 +59,40 @@ public class Venda : EntidadeSincronizavel
     public long ValorPagoCentavos => TotalCentavos - ValeTrocaCentavos;
 
     public List<ItemVenda> Itens { get; set; } = new();
+
+    /// <summary>Partes do pagamento, só quando a venda foi paga em mais de uma forma (senão fica vazia).</summary>
+    public List<PagamentoVenda> Pagamentos { get; set; } = new();
+
+    /// <summary>
+    /// Quanto da venda ficou a prazo, quando o pagamento foi dividido (0 nas demais). Na venda 100% a prazo (modelo antigo) fica
+    /// 0 e vale o total: use <see cref="ValorAPrazoCentavos"/> para ler.
+    /// </summary>
+    public long PrazoParteCentavos { get; set; }
+
+    /// <summary>Texto curto da forma de pagamento para listas ("Pix", ou "Dinheiro + Pix" na venda dividida).</summary>
+    [System.ComponentModel.DataAnnotations.Schema.NotMapped]
+    public string PagamentoTexto => Services.SelecaoPagamento.Resumo(this);
+
+    /// <summary>Venda paga em mais de uma forma?</summary>
+    [System.ComponentModel.DataAnnotations.Schema.NotMapped]
+    public bool Dividida => Pagamentos.Count > 1;
+
+    /// <summary>Quanto desta venda vai para a conta do cliente (o total, na venda a prazo inteira; a parte, na dividida).</summary>
+    [System.ComponentModel.DataAnnotations.Schema.NotMapped]
+    public long ValorAPrazoCentavos =>
+        PrazoParteCentavos > 0 ? PrazoParteCentavos
+        : FormaPagamento == FormaPagamento.APrazo ? TotalCentavos : 0;
+
+    /// <summary>Quanto cada forma recebeu desta venda, para somar por forma (venda de uma forma só = o total na forma dela).</summary>
+    public IEnumerable<(FormaPagamento Forma, long Valor)> ValoresPorForma() =>
+        Dividida ? Pagamentos.Select(p => (p.Forma, p.ValorCentavos)) : new[] { (FormaPagamento, TotalCentavos) };
+
+    /// <summary>
+    /// As partes do pagamento como o caixa e os relatórios devem ler: as gravadas (venda dividida) ou, na venda antiga, uma só
+    /// com a forma e o que entrou por ela (o total menos o vale-troca).
+    /// </summary>
+    public IReadOnlyList<ParteVista> Partes() =>
+        Pagamentos.Count > 0
+            ? Pagamentos.Select(p => new ParteVista(p.Forma, p.ValorCentavos, p.Parcelas, p.ValorRecebidoCentavos, p.TrocoCentavos)).ToList()
+            : new[] { new ParteVista(FormaPagamento, ValorPagoCentavos, Parcelas, ValorRecebidoCentavos, TrocoCentavos) };
 }

@@ -165,7 +165,7 @@ public class RelatorioService
     {
         var (inicio, fim) = Periodo(de, ate);
         await using var db = await _fabrica.CreateDbContextAsync();
-        var vendas = await db.Vendas.AsNoTracking().Include(v => v.Itens)
+        var vendas = await db.Vendas.AsNoTracking().Include(v => v.Itens).Include(v => v.Pagamentos)
             .Where(v => !v.Cancelada && v.DataHora >= inicio && v.DataHora < fim)
             .OrderBy(v => v.Id).ToListAsync();
         var categorias = await db.Produtos.AsNoTracking().Select(p => new { p.Id, p.Categoria }).ToDictionaryAsync(p => p.Id, p => p.Categoria);
@@ -186,7 +186,21 @@ public class RelatorioService
                 produtos[item.ProdutoId] = (item.NomeProduto, produtos.GetValueOrDefault(item.ProdutoId).Valor + liquidos[k]);
                 var categoria = categorias.GetValueOrDefault(item.ProdutoId) is { Length: > 0 } c ? c : SemCategoria;
                 porCategoria[categoria] = porCategoria.GetValueOrDefault(categoria) + liquidos[k];
-                porForma[v.FormaPagamento] = porForma.GetValueOrDefault(v.FormaPagamento) + liquidos[k];
+                if (!v.Dividida) porForma[v.FormaPagamento] = porForma.GetValueOrDefault(v.FormaPagamento) + liquidos[k];
+            }
+            if (v.Dividida)
+            {
+                // venda dividida: o valor líquido da venda se reparte entre as formas na proporção de cada parte (o resto de centavos fica na última)
+                var liquidoVenda = liquidos.Sum();
+                var partes = v.Partes();
+                long dado = 0;
+                for (var p = 0; p < partes.Count; p++)
+                {
+                    var parte = p == partes.Count - 1 ? liquidoVenda - dado
+                        : (long)Math.Round((decimal)liquidoVenda * partes[p].ValorCentavos / Math.Max(1, v.TotalCentavos), MidpointRounding.AwayFromZero);
+                    dado += parte;
+                    porForma[partes[p].Forma] = porForma.GetValueOrDefault(partes[p].Forma) + parte;
+                }
             }
         }
         return new ParticipacoesVendas(
@@ -222,9 +236,12 @@ public class RelatorioService
         var validas = vendas.Where(v => !v.Cancelada).ToList();
         var lista = validas
             .Where(v => v.FormaPagamento != FormaPagamento.ValeTroca)
-            .GroupBy(v => v.FormaPagamento)
+            .SelectMany(v => v.Dividida
+                ? v.Partes().Select(p => (p.Forma, Valor: p.ValorCentavos))
+                : new[] { (v.FormaPagamento, Valor: v.ValorPagoCentavos) })
+            .GroupBy(x => x.Item1)
             .OrderBy(g => Array.IndexOf(SelecaoPagamento.Formas, g.Key))
-            .Select(g => new ResumoForma(g.Key, g.Count(), g.Sum(v => v.ValorPagoCentavos)))
+            .Select(g => new ResumoForma(g.Key, g.Count(), g.Sum(x => x.Valor)))
             .ToList();
         var comVale = validas.Where(v => v.ValeTrocaCentavos > 0).ToList();
         if (comVale.Count > 0)

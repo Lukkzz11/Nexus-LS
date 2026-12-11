@@ -19,7 +19,7 @@ public class PacoteContador
         if (ate <= de) throw new RegraDeNegocioException("O período é inválido: o fim vem antes do início.");
 
         await using var db = await _fabrica.CreateDbContextAsync();
-        var vendas = await db.Vendas.AsNoTracking().Include(v => v.Cliente).Include(v => v.Itens)
+        var vendas = await db.Vendas.AsNoTracking().Include(v => v.Pagamentos).Include(v => v.Cliente).Include(v => v.Itens)
             .Where(v => v.DataHora >= de && v.DataHora < ate).ToListAsync();
         var contas = await db.Lancamentos.AsNoTracking()
             .Where(l => l.Vencimento >= de && l.Vencimento < ate).ToListAsync();

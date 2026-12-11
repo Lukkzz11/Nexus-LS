@@ -42,10 +42,10 @@ public static class ContaCorrente
         var titulos = new List<TituloAReceber>();
 
         foreach (var v in vendas
-                     .Where(v => !v.Cancelada && v.FormaPagamento == FormaPagamento.APrazo)
+                     .Where(v => !v.Cancelada && v.ValorAPrazoCentavos > 0)
                      .OrderBy(v => v.DataHora).ThenBy(v => v.Id))
         {
-            var devido = v.TotalCentavos;
+            var devido = v.ValorAPrazoCentavos;
             var vencimento = v.DataHora.AddDays(PrazoEmDias);
             var ajustado = false;
             if (vigentes.TryGetValue(v.Id, out var ajuste))
@@ -56,7 +56,7 @@ public static class ContaCorrente
             }
             var pago = Math.Min(restante, devido);
             restante -= pago;
-            titulos.Add(new TituloAReceber(v.Id, v.DataHora, vencimento, devido, pago, v.TotalCentavos, ajustado));
+            titulos.Add(new TituloAReceber(v.Id, v.DataHora, vencimento, devido, pago, v.ValorAPrazoCentavos, ajustado));
         }
         return new ContaCliente(titulos, pagamentos.Sum(p => p.ValorCentavos));
     }
@@ -73,7 +73,7 @@ public static class ContaCorrente
     public static long AjustesNaReceita(IEnumerable<Venda> vendas, IEnumerable<AjusteTituloPrazo> ajustes)
     {
         var vigentes = UltimoPorVenda(ajustes);
-        return vendas.Where(v => !v.Cancelada && v.FormaPagamento == FormaPagamento.APrazo)
-            .Sum(v => vigentes.TryGetValue(v.Id, out var a) ? a.ValorNovoCentavos - v.TotalCentavos : 0);
+        return vendas.Where(v => !v.Cancelada && v.ValorAPrazoCentavos > 0)
+            .Sum(v => vigentes.TryGetValue(v.Id, out var a) ? a.ValorNovoCentavos - v.ValorAPrazoCentavos : 0);
     }
 }

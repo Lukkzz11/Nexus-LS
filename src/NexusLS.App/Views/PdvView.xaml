@@ -882,6 +882,91 @@
                                Text="← → ↑ ↓ trocam a forma (no crédito, ↑ ↓ mudam as parcelas) · Enter finaliza a venda · Esc volta à busca" />
                     <TextBlock Style="{StaticResource DicaModal}" Text="F6 usa um vale-troca (abate do total)"
                                Visibility="{Binding AceitaVale, Converter={StaticResource BoolVis}}" />
+                    <TextBlock Style="{StaticResource DicaModal}" Text="F9 divide o pagamento em mais de uma forma (ex.: dinheiro + Pix)" />
+                </StackPanel>
+            </Border>
+
+            <!-- PAGAMENTO DIVIDIDO (F9): uma parte em cada forma -->
+            <Border Style="{StaticResource Painel}" Width="760" Padding="30" VerticalAlignment="Center" HorizontalAlignment="Center"
+                    Visibility="{Binding EmPagamentoDividido, Converter={StaticResource BoolVis}}">
+                <StackPanel>
+                    <TextBlock Text="Dividir o pagamento" Style="{StaticResource TituloModal}" />
+
+                    <UniformGrid Columns="3" Margin="0,14,0,0">
+                        <StackPanel Margin="0,0,8,0">
+                            <TextBlock Text="Total da venda" Style="{StaticResource Rotulo}" Margin="0,0,0,2" />
+                            <TextBlock Text="{Binding DivididoTotalTexto}" FontSize="26" FontWeight="Bold" />
+                        </StackPanel>
+                        <StackPanel Margin="8,0">
+                            <TextBlock Text="Já lançado" Style="{StaticResource Rotulo}" Margin="0,0,0,2" />
+                            <TextBlock Text="{Binding DivididoLancadoTexto}" FontSize="26" FontWeight="Bold" Foreground="{DynamicResource CorSucesso}" />
+                        </StackPanel>
+                        <StackPanel Margin="8,0,0,0">
+                            <TextBlock Text="Falta" Style="{StaticResource Rotulo}" Margin="0,0,0,2" />
+                            <TextBlock Text="{Binding DivididoFaltaTexto}" FontSize="26" FontWeight="Bold" Foreground="{DynamicResource CorPrimaria}" />
+                        </StackPanel>
+                    </UniformGrid>
+
+                    <!-- partes já lançadas -->
+                    <ItemsControl ItemsSource="{Binding PartesLancadas}" Margin="0,12,0,0">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Grid Margin="0,0,0,6">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel>
+                                        <TextBlock Text="{Binding Forma}" FontSize="18" FontWeight="SemiBold" />
+                                        <TextBlock Text="{Binding Detalhe}" FontSize="13" Foreground="{DynamicResource CorTextoSuave}"
+                                                   Visibility="{Binding Detalhe, Converter={StaticResource TextoVis}}" />
+                                    </StackPanel>
+                                    <TextBlock Grid.Column="1" Text="{Binding Valor}" FontSize="20" FontWeight="Bold" VerticalAlignment="Center" Margin="12,0" />
+                                    <Button Grid.Column="2" Content="✕" Width="34" Height="34" Padding="0" Focusable="False" ToolTip="Tirar esta parte"
+                                            Command="{Binding Remover}" CommandParameter="{Binding}" />
+                                </Grid>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <TextBlock Text="{Binding DivididoAcrescimoTexto}" TextWrapping="Wrap" FontSize="15" FontWeight="SemiBold" Margin="0,4,0,0"
+                               Visibility="{Binding DivididoAcrescimoTexto, Converter={StaticResource TextoVis}}" />
+
+                    <!-- nova parte -->
+                    <TextBlock Text="Forma desta parte (← →)" Style="{StaticResource Rotulo}" />
+                    <ItemsControl ItemsSource="{Binding OpcoesDividido}" ItemTemplate="{StaticResource Azulejo}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <UniformGrid Columns="5" />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                    </ItemsControl>
+
+                    <StackPanel Visibility="{Binding DivididoEmCredito, Converter={StaticResource BoolVis}}">
+                        <TextBlock Text="Parcelas (↑ mais · ↓ menos)" Style="{StaticResource Rotulo}" />
+                        <ItemsControl ItemsSource="{Binding OpcoesParcelaDividido}" ItemTemplate="{StaticResource Azulejo}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <UniformGrid Columns="4" />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                        </ItemsControl>
+                    </StackPanel>
+
+                    <TextBlock Text="Valor desta parte (R$)" Style="{StaticResource Rotulo}" />
+                    <TextBox x:Name="CaixaDivididoValor" FontSize="26" Padding="12,8"
+                             Text="{Binding DivididoValorTexto, UpdateSourceTrigger=PropertyChanged}" />
+
+                    <StackPanel Visibility="{Binding DivididoEmDinheiro, Converter={StaticResource BoolVis}}">
+                        <TextBlock Text="Dinheiro entregue pelo cliente (R$) — deixe vazio se foi o valor exato" Style="{StaticResource Rotulo}" />
+                        <TextBox FontSize="22" Padding="10,6" Text="{Binding DivididoRecebidoTexto, UpdateSourceTrigger=PropertyChanged}" />
+                        <TextBlock Text="{Binding DivididoTrocoTexto}" FontSize="20" FontWeight="Bold" Margin="0,6,0,0"
+                                   Foreground="{DynamicResource CorSucesso}" />
+                    </StackPanel>
+
+                    <TextBlock Text="{Binding Mensagem}" Style="{StaticResource TextoMensagem}" />
+                    <TextBlock Style="{StaticResource DicaModal}"
+                               Text="Enter lança a parte · quando faltar R$ 0,00, Enter finaliza a venda · Esc volta ao pagamento de uma forma só" />
                 </StackPanel>
             </Border>
 

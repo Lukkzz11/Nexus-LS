@@ -27,6 +27,8 @@ public record ItemCarrinho(
 /// já gravada em vez de criar outra (protege contra Enter repetido, travamento e reenvio).</param>
 /// <param name="ValeTrocaCodigo">Código do vale-troca que paga a venda (no todo ou em parte). O serviço confere o saldo e usa o
 /// que couber; o resto é pago pela <paramref name="FormaPagamento"/>. Se o vale cobre tudo, a forma vira Vale-troca.</param>
+/// <param name="Partes">Pagamento dividido (2 ou mais partes). Nesse caso <paramref name="FormaPagamento"/> é ignorada: a forma
+/// principal da venda passa a ser a de maior valor. Não vale junto com vale-troca nem com cheque.</param>
 public record PedidoVenda(
     IReadOnlyList<ItemCarrinho> Itens,
     long DescontoCentavos,
@@ -37,4 +39,9 @@ public record PedidoVenda(
     int Parcelas = 1,
     int? ClienteId = null,
     Guid? ChaveUnica = null,
-    string? ValeTrocaCodigo = null);
+    string? ValeTrocaCodigo = null,
+    IReadOnlyList<ParteDoPagamento>? Partes = null)
+{
+    /// <summary>Pagamento dividido: duas ou mais partes (a soma delas é o valor da venda, sem o acréscimo do crédito).</summary>
+    public bool Dividido => Partes is { Count: > 1 };
+}

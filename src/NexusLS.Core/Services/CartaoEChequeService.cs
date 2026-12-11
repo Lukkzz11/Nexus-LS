@@ -41,14 +41,20 @@ public class LiquidacaoCartaoService
     {
         await using var db = await _fabrica.CreateDbContextAsync();
         var liquidadas = db.LiquidacoesCartao.Where(l => !l.Cancelada).Select(l => l.VendaId);
-        var vendas = await db.Vendas.AsNoTracking()
-            .Where(v => !v.Cancelada && (v.FormaPagamento == FormaPagamento.CartaoDebito || v.FormaPagamento == FormaPagamento.CartaoCredito)
-                        && !liquidadas.Contains(v.Id))
+        var vendas = await db.Vendas.AsNoTracking().Include(v => v.Pagamentos)
+            .Where(v => !v.Cancelada && !liquidadas.Contains(v.Id)
+                        && (v.FormaPagamento == FormaPagamento.CartaoDebito || v.FormaPagamento == FormaPagamento.CartaoCredito
+                            || v.Pagamentos.Any(p => p.Forma == FormaPagamento.CartaoDebito || p.Forma == FormaPagamento.CartaoCredito)))
             .ToListAsync();
         return vendas.OrderBy(v => v.DataHora)
-            .Select(v => new CartaoAliquidar(v.Id, v.DataHora, v.FormaPagamento, v.Parcelas, v.ValorPagoCentavos,
-                PrazosFinanceiros.PrevisaoDoCartao(v.DataHora, v.FormaPagamento))).ToList();
+            .Select(v => (Venda: v, Parte: ParteDoCartao(v)!))
+            .Select(x => new CartaoAliquidar(x.Venda.Id, x.Venda.DataHora, x.Parte.Forma, x.Parte.Parcelas, x.Parte.ValorCentavos,
+                PrazosFinanceiros.PrevisaoDoCartao(x.Venda.DataHora, x.Parte.Forma))).ToList();
     }
+
+    /// <summary>A parte da venda paga no cartão (a venda inteira, ou a parte dela, se o pagamento foi dividido); nulo se não teve cartão.</summary>
+    internal static ParteVista? ParteDoCartao(Venda v) =>
+        v.Partes().FirstOrDefault(p => p.Forma is FormaPagamento.CartaoDebito or FormaPagamento.CartaoCredito);
 
     /// <summary>Vendas no cartão já liquidadas no período (para conferir ou estornar).</summary>
     public async Task<List<CartaoLiquidado>> ListarLiquidadosAsync(DateTime de, DateTime ate)
@@ -57,24 +63,24 @@ public class LiquidacaoCartaoService
         var liquidacoes = await db.LiquidacoesCartao.AsNoTracking()
             .Where(l => !l.Cancelada && l.Data >= de.Date && l.Data <= ate.Date).ToListAsync();
         var ids = liquidacoes.Select(l => l.VendaId).ToList();
-        var vendas = await db.Vendas.AsNoTracking().Where(v => ids.Contains(v.Id)).ToDictionaryAsync(v => v.Id);
+        var vendas = await db.Vendas.AsNoTracking().Include(v => v.Pagamentos).Where(v => ids.Contains(v.Id)).ToDictionaryAsync(v => v.Id);
         var contas = await db.ContasFinanceiras.AsNoTracking().ToDictionaryAsync(c => c.Id, c => c.Nome);
         return liquidacoes.OrderByDescending(l => l.Data).ThenByDescending(l => l.Id)
-            .Select(l => new CartaoLiquidado(l.VendaId, vendas[l.VendaId].DataHora, vendas[l.VendaId].ValorPagoCentavos, l.Data,
+            .Select(l => new CartaoLiquidado(l.VendaId, vendas[l.VendaId].DataHora, (ParteDoCartao(vendas[l.VendaId])?.ValorCentavos ?? vendas[l.VendaId].ValorPagoCentavos), l.Data,
                 contas.GetValueOrDefault(l.ContaId, "?"), l.TaxaCentavos)).ToList();
     }
 
     public async Task<LiquidacaoCartao> LiquidarAsync(int vendaId, DateTime data, int contaId, long taxaCentavos = 0)
     {
         await using var db = await _fabrica.CreateDbContextAsync();
-        var venda = await db.Vendas.AsNoTracking().FirstOrDefaultAsync(v => v.Id == vendaId)
+        var venda = await db.Vendas.AsNoTracking().Include(v => v.Pagamentos).FirstOrDefaultAsync(v => v.Id == vendaId)
             ?? throw new RegraDeNegocioException("Venda não encontrada.");
         if (venda.Cancelada) throw new RegraDeNegocioException("Venda cancelada não tem dinheiro a receber.");
-        if (venda.FormaPagamento is not (FormaPagamento.CartaoDebito or FormaPagamento.CartaoCredito))
-            throw new RegraDeNegocioException("Só venda no cartão é liquidada aqui.");
+        var parteCartao = ParteDoCartao(venda)
+            ?? throw new RegraDeNegocioException("Só venda no cartão é liquidada aqui.");
         if (await db.LiquidacoesCartao.AnyAsync(l => l.VendaId == vendaId && !l.Cancelada))
             throw new RegraDeNegocioException("Essa venda já foi liquidada.");
-        if (taxaCentavos < 0 || taxaCentavos > venda.ValorPagoCentavos)
+        if (taxaCentavos < 0 || taxaCentavos > parteCartao.ValorCentavos)
             throw new RegraDeNegocioException("A taxa não pode ser negativa nem maior que o valor da venda.");
         if (data.Date < venda.DataHora.Date) throw new RegraDeNegocioException("O dinheiro não pode cair antes do dia da venda.");
         if (data.Date > _agora().Date) throw new RegraDeNegocioException("A data da liquidação não pode ser no futuro.");

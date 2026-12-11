@@ -76,7 +76,7 @@ public class PlanilhasService
         if (fim <= inicio) throw new RegraDeNegocioException("A data inicial é depois da final.");
 
         await using var db = await _fabrica.CreateDbContextAsync();
-        var vendas = await db.Vendas.AsNoTracking().Include(v => v.Itens)
+        var vendas = await db.Vendas.AsNoTracking().Include(v => v.Pagamentos).Include(v => v.Itens)
             .Where(v => !v.Cancelada && v.DataHora >= inicio && v.DataHora < fim).ToListAsync();
         if (vendas.Count == 0) throw new RegraDeNegocioException("Não há vendas no período.");
 
@@ -108,8 +108,10 @@ public class PlanilhasService
 
         linhas.Add(Array.Empty<string>());
         linhas.Add(new[] { "Forma de pagamento", "Vendas", "", "Total" });
-        foreach (var f in vendas.GroupBy(v => v.FormaPagamento).OrderByDescending(g => g.Sum(v => v.TotalCentavos)))
-            linhas.Add(new[] { SelecaoPagamento.Nome(f.Key), N(f.Count()), "", V(f.Sum(v => v.TotalCentavos)) });
+        foreach (var f in vendas
+                     .SelectMany(v => v.Dividida ? v.Partes().Select(p => (p.Forma, Valor: p.ValorCentavos)) : new[] { (v.FormaPagamento, Valor: v.TotalCentavos) })
+                     .GroupBy(x => x.Item1).OrderByDescending(g => g.Sum(x => x.Valor)))
+            linhas.Add(new[] { SelecaoPagamento.Nome(f.Key), N(f.Count()), "", V(f.Sum(x => x.Valor)) });
 
         linhas.Add(Array.Empty<string>());
         linhas.Add(new[] { "Produto", "Vendas", "Peças", "Total", "Custo", "Lucro (itens com custo)", "Vendido sem custo" });
@@ -179,7 +181,7 @@ public class PlanilhasService
         hoje = hoje.Date;
         await using var db = await _fabrica.CreateDbContextAsync();
         var clientes = await db.Clientes.AsNoTracking().ToListAsync();
-        var compras = (await db.Vendas.AsNoTracking().Where(v => !v.Cancelada && v.ClienteId != null).ToListAsync())
+        var compras = (await db.Vendas.AsNoTracking().Include(v => v.Pagamentos).Where(v => !v.Cancelada && v.ClienteId != null).ToListAsync())
             .GroupBy(v => v.ClienteId!.Value)
             .ToDictionary(g => g.Key, g => (Quantas: g.Count(), Total: g.Sum(v => v.TotalCentavos), Ultima: g.Max(v => v.DataHora)));
         var contas = (await ContasDeClientesAsync(db)).ToDictionary(x => x.Cliente.Id, x => x.Conta);
@@ -216,7 +218,7 @@ public class PlanilhasService
     /// <summary>A conta a prazo de cada cliente que tem venda a prazo, pelo mesmo cálculo do resto do programa.</summary>
     private static async Task<List<(Cliente Cliente, ContaCliente Conta)>> ContasDeClientesAsync(PdvDbContext db)
     {
-        var vendas = await db.Vendas.AsNoTracking().Where(v => v.FormaPagamento == FormaPagamento.APrazo && v.ClienteId != null).ToListAsync();
+        var vendas = await db.Vendas.AsNoTracking().Include(v => v.Pagamentos).Where(v => (v.FormaPagamento == FormaPagamento.APrazo || v.PrazoParteCentavos > 0) && v.ClienteId != null).ToListAsync();
         var ids = vendas.Select(v => v.ClienteId!.Value).Distinct().ToList();
         var clientes = await db.Clientes.AsNoTracking().Where(c => ids.Contains(c.Id)).ToListAsync();
         var pagamentos = (await db.PagamentosCliente.AsNoTracking().ToListAsync()).ToLookup(p => p.ClienteId);

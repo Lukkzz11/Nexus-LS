@@ -243,11 +243,20 @@ public class CaixaService
         // O filtro de data vai para o SQL; só as colunas usadas são lidas.
         var vendas = await db.Vendas.AsNoTracking()
             .Where(v => v.DataHora >= turno.DataAbertura && v.DataHora <= fim)
-            .Select(v => new { v.Cancelada, v.FormaPagamento, Pago = v.TotalCentavos - v.ValeTrocaCentavos })
+            .Select(v => new { v.Id, v.Cancelada, v.FormaPagamento, Pago = v.TotalCentavos - v.ValeTrocaCentavos })
             .ToListAsync();
         var validas = vendas.Where(v => !v.Cancelada).ToList();
+        // Venda paga em mais de uma forma: cada parte entra na sua forma (a venda de uma forma só não tem partes).
+        var idsValidas = validas.Select(v => v.Id).ToHashSet();
+        var partesDividas = (await db.PagamentosVenda.AsNoTracking()
+                .Where(p => db.Vendas.Any(v => v.Id == p.VendaId && v.DataHora >= turno.DataAbertura && v.DataHora <= fim && !v.Cancelada))
+                .Select(p => new { p.VendaId, p.Forma, p.ValorCentavos }).ToListAsync())
+            .Where(p => idsValidas.Contains(p.VendaId)).ToList();
+        var idsDivididas = partesDividas.Select(p => p.VendaId).ToHashSet();
         // O que entrou pela forma (a parte paga com vale-troca não é dinheiro: não entra em gaveta, maquininha nem Pix).
-        long Soma(params FormaPagamento[] formas) => validas.Where(v => formas.Contains(v.FormaPagamento)).Sum(v => v.Pago);
+        long Soma(params FormaPagamento[] formas) =>
+            validas.Where(v => !idsDivididas.Contains(v.Id) && formas.Contains(v.FormaPagamento)).Sum(v => v.Pago)
+            + partesDividas.Where(p => formas.Contains(p.Forma)).Sum(p => p.ValorCentavos);
 
         var movimentos = (await db.MovimentosCaixa.AsNoTracking().Where(m => m.TurnoId == turno.Id).ToListAsync())
             .OrderBy(m => m.DataHora).ThenBy(m => m.Id).ToList();

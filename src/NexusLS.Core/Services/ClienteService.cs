@@ -114,7 +114,7 @@ public partial class ClienteService
     public async Task<HistoricoCliente> HistoricoAsync(int clienteId)
     {
         await using var db = await _fabrica.CreateDbContextAsync();
-        var vendas = await db.Vendas.AsNoTracking().Include(v => v.Itens)
+        var vendas = await db.Vendas.AsNoTracking().Include(v => v.Pagamentos).Include(v => v.Itens)
             .Where(v => v.ClienteId == clienteId)
             .OrderByDescending(v => v.DataHora).ThenByDescending(v => v.Id)
             .ToListAsync();
@@ -124,7 +124,7 @@ public partial class ClienteService
             vendas,
             validas.Count,
             validas.Sum(v => v.TotalCentavos),
-            validas.Where(v => v.FormaPagamento == FormaPagamento.APrazo).Sum(v => v.TotalCentavos),
+            validas.Sum(v => v.ValorAPrazoCentavos),
             validas.Count == 0 ? null : validas.Max(v => v.DataHora));
     }
 
@@ -153,7 +153,7 @@ public partial class ClienteService
     internal static async Task<ContaCliente> ContaAsync(PdvDbContext db, int clienteId)
     {
         var vendas = await db.Vendas.AsNoTracking()
-            .Where(v => v.ClienteId == clienteId && v.FormaPagamento == FormaPagamento.APrazo).ToListAsync();
+            .Where(v => v.ClienteId == clienteId && (v.FormaPagamento == FormaPagamento.APrazo || v.PrazoParteCentavos > 0)).ToListAsync();
         var pagamentos = await db.PagamentosCliente.AsNoTracking().Where(p => p.ClienteId == clienteId).ToListAsync();
         var ids = vendas.Select(v => v.Id).ToList();
         var ajustes = await db.AjustesTitulosPrazo.AsNoTracking().Where(a => ids.Contains(a.VendaId)).ToListAsync();
@@ -168,7 +168,7 @@ public partial class ClienteService
     {
         await using var db = await _fabrica.CreateDbContextAsync();
         var vendas = await db.Vendas.AsNoTracking()
-            .Where(v => v.ClienteId != null && v.FormaPagamento == FormaPagamento.APrazo).ToListAsync();
+            .Where(v => v.ClienteId != null && (v.FormaPagamento == FormaPagamento.APrazo || v.PrazoParteCentavos > 0)).ToListAsync();
         if (vendas.Count == 0) return new Dictionary<int, ContaCliente>();
         var pagamentos = await db.PagamentosCliente.AsNoTracking().ToListAsync();
         var ajustes = await db.AjustesTitulosPrazo.AsNoTracking().ToListAsync();

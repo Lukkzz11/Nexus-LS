@@ -16,6 +16,7 @@ public class PdvDbContext : DbContext
     public DbSet<MovimentacaoEstoque> Movimentacoes => Set<MovimentacaoEstoque>();
     public DbSet<Venda> Vendas => Set<Venda>();
     public DbSet<ItemVenda> ItensVenda => Set<ItemVenda>();
+    public DbSet<PagamentoVenda> PagamentosVenda => Set<PagamentoVenda>();
     public DbSet<Cliente> Clientes => Set<Cliente>();
     public DbSet<ConfiguracaoLoja> ConfiguracoesLoja => Set<ConfiguracaoLoja>();
     public DbSet<PagamentoCliente> PagamentosCliente => Set<PagamentoCliente>();
@@ -191,6 +192,7 @@ public class PdvDbContext : DbContext
         modelBuilder.Entity<Venda>(e =>
         {
             e.HasMany(v => v.Itens).WithOne().HasForeignKey(i => i.VendaId);
+            e.HasMany(v => v.Pagamentos).WithOne().HasForeignKey(p => p.VendaId).OnDelete(DeleteBehavior.Cascade);
             e.HasOne(v => v.Cliente).WithMany().HasForeignKey(v => v.ClienteId).OnDelete(DeleteBehavior.Restrict);
             e.HasIndex(v => v.DataHora);
             // Consultas do caixa/relatórios filtram período e ignoram (ou separam) canceladas.
@@ -201,6 +203,12 @@ public class PdvDbContext : DbContext
             e.Property(v => v.CanceladoPor).HasMaxLength(80);
             e.HasOne<ValeTroca>().WithMany().HasForeignKey(v => v.ValeTrocaId).OnDelete(DeleteBehavior.Restrict);
             e.HasIndex(v => v.ValeTrocaId);
+        });
+
+        modelBuilder.Entity<PagamentoVenda>(e =>
+        {
+            e.HasIndex(p => p.VendaId);
+            e.HasIndex(p => p.Forma);
         });
 
         modelBuilder.Entity<ItemVenda>(e =>

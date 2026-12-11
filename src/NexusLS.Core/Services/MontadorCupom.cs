@@ -167,17 +167,29 @@ public static class MontadorCupom
         if (loja.CupomMostrarPagamento)
         {
             if (modelo != ModeloCupom.Economico) linhas.Add(traco);
+            var rotuloForma = lay.Rotulo("pagamento", modelo == ModeloCupom.Comprovante ? "FORMA DE PGTO.:" : enxuto ? "Pgto:" : "Forma de Pagamento:");
+            if (venda.Dividida)
+            {
+                linhas.AddRange(Quebrar($"{rotuloForma} DIVIDIDO", largura));
+                foreach (var parte in venda.Partes())
+                {
+                    var nome = SelecaoPagamento.Nome(parte.Forma) + (parte.Forma == FormaPagamento.CartaoCredito && parte.Parcelas > 1 ? $" {parte.Parcelas}x" : "");
+                    linhas.Add(DuasPontas(nome, Reais(parte.ValorCentavos), largura));
+                }
+            }
+            else
+            {
             var forma = SelecaoPagamento.Nome(venda.FormaPagamento).ToUpper(new CultureInfo("pt-BR"));
             if (venda.FormaPagamento == FormaPagamento.CartaoCredito && venda.Parcelas > 1)
                 forma += $" {venda.Parcelas}x";
-            var rotuloForma = lay.Rotulo("pagamento", modelo == ModeloCupom.Comprovante ? "FORMA DE PGTO.:" : enxuto ? "Pgto:" : "Forma de Pagamento:");
             linhas.AddRange(Quebrar($"{rotuloForma} {forma}", largura));
-            if (venda.FormaPagamento == FormaPagamento.Dinheiro && venda.ValorRecebidoCentavos is long recebido && venda.TrocoCentavos > 0)
+            }
+            if ((venda.FormaPagamento == FormaPagamento.Dinheiro || venda.Dividida) && venda.ValorRecebidoCentavos is long recebido && venda.TrocoCentavos > 0)
             {
                 linhas.Add(DuasPontas(lay.Rotulo("recebido", modelo == ModeloCupom.Comprovante ? "Valor Recebido:" : "Recebido:"), Reais(recebido), largura));
                 linhas.Add(DuasPontas(lay.Rotulo("troco", "TROCO:"), Reais(venda.TrocoCentavos), largura));
             }
-            if (venda.FormaPagamento == FormaPagamento.CartaoCredito && venda.Parcelas > 1)
+            if (!venda.Dividida && venda.FormaPagamento == FormaPagamento.CartaoCredito && venda.Parcelas > 1)
                 linhas.Add(DuasPontas($"{venda.Parcelas}x de", Reais(PrimeiraParcela(venda.ValorPagoCentavos, venda.Parcelas)), largura));
         }
 
