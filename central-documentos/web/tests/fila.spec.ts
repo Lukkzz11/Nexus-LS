@@ -15,9 +15,9 @@ test("mostra tipo, dados e nome sugerido; envia com o nome editado e os metadado
   await page.getByTestId("entrada-arquivos").setInputFiles({ name: "IMG_2034.pdf", mimeType: "application/pdf", buffer: pdf });
   await expect(page.locator(".ia-tipo")).toContainText("Nota fiscal");
   await expect(page.locator(".ia-tipo")).toContainText("93%");
-  await expect(page.locator(".ia-dados")).toContainText("ACME Ltda");
-  await expect(page.locator(".ia-dados")).toContainText("11/12/2026");
-  await expect(page.locator(".ia-dados")).toContainText("R$");
+  await expect(page.locator(".ia-dados").first()).toContainText("ACME Ltda");
+  await expect(page.locator(".ia-dados").first()).toContainText("11/12/2026");
+  await expect(page.locator(".ia-dados").first()).toContainText("R$");
   await expect(page.locator(".aviso-mini")).toContainText("Parece já enviado");
   const nome = page.getByLabel("Nome do arquivo");
   await expect(nome).toHaveValue("NF_ACME-Ltda_2026-12-11.pdf");
