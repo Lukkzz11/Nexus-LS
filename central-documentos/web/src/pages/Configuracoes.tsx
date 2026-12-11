@@ -3,6 +3,7 @@ import { useSearchParams } from "react-router-dom";
 import { api } from "../lib/api";
 import { escolherPasta } from "../lib/picker";
 import { useDrive } from "../lib/useDrive";
+import PastasConfig from "../components/PastasConfig";
 
 const AVISOS: Record<string, [string, "ok" | "erro"]> = {
   ok: ["Google Drive conectado. Agora escolha a pasta principal.", "ok"],
@@ -58,6 +59,7 @@ export default function Configuracoes() {
           <button className="btn-primario" disabled={ocupado || !status} onClick={() => void conectar()}>Conectar Google Drive</button>
         </>)}
       </div>
+      {status?.conectado && status.pastaPrincipal && <PastasConfig />}
     </section>
   );
 }
