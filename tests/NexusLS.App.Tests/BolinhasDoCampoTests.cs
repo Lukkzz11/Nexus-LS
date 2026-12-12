@@ -54,14 +54,14 @@ public sealed class BolinhasDoCampoTests
     }
 
     [Fact]
-    public void Campo_de_PIN_mostra_quatro_bolinhas_desde_o_comeco_e_o_do_login_fica_de_fora()
+    public void Campo_de_PIN_comeca_sem_bolinhas_e_o_do_login_fica_de_fora()
     {
         Capturador.Rodar(() =>
         {
             var (janela, campo) = Janela("PIN");
             janela.Show();
             BolinhasDoCampo.Ligar(campo);
-            Assert.Equal(4, FilhosVisuais<PontosDoPin>(AdornerLayer.GetAdornerLayer(campo)!).Single().Children.Count);
+            Assert.Empty(FilhosVisuais<PontosDoPin>(AdornerLayer.GetAdornerLayer(campo)!).Single().Children);
             janela.Close();
 
             var (j2, proprio) = Janela("PIN");

@@ -127,19 +127,19 @@ public sealed class MovimentosTests
     }
 
     [Fact]
-    public void Pontos_do_pin_enchem_com_minimo_de_quatro()
+    public void Pontos_do_pin_aparecem_so_ao_digitar()
     {
         Capturador.Rodar(() =>
         {
             var p = new NexusLS.App.Views.PontosDoPin();
-            Assert.Equal(4, p.Children.Count);
+            Assert.Empty(p.Children); // começa limpo
             p.Mostrar(2);
             Assert.Equal(2, p.Cheios);
-            Assert.Equal(4, p.Children.Count);
+            Assert.Equal(2, p.Children.Count);
             p.Mostrar(6);
             Assert.Equal(6, p.Children.Count);
             p.Mostrar(0);
-            Assert.Equal(4, p.Children.Count);
+            Assert.Empty(p.Children);
         });
     }
 
