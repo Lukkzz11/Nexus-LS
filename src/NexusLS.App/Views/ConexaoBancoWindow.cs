@@ -52,9 +52,13 @@ public sealed class ConexaoBancoWindow : Window
         _erp = erp ?? PadraoDoPrograma(s => s.ErpConfig);
         _contaErp = contaErp ?? PadraoDoPrograma(s => s.ContaErp);
         Title = "Nexus LS · Conexão com a nuvem";
-        Width = 840;
-        Height = 560;
-        ResizeMode = ResizeMode.NoResize;
+        // Maior (era 840x560 e ficava apertada) e redimensionável; nunca maior que a área útil da tela.
+        var area = SystemParameters.WorkArea;
+        Width = Math.Min(1120, area.Width - 40);
+        Height = Math.Min(780, area.Height - 40);
+        MinWidth = Math.Min(900, Width);
+        MinHeight = Math.Min(620, Height);
+        ResizeMode = ResizeMode.CanResize;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
         SetResourceReference(BackgroundProperty, "CorFundo");
         SetResourceReference(ForegroundProperty, "CorTexto");
