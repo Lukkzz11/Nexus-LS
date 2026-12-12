@@ -16,7 +16,9 @@ import { ErroDrive, clienteDoUsuario, desconectar, lerState, salvarConexao, urlD
 
 const app = express();
 const WEB = process.env.WEB_ORIGIN ?? "http://localhost:5180";
-app.use(cors({ origin: WEB }));
+// Site (Vercel) + app Android (Capacitor usa https://localhost). WEB_ORIGIN aceita vários endereços separados por vírgula.
+const ORIGENS = [...WEB.split(",").map((x) => x.trim()).filter(Boolean), "https://localhost", "capacitor://localhost"];
+app.use(cors({ origin: ORIGENS }));
 app.disable("x-powered-by");
 app.use((_q, res, next) => { res.setHeader("X-Content-Type-Options", "nosniff"); res.setHeader("Referrer-Policy", "no-referrer"); res.setHeader("Cache-Control", "no-store"); next(); });
 app.use(express.json({ limit: "1mb" }));
@@ -46,7 +48,7 @@ app.post("/api/drive/conectar", exigirLogin, limitarApi, (req, res) => {
 
 // Retorno do Google (navegador do usuário): sem login Firebase; confiança vem do "state" assinado.
 app.get("/api/drive/callback", async (req, res) => {
-  const destino = (q: string) => res.redirect(`${WEB}/configuracoes?${q}`);
+  const destino = (q: string) => res.redirect(`${ORIGENS[0]}/configuracoes?${q}`);
   if (req.query.error) return destino("drive=negado");
   const uid = lerState(String(req.query.state ?? ""));
   if (!uid) return destino("drive=state_invalido");
