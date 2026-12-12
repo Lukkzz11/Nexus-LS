@@ -1,0 +1,34 @@
+# Blueprint do Render: cria a API da Central de Documentos a partir deste repositório.
+services:
+  - type: web
+    name: central-documentos-api
+    runtime: node
+    plan: free
+    rootDir: central-documentos/server
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /api/saude
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: WEB_ORIGIN
+        value: https://central-documentos-gamma.vercel.app
+      - key: FIREBASE_PROJECT_ID
+        value: pdv---lifesurf
+      - key: IA_PROVEDOR
+        value: anthropic
+      # Segredos: você cola no painel do Render (nunca no repositório)
+      - key: FIREBASE_SERVICE_ACCOUNT_JSON
+        sync: false
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: GOOGLE_CLIENT_SECRET
+        sync: false
+      - key: GOOGLE_REDIRECT_URI
+        sync: false
+      - key: GOOGLE_PICKER_API_KEY
+        sync: false
+      - key: TOKEN_ENC_KEY
+        sync: false
+      - key: ANTHROPIC_API_KEY
+        sync: false
