@@ -1,6 +1,5 @@
 import { auth } from "./firebase";
-
-const BASE = import.meta.env.VITE_API_URL ?? "http://localhost:8787";
+import { enderecoApi } from "./nativo";
 
 export class ErroApi extends Error {
   constructor(public status: number, public codigo: string | undefined, msg: string) { super(msg); }
@@ -10,7 +9,7 @@ export async function api<T>(caminho: string, opcoes: { metodo?: string; corpo?:
   const token = await auth.currentUser?.getIdToken();
   let r: Response;
   try {
-    r = await fetch(BASE + caminho, {
+    r = await fetch(enderecoApi() + caminho, {
       method: opcoes.metodo ?? (opcoes.corpo ? "POST" : "GET"),
       headers: { ...(opcoes.corpo instanceof FormData ? {} : { "Content-Type": "application/json" }), Authorization: `Bearer ${token}` },
       body: opcoes.corpo ? (opcoes.corpo instanceof FormData ? opcoes.corpo : JSON.stringify(opcoes.corpo)) : undefined,

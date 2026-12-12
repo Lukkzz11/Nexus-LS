@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { mensagemErro, useAuth } from "../lib/auth";
+import { ehApp, enderecoSalvo, salvarEnderecoApi } from "../lib/nativo";
 
 export default function Login() {
   const { entrarEmail, entrarGoogle, recuperarSenha } = useAuth();
@@ -8,6 +9,7 @@ export default function Login() {
   const [erro, setErro] = useState("");
   const [info, setInfo] = useState("");
   const [ocupado, setOcupado] = useState(false);
+  const [servidor, setServidor] = useState(enderecoSalvo());
 
   async function executar(f: () => Promise<void>) {
     setErro(""); setInfo(""); setOcupado(true);
@@ -34,8 +36,15 @@ export default function Login() {
         {erro && <p className="erro" role="alert">{erro}</p>}
         {info && <p className="ok" role="status">{info}</p>}
         <button className="btn-primario" disabled={ocupado}>{ocupado ? "Entrando…" : "Entrar"}</button>
-        <button type="button" className="btn-secundario" disabled={ocupado} onClick={() => void executar(entrarGoogle)}>Entrar com Google</button>
+        {!ehApp && <button type="button" className="btn-secundario" disabled={ocupado} onClick={() => void executar(entrarGoogle)}>Entrar com Google</button>}
         <button type="button" className="btn-texto" onClick={recuperar}>Esqueci minha senha</button>
+        {ehApp && (
+          <details>
+            <summary className="suave">Endereço do servidor</summary>
+            <label>Servidor (https://…)<input inputMode="url" value={servidor} onChange={(e) => setServidor(e.target.value)} /></label>
+            <button type="button" className="btn-secundario" onClick={() => { try { setServidor(salvarEnderecoApi(servidor)); setInfo("Endereço do servidor salvo."); setErro(""); } catch (e) { setErro((e as Error).message); } }}>Salvar endereço</button>
+          </details>
+        )}
       </form>
     </div>
   );
