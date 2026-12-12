@@ -19,9 +19,13 @@ public partial class PdvViewModel
         {
             OpcoesSucesso.Add(new OpcaoViewModel("Reimprimir cupom"));
             OpcoesSucesso.Add(new OpcaoViewModel("Nova venda"));
+            OpcoesSucessoExtras.Add(new OpcaoViewModel("Enviar no WhatsApp (F7)"));
+            OpcoesSucessoExtras.Add(new OpcaoViewModel("Cupom de presente (F6)"));
         }
         OpcoesSucesso[0].Selecionada = _sucessoSel.Opcao == OpcaoSucesso.Reimprimir;
         OpcoesSucesso[1].Selecionada = _sucessoSel.Opcao == OpcaoSucesso.NovaVenda;
+        OpcoesSucessoExtras[0].Selecionada = _sucessoSel.Opcao == OpcaoSucesso.WhatsApp;
+        OpcoesSucessoExtras[1].Selecionada = _sucessoSel.Opcao == OpcaoSucesso.Presente;
     }
 
     private void NovaVenda()

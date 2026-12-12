@@ -882,7 +882,7 @@
                                Text="← → ↑ ↓ trocam a forma (no crédito, ↑ ↓ mudam as parcelas) · Enter finaliza a venda · Esc volta à busca" />
                     <TextBlock Style="{StaticResource DicaModal}" Text="F6 usa um vale-troca (abate do total)"
                                Visibility="{Binding AceitaVale, Converter={StaticResource BoolVis}}" />
-                    <TextBlock Style="{StaticResource DicaModal}" Text="F9 divide o pagamento em mais de uma forma (ex.: dinheiro + Pix)" />
+                    <TextBlock Style="{StaticResource DicaModal}" Text="+ (ou F9) divide o pagamento em mais de uma forma (ex.: dinheiro + Pix)" />
                 </StackPanel>
             </Border>
 
@@ -1098,15 +1098,42 @@
                             </ItemsPanelTemplate>
                         </ItemsControl.ItemsPanel>
                     </ItemsControl>
-                    <UniformGrid Columns="2" Margin="5,2,5,0">
-                        <Button Content="Enviar no WhatsApp (F7)" Command="{Binding EnviarWhatsAppCommand}"
-                                Style="{StaticResource BotaoSecundario}" Focusable="False" Height="52" Margin="0,0,5.5,0" />
-                        <Button Content="Cupom de presente (F6)" Command="{Binding ImprimirPresenteCommand}"
-                                Style="{StaticResource BotaoSecundario}" Focusable="False" Height="52" Margin="5.5,0,0,0" />
+                    <!-- segunda fileira: dá para descer até ela com a seta para baixo -->
+                    <UniformGrid Columns="2" Margin="0,2,0,0">
+                        <Border x:Name="BtWhats" Margin="5" Padding="8" CornerRadius="8" BorderThickness="2" Cursor="Hand"
+                                BorderBrush="{DynamicResource CorBorda}" Background="{DynamicResource CorPainel}"
+                                MouseLeftButtonUp="Whats_Click" DataContext="{Binding OpcoesSucessoExtras[0]}">
+                            <TextBlock Text="{Binding Texto}" FontSize="15" FontWeight="SemiBold" TextAlignment="Center" Foreground="{DynamicResource CorTexto}" />
+                            <Border.Style>
+                                <Style TargetType="Border">
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding Selecionada}" Value="True">
+                                            <Setter Property="BorderBrush" Value="{DynamicResource CorPrimaria}" />
+                                            <Setter Property="Background" Value="{DynamicResource CorSelecao}" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Border.Style>
+                        </Border>
+                        <Border x:Name="BtPresente" Margin="5" Padding="8" CornerRadius="8" BorderThickness="2" Cursor="Hand"
+                                BorderBrush="{DynamicResource CorBorda}" Background="{DynamicResource CorPainel}"
+                                MouseLeftButtonUp="Presente_Click" DataContext="{Binding OpcoesSucessoExtras[1]}">
+                            <TextBlock Text="{Binding Texto}" FontSize="15" FontWeight="SemiBold" TextAlignment="Center" Foreground="{DynamicResource CorTexto}" />
+                            <Border.Style>
+                                <Style TargetType="Border">
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding Selecionada}" Value="True">
+                                            <Setter Property="BorderBrush" Value="{DynamicResource CorPrimaria}" />
+                                            <Setter Property="Background" Value="{DynamicResource CorSelecao}" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Border.Style>
+                        </Border>
                     </UniformGrid>
                     <TextBlock Text="{Binding Mensagem}" Style="{StaticResource TextoMensagem}" HorizontalAlignment="Center" />
                     <TextBlock Style="{StaticResource DicaModal}" TextAlignment="Center"
-                               Text="← → ↑ ↓ alternam · Enter confirma · F6 = presente · F7 = WhatsApp · Esc = nova venda" />
+                               Text="← → ↑ ↓ alternam (↓ chega ao WhatsApp e ao presente) · Enter confirma · F6 = presente · F7 = WhatsApp · Esc = nova venda" />
                 </StackPanel>
             </Border>
         </Grid>

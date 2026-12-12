@@ -13,7 +13,8 @@ namespace NexusLS.App.Aparencia;
 /// </summary>
 public static class GerenciadorDeDesempenho
 {
-    private static readonly Uri CaminhoLeve = new("pack://application:,,,/NexusLS;component/Resources/Leve.xaml", UriKind.Absolute);
+    // Criado só quando preciso: o esquema "pack:" só existe depois que há um Application (sem isso, o inicializador estático quebrava).
+    private static Uri CaminhoLeve => new("pack://application:,,,/NexusLS;component/Resources/Leve.xaml", UriKind.Absolute);
     private static ResourceDictionary? _leve;
     private static InfoComputador? _info;
 
