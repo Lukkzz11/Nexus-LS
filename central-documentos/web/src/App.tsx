@@ -2,6 +2,7 @@ import { Suspense, lazy } from "react";
 import { Navigate, Outlet, Route, Routes } from "react-router-dom";
 import { useAuth } from "./lib/auth";
 import Shell from "./components/Shell";
+import AvisoAtualizacao from "./components/AvisoAtualizacao";
 import Login from "./pages/Login";
 import Inicio from "./pages/Inicio";
 import Historico from "./pages/Historico";
@@ -25,6 +26,8 @@ function Protegida() {
 export default function App() {
   const { user, carregando } = useAuth();
   return (
+    <>
+    <AvisoAtualizacao />
     <Routes>
       <Route path="/entrar" element={!carregando && user ? <Navigate to="/" replace /> : <Login />} />
       {DevScanner && <Route path="/dev/scanner" element={<Suspense fallback={null}><DevScanner /></Suspense>} />}
@@ -38,5 +41,6 @@ export default function App() {
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
+    </>
   );
 }
