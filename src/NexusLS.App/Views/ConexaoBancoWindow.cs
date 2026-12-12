@@ -54,8 +54,8 @@ public sealed class ConexaoBancoWindow : Window
         Title = "Nexus LS · Conexão com a nuvem";
         // Maior (era 840x560 e ficava apertada) e redimensionável; nunca maior que a área útil da tela.
         var area = SystemParameters.WorkArea;
-        Width = Math.Min(1120, area.Width - 40);
-        Height = Math.Min(780, area.Height - 40);
+        Width = Math.Min(1400, area.Width - 40);
+        Height = Math.Min(940, area.Height - 30);
         MinWidth = Math.Min(900, Width);
         MinHeight = Math.Min(620, Height);
         ResizeMode = ResizeMode.CanResize;
@@ -187,7 +187,7 @@ public sealed class ConexaoBancoWindow : Window
         conteudoGaveta.Children.Add(_gavetaTitulo);
         conteudoGaveta.Children.Add(rodape);
         conteudoGaveta.Children.Add(new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Content = corpo });
-        var lateral = new Border { Width = 440, HorizontalAlignment = HorizontalAlignment.Right, Child = conteudoGaveta, RenderTransform = _deslocaGaveta,
+        var lateral = new Border { Width = 640, HorizontalAlignment = HorizontalAlignment.Right, Child = conteudoGaveta, RenderTransform = _deslocaGaveta,
             Effect = new System.Windows.Media.Effects.DropShadowEffect { BlurRadius = 30, ShadowDepth = 0, Opacity = 0.35 } };
         lateral.SetResourceReference(Border.BackgroundProperty, "CorPainel");
         var veu = new Border { Background = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromArgb(0x66, 0x0F, 0x17, 0x2A)) };

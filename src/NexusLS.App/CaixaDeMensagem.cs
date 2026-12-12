@@ -156,7 +156,8 @@ public sealed class JanelaMensagem : Window
             if (!GerenciadorDeDesempenho.AnimacoesAtivas) return;
             var dur = TimeSpan.FromMilliseconds(180);
             moldura.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, dur));
-            var esc = (ScaleTransform)moldura.RenderTransform;
+            // Outro efeito da janela pode ter trocado o RenderTransform: nunca assumir o tipo (isso causava "Specified cast is not valid").
+            if (moldura.RenderTransform is not ScaleTransform { IsFrozen: false } esc) { esc = new ScaleTransform(1, 1); moldura.RenderTransform = esc; }
             var pulo = new DoubleAnimation(0.94, 1, dur) { EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut } };
             esc.BeginAnimation(ScaleTransform.ScaleXProperty, pulo);
             esc.BeginAnimation(ScaleTransform.ScaleYProperty, pulo);

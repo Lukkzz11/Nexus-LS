@@ -82,14 +82,46 @@ public sealed class LoginWindow : Window
         _painelEntrada.Children.Add(Rotulo("Quem está entrando?"));
         _painelEntrada.Children.Add(_cartoes);
         _painelEntrada.Children.Add(_lista);
-        _painelEntrada.Children.Add(Rotulo("PIN"));
+        var rotuloPin = Rotulo("PIN");
+        _painelEntrada.Children.Add(rotuloPin);
         // 8.3: os pontinhos dentro da caixa do PIN enchem a cada número; PIN errado faz a caixa tremer.
         _pin.Padding = new Thickness(12, 0, 120, 0);
         _pin.Tag = BolinhasDoCampo.Proprias; // o login tem os pontinhos próprios
         _pin.PasswordChar = ' ';
         _pin.CaretBrush = Brushes.Transparent;
         _pin.PasswordChanged += (_, _) => _pontos.Mostrar(_pin.Password.Length);
-        _painelEntrada.Children.Add(new Grid { Children = { _pin, _pontos } });
+        var caixaPin = new Grid { Children = { _pin, _pontos } };
+        _painelEntrada.Children.Add(caixaPin);
+        // Dá para ver se a caixa está pronta: em foco, a barra inteira acende (borda e brilho azuis) e o rótulo avisa;
+        // sem foco, ela fica apagada. Clicar em qualquer ponto da barra põe o foco nela e faz um pulso.
+        var brilho = new System.Windows.Media.Effects.DropShadowEffect { BlurRadius = 18, ShadowDepth = 0, Opacity = 0 };
+        _pin.Effect = brilho;
+        void Atualizar()
+        {
+            var pronto = _pin.IsKeyboardFocused;
+            if (TryFindResource("CorPrimaria") is SolidColorBrush azul) brilho.Color = azul.Color;
+            rotuloPin.Text = pronto ? "PIN · pronto, pode digitar" : "PIN · clique na barra para digitar";
+            if (pronto) { rotuloPin.SetResourceReference(TextBlock.ForegroundProperty, "CorPrimaria"); _pin.BorderThickness = new Thickness(2); _pin.SetResourceReference(Control.BorderBrushProperty, "CorPrimaria"); }
+            else { rotuloPin.SetResourceReference(TextBlock.ForegroundProperty, "CorTextoSuave"); _pin.BorderThickness = new Thickness(1); _pin.ClearValue(Control.BorderBrushProperty); }
+            _pin.Opacity = pronto ? 1 : 0.75;
+            if (NexusLS.App.Aparencia.GerenciadorDeDesempenho.AnimacoesAtivas)
+                brilho.BeginAnimation(System.Windows.Media.Effects.DropShadowEffect.OpacityProperty, new System.Windows.Media.Animation.DoubleAnimation(pronto ? 0.85 : 0, TimeSpan.FromMilliseconds(220)));
+            else brilho.Opacity = pronto ? 0.85 : 0;
+        }
+        _pin.GotKeyboardFocus += (_, _) => Atualizar();
+        _pin.LostKeyboardFocus += (_, _) => Atualizar();
+        caixaPin.PreviewMouseLeftButtonDown += (_, _) =>
+        {
+            if (!_pin.IsKeyboardFocused) _pin.Focus();
+            if (NexusLS.App.Aparencia.GerenciadorDeDesempenho.AnimacoesAtivas)
+            {
+                var esc = new ScaleTransform(1, 1); caixaPin.RenderTransformOrigin = new Point(0.5, 0.5); caixaPin.RenderTransform = esc;
+                var pulso = new System.Windows.Media.Animation.DoubleAnimation(1, 1.025, TimeSpan.FromMilliseconds(110)) { AutoReverse = true };
+                esc.BeginAnimation(ScaleTransform.ScaleXProperty, pulso);
+                esc.BeginAnimation(ScaleTransform.ScaleYProperty, pulso);
+            }
+        };
+        Atualizar();
         _painelEntrada.Children.Add(_erro);
         _painelEntrada.Children.Add(_entrar);
         var rodape = new DockPanel { Margin = new Thickness(0, 14, 0, 0), LastChildFill = false };
