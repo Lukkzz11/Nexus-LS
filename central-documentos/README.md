@@ -10,3 +10,6 @@ No Firebase Authentication > Settings > Authorized domains, adicione o domínio 
 
 ## API (server)
 Precisa de hospedagem Node contínua (Render/Railway/Fly). Variáveis em `server/.env.example`.
+
+## Documentação completa
+Veja [RELATORIO.md](RELATORIO.md) (o que foi feito, variáveis, pendências externas, testes e limitações).

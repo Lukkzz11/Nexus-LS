@@ -5,7 +5,7 @@ function docNovoDono() { return request.auth != null && request.resource.data.ui
 
 // Guarda o refresh token cifrado: o navegador NUNCA lê; o status vem pela API do servidor.
 match /documentos_usuarios/{uid}      { allow read, write: if false; }
-match /documentos_configuracoes/{uid} { allow read, write: if request.auth != null && request.auth.uid == uid; }
+match /documentos_configuracoes/{uid} { allow read: if request.auth != null && request.auth.uid == uid; allow write: if false; }   // escrita só pelo servidor
 match /documentos_pastas/{id}         { allow read: if docDono(); allow write: if false; }   // escrita só pelo servidor
 match /documentos_historico/{id}      { allow read: if docDono(); allow write: if false; }
 match /documentos_operacoes/{id}      { allow read: if docDono(); allow write: if false; }
