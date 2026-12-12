@@ -8,16 +8,16 @@ using NexusLS.App.Aparencia;
 namespace NexusLS.App.Views;
 
 /// <summary>
-/// Os pontinhos do PIN (8.3): um por número (no mínimo 4), que enchem a cada dígito com um "pop". Fica dentro da
-/// caixa do PIN, à direita, só para mostrar quantos números já foram digitados.
+/// Os pontinhos do PIN (8.3): aparecem só quando a pessoa começa a digitar, um por número, e enchem com um "pop".
+/// Ficam dentro da caixa do PIN, só para mostrar quantos números já foram digitados.
 /// </summary>
 public sealed class PontosDoPin : StackPanel
 {
     public const int Minimo = 4;
     private int _cheios;
 
-    /// <summary>Quantos pontinhos vazios ficam à mostra mesmo sem nada digitado (4 no PIN; 0 nas senhas, que crescem a cada letra).</summary>
-    public int Reservados { get; set; } = Minimo;
+    /// <summary>Quantos pontinhos vazios ficam à mostra mesmo sem nada digitado. Zero: o campo começa limpo e os pontos surgem a cada dígito.</summary>
+    public int Reservados { get; set; } = 0;
 
     public PontosDoPin()
     {

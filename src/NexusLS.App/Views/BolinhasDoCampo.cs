@@ -24,8 +24,7 @@ public static class BolinhasDoCampo
         if (campo.Tag as string == Proprias || campo.GetValue(LigadoProperty) is true) return;
         if (AdornerLayer.GetAdornerLayer(campo) is not { } camada) return; // sem camada: fica o ● simples
         campo.SetValue(LigadoProperty, true);
-        var ehPin = (AutomationProperties.GetName(campo) ?? "").Contains("PIN", StringComparison.OrdinalIgnoreCase);
-        var pontos = new PontosDoPin { Reservados = ehPin ? PontosDoPin.Minimo : 0, HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(14, 0, 0, 0) };
+        var pontos = new PontosDoPin { Reservados = 0, HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(14, 0, 0, 0) };
         var adorno = new AdornoDePontos(campo, pontos);
         campo.PasswordChar = ' ';
         campo.CaretBrush = Brushes.Transparent;
