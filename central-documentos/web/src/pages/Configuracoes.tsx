@@ -1,3 +1,5 @@
+import { Browser } from "@capacitor/browser";
+import { ehApp } from "../lib/nativo";
 import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { api } from "../lib/api";
@@ -27,7 +29,11 @@ export default function Configuracoes() {
     setOcupado(true); setAviso(null);
     try { await f(); } catch (e) { setAviso([(e as Error).message, "erro"]); } finally { setOcupado(false); }
   }
-  const conectar = () => acao(async () => { window.location.href = (await api<{ url: string }>("/api/drive/conectar", { metodo: "POST" })).url; });
+  const conectar = () => acao(async () => {
+    const { url } = await api<{ url: string }>("/api/drive/conectar", { metodo: "POST" });
+    // O Google bloqueia login dentro de janelas embutidas: no app, abre no navegador do celular.
+    if (ehApp) { await Browser.open({ url }); setAviso(["Conclua a autorização no navegador e volte para o app.", "ok"]); } else window.location.href = url;
+  });
   const desconectar = () => acao(async () => {
     if (!window.confirm("Desconectar o Google Drive? Os arquivos já enviados continuam no Drive.")) return;
     await api("/api/drive/desconectar", { metodo: "POST" }); await recarregar();

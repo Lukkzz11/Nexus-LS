@@ -6,3 +6,4 @@ server/.env
 *.log
 test-results
 playwright-report
+apk/

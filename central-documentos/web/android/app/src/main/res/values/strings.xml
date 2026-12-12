@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Central de Documentos</string>
+    <string name="title_activity_main">Central de Documentos</string>
+    <string name="package_name">com.nexusls.centraldocumentos</string>
+    <string name="custom_url_scheme">com.nexusls.centraldocumentos</string>
+</resources>
