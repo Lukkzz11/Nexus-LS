@@ -175,7 +175,8 @@ public partial class PdvViewModel
             case ComandoTecla.F6:
                 _ = ExecutarOcupadoAsync(UsarValeAsync);
                 return true;
-            case ComandoTecla.F9: AbrirPagamentoDividido(); return true;
+            case ComandoTecla.F9:
+            case ComandoTecla.Mais: AbrirPagamentoDividido(); return true; // "+" soma formas: dinheiro + Pix
             case ComandoTecla.Esc: VoltarParaBusca(); return true;
             default: return false;
         }
@@ -196,16 +197,19 @@ public partial class PdvViewModel
     {
         switch (tecla)
         {
-            case ComandoTecla.Esquerda:
-            case ComandoTecla.Cima:
-                _sucessoSel.Esquerda(); AtualizarOpcoesSucesso(); return true;
-            case ComandoTecla.Direita:
-            case ComandoTecla.Baixo:
-                _sucessoSel.Direita(); AtualizarOpcoesSucesso(); return true;
+            case ComandoTecla.Esquerda: _sucessoSel.Esquerda(); AtualizarOpcoesSucesso(); return true;
+            case ComandoTecla.Direita: _sucessoSel.Direita(); AtualizarOpcoesSucesso(); return true;
+            case ComandoTecla.Cima: _sucessoSel.Cima(); AtualizarOpcoesSucesso(); return true;
+            case ComandoTecla.Baixo: _sucessoSel.Baixo(); AtualizarOpcoesSucesso(); return true;
             case ComandoTecla.Enter:
                 if (DateTime.UtcNow - _sucessoDesde < _tempoMinimoSucesso) return true; // Enter apressado: engole
-                if (_sucessoSel.Opcao == OpcaoSucesso.NovaVenda) NovaVenda();
-                else _ = ExecutarOcupadoAsync(ReimprimirCupomAsync);
+                switch (_sucessoSel.Opcao)
+                {
+                    case OpcaoSucesso.NovaVenda: NovaVenda(); break;
+                    case OpcaoSucesso.WhatsApp: EnviarWhatsAppCommand.Execute(null); break;
+                    case OpcaoSucesso.Presente: ImprimirPresenteCommand.Execute(null); break;
+                    default: _ = ExecutarOcupadoAsync(ReimprimirCupomAsync); break;
+                }
                 return true;
             case ComandoTecla.F6: ImprimirPresenteCommand.Execute(null); return true;
             case ComandoTecla.F7: EnviarWhatsAppCommand.Execute(null); return true;

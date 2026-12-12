@@ -299,6 +299,20 @@ public class SelecaoSucessoTests
         Assert.True(s.Direita());
         Assert.Equal(OpcaoSucesso.NovaVenda, s.Opcao);
     }
+
+    [Fact]
+    public void Seta_para_baixo_chega_ao_whatsapp_e_ao_cupom_de_presente_e_volta_com_a_de_cima()
+    {
+        var s = new SelecaoSucesso();            // Nova venda (fileira de cima, à direita)
+        Assert.True(s.Baixo());
+        Assert.Equal(OpcaoSucesso.Presente, s.Opcao);
+        Assert.False(s.Baixo());                 // já está na última fileira
+        Assert.True(s.Esquerda());
+        Assert.Equal(OpcaoSucesso.WhatsApp, s.Opcao);
+        Assert.True(s.Cima());
+        Assert.Equal(OpcaoSucesso.Reimprimir, s.Opcao);
+        Assert.False(s.Cima());
+    }
 }
 
 public class EscolhaNaBuscaTests

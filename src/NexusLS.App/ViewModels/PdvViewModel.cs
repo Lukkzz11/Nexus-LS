@@ -11,7 +11,7 @@ namespace NexusLS.App.ViewModels;
 public enum EtapaPdv { Busca, Tamanho, Quantidade, Desconto, Pagamento, Sucesso, Troca, MaisTamanhos, PagamentoDividido }
 
 /// <summary>As teclas que o fluxo entende. A tela traduz as teclas do WPF para estas.</summary>
-public enum ComandoTecla { Enter, Esc, Esquerda, Direita, Cima, Baixo, F10, Espaco, F6, F7, F9 }
+public enum ComandoTecla { Enter, Esc, Esquerda, Direita, Cima, Baixo, F10, Espaco, F6, F7, F9, Mais }
 
 /// <summary>Para onde o ViewModel pede que o cursor vá (a tela é quem sabe mexer no foco).</summary>
 public enum AlvoFoco { Busca, Modal, Quantidade, Desconto, ValorRecebido, Cliente, MaisTamanhos, ValorDividido }
@@ -81,6 +81,8 @@ public partial class PdvViewModel : ViewModelBase, IEditorCarrinho
     public ObservableCollection<OpcaoViewModel> OpcoesPagamento { get; } = new();
     public ObservableCollection<OpcaoViewModel> OpcoesParcela { get; } = new();
     public ObservableCollection<OpcaoViewModel> OpcoesSucesso { get; } = new();
+    /// <summary>A segunda fileira da tela de sucesso: Enviar no WhatsApp e Cupom de presente (dá para descer até elas com ↓).</summary>
+    public ObservableCollection<OpcaoViewModel> OpcoesSucessoExtras { get; } = new();
     public ObservableCollection<Cliente> ClientesResultado { get; } = new();
 
     /// <summary>A tela define como perguntar "tem certeza?" ao operador (assim o ViewModel não depende de MessageBox).</summary>

@@ -341,18 +341,23 @@ public sealed class FluxoPdvTeclado : IDisposable
     }
 
     [Fact]
-    public async Task Cima_e_baixo_alternam_as_opcoes_da_tela_de_sucesso()
+    public async Task Baixo_desce_para_whatsapp_e_presente_e_cima_volta()
     {
         await PrepararAsync();
         await AdicionarAsync("Boné", 0, 1);
         Tecla(ComandoTecla.Enter, ComandoTecla.Enter, ComandoTecla.Enter);
         await AteAsync(() => _vm.Etapa == EtapaPdv.Sucesso, "sucesso");
-        var antes = _vm.OpcoesSucesso.ToList().FindIndex(o => o.Selecionada);
+        Assert.True(_vm.OpcoesSucesso[1].Selecionada);          // nasce em "Nova venda"
+
+        Tecla(ComandoTecla.Baixo);
+        Assert.True(_vm.OpcoesSucessoExtras[1].Selecionada);    // desceu para "Cupom de presente"
+        Assert.False(_vm.OpcoesSucesso[1].Selecionada);
+
+        Tecla(ComandoTecla.Esquerda);
+        Assert.True(_vm.OpcoesSucessoExtras[0].Selecionada);    // "Enviar no WhatsApp"
 
         Tecla(ComandoTecla.Cima);
-        var depois = _vm.OpcoesSucesso.ToList().FindIndex(o => o.Selecionada);
-
-        Assert.NotEqual(antes, depois);
+        Assert.True(_vm.OpcoesSucesso[0].Selecionada);          // voltou para "Reimprimir cupom"
     }
 
     // ---------- desconto ----------

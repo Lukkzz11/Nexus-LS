@@ -192,6 +192,10 @@ public partial class PdvView : UserControl
             case Key.F9 when vm.Etapa == EtapaPdv.Pagamento:
                 e.Handled = vm.ProcessarTecla(ComandoTecla.F9);
                 return;
+            // "+" (do teclado numérico ou da linha de cima) divide o pagamento em mais de uma forma: mais fácil que o F9.
+            case Key.Add or Key.OemPlus when vm.Etapa == EtapaPdv.Pagamento && !vm.EmAPrazo:
+                e.Handled = vm.ProcessarTecla(ComandoTecla.Mais);
+                return;
             case Key.F7 when vm.Etapa == EtapaPdv.Sucesso:
                 e.Handled = vm.ProcessarTecla(ComandoTecla.F7);
                 return;
@@ -276,5 +280,15 @@ public partial class PdvView : UserControl
             e.Handled = vm.ProcessarTecla(ComandoTecla.Enter);
         else if (e.Key == Key.Escape)
             e.Handled = vm.ProcessarTecla(ComandoTecla.Esc);
+    }
+
+    private void Whats_Click(object sender, System.Windows.Input.MouseButtonEventArgs e)
+    {
+        if (DataContext is PdvViewModel vm) vm.EnviarWhatsAppCommand.Execute(null);
+    }
+
+    private void Presente_Click(object sender, System.Windows.Input.MouseButtonEventArgs e)
+    {
+        if (DataContext is PdvViewModel vm) vm.ImprimirPresenteCommand.Execute(null);
     }
 }

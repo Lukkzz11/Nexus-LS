@@ -312,24 +312,28 @@ public class SelecaoPagamento
         ValeTrocaCodigo: ValeCodigo);
 }
 
-public enum OpcaoSucesso { Reimprimir, NovaVenda }
+public enum OpcaoSucesso { Reimprimir, NovaVenda, WhatsApp, Presente }
 
-/// <summary>Tela de sucesso: [Reimprimir cupom] [Nova venda]. Já nasce em "Nova venda": Enter, Enter segue a próxima venda.</summary>
+/// <summary>
+/// Tela de sucesso, em duas fileiras: [Reimprimir cupom] [Nova venda] e embaixo [Enviar no WhatsApp] [Cupom de presente].
+/// Já nasce em "Nova venda": Enter, Enter segue a próxima venda. ← → andam na fileira; ↑ ↓ trocam de fileira.
+/// </summary>
 public class SelecaoSucesso
 {
     public OpcaoSucesso Opcao { get; private set; } = OpcaoSucesso.NovaVenda;
 
-    public bool Esquerda()
+    private bool Mover(OpcaoSucesso para)
     {
-        if (Opcao == OpcaoSucesso.Reimprimir) return false;
-        Opcao = OpcaoSucesso.Reimprimir;
+        if (Opcao == para) return false;
+        Opcao = para;
         return true;
     }
 
-    public bool Direita()
-    {
-        if (Opcao == OpcaoSucesso.NovaVenda) return false;
-        Opcao = OpcaoSucesso.NovaVenda;
-        return true;
-    }
+    public bool Esquerda() => Mover(Opcao switch { OpcaoSucesso.NovaVenda => OpcaoSucesso.Reimprimir, OpcaoSucesso.Presente => OpcaoSucesso.WhatsApp, _ => Opcao });
+
+    public bool Direita() => Mover(Opcao switch { OpcaoSucesso.Reimprimir => OpcaoSucesso.NovaVenda, OpcaoSucesso.WhatsApp => OpcaoSucesso.Presente, _ => Opcao });
+
+    public bool Baixo() => Mover(Opcao switch { OpcaoSucesso.Reimprimir => OpcaoSucesso.WhatsApp, OpcaoSucesso.NovaVenda => OpcaoSucesso.Presente, _ => Opcao });
+
+    public bool Cima() => Mover(Opcao switch { OpcaoSucesso.WhatsApp => OpcaoSucesso.Reimprimir, OpcaoSucesso.Presente => OpcaoSucesso.NovaVenda, _ => Opcao });
 }
