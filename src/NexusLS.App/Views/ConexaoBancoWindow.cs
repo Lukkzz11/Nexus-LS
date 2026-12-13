@@ -35,7 +35,8 @@ public sealed class ConexaoBancoWindow : Window
     private readonly TextBlock _erpChaveEstado = new() { FontSize = 11, Opacity = 0.7, Margin = new Thickness(0, -6, 0, 10), TextWrapping = TextWrapping.Wrap };
     private readonly Button _testar = new() { Content = "Testar conexão", Padding = new Thickness(16, 8, 16, 8), MinWidth = 140, HorizontalAlignment = HorizontalAlignment.Left };
     private readonly TextBlock _erpAviso = new() { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 10, 0, 0), MinHeight = 20 };
-    private readonly CheckBox _erpGravar = new() { Content = "Manter este PC e o ERP da loja sincronizados (enviar o que eu fizer aqui)", Margin = new Thickness(0, 4, 0, 6) };
+    private readonly CheckBox _erpReceber = new() { Content = "Receber dados do Firebase (trazer o que os outros PCs fizerem, sempre que houver internet)", Margin = new Thickness(0, 4, 0, 6) };
+    private readonly CheckBox _erpGravar = new() { Content = "Enviar dados para o Firebase (deixar a nuvem atualizada com o que eu fizer aqui)", Margin = new Thickness(0, 4, 0, 6) };
     private readonly CheckBox _erpHistorico = new() { Content = "Enviar também tudo o que já existe neste PC (histórico: vendas, clientes, produtos)", Margin = new Thickness(0, 0, 0, 6) };
     private readonly Button _importarErp = new() { Content = "Trazer dados do ERP agora", Padding = new Thickness(16, 8, 16, 8), MinWidth = 140, HorizontalAlignment = HorizontalAlignment.Left };
     private readonly TextBlock _importarAviso = new() { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 10, 0, 0), MinHeight = 20 };
@@ -75,6 +76,7 @@ public sealed class ConexaoBancoWindow : Window
         var erpConfigurado = e.EstaCompleta;
         _erpProjeto.Text = e.ProjectId; _erpEmpresa.Text = e.EmpresaId;
         _erpGravar.IsChecked = e.GravacaoAtivada;
+        _erpReceber.IsChecked = e.Recebe;
         _erpTeste.IsChecked = e.ModoTeste;
         _erpHistorico.IsChecked = e.GravacaoAtivada && e.EnviarAPartirDe is null; // sem data de início = tudo vai
         _erpEmail.Text = _contaErp?.Email ?? "";
@@ -121,7 +123,7 @@ public sealed class ConexaoBancoWindow : Window
             Cartao(
                 Secao("2. Os dois ao vivo, no mesmo banco"),
                 Texto("O Nexus sempre LÊ do ERP (clientes, produtos, estoque, vendas). Marcando abaixo, ele também ENVIA para o ERP o que for feito aqui, sozinho, e os dois PCs passam a usar o mesmo banco de dados."),
-                _erpGravar, _erpHistorico, _erpTeste,
+                _erpReceber, _erpGravar, _erpHistorico, _erpTeste,
                 Texto("Sem o histórico marcado, só sobe o que for feito daqui para frente. Marcado, o Nexus manda também tudo o que já existe neste PC: o que o ERP já tem é reconhecido e não repete (venda nunca é sobrescrita). Faça antes o passo 3 (trazer os dados do ERP), para os cadastros se encaixarem. Vendas, clientes e ajustes feitos com o modo teste ligado nunca sobem."),
                 _erpGravarAviso, _enviarErp),
             Cartao(
@@ -397,6 +399,7 @@ public sealed class ConexaoBancoWindow : Window
         // Com "histórico" marcado, tudo o que já existe aqui sobe (sem data de início). Sem ele, só o que for feito daqui para frente.
         if (quer) atual.EnviarAPartirDe = _erpHistorico.IsChecked == true ? null : (atual.EnviarAPartirDe ?? agora);
         atual.GravacaoAtivada = quer;
+        atual.ReceberDoErp = _erpReceber.IsChecked == true;
         var teste = _erpTeste.IsChecked == true;
         if (teste && !atual.ModoTeste) { atual.ModoTeste = true; atual.ModoTesteDesde = agora; }
         else if (!teste && atual.ModoTeste)
@@ -417,7 +420,7 @@ public sealed class ConexaoBancoWindow : Window
         if (_contaErp is null || _erp is null) { Mensagem(_erpAviso, "O envio não está disponível aqui.", erro: true); return; }
         if (_erpGravar.IsChecked != true)
         {
-            Mensagem(_erpAviso, "Marque \"Manter este PC e o ERP da loja sincronizados\" antes de enviar.", erro: true);
+            Mensagem(_erpAviso, "Marque \"Enviar dados para o Firebase\" antes de enviar.", erro: true);
             return;
         }
         var confirmou = CaixaDeMensagem.Mostrar(this,
