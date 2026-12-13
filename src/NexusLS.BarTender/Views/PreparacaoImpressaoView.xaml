@@ -78,8 +78,59 @@
                                        Foreground="{DynamicResource CorTextoSuave}" />
                         </Border>
                     </WrapPanel>
-                    <TextBlock Text="1. Confira as etiquetas e as quantidades.   2. Escolha a impressora.   3. Clique em Imprimir."
-                               Style="{StaticResource TextoApoio}" Margin="0,3,0,0" />
+                    <WrapPanel Margin="0,8,0,0">
+                        <Border BorderThickness="1" CornerRadius="14" Padding="10,4" Margin="0,0,8,0" BorderBrush="{DynamicResource CorBordaCampo}" Background="{DynamicResource CorPainel}">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock FontWeight="Bold" FontSize="12" Margin="0,0,6,0" VerticalAlignment="Center">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="Text" Value="1" />
+                                            <Setter Property="Foreground" Value="{DynamicResource CorPrimaria}" />
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding TemSelecao}" Value="True">
+                                                <Setter Property="Text" Value="✓" />
+                                                <Setter Property="Foreground" Value="{DynamicResource CorSucessoTexto}" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                                <TextBlock Text="Conferir as etiquetas" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource CorTexto}" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Border>
+                        <Border BorderThickness="1" CornerRadius="14" Padding="10,4" Margin="0,0,8,0" BorderBrush="{DynamicResource CorBordaCampo}" Background="{DynamicResource CorPainel}">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock FontWeight="Bold" FontSize="12" Margin="0,0,6,0" VerticalAlignment="Center">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="Text" Value="2" />
+                                            <Setter Property="Foreground" Value="{DynamicResource CorPrimaria}" />
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding TemImpressora}" Value="True">
+                                                <Setter Property="Text" Value="✓" />
+                                                <Setter Property="Foreground" Value="{DynamicResource CorSucessoTexto}" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                                <TextBlock Text="Impressora e papel" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource CorTexto}" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Border>
+                        <Border BorderThickness="1" CornerRadius="14" Padding="10,4" Margin="0,0,8,0" BorderBrush="{DynamicResource CorBordaCampo}" Background="{DynamicResource CorPainel}">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock FontWeight="Bold" FontSize="12" Margin="0,0,6,0" VerticalAlignment="Center">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="Text" Value="3" />
+                                            <Setter Property="Foreground" Value="{DynamicResource CorPrimaria}" />
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                                <TextBlock Text="Imprimir" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource CorTexto}" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Border>
+                    </WrapPanel>
                 </StackPanel>
 
                 <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Top">

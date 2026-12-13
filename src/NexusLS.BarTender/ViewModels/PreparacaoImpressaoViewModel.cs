@@ -274,7 +274,14 @@ public partial class PreparacaoImpressaoViewModel : ObservableObject
         AjustarPapelAImpressora();
     }
 
-    partial void OnImpressoraSelecionadaChanged(string? value) => AjustarPapelAImpressora();
+    /// <summary>Passo 2 do topo da tela: já tem impressora escolhida.</summary>
+    public bool TemImpressora => !string.IsNullOrWhiteSpace(ImpressoraSelecionada);
+
+    partial void OnImpressoraSelecionadaChanged(string? value)
+    {
+        OnPropertyChanged(nameof(TemImpressora));
+        AjustarPapelAImpressora();
+    }
 
     /// <summary>
     /// Escolhe o perfil pela impressora e, se o papel marcado não serve nela, troca por um que serve.
