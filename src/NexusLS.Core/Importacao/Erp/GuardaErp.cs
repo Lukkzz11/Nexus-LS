@@ -1,4 +1,6 @@
+#if !ANDROID
 using NexusLS.Core.Services;
+#endif
 
 namespace NexusLS.Core.Importacao.Erp;
 
@@ -20,6 +22,7 @@ public static class GuardaErp
     /// <summary>Web API Key do projeto do ERP (pública por natureza; o instalador grava a mesma no erp.json).</summary>
     public const string ChaveApiPadrao = "AIzaSyA6L0L-aPIe6SxqjRz-lWZPdv1bcRJD3zg";
 
+#if !ANDROID
     /// <summary>Completa o que estiver vazio com os dados do ERP da loja, para o usuário só precisar de e-mail e senha.</summary>
     public static void CompletarComPadrao(ConfiguracaoErp c)
     {
@@ -27,6 +30,7 @@ public static class GuardaErp
         if (string.IsNullOrWhiteSpace(c.ApiKey)) c.ApiKey = ChaveApiPadrao;
         if (string.IsNullOrWhiteSpace(c.EmpresaId)) c.EmpresaId = EmpresaPadrao;
     }
+#endif
 
     public static bool EhProjetoDoErp(string? projectId) =>
         string.Equals((projectId ?? "").Trim(), ProjetoDoErp, StringComparison.OrdinalIgnoreCase);
@@ -44,9 +48,11 @@ public static class GuardaErp
         "Este é o banco do ERP PDV Life (somente leitura no Nexus). Para importar do ERP use a seção \"ERP PDV Life\"; " +
         "o catálogo online e a nuvem operacional precisam de outro projeto Firebase.";
 
+#if !ANDROID
     /// <summary>Falha (regra de negócio) se o projeto for o do ERP. Usada ao salvar configurações.</summary>
     public static void ExigirNaoSerOErp(string? projectId)
     {
         if (EhProjetoDoErp(projectId)) throw new RegraDeNegocioException(MensagemSomenteLeitura);
     }
+#endif
 }

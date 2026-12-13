@@ -13,7 +13,9 @@ public partial class MainPage : ContentPage
     {
         base.OnAppearing();
         if (!Pagina.IsVisible) MostrarInicio();
+#if !DEBUG
         await VerificarAtualizacaoAsync();
+#endif
     }
 
     /// <summary>Tela de abertura: pareamento com o Nexus (QR), entrada do usuário e, se preferir, a rede da loja.</summary>

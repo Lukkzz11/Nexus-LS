@@ -48,10 +48,10 @@
 
 	<ItemGroup>
 		<!-- App Icon -->
-		<MauiIcon Include="Resources\AppIcon\appicon.svg" ForegroundFile="Resources\AppIcon\appiconfg.svg" Color="#512BD4" />
+		<MauiIcon Include="Resources\AppIcon\appicon.svg" ForegroundFile="Resources\AppIcon\appiconfg.svg" Color="#0D1526" />
 
 		<!-- Splash Screen -->
-		<MauiSplashScreen Include="Resources\Splash\splash.svg" Color="#512BD4" BaseSize="128,128" />
+		<MauiSplashScreen Include="Resources\Splash\splash.svg" Color="#0D1526" BaseSize="128,128" />
 
 		<!-- Images -->
 		<MauiImage Include="Resources\Images\*" />
@@ -64,9 +64,10 @@
 	</ItemGroup>
 
 	<ItemGroup>
-		<!-- Só a leitura de versão do Nexus (sem o resto do Core). -->
+		<!-- Só a leitura de versão do Nexus e constantes/pareamento do ERP (sem o resto do Core). -->
 		<Compile Include="..\NexusLS.Core\Atualizacao\VersaoPrograma.cs" Link="Atualizacao\VersaoPrograma.cs" />
 		<Compile Include="..\NexusLS.Core\Sincronizacao\Operacional\DadosDePareamento.cs" Link="Nuvem\DadosDePareamento.cs" />
+		<Compile Include="..\NexusLS.Core\Importacao\Erp\GuardaErp.cs" Link="Nuvem\GuardaErp.cs" />
 	</ItemGroup>
 
 	<ItemGroup>

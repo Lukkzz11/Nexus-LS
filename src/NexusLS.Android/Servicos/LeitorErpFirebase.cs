@@ -1,0 +1,292 @@
+using System.Globalization;
+using System.Net;
+using System.Net.Http.Headers;
+using System.Text;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using NexusLS.Android.Dados;
+
+namespace NexusLS.Android.Servicos;
+
+/// <summary>
+/// Lê produtos e vendas direto do Firebase do ERP PDV Life pela API REST do Firestore.
+/// REGRA DE OURO: SOMENTE LEITURA (apenas :runQuery). Nunca grava, edita nem apaga nada no ERP.
+/// </summary>
+public static class LeitorErpFirebase
+{
+    private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(25) };
+    private static readonly HashSet<string> VendasConhecidas = [];
+    private static bool _primeiraLeituraConcluida;
+    private static string _ultimaAssinatura = "";
+    private static readonly SemaphoreSlim Trava = new(1, 1);
+
+    public sealed record ResultadoSync(bool Sucesso, string Mensagem, int ProdutosLidos, int VendasLidas, List<VendaMobile> NovasVendas);
+
+    public static async Task<ResultadoSync> SincronizarAgoraAsync(bool notificarNovas = true, CancellationToken ct = default)
+    {
+        if (!NuvemDaLoja.Entrou || NuvemDaLoja.Pareamento is not { } cfg)
+            return new(false, "Não conectado ao Firebase do ERP.", 0, 0, []);
+
+        if (!await Trava.WaitAsync(0, ct))
+            return new(true, "Sincronização já em andamento.", 0, 0, []);
+
+        try
+        {
+            var token = await NuvemDaLoja.ObterIdTokenAsync(false, ct);
+            if (string.IsNullOrEmpty(token))
+                return new(false, "Sessão expirada. Entre novamente na conta do ERP.", 0, 0, []);
+
+            var docsProdutos = await RunQueryAsync(cfg.ProjectId, cfg.LojaId, "produtos", null, 300, token, ct);
+            var docsVendas = await RunQueryAsync(cfg.ProjectId, cfg.LojaId, "vendas", "criadoEm", 100, token, ct);
+
+            var produtos = docsProdutos.Select(ConverterProduto).Where(p => p is not null).Cast<ProdutoMobile>().ToList();
+            var vendasComDocId = docsVendas
+                .Select(d => (DocId: d.Id, Venda: ConverterVenda(d.Id, d.Campos)))
+                .Where(x => x.Venda is not null)
+                .Select(x => (x.DocId, Venda: x.Venda!))
+                .ToList();
+
+            var novas = new List<VendaMobile>();
+            foreach (var (docId, venda) in vendasComDocId)
+            {
+                if (VendasConhecidas.Add(docId) && _primeiraLeituraConcluida)
+                    novas.Add(venda);
+            }
+            _primeiraLeituraConcluida = true;
+
+            var todasVendas = vendasComDocId.Select(x => x.Venda).ToList();
+            var assinatura = $"{produtos.Count}|{produtos.Sum(p => p.EstoqueTotal)}|{todasVendas.Count}|{todasVendas.Sum(v => v.Total)}|{(todasVendas.Count > 0 ? todasVendas[0].Id : 0)}";
+
+            if (assinatura != _ultimaAssinatura)
+            {
+                _ultimaAssinatura = assinatura;
+                DadosLocais.AplicarDadosDoErp(produtos, todasVendas);
+            }
+
+            if (notificarNovas && AjustesApp.NotificarVendas)
+            {
+                foreach (var nova in novas.Take(3))
+                    NotificadorVendasAndroid.NotificarNovaVenda(nova);
+            }
+
+            return new(true, $"Sincronizado ({produtos.Count} produtos · {todasVendas.Count} vendas)", produtos.Count, todasVendas.Count, novas);
+        }
+        catch (HttpRequestException)
+        {
+            return new(false, "Sem internet para falar com o Firebase do ERP.", 0, 0, []);
+        }
+        catch (TaskCanceledException)
+        {
+            return new(false, "O Firebase demorou para responder.", 0, 0, []);
+        }
+        catch (Exception ex)
+        {
+            return new(false, ex.Message, 0, 0, []);
+        }
+        finally
+        {
+            Trava.Release();
+        }
+    }
+
+    public static void ResetarEstado()
+    {
+        VendasConhecidas.Clear();
+        _primeiraLeituraConcluida = false;
+        _ultimaAssinatura = "";
+    }
+
+    private static async Task<List<(string Id, JsonObject Campos)>> RunQueryAsync(
+        string projeto, string empresa, string colecao, string? ordenarDescPor, int limite, string token, CancellationToken ct)
+    {
+        var consulta = new JsonObject
+        {
+            ["from"] = new JsonArray(new JsonObject { ["collectionId"] = colecao }),
+            ["limit"] = limite
+        };
+        if (!string.IsNullOrEmpty(ordenarDescPor))
+        {
+            consulta["orderBy"] = new JsonArray(new JsonObject
+            {
+                ["field"] = new JsonObject { ["fieldPath"] = ordenarDescPor },
+                ["direction"] = "DESCENDING"
+            });
+        }
+
+        var corpo = new JsonObject { ["structuredQuery"] = consulta }.ToJsonString();
+        var url = $"https://firestore.googleapis.com/v1/projects/{Uri.EscapeDataString(projeto)}/databases/(default)/documents/empresas/{Uri.EscapeDataString(empresa)}:runQuery";
+
+        for (int tentativa = 1; tentativa <= 2; tentativa++)
+        {
+            using var req = new HttpRequestMessage(HttpMethod.Post, url)
+            {
+                Content = new StringContent(corpo, Encoding.UTF8, "application/json")
+            };
+            req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+            using var resp = await Http.SendAsync(req, ct);
+            var texto = await resp.Content.ReadAsStringAsync(ct);
+
+            if (resp.StatusCode == HttpStatusCode.Unauthorized && tentativa == 1)
+            {
+                var renovado = await NuvemDaLoja.ObterIdTokenAsync(true, ct);
+                if (!string.IsNullOrEmpty(renovado)) { token = renovado; continue; }
+            }
+
+            if (resp.StatusCode == HttpStatusCode.Forbidden)
+                throw new InvalidOperationException("Permissão negada pelas regras do Firebase do ERP para este usuário.");
+            if (!resp.IsSuccessStatusCode)
+                throw new InvalidOperationException($"Erro ao ler {colecao} do Firebase ({(int)resp.StatusCode}).");
+
+            var lista = new List<(string, JsonObject)>();
+            if (JsonNode.Parse(texto) is JsonArray arr)
+            {
+                foreach (var item in arr)
+                {
+                    if (item?["document"] is not JsonObject doc) continue;
+                    var nome = doc["name"]?.GetValue<string>() ?? "";
+                    var id = nome.Contains('/') ? nome[(nome.LastIndexOf('/') + 1)..] : nome;
+                    lista.Add((id, DecodificarCampos(doc["fields"] as JsonObject)));
+                }
+            }
+            return lista;
+        }
+        return [];
+    }
+
+    private static ProdutoMobile? ConverterProduto((string Id, JsonObject Campos) doc)
+    {
+        var c = doc.Campos;
+        var nome = Texto(c, "nome");
+        if (string.IsNullOrWhiteSpace(nome)) return null;
+        if (Booleano(c, "ativo") == false) return null;
+
+        var grade = new Dictionary<string, int>();
+        if (c["gradeTamanhos"] is JsonObject g)
+        {
+            foreach (var (tam, val) in g)
+                grade[tam.Trim()] = Math.Max(0, (int)Math.Round(Numero(val)));
+        }
+        if (grade.Count == 0)
+            grade["U"] = Math.Max(0, (int)Math.Round(Numero(c["estoqueTotal"])));
+
+        return new ProdutoMobile(
+            Texto(c, "referencia") ?? doc.Id[..Math.Min(6, doc.Id.Length)],
+            Texto(c, "codigoBarras") ?? "",
+            nome,
+            Texto(c, "categoria") ?? "Geral",
+            (decimal)Numero(c["precoVarejo"]),
+            (decimal)Numero(c["custoUnitario"]),
+            Math.Max(1, (int)Math.Round(Numero(c["estoqueMinimo"]))),
+            0,
+            grade);
+    }
+
+    private static VendaMobile? ConverterVenda(string docId, JsonObject c)
+    {
+        if (string.Equals(Texto(c, "status"), "cancelada", StringComparison.OrdinalIgnoreCase))
+            return null;
+
+        var data = LerData(c, "dataHoraVenda") ?? LerData(c, "criadoEm") ?? DateTime.Now;
+        var forma = TraduzirForma(Texto(c, "formaPagamento"));
+        var clienteNome = (c["cliente"] as JsonObject) is { } cli ? Texto(cli, "nome") : Texto(c, "clienteNome");
+        var origem = string.Equals(Texto(c, "origem"), "nexus-ls", StringComparison.OrdinalIgnoreCase) ? "Nexus PC" : "ERP Loja";
+
+        var itens = new List<ItemVendaMobile>();
+        if (c["itens"] is JsonArray arr)
+        {
+            foreach (var node in arr.OfType<JsonObject>())
+            {
+                var nomeItem = Texto(node, "nome") ?? "Produto";
+                var tam = Texto(node, "tamanho");
+                if (!string.IsNullOrWhiteSpace(tam) && !tam.Equals("Sem tamanho", StringComparison.OrdinalIgnoreCase))
+                    nomeItem = $"{nomeItem} · {tam}";
+                var qtd = Math.Max(1, (int)Math.Round(Numero(node["quantidade"])));
+                var unit = (decimal)Numero(node["precoUnitario"]);
+                if (unit <= 0 && node["subtotal"] is not null)
+                    unit = (decimal)Numero(node["subtotal"]) / qtd;
+                itens.Add(new ItemVendaMobile(nomeItem, qtd, unit));
+            }
+        }
+
+        if (itens.Count == 0)
+        {
+            var tot = (decimal)Numero(c["total"]);
+            if (tot <= 0) return null;
+            itens.Add(new ItemVendaMobile("Venda na loja", 1, tot));
+        }
+
+        var idNum = ExtrairIdNumerico(docId);
+        return new VendaMobile(
+            idNum,
+            string.IsNullOrWhiteSpace(clienteNome) ? "Cliente balcão" : clienteNome,
+            forma,
+            data.ToString("HH:mm"),
+            origem,
+            data,
+            itens);
+    }
+
+    private static int ExtrairIdNumerico(string docId)
+    {
+        var digitos = new string(docId.Where(char.IsDigit).ToArray());
+        if (int.TryParse(digitos.Length > 6 ? digitos[^6..] : digitos, out var n) && n > 0) return n;
+        return Math.Abs(docId.GetHashCode()) % 9000 + 1000;
+    }
+
+    private static string TraduzirForma(string? raw) => (raw ?? "").Trim().ToLowerInvariant() switch
+    {
+        "pix" => "Pix",
+        "dinheiro" => "Dinheiro",
+        "credito" or "cartão crédito" or "cartao_credito" or "cartao credito" => "Cartão crédito",
+        "debito" or "cartão débito" or "cartao_debito" or "cartao debito" => "Cartão débito",
+        "a_prazo" or "a prazo" or "crediario" or "crediário" => "A prazo",
+        _ => string.IsNullOrWhiteSpace(raw) ? "Pix" : raw
+    };
+
+    private static JsonObject DecodificarCampos(JsonObject? campos)
+    {
+        var o = new JsonObject();
+        if (campos is null) return o;
+        foreach (var (k, v) in campos) o[k] = DecodificarValor(v as JsonObject);
+        return o;
+    }
+
+    private static JsonNode? DecodificarValor(JsonObject? v)
+    {
+        if (v is null) return null;
+        if (v["stringValue"] is { } s) return JsonValue.Create(s.GetValue<string>());
+        if (v["integerValue"] is { } i) return JsonValue.Create(long.Parse(i.GetValue<string>(), CultureInfo.InvariantCulture));
+        if (v["doubleValue"] is { } d) return JsonValue.Create(d.GetValue<double>());
+        if (v["booleanValue"] is { } b) return JsonValue.Create(b.GetValue<bool>());
+        if (v["timestampValue"] is { } t) return JsonValue.Create(t.GetValue<string>());
+        if (v["mapValue"] is JsonObject m) return DecodificarCampos(m["fields"] as JsonObject);
+        if (v["arrayValue"] is JsonObject a && a["values"] is JsonArray vals)
+        {
+            var outArr = new JsonArray();
+            foreach (var item in vals) outArr.Add(DecodificarValor(item as JsonObject));
+            return outArr;
+        }
+        return null;
+    }
+
+    private static string? Texto(JsonObject c, string campo) => c[campo]?.GetValue<string>()?.Trim();
+    private static bool? Booleano(JsonObject c, string campo) => c[campo] is JsonValue v && v.TryGetValue<bool>(out var b) ? b : null;
+
+    private static double Numero(JsonNode? n)
+    {
+        if (n is not JsonValue v) return 0;
+        if (v.TryGetValue<double>(out var d)) return d;
+        if (v.TryGetValue<long>(out var l)) return l;
+        if (v.TryGetValue<string>(out var s) && double.TryParse(s, NumberStyles.Any, CultureInfo.InvariantCulture, out var p)) return p;
+        return 0;
+    }
+
+    private static DateTime? LerData(JsonObject c, string campo)
+    {
+        var s = Texto(c, campo);
+        if (string.IsNullOrEmpty(s)) return null;
+        return DateTime.TryParse(s, CultureInfo.InvariantCulture, DateTimeStyles.AdjustToUniversal, out var dt)
+            ? dt.ToLocalTime()
+            : null;
+    }
+}
