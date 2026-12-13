@@ -100,6 +100,7 @@ public class VendaService
             FormaPagamento = pedido.FormaPagamento,
             TabelaPreco = pedido.TabelaPreco,
             Parcelas = pedido.Parcelas,
+            ParcelasPrazo = ParcelasPrazoDoPedido(pedido),
             ChaveUnica = pedido.ChaveUnica,
             // O id global da venda é a chave de idempotência quando existe (a mesma venda repetida cai no mesmo documento remoto)
             Guid = pedido.ChaveUnica ?? Guid.NewGuid()
@@ -214,7 +215,7 @@ public class VendaService
 
         if (venda.ValorAPrazoCentavos > 0 && venda.ClienteId is int cid)
         {
-            var titulo = (await ClienteService.ContaAsync(db, cid)).Titulos.FirstOrDefault(t => t.VendaId == venda.Id);
+            var titulo = (await ClienteService.ContaAsync(db, cid)).DaVenda(venda.Id);
             if (titulo is { PagoCentavos: > 0 })
                 throw new RegraDeNegocioException(
                     $"Esta venda a prazo já recebeu {Dinheiro.Formatar(titulo.PagoCentavos)} em pagamentos e não pode ser cancelada.");
@@ -315,7 +316,7 @@ public class VendaService
                 throw new RegraDeNegocioException("Venda a prazo precisa de um cliente. Escolha quem vai pagar.");
             if (venda.ClienteId is int antigo)
             {
-                var titulo = (await ClienteService.ContaAsync(db, antigo)).Titulos.FirstOrDefault(t => t.VendaId == venda.Id);
+                var titulo = (await ClienteService.ContaAsync(db, antigo)).DaVenda(venda.Id);
                 if (titulo is { PagoCentavos: > 0 })
                     throw new RegraDeNegocioException(
                         $"Esta venda a prazo já recebeu {Dinheiro.Formatar(titulo.PagoCentavos)} em pagamentos e não pode mudar de cliente.");
@@ -510,6 +511,21 @@ public class VendaService
             }
         }
     }
+
+    /// <summary>Parcelas da parte a prazo: 1 a 12, e só quando o pedido tem parte a prazo (senão sempre 1).</summary>
+    private static int ParcelasPrazoDoPedido(PedidoVenda pedido)
+    {
+        var temPrazo = pedido.Dividido
+            ? pedido.Partes!.Any(p => p.Forma == FormaPagamento.APrazo)
+            : pedido.FormaPagamento == FormaPagamento.APrazo;
+        if (pedido.ParcelasPrazo < 1 || pedido.ParcelasPrazo > ParcelasPrazoMaximo)
+            throw new RegraDeNegocioException($"A venda a prazo pode ter de 1 a {ParcelasPrazoMaximo} parcelas.");
+        if (!temPrazo && pedido.ParcelasPrazo != 1)
+            throw new RegraDeNegocioException("Só a venda a prazo pode ter parcelas de crediário.");
+        return pedido.ParcelasPrazo;
+    }
+
+    public const int ParcelasPrazoMaximo = 12;
 
     /// <summary>Confere o cliente. A venda a prazo (inteira ou em parte) exige cliente; nas demais ele é opcional.</summary>
     private static async Task<int?> ValidarClienteAsync(PdvDbContext db, PedidoVenda pedido)

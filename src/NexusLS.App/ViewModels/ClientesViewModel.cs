@@ -466,7 +466,7 @@ public partial class ClientesViewModel : ViewModelBase
             Titulos.Add(new LinhaTitulo(t.VendaId, $"{t.DataVenda:dd/MM/yyyy}", $"{t.Vencimento:dd/MM/yyyy}",
                 Dinheiro.Formatar(t.TotalCentavos), Dinheiro.Formatar(t.PagoCentavos), Dinheiro.Formatar(t.SaldoCentavos),
                 t.Quitado ? "Pago" : t.VencidoEm(agora) ? "Vencido" : "Em aberto",
-                t.Ajustado ? $"ajustado (venda: {Dinheiro.Formatar(t.ValorOriginalCentavos)})" : "", t.TotalCentavos, t.Vencimento));
+                t.Ajustado ? $"ajustado (venda: {Dinheiro.Formatar(t.ValorOriginalCentavos)})" : t.TotalParcelas > 1 ? $"parcela {t.Parcela} de {t.TotalParcelas}" : "", t.TotalCentavos, t.Vencimento));
         TituloSelecionado = Titulos.FirstOrDefault(t => t.VendaId == selecionadoId);
 
         Ajustes.Clear();

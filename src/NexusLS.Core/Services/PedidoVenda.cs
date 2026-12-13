@@ -40,7 +40,8 @@ public record PedidoVenda(
     int? ClienteId = null,
     Guid? ChaveUnica = null,
     string? ValeTrocaCodigo = null,
-    IReadOnlyList<ParteDoPagamento>? Partes = null)
+    IReadOnlyList<ParteDoPagamento>? Partes = null,
+    int ParcelasPrazo = 1)
 {
     /// <summary>Pagamento dividido: duas ou mais partes (a soma delas é o valor da venda, sem o acréscimo do crédito).</summary>
     public bool Dividido => Partes is { Count: > 1 };

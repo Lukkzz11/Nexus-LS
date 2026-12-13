@@ -2642,6 +2642,9 @@ namespace NexusLS.Core.Migrations
                     b.Property<int>("Parcelas")
                         .HasColumnType("INTEGER");
 
+                    b.Property<int>("ParcelasPrazo")
+                        .HasColumnType("INTEGER");
+
                     b.Property<long>("PrazoParteCentavos")
                         .HasColumnType("INTEGER");
 

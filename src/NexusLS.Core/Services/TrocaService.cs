@@ -565,7 +565,7 @@ public partial class TrocaService
         if (venda.Cancelada) throw new RegraDeNegocioException($"A venda #{venda.Id} está cancelada: não há o que trocar.");
         if (venda.ValorAPrazoCentavos > 0 && venda.ClienteId is int cid)
         {
-            var titulo = (await ClienteService.ContaAsync(db, cid)).Titulos.FirstOrDefault(t => t.VendaId == venda.Id);
+            var titulo = (await ClienteService.ContaAsync(db, cid)).DaVenda(venda.Id);
             if (titulo is { SaldoCentavos: > 0 })
                 throw new RegraDeNegocioException(
                     $"A venda #{venda.Id} é a prazo e o cliente ainda deve {Dinheiro.Formatar(titulo.SaldoCentavos)}. " +
