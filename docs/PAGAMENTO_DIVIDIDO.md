@@ -107,3 +107,10 @@ Mesma ideia do desenho aprovado em 11/12/2026:
 2. A prazo parcial: o vencimento é um só (30 dias, por exemplo) ou o cliente escolhe a data na hora?
 3. No ERP, basta a forma principal mais observação?
 4. Atalhos D, P, C e A estão bons, ou prefere outro jeito de escolher a forma?
+
+## Correções da análise de 12/12/2026 (v1.2.218)
+
+- Toda consulta de venda agora traz as partes do pagamento sozinha (`AutoInclude` no `PdvDbContext`): cupom impresso, relatório por período, demonstrativo, nuvem, ficha do cliente e PDFs enxergam a venda dividida.
+- ERP: numa venda dividida só a parte a prazo vira título e dívida do cliente (antes: 0 ou o total); o documento da venda leva `infoPagamento.partes`. Continua desligado por padrão (`GravacaoAtivada`).
+- Filtro de forma na lista de vendas acha a venda por qualquer parte; Consultor e PDF do cliente somam por parte.
+- Testes lendo a venda do banco: `VendaDivididaLidaDoBancoTests`.

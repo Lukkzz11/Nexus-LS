@@ -46,7 +46,7 @@ public partial class ClienteService
             var compra = $"Compra nº {v.Id}";
             Campo(compra, "Data", Data(v.DataHora));
             Campo(compra, "Total", Dinheiro.Formatar(v.TotalCentavos));
-            Campo(compra, "Pagamento", SelecaoPagamento.Nome(v.FormaPagamento));
+            Campo(compra, "Pagamento", SelecaoPagamento.Resumo(v));
             Campo(compra, "Situação", v.Cancelada ? "Cancelada" : "Concluída");
             foreach (var i in v.Itens)
                 Campo(compra, "Item", $"{i.Quantidade} x {i.NomeProduto}{(i.Tamanho == Tamanhos.SemTamanho ? "" : " " + i.Tamanho)} = {Dinheiro.Formatar(i.TotalCentavos)}");

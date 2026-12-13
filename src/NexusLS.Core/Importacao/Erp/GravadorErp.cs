@@ -157,7 +157,8 @@ public static class MontadorErp
             ["subtotal"] = x.Item.TotalCentavos / 100.0
         }).ToList();
 
-        var aPrazo = v.FormaPagamento == FormaPagamento.APrazo;
+        // Venda dividida: só a parte a prazo vira dívida do cliente (ValorAPrazoCentavos); numa venda a prazo inteira é o total.
+        var aPrazo = v.ValorAPrazoCentavos > 0;
         var cliente = new Dictionary<string, object?> { ["nome"] = v.Cliente?.Nome ?? "Consumidor Final" };
         if (v.Cliente is not null)
         {
@@ -197,6 +198,14 @@ public static class MontadorErp
             ["nexusGuid"] = v.Guid.ToString("D").ToLowerInvariant(),
             ["nexusVendaId"] = v.Id
         };
+        if (v.Dividida)
+        {
+            // Venda dividida: uma linha por parte (o ERP guarda a forma principal em "formaPagamento").
+            ((Dictionary<string, object?>)campos["infoPagamento"]!)["partes"] = v.Partes().Select(pt => (object?)new Dictionary<string, object?>
+            {
+                ["forma"] = CodigoForma(pt.Forma), ["valor"] = pt.ValorCentavos / 100.0, ["parcelas"] = pt.Parcelas
+            }).ToList();
+        }
         return new DocumentoGravacaoErp($"empresas/{empresaId}/vendas/{v.Guid:D}", campos, campos.Keys.ToList(), true);
     }
 
@@ -285,9 +294,9 @@ public static class MontadorErp
                 }, new[] { "tipo" }, true);
         }
 
-        if (v.FormaPagamento == FormaPagamento.APrazo && clienteIdErp is not null && v.Cliente is not null)
+        if (v.ValorAPrazoCentavos > 0 && clienteIdErp is not null && v.Cliente is not null)
         {
-            var total = v.TotalCentavos / 100.0;
+            var total = v.ValorAPrazoCentavos / 100.0;
             var dia = v.DataHora.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
             yield return new DocumentoGravacaoErp($"empresas/{empresaId}/contas_receber/nx-tit-{v.Guid:N}",
                 new Dictionary<string, object?>

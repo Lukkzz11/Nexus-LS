@@ -49,6 +49,7 @@ public partial class PdvViewModel
             case ComandoTecla.Cima:
             case ComandoTecla.Baixo:
                 if (Resultados.Count == 0) return false;
+                if (_buscaPendente) return true;   // a lista ainda é da busca anterior: espera a nova chegar
                 MoverResultado(tecla == ComandoTecla.Baixo ? +1 : -1);
                 _desceu = true; // a partir daqui o Enter usa o item destacado
                 return true;

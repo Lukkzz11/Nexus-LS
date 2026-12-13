@@ -61,7 +61,7 @@ public partial class VendaClienteViewModel : ViewModelBase
             UltimasCompras.Clear();
             foreach (var v in historico.Vendas.Where(v => !v.Cancelada).Take(6))
                 UltimasCompras.Add(new CompraDoCliente(v.Id, v.DataHora.ToString("dd/MM/yyyy"), v.Itens.Sum(i => i.Quantidade),
-                    SelecaoPagamento.Nome(v.FormaPagamento), Dinheiro.Formatar(v.TotalCentavos)));
+                    SelecaoPagamento.Resumo(v), Dinheiro.Formatar(v.TotalCentavos)));
             CrediarioAberto.Clear();
             foreach (var t in conta.Titulos.Where(t => !t.Quitado).OrderBy(t => t.Vencimento))
             {

@@ -343,7 +343,7 @@ public static class DocumentosPdf
             doc.Secao("Últimas compras").Tabela(
                 new[] { new ColunaPdf("Nº", 0.8), new ColunaPdf("Data", 1.6), new ColunaPdf("Pagamento", 2.4), new ColunaPdf("Total", 1.6, AlinhamentoPdf.Direita) },
                 recentes.Select(v => new[] { "#" + v.Id, v.DataHora.ToString("dd/MM/yyyy", Br),
-                    SelecaoPagamento.Nome(v.FormaPagamento) + (v.Cancelada ? " (CANCELADA)" : ""), Dinheiro.Formatar(v.TotalCentavos) }));
+                    SelecaoPagamento.Resumo(v) + (v.Cancelada ? " (CANCELADA)" : ""), Dinheiro.Formatar(v.TotalCentavos) }));
         return doc.Gerar();
     }
 
@@ -494,7 +494,7 @@ public static class DocumentosPdf
             r.Vendas.OrderBy(v => v.DataHora).ThenBy(v => v.Id).Select(v => new[]
             {
                 "#" + v.Id, v.DataHora.ToString("dd/MM HH:mm", Br), v.Operador ?? "",
-                SelecaoPagamento.Nome(v.FormaPagamento) + (v.Cancelada ? " (CANCELADA)" : ""), Dinheiro.Formatar(v.TotalCentavos)
+                SelecaoPagamento.Resumo(v) + (v.Cancelada ? " (CANCELADA)" : ""), Dinheiro.Formatar(v.TotalCentavos)
             }));
         doc.Assinaturas(new[] { "Responsável", "Conferido por" });
         return doc.Gerar();
