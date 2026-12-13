@@ -53,7 +53,8 @@ public sealed class TransicoesTests
             cc.Content = tela;
         });
 
-        await Task.Delay(400);
+        // Espera o esqueleto aparecer (até 5 s): com o computador ocupado, 400 ms fixos às vezes não bastavam.
+        for (var i = 0; i < 100 && Capturador.Rodar(() => Esqueletos(cc!)) != 1; i++) await Task.Delay(50);
         Assert.Equal(1, Capturador.Rodar(() => Esqueletos(cc!)));
         Assert.True(Capturador.Rodar(() => cc!.Opacity) < 0.01); // a tela vazia não aparece por baixo
         Capturador.Rodar(() => Salvar(janela!, "esqueleto-claro.png"));
