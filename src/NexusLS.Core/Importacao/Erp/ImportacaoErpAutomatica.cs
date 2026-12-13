@@ -37,7 +37,7 @@ public sealed class ImportacaoErpAutomatica
     public async Task<ResultadoImportacaoErp?> TentarAsync(CancellationToken ct = default)
     {
         var cfg = _config();
-        if (!cfg.GravacaoAtivada || !cfg.EstaCompleta) return null;
+        if (!cfg.Recebe || !cfg.EstaCompleta) return null;
         if (_agora() - _ultimaTentativa < Intervalo) return null;
         if (!await ImportadorErp.TravaImportacao.WaitAsync(0, ct)) return null; // há uma importação em andamento
         try

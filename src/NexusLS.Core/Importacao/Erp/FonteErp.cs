@@ -25,6 +25,12 @@ public class ConfiguracaoErp
     /// </summary>
     public bool GravacaoAtivada { get; set; }
 
+    /// <summary>Receber do ERP sozinho (a cada 1 minuto, sempre que houver internet). Vazio = acompanha o envio, como era antes.</summary>
+    public bool? ReceberDoErp { get; set; }
+
+    /// <summary>Se a busca automática do ERP está ligada.</summary>
+    public bool Recebe => ReceberDoErp ?? GravacaoAtivada;
+
     /// <summary>Só o que foi feito a partir deste momento (hora local) vai para o ERP; o que já existia aqui antes (testes antigos) nunca sobe. Preenchido ao ligar a sincronização.</summary>
     public DateTime? EnviarAPartirDe { get; set; }
 
