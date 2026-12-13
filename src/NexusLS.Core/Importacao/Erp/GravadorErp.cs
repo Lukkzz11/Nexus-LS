@@ -1,4 +1,4 @@
-using NexusLS.Core.Models;
+﻿using NexusLS.Core.Models;
 using NexusLS.Core.Services;
 
 namespace NexusLS.Core.Importacao.Erp;
@@ -194,6 +194,8 @@ public static class MontadorErp
             ["unidadeId"] = "matriz",
             ["empresaId"] = empresaId,
             ["criadoEm"] = utc,
+            // Hora em que a venda SOBE (não a da venda): quem busca por "o que mudou" não pula venda feita com o PC sem internet e enviada depois.
+            ["atualizadoEm"] = agoraUtc,
             ["origem"] = Origem,
             ["nexusGuid"] = v.Guid.ToString("D").ToLowerInvariant(),
             ["nexusVendaId"] = v.Id
@@ -213,6 +215,12 @@ public static class MontadorErp
     /// Ajuste manual de estoque (entrada, perda ou correção) no formato do ERP: soma ou tira a DIFERENÇA do saldo do ERP (incremento
     /// atômico, nunca regrava o saldo, que o ERP também mexe) e deixa a linha no Kardex. Os dois vão na mesma operação.
     /// </summary>
+    /// <summary>
+    /// Todo incremento de estoque também marca o produto como atualizado agora: os outros PCs e o celular só releem um produto
+    /// quando esta data muda, e o saldo é o que eles precisam reler (a venda importada não baixa o estoque aqui).
+    /// </summary>
+    private static Dictionary<string, object?> Atualizado(DateTime agoraUtc) => new() { ["atualizadoEm"] = agoraUtc };
+
     public static IReadOnlyList<DocumentoGravacaoErp> AjusteManual(string empresaId, MovimentacaoEstoque m, Produto p, string idProduto, DateTime agoraUtc)
     {
         var incrementos = new Dictionary<string, double> { ["estoqueTotal"] = m.Quantidade };
@@ -230,7 +238,7 @@ public static class MontadorErp
         };
         return new[]
         {
-            new DocumentoGravacaoErp($"empresas/{empresaId}/produtos/{idProduto}", new Dictionary<string, object?>(), Array.Empty<string>(), false, incrementos),
+            new DocumentoGravacaoErp($"empresas/{empresaId}/produtos/{idProduto}", Atualizado(agoraUtc), new[] { "atualizadoEm" }, false, incrementos),
             new DocumentoGravacaoErp($"empresas/{empresaId}/movimentacoes_estoque/nx-mov-{m.Guid:N}",
                 new Dictionary<string, object?>
                 {
@@ -272,7 +280,7 @@ public static class MontadorErp
                 baixas[$"gradeTamanhos.{t.Key}"] = -q;
                 movimentada[t.Key] = q;
             }
-            yield return new DocumentoGravacaoErp($"empresas/{empresaId}/produtos/{id}", new Dictionary<string, object?>(), Array.Empty<string>(), false, baixas);
+            yield return new DocumentoGravacaoErp($"empresas/{empresaId}/produtos/{id}", Atualizado(agoraUtc), new[] { "atualizadoEm" }, false, baixas);
 
             yield return new DocumentoGravacaoErp($"empresas/{empresaId}/movimentacoes_estoque/nx-{v.Guid:N}-{++n}",
                 new Dictionary<string, object?>
