@@ -34,6 +34,16 @@ public class SelecaoPagamentoDividido
     public FormaPagamento Forma { get; private set; }
     public int Parcelas { get; private set; } = 1;
 
+    /// <summary>Parcelas do crediário da parte a prazo que está sendo lançada (1 a 12, uma por mês). Só vale na forma "A prazo".</summary>
+    public int ParcelasPrazo { get; private set; } = 1;
+
+    // Das partes já lançadas: quantas parcelas tem a parte a prazo (1 se não há parte a prazo).
+    /// <summary>Parcelas da parte a prazo já lançada (1 se não há).</summary>
+    public int ParcelasPrazoDaParteLancada => ParcelasPrazoLancadas;
+
+    private int ParcelasPrazoLancadas => _partes.Any(p => p.Forma == FormaPagamento.APrazo) ? _parcelasPrazoDaParte : 1;
+    private int _parcelasPrazoDaParte = 1;
+
     /// <summary>Quanto lançar agora nesta forma (começa com o que falta).</summary>
     public string ValorTexto { get; set; }
 
@@ -69,12 +79,18 @@ public class SelecaoPagamentoDividido
         for (var n = 0; n < Formas.Length; n++)
         {
             i = (i + passo + Formas.Length) % Formas.Length;
-            if (!JaLancada(Formas[i])) { Forma = Formas[i]; Parcelas = 1; return; }
+            if (!JaLancada(Formas[i])) { Forma = Formas[i]; Parcelas = 1; ParcelasPrazo = 1; return; }
         }
     }
 
     public bool MaisParcelas()
     {
+        if (Forma == FormaPagamento.APrazo)
+        {
+            if (ParcelasPrazo >= VendaService.ParcelasPrazoMaximo) return false;
+            ParcelasPrazo++;
+            return true;
+        }
         if (Forma != FormaPagamento.CartaoCredito || Parcelas >= SelecaoPagamento.MaxParcelas) return false;
         Parcelas++;
         return true;
@@ -82,6 +98,12 @@ public class SelecaoPagamentoDividido
 
     public bool MenosParcelas()
     {
+        if (Forma == FormaPagamento.APrazo)
+        {
+            if (ParcelasPrazo <= 1) return false;
+            ParcelasPrazo--;
+            return true;
+        }
         if (Forma != FormaPagamento.CartaoCredito || Parcelas <= 1) return false;
         Parcelas--;
         return true;
@@ -108,6 +130,7 @@ public class SelecaoPagamentoDividido
         }
 
         _partes.Add(new ParteDoPagamento(Forma, valor, Forma == FormaPagamento.CartaoCredito ? Parcelas : 1, recebido));
+        if (Forma == FormaPagamento.APrazo) _parcelasPrazoDaParte = ParcelasPrazo;
         Recomecar();
         return null;
     }
@@ -125,6 +148,7 @@ public class SelecaoPagamentoDividido
     private void Recomecar()
     {
         Parcelas = 1;
+        ParcelasPrazo = 1;
         ValorTexto = Dinheiro.FormatarParaEdicao(Math.Max(0, FaltaCentavos));
         RecebidoTexto = "";
         if (JaLancada(Forma)) Trocar(+1);
@@ -147,5 +171,6 @@ public class SelecaoPagamentoDividido
         desconto.Percentual,
         1,
         ClienteId,
-        Partes: _partes.ToList());
+        Partes: _partes.ToList(),
+        ParcelasPrazo: ParcelasPrazoLancadas);
 }

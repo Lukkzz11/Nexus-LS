@@ -949,6 +949,9 @@
                         </ItemsControl.ItemsPanel>
                     </ItemsControl>
 
+                    <TextBlock Text="{Binding DivididoParcelasPrazoTexto}" FontSize="16" Margin="0,10,0,0"
+                               Visibility="{Binding DivididoEmAPrazo, Converter={StaticResource BoolVis}}" />
+
                     <StackPanel Visibility="{Binding DivididoEmCredito, Converter={StaticResource BoolVis}}">
                         <TextBlock Text="Parcelas (↑ mais · ↓ menos)" Style="{StaticResource Rotulo}" />
                         <ItemsControl ItemsSource="{Binding OpcoesParcelaDividido}" ItemTemplate="{StaticResource Azulejo}">

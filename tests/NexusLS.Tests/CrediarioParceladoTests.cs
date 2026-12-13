@@ -84,3 +84,66 @@ public sealed class CrediarioParceladoTests : IDisposable
         await Assert.ThrowsAsync<RegraDeNegocioException>(() => vendas.FinalizarAsync(Pedido(2, FormaPagamento.Pix)));
     }
 }
+
+/// <summary>Parcelas do crediário no pagamento dividido (F9): a parte a prazo escolhe quantas vezes e a venda grava.</summary>
+public sealed class CrediarioParceladoDivididoTests : IDisposable
+{
+    private readonly BancoDeTeste _banco = new();
+    public void Dispose() => _banco.Dispose();
+
+    [Fact]
+    public void Parte_a_prazo_conta_as_parcelas_com_as_setas_e_leva_ao_pedido()
+    {
+        var sel = new SelecaoPagamentoDividido(10000, clienteId: 5);
+        sel.ValorTexto = "40,00";
+        Assert.Null(sel.Lancar());                       // dinheiro 40,00
+        for (var i = 0; i < 3; i++) sel.Proxima();       // Pix → débito → crédito → a prazo (o dinheiro já foi)
+        Assert.Equal(FormaPagamento.APrazo, sel.Forma);
+
+        Assert.True(sel.MaisParcelas()); Assert.True(sel.MaisParcelas());
+        Assert.Equal(3, sel.ParcelasPrazo);
+        Assert.True(sel.MenosParcelas());
+        Assert.Equal(2, sel.ParcelasPrazo);
+        Assert.True(sel.MaisParcelas());                 // 3
+        Assert.Null(sel.Lancar());                       // a prazo com o que falta
+
+        Assert.True(sel.Completo);
+        Assert.Equal(3, sel.ParcelasPrazoDaParteLancada);
+        var pedido = sel.ParaPedido(new Carrinho(), new DescontoResolvido(0, null, 0));
+        Assert.Equal(3, pedido.ParcelasPrazo);
+    }
+
+    [Fact]
+    public void Sem_parte_a_prazo_ou_com_o_limite_as_parcelas_ficam_em_1_e_no_maximo_12()
+    {
+        var sel = new SelecaoPagamentoDividido(10000, clienteId: 5);
+        Assert.False(sel.MaisParcelas());                // dinheiro não tem parcelas
+        for (var i = 0; i < 4; i++) sel.Proxima();
+        for (var i = 0; i < 20; i++) sel.MaisParcelas();
+        Assert.Equal(VendaService.ParcelasPrazoMaximo, sel.ParcelasPrazo);
+        Assert.False(sel.MenosParcelas() && sel.ParcelasPrazo < 1);
+        sel.Proxima();                                    // trocar de forma zera
+        Assert.Equal(1, sel.ParcelasPrazo);
+        Assert.Equal(1, sel.ParcelasPrazoDaParteLancada);
+    }
+
+    [Fact]
+    public async Task Venda_dividida_com_parte_a_prazo_em_3_vezes_grava_3_parcelas_so_da_parte_a_prazo()
+    {
+        var agora = new DateTime(2026, 12, 1, 10, 0, 0);
+        var produtos = new ProdutoService(_banco.Fabrica);
+        var clientes = new ClienteService(_banco.Fabrica);
+        var vendas = new VendaService(_banco.Fabrica, () => agora);
+        var p = await produtos.CadastrarAsync(new DadosProduto("Prancha", "9", 10000, 4000, 1), 3);
+        var cliente = await clientes.CadastrarAsync(new DadosCliente("Maria", LimiteCreditoCentavos: 0));
+
+        var venda = await vendas.FinalizarAsync(new PedidoVenda(new[] { new ItemCarrinho(p.Id, 1) }, 0, FormaPagamento.Dinheiro,
+            ClienteId: cliente.Id, ParcelasPrazo: 3,
+            Partes: new[] { new ParteDoPagamento(FormaPagamento.Dinheiro, 4000, 1, 4000), new ParteDoPagamento(FormaPagamento.APrazo, 6000, 1, null) }));
+
+        Assert.Equal(3, venda.ParcelasPrazo);
+        var conta = await clientes.ContaAsync(cliente.Id);
+        Assert.Equal(new long[] { 2000, 2000, 2000 }, conta.Titulos.Select(t => t.TotalCentavos));
+        Assert.Equal(6000, conta.SaldoDevedorCentavos);
+    }
+}
