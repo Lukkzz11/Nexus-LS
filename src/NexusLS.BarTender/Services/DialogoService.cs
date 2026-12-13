@@ -89,15 +89,8 @@ public class DialogoService : IDialogoService
         {
             try
             {
-                if (Application.Current?.MainWindow is MainWindow mw)
-                {
-                    mw.ExibirToast(mensagem, titulo);
-                    return;
-                }
-
-                // Fallback para caso não haja MainWindow pronta
-                var janela = new JanelaDialogoFluent(mensagem, titulo, TipoDialogoFluent.Sucesso);
-                janela.ShowDialog();
+                // Sucesso nunca trava a tela (8.9): vira um aviso que some sozinho sobre a janela que estiver aberta.
+                AvisoFlutuante.Mostrar(titulo, mensagem);
             }
             catch
             {
