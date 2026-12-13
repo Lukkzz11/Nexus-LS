@@ -24,7 +24,7 @@ public sealed class IconeNexus : Viewbox
         nameof(Nome), typeof(string), typeof(IconeNexus), new PropertyMetadata(null, (d, _) => ((IconeNexus)d).Montar()));
 
     /// <summary>inicio, pdv, caixa, trocas, orcamentos, maisvendidos, desempenho, resumo, estoqueloja, estoquefabrica,
-    /// configuracoes, clientes, relatorios, estoque, nuvemsalva, nuvemcortada, nuvemsincronizando.</summary>
+    /// configuracoes, clientes, relatorios, estoque, pedidos, nuvemsalva, nuvemcortada, nuvemsincronizando.</summary>
     public string? Nome { get => (string?)GetValue(NomeProperty); set => SetValue(NomeProperty, value); }
 
     private readonly Canvas _tela = new() { Width = 24, Height = 24, ClipToBounds = false };
@@ -251,6 +251,17 @@ public sealed class IconeNexus : Viewbox
                 Linha("M13,12 H21 L20.2,20.5 H13.8 Z M15,12 V10.8 A2,2 0 0 1 19,10.8 V12", sacola, menu);
                 Estado(Desloca(pessoa), TranslateTransform.YProperty, -0.8);
                 Estado(Giro(sacola), RotateTransform.AngleProperty, -14);
+                break;
+            }
+            case "pedidos":
+            {
+                // pacote com relógio (aprovado em 13/12/2026): ao passar o mouse o ponteiro dá uma volta
+                Linha("M3.5,8 L12,3.5 L20.5,8 V16 L12,20.5 L3.5,16 Z M3.5,8 L12,12.5 L20.5,8 M12,12.5 V20.5", null, menu);
+                var disco = Linha(Circulo(18, 18, 4.2), null, menu);
+                disco.SetResourceReference(Shape.FillProperty, "CorMenu");   // tapa as linhas do pacote atrás do relógio
+                var ponteiro = Parte(18, 18);
+                Linha("M18,16 V18 H19.6", ponteiro, menu);
+                Gesto(Giro(ponteiro), RotateTransform.AngleProperty, 0, new CurvaCss(0.4, 0, 0.2, 1), (0.9, 360));
                 break;
             }
             case "relatorios":
