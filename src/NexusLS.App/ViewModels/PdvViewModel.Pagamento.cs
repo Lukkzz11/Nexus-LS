@@ -176,8 +176,22 @@ public partial class PdvViewModel
         }
     }
 
+    /// <summary>"À vista em 30 dias" ou "Em 3 parcelas (30, 60 e 90 dias)": o que o crediário vai fazer com essa venda.</summary>
+    [ObservableProperty] private string _parcelasPrazoTexto = "";
+
+    [RelayCommand]
+    private void MaisParcelasPrazo() { if (_pagamento?.MaisParcelasPrazo() == true) AtualizarPagamento(); }
+
+    [RelayCommand]
+    private void MenosParcelasPrazo() { if (_pagamento?.MenosParcelasPrazo() == true) AtualizarPagamento(); }
+
+    private static string DescreverParcelasPrazo(int n) => n <= 1
+        ? "Uma parcela, vence em 30 dias"
+        : $"{n} parcelas, de 30 em 30 dias (30 até {30 * n} dias)";
+
     private void AtualizarPagamento()
     {
+        ParcelasPrazoTexto = DescreverParcelasPrazo(_pagamento!.ParcelasPrazo);
         for (var i = 0; i < OpcoesPagamento.Count; i++)
             OpcoesPagamento[i].Selecionada = SelecaoPagamento.Formas[i] == _pagamento!.Forma;
         for (var i = 0; i < OpcoesParcela.Count; i++)

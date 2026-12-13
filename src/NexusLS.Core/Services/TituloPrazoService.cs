@@ -50,6 +50,8 @@ public class TituloPrazoService
         var conta = await ClienteService.ContaAsync(db, clienteId);
         var titulo = conta.Titulos.FirstOrDefault(t => t.VendaId == vendaId)
                      ?? throw new RegraDeNegocioException("Título não encontrado.");
+        if (titulo.TotalParcelas > 1)
+            throw new RegraDeNegocioException($"Esta venda foi parcelada em {titulo.TotalParcelas} vezes: o ajuste do título só vale para venda de uma parcela só.");
 
         var valor = novoValorCentavos ?? titulo.TotalCentavos;
         var vencimento = (novoVencimento ?? titulo.Vencimento).Date;

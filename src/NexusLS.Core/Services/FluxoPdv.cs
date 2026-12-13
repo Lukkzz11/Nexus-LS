@@ -209,6 +209,24 @@ public class SelecaoPagamento
         private set => _forma = value;
     }
     public int Parcelas { get; private set; } = 1;
+
+    /// <summary>Parcelas do crediário (venda a prazo): 1 a 12, uma por mês. Só vale quando a forma é "A prazo".</summary>
+    public int ParcelasPrazo { get; private set; } = 1;
+
+    public bool MaisParcelasPrazo()
+    {
+        if (Forma != FormaPagamento.APrazo || ParcelasPrazo >= VendaService.ParcelasPrazoMaximo) return false;
+        ParcelasPrazo++;
+        return true;
+    }
+
+    public bool MenosParcelasPrazo()
+    {
+        if (Forma != FormaPagamento.APrazo || ParcelasPrazo <= 1) return false;
+        ParcelasPrazo--;
+        return true;
+    }
+
     public string ValorRecebidoTexto { get; set; }
 
     /// <summary>Cliente da venda a prazo.</summary>
@@ -244,6 +262,7 @@ public class SelecaoPagamento
         var indice = Array.IndexOf(Formas, Forma);
         Forma = Formas[(indice + passo + Formas.Length) % Formas.Length];
         Parcelas = 1; // parcelas só existem no crédito: ao sair e voltar, recomeça em 1x
+        ParcelasPrazo = 1;
     }
 
     /// <summary>As formas aparecem em 2 linhas de 3: ↑ ou ↓ (fora do crédito e do a prazo, que usam as setas para outra coisa) pulam para a outra linha.</summary>
@@ -309,7 +328,8 @@ public class SelecaoPagamento
         desconto.Percentual,
         Forma == FormaPagamento.CartaoCredito ? Parcelas : 1,
         Forma == FormaPagamento.APrazo ? ClienteId : ClienteDaVendaId,
-        ValeTrocaCodigo: ValeCodigo);
+        ValeTrocaCodigo: ValeCodigo,
+        ParcelasPrazo: Forma == FormaPagamento.APrazo ? ParcelasPrazo : 1);
 }
 
 public enum OpcaoSucesso { Reimprimir, NovaVenda, WhatsApp, Presente }

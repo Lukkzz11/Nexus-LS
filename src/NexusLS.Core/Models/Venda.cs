@@ -69,6 +69,9 @@ public class Venda : EntidadeSincronizavel
     /// </summary>
     public long PrazoParteCentavos { get; set; }
 
+    /// <summary>Em quantas parcelas mensais a parte a prazo será paga (1 = uma só, em 30 dias). Só vale quando há valor a prazo.</summary>
+    public int ParcelasPrazo { get; set; } = 1;
+
     /// <summary>Texto curto da forma de pagamento para listas ("Pix", ou "Dinheiro + Pix" na venda dividida).</summary>
     [System.ComponentModel.DataAnnotations.Schema.NotMapped]
     public string PagamentoTexto => Services.SelecaoPagamento.Resumo(this);

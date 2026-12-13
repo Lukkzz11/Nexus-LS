@@ -367,7 +367,7 @@ public static class DocumentosPdf
                     new ColunaPdf("Valor", 1.4, AlinhamentoPdf.Direita), new ColunaPdf("Pago", 1.4, AlinhamentoPdf.Direita),
                     new ColunaPdf("Saldo", 1.4, AlinhamentoPdf.Direita)
                 },
-                conta.Titulos.Select(t => new[] { "#" + t.VendaId, t.DataVenda.ToString("dd/MM/yyyy", Br),
+                conta.Titulos.Select(t => new[] { "#" + t.VendaId + (t.TotalParcelas > 1 ? $" ({t.Parcela}/{t.TotalParcelas})" : ""), t.DataVenda.ToString("dd/MM/yyyy", Br),
                     t.Vencimento.ToString("dd/MM/yyyy", Br) + (t.VencidoEm(hoje) ? " !" : ""),
                     Dinheiro.Formatar(t.TotalCentavos), Dinheiro.Formatar(t.PagoCentavos), Dinheiro.Formatar(t.SaldoCentavos) }),
                 new[] { "Total", "", "", "", Dinheiro.Formatar(conta.TotalPagoCentavos), Dinheiro.Formatar(conta.SaldoDevedorCentavos) });
@@ -387,7 +387,7 @@ public static class DocumentosPdf
         if (abertos.Count == 0) { doc.Paragrafo("No momento não há nenhum valor pendente. Obrigado!", negrito: true); return doc.Gerar(); }
         doc.Secao("Em aberto").Tabela(
             new[] { new ColunaPdf("Venda", 1), new ColunaPdf("Compra", 1.6), new ColunaPdf("Vence", 1.6), new ColunaPdf("Saldo", 1.6, AlinhamentoPdf.Direita) },
-            abertos.Select(t => new[] { "#" + t.VendaId, t.DataVenda.ToString("dd/MM/yyyy", Br),
+            abertos.Select(t => new[] { "#" + t.VendaId + (t.TotalParcelas > 1 ? $" ({t.Parcela}/{t.TotalParcelas})" : ""), t.DataVenda.ToString("dd/MM/yyyy", Br),
                 t.Vencimento.ToString("dd/MM/yyyy", Br) + (t.VencidoEm(hoje) ? " (vencido)" : ""), Dinheiro.Formatar(t.SaldoCentavos) }),
             new[] { "Total", "", "", Dinheiro.Formatar(conta.SaldoDevedorCentavos) });
         doc.Paragrafo("Se já pagou, desconsidere este aviso. Qualquer dúvida, é só falar com a gente. Obrigado pela confiança!");
