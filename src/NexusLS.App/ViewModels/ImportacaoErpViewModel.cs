@@ -71,7 +71,10 @@ public partial class ImportacaoErpViewModel : ViewModelBase
     [RelayCommand]
     private Task SalvarAsync() => ExecutarAsync(() =>
     {
-        _config.Salvar(new ConfiguracaoErp { ProjectId = ErpProjectId, ApiKey = ErpApiKey, EmpresaId = ErpEmpresaId });
+        // Parte do que já está salvo: criar um objeto novo aqui desligava, em silêncio, a sincronização com o ERP (GravacaoAtivada).
+        var atual = _config.Carregar();
+        atual.ProjectId = ErpProjectId; atual.ApiKey = ErpApiKey; atual.EmpresaId = ErpEmpresaId;
+        _config.Salvar(atual);
         Carregar();
         MostrarSucesso("Dados do ERP salvos. Clique em \"Importar do ERP\" para trazer as informações.");
         return Task.CompletedTask;
