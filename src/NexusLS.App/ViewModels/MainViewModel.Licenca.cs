@@ -153,8 +153,20 @@ public partial class MainViewModel
 
     public void AtualizarBanco()
     {
-        var c = _servicos.Firebase.Carregar();
-        BancoTexto = c.EstaCompleta ? $"Conectado: {c.ProjectId}" : "Não conectado";
+        // Conectado quando QUALQUER uma das três conexões da tela de nuvem está completa (antes só olhava o catálogo,
+        // então quem ligou só o ERP ou só as vendas no celular via "Não conectado").
+        var ligadas = new List<string>();
+        try
+        {
+            if (_servicos.ErpConfig.Carregar().EstaCompleta) ligadas.Add("ERP");
+            if (_servicos.Firebase.Carregar().EstaCompleta) ligadas.Add("Catálogo");
+            if (_servicos.Operacional.Carregar().EstaCompleta) ligadas.Add("Vendas no celular");
+        }
+        catch (Exception ex) when (ex is IOException or InvalidOperationException)
+        {
+            NexusLS.Core.Diagnostico.RegistroDeLog.Falha("conferir as conexões da nuvem", ex);
+        }
+        BancoTexto = ligadas.Count > 0 ? "Conectado: " + string.Join(", ", ligadas) : "Não conectado";
     }
 
     [RelayCommand]
