@@ -1,4 +1,4 @@
-using NexusLS.Core.Importacao.Erp;
+﻿using NexusLS.Core.Importacao.Erp;
 using NexusLS.Core.Models;
 using NexusLS.Core.Services;
 using NexusLS.Tests.Infra;
@@ -106,7 +106,7 @@ public class EnvioErpTests
         Assert.Equal(100.0, venda.Campos["total"]);
         var baixa = destino.Todos.Single(d => d.Incrementos is not null && d.Caminho.Contains("/produtos/"));
         Assert.Equal(-2, baixa.Incrementos!["estoqueTotal"]);
-        Assert.Empty(baixa.Campos);
+        Assert.Equal(new[] { "atualizadoEm" }, baixa.Campos.Keys); // só marca o produto como atualizado; nunca regrava o saldo
         Assert.Contains(destino.Todos, d => d.Caminho.Contains("/movimentacoes_estoque/"));
         // venda, baixa e kardex vão na MESMA chamada (tudo ou nada)
         Assert.Contains(destino.Chamadas, c => c.Any(d => d.Caminho.Contains("/vendas/")) && c.Any(d => d.Incrementos is not null));

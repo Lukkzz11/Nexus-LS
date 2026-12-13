@@ -52,14 +52,22 @@ public sealed class FirestoreErpDestino : IDestinoErp
                 var campos = new JsonObject();
                 foreach (var (k, v) in d.Campos) campos[k] = Valor(v);
                 var mascara = d.Criar ? d.Campos.Keys.ToList() : d.Mascara.ToList();
-                escritas.Add(new JsonObject
+                var escrita = new JsonObject
                 {
                     ["update"] = new JsonObject { ["name"] = nome, ["fields"] = campos },
                     ["updateMask"] = new JsonObject { ["fieldPaths"] = new JsonArray(mascara.Select(m => (JsonNode?)Caminho(m)).ToArray()) },
                     ["currentDocument"] = new JsonObject { ["exists"] = !d.Criar }
-                });
+                };
+                if (d.Incrementos is { Count: > 0 }) // campos e incrementos do mesmo documento vão numa escrita só
+                {
+                    var juntas = new JsonArray();
+                    foreach (var (campo, delta) in d.Incrementos)
+                        juntas.Add(new JsonObject { ["fieldPath"] = Caminho(campo), ["increment"] = Numero(delta) });
+                    escrita["updateTransforms"] = juntas;
+                }
+                escritas.Add(escrita);
             }
-            if (d.Incrementos is { Count: > 0 })
+            else if (d.Incrementos is { Count: > 0 })
             {
                 var transformacoes = new JsonArray();
                 foreach (var (campo, delta) in d.Incrementos)
