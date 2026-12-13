@@ -32,6 +32,59 @@ public class EnvioErpTests
         Assert.Empty(destino.Chamadas);
     }
 
+    private static async Task<int> VendaDeTesteAsync(BancoDeTeste banco)
+    {
+        var produtos = new ProdutoService(banco.Fabrica);
+        var p = await produtos.CadastrarAsync(new DadosProduto("Camisa", "111", 5000, 2000, 1, Referencia: "REF1"), 10);
+        await new VendaService(banco.Fabrica).FinalizarAsync(new PedidoVenda(new[] { new ItemCarrinho(p.Id, 1, "Sem tamanho") }, 0, FormaPagamento.Pix));
+        return p.Id;
+    }
+
+    [Fact]
+    public async Task Modo_teste_ligado_nao_envia_nada()
+    {
+        using var banco = new BancoDeTeste();
+        await VendaDeTesteAsync(banco);
+        var destino = new DestinoFalso();
+        var cfg = Config(true); cfg.ModoTeste = true; cfg.ModoTesteDesde = DateTime.Now.AddHours(-1);
+
+        await Assert.ThrowsAsync<RegraDeNegocioException>(() => new EnviadorErp(banco.Fabrica, cfg, destino).EnviarAsync());
+        Assert.Empty(destino.Chamadas);
+    }
+
+    [Fact]
+    public async Task Venda_feita_antes_da_sincronizacao_ou_em_periodo_de_teste_nao_sobe()
+    {
+        using var banco = new BancoDeTeste();
+        await VendaDeTesteAsync(banco);
+
+        var antes = Config(true); antes.EnviarAPartirDe = DateTime.Now.AddHours(1);
+        var d1 = new DestinoFalso();
+        Assert.Equal(0, (await new EnviadorErp(banco.Fabrica, antes, d1).EnviarAsync()).Vendas);
+        Assert.DoesNotContain(d1.Todos, d => d.Caminho.Contains("/vendas/"));
+
+        var periodo = Config(true); periodo.IntervalosDeTeste.Add(new IntervaloDeTeste { De = DateTime.Now.AddHours(-1), Ate = DateTime.Now.AddHours(1) });
+        var d2 = new DestinoFalso();
+        Assert.Equal(0, (await new EnviadorErp(banco.Fabrica, periodo, d2).EnviarAsync()).Vendas);
+    }
+
+    [Fact]
+    public async Task Saldo_que_veio_do_erp_nao_volta_como_ajuste_de_estoque()
+    {
+        using var banco = new BancoDeTeste();
+        var produtoId = await VendaDeTesteAsync(banco);
+        await new EnviadorErp(banco.Fabrica, Config(true), new DestinoFalso()).EnviarAsync(); // primeira vez: só anota a base
+
+        await using (var db = banco.CriarContexto())
+        {
+            db.Movimentacoes.Add(new MovimentacaoEstoque { ProdutoId = produtoId, DataHora = DateTime.Now, Tipo = TipoMovimentacao.Correcao, Quantidade = -1, Tamanho = "Sem tamanho", Motivo = "Importação do ERP (saldo atualizado)" });
+            await db.SaveChangesAsync();
+        }
+        var destino = new DestinoFalso();
+        await new EnviadorErp(banco.Fabrica, Config(true), destino).EnviarAsync();
+        Assert.DoesNotContain(destino.Todos, d => d.Incrementos is not null);
+    }
+
     [Fact]
     public async Task Venda_vai_com_estoque_em_incremento_e_kardex_e_repetir_nao_duplica()
     {

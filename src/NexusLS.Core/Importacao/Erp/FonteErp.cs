@@ -25,6 +25,22 @@ public class ConfiguracaoErp
     /// </summary>
     public bool GravacaoAtivada { get; set; }
 
+    /// <summary>Só o que foi feito a partir deste momento (hora local) vai para o ERP; o que já existia aqui antes (testes antigos) nunca sobe. Preenchido ao ligar a sincronização.</summary>
+    public DateTime? EnviarAPartirDe { get; set; }
+
+    /// <summary>Modo teste: este PC está só testando. Enquanto ligado nada é enviado, e o que for feito nesse período nunca sobe depois.</summary>
+    public bool ModoTeste { get; set; }
+    public DateTime? ModoTesteDesde { get; set; }
+
+    /// <summary>Períodos (hora local) em que o modo teste esteve ligado: vendas, clientes e ajustes desse período não vão ao ERP.</summary>
+    public List<IntervaloDeTeste> IntervalosDeTeste { get; set; } = new();
+
+    /// <summary>Verdadeiro se algo feito neste instante (hora local) pode ir ao ERP: fora do modo teste e depois do início da sincronização.</summary>
+    public bool DeveEnviar(DateTime quandoLocal) =>
+        !(ModoTeste && ModoTesteDesde is { } desde && quandoLocal >= desde)
+        && !IntervalosDeTeste.Any(i => quandoLocal >= i.De && quandoLocal <= i.Ate)
+        && (EnviarAPartirDe is not { } inicio || quandoLocal >= inicio);
+
     public bool EstaCompleta =>
         !string.IsNullOrWhiteSpace(ProjectId) && !string.IsNullOrWhiteSpace(ApiKey) && !string.IsNullOrWhiteSpace(EmpresaId);
 
@@ -37,6 +53,12 @@ public class ConfiguracaoErp
         if (!System.Text.RegularExpressions.Regex.IsMatch(EmpresaId.Trim(), "^[A-Za-z0-9][A-Za-z0-9_\\-]{1,59}$"))
             throw new RegraDeNegocioException("Informe a empresa do ERP (ex.: lifesurf-principal).");
     }
+}
+
+public class IntervaloDeTeste
+{
+    public DateTime De { get; set; }
+    public DateTime Ate { get; set; }
 }
 
 public class ConfiguracaoErpStore

@@ -175,6 +175,9 @@ public sealed class EnviadorErp
         if (!_config.GravacaoAtivada)
             throw new RegraDeNegocioException("A gravação no ERP está desligada. Marque \"Manter este PC e o ERP da loja sincronizados\" na Conexão com a nuvem.");
 
+        if (_config.ModoTeste)
+            throw new RegraDeNegocioException("O modo teste está ligado: nada é enviado ao ERP. Desligue o modo teste na Conexão com a nuvem para enviar.");
+
         await using var db = await _fabrica.CreateDbContextAsync(ct);
         var empresa = _config.EmpresaId;
         var agora = _agora().ToUniversalTime();
@@ -195,6 +198,7 @@ public sealed class EnviadorErp
         foreach (var c in await db.Clientes.AsNoTracking().Where(c => c.Ativo).ToListAsync(ct))
         {
             var existe = ExisteNoErp("clientes", c.Guid);
+            if (!existe && !_config.DeveEnviar(c.DataCadastro)) continue; // cliente de teste (ou de antes da sincronização): não cria no ERP
             var doc = MontadorErp.Cliente(empresa, c, agora, IdDe("clientes", c.Guid), novo: !existe);
             if (await JaEnviadoIgualAsync(enviados, EnvClientes, c.Guid, doc)) continue;
             if (await TentarAsync(new[] { doc }, $"cliente {c.Nome}", falhas, ct))
@@ -231,7 +235,7 @@ public sealed class EnviadorErp
         var pendentes = await db.Vendas.AsNoTracking().Include(v => v.Itens).Include(v => v.Cliente)
             .Where(v => !v.Cancelada).OrderBy(v => v.DataHora).ToListAsync(ct);
         var produtosPorId = await db.Produtos.AsNoTracking().ToDictionaryAsync(p => p.Id, ct);
-        foreach (var v in pendentes.Where(v => !jaEnviadas.Contains(v.Guid) && !doErp.Contains(v.Guid)))
+        foreach (var v in pendentes.Where(v => !jaEnviadas.Contains(v.Guid) && !doErp.Contains(v.Guid) && _config.DeveEnviar(v.DataHora)))
         {
             var docs = MontarVendaCompleta(empresa, v, produtosPorId, c => IdDe("clientes", c.Guid), g => IdDe("produtos", g), agora);
             try
@@ -279,6 +283,12 @@ public sealed class EnviadorErp
 
         foreach (var m in movimentos.Where(m => !feitos.Contains(m.Guid)))
         {
+            // Saldo que veio do ERP (busca automática) já está lá: reenviar somaria em dobro. Ajuste de teste nunca sobe.
+            if ((m.Motivo ?? "").StartsWith("Importação do ERP", StringComparison.Ordinal) || !_config.DeveEnviar(m.DataHora))
+            {
+                Anotar(db, enviados, EnvMov, m.Guid, m.Guid.ToString("D"), "ignorada", agora);
+                continue;
+            }
             if (!produtos.TryGetValue(m.ProdutoId, out var p)) continue;
             if (novosNoErp.Contains(p.Guid) || p.VenderSemBaixa || m.Quantidade == 0)
             {
