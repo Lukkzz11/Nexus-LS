@@ -52,7 +52,6 @@ public partial class ConfiguracoesViewModel : ViewModelBase
         foreach (var m in Modelos) m.AoEscolher = EscolherModelo;
         _impressoraSelecionada = ImpressoraWindows.ImpressoraPadrao;
         Impressoras.Add(ImpressoraWindows.ImpressoraPadrao);
-        Impressoras.Add(ConfiguracaoLoja.SemImpressora);
         foreach (var nome in ImpressoraWindows.ListarImpressoras()) Impressoras.Add(nome);
         IniciarDocumentos();
         _ = CarregarAsync();
@@ -67,6 +66,9 @@ public partial class ConfiguracoesViewModel : ViewModelBase
     };
 
     public ObservableCollection<string> Impressoras { get; } = new();
+
+    /// <summary>Caixa "Imprimir comprovantes": desmarcada, nenhum comprovante sai na impressora.</summary>
+    [ObservableProperty] private bool _imprimirComprovantes = true;
 
     [ObservableProperty] private string _nomeLoja = "";
     [ObservableProperty] private string _documento = "";
@@ -269,6 +271,7 @@ public partial class ConfiguracoesViewModel : ViewModelBase
         NomeOperador = c.NomeOperador;
         RodapeCupom = c.MensagemCupom ?? "";
         ImprimirAoFinalizar = c.ImprimirCupomAoFinalizar;
+        ImprimirComprovantes = c.ImprimirComprovantes;
         PerguntarTamanho = c.PerguntarTamanho;
         AbrirNoPdv = c.AbrirNoPdv;
         RazaoSocial = c.RazaoSocial ?? "";
@@ -342,11 +345,6 @@ public partial class ConfiguracoesViewModel : ViewModelBase
     [RelayCommand]
     private Task ImprimirTesteAsync() => ExecutarAsync(async () =>
     {
-        if (ImpressoraSelecionada == ConfiguracaoLoja.SemImpressora)
-        {
-            MostrarErro("Está escolhido \"Não imprimir comprovantes\": escolha uma impressora da lista para fazer o teste.");
-            return;
-        }
         await _cupons.ImprimirTesteAsync(ConfigDoFormulario());
         VerificarImpressora();
         MostrarSucesso("Cupom de teste enviado para a impressora. Se o papel não sair, veja o aviso sobre a impressora.");
@@ -369,7 +367,8 @@ public partial class ConfiguracoesViewModel : ViewModelBase
         CuponsPersonalizadosJson: MontarJsonDosDocumentos(),
         WhatsApp: WhatsAppLoja, Instagram: InstagramLoja, HorarioFuncionamento: HorarioFuncionamento,
         PrazoTrocaDias: NumeroInteiro(PrazoTrocaDias, "O prazo para troca"),
-        ValidadeValeDias: NumeroInteiro(ValidadeValeDias, "A validade do vale-troca"));
+        ValidadeValeDias: NumeroInteiro(ValidadeValeDias, "A validade do vale-troca"),
+        ImprimirComprovantes: ImprimirComprovantes);
 
     private static int NumeroInteiro(string texto, string campo) =>
         int.TryParse(string.IsNullOrWhiteSpace(texto) ? "0" : texto.Trim(), out var n)
