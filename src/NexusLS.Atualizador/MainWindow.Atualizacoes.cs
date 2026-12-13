@@ -101,7 +101,9 @@ public partial class MainWindow
         }
     }
 
-    private async void BtnBaixarEInstalar_Click(object sender, RoutedEventArgs e)
+    private async void BtnBaixarEInstalar_Click(object sender, RoutedEventArgs e) => await BaixarEInstalarNexusAsync();
+
+    private async Task BaixarEInstalarNexusAsync()
     {
         if (_atualizador is null || _versaoDisponivel is null) return;
 
@@ -322,7 +324,9 @@ public partial class MainWindow
         }
     }
 
-    private async void BtnBaixarEInstalarBarTender_Click(object sender, RoutedEventArgs e)
+    private async void BtnBaixarEInstalarBarTender_Click(object sender, RoutedEventArgs e) => await BaixarEInstalarBarTenderAsync();
+
+    private async Task BaixarEInstalarBarTenderAsync()
     {
         if (_atualizadorBarTender is null || _versaoDisponivelBarTender is null) return;
 

@@ -22,6 +22,22 @@ public sealed class PainelInstalacoes : Border
     public event Action? Fechado;
 
     private readonly StackPanel _linhas = new();
+    private readonly ScrollViewer _rolagem = new() { VerticalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled };
+
+    /// <summary>A área da lista nunca passa da janela onde o painel está (menos o título e as margens).</summary>
+    private void AjustarAltura()
+    {
+        if (Parent is not FrameworkElement pai || pai.ActualHeight <= 0) return;
+        var maximo = Math.Max(120, pai.ActualHeight - 48 - 70);
+        if (Math.Abs(_rolagem.MaxHeight - maximo) > 0.5) _rolagem.MaxHeight = maximo;
+    }
+
+    /// <summary>Com mais de 2 apps, cada linha mostra só a etapa atual (sem a lista de passos): cabem todos sem bagunça.</summary>
+    private void AplicarCompacto()
+    {
+        var compacto = _tarefas.Count > 2;
+        foreach (var t in _tarefas) t.Compacto(compacto);
+    }
     private readonly TextBlock _titulo;
     private readonly TextBlock _resumo;
     private readonly TranslateTransform _desloc = new(0, 30);
@@ -57,10 +73,13 @@ public sealed class PainelInstalacoes : Border
         _titulo = new TextBlock { Text = "Instalações", FontSize = 14, FontWeight = FontWeights.Bold, Foreground = Pincel("#0F172A") };
         topo.Children.Add(_titulo);
         raiz.Children.Add(topo);
-        raiz.Children.Add(_linhas);
+        // Com vários apps ao mesmo tempo as linhas não cabem: a lista rola dentro do painel e o painel nunca passa da janela.
+        raiz.Children.Add(_rolagem);
+        _rolagem.Content = _linhas;
         Child = raiz;
 
-        Loaded += (_, _) => Entrar();
+        Loaded += (_, _) => { AjustarAltura(); Entrar(); };
+        LayoutUpdated += (_, _) => AjustarAltura();
     }
 
     private void Entrar()
@@ -76,7 +95,9 @@ public sealed class PainelInstalacoes : Border
         var tarefa = new TarefaInstalacao(this, icone, cor, nome);
         _tarefas.Add(tarefa);
         _linhas.Children.Add(tarefa.Linha);
+        AplicarCompacto();
         AtualizarResumo();
+        _rolagem.ScrollToEnd();
         return tarefa;
     }
 
@@ -84,6 +105,7 @@ public sealed class PainelInstalacoes : Border
     {
         _tarefas.Remove(tarefa);
         _linhas.Children.Remove(tarefa.Linha);
+        AplicarCompacto();
         VerificarFim();
     }
 
@@ -150,6 +172,13 @@ public sealed class TarefaInstalacao : IDisposable
     // As etapas do protótipo (animacoes-detalhes.html, "Atualizador"): cada uma gira enquanto roda e ganha ✓ quando termina.
     internal static readonly string[] NomesDasEtapas = { "Baixando", "Conferindo os arquivos", "Instalando", "Arrumando atalhos e ícones" };
     private readonly List<(Border bola, TextBlock nome)> _passos = new();
+    private StackPanel? _listaPassos;
+
+    internal void Compacto(bool sim)
+    {
+        if (_listaPassos is not null) _listaPassos.Visibility = sim ? Visibility.Collapsed : Visibility.Visible;
+        Linha.Margin = sim ? new Thickness(0, 3, 0, 3) : new Thickness(0, 6, 0, 6);
+    }
     private readonly StackPanel _novidades = new() { Margin = new Thickness(0, 6, 0, 0) };
     internal int EtapasFeitas { get; private set; }
     internal int NovidadesMostradas => _novidades.Children.Count;
@@ -215,6 +244,7 @@ public sealed class TarefaInstalacao : IDisposable
             lista.Children.Add(linhaEtapa);
             _passos.Add((bola, nomeEtapa));
         }
+        _listaPassos = lista;
         textos.Children.Add(lista);
         textos.Children.Add(_novidades);
         Grid.SetColumn(textos, 1);
