@@ -121,7 +121,7 @@ public sealed class ConsultorNexus
             var inicio = hoje.AddDays(-56);
             var vendas = await db.Vendas.AsNoTracking()
                 .Where(v => !v.Cancelada && v.DataHora >= inicio && v.DataHora < hoje)
-                .Select(v => new { v.DataHora, v.TotalCentavos, v.FormaPagamento, v.SubtotalCentavos, v.DescontoCentavos })
+                .Select(v => new { v.Id, v.DataHora, v.TotalCentavos, v.FormaPagamento, v.SubtotalCentavos, v.DescontoCentavos })
                 .ToListAsync(ct).ConfigureAwait(false);
             var porDia = Enumerable.Range(0, 56).Select(i => inicio.AddDays(i)).Select(dia =>
             {
@@ -129,8 +129,17 @@ public sealed class ConsultorNexus
                 return new VendasDoDia(dia, doDia.Count, doDia.Sum(v => v.TotalCentavos));
             }).ToList();
             var ini30 = hoje.AddDays(-30);
-            var formas = vendas.Where(v => v.DataHora >= ini30).GroupBy(v => v.FormaPagamento)
-                .Select(g => new VendasPorForma(g.Key, g.Count(), g.Sum(v => v.TotalCentavos))).ToList();
+            // Venda dividida entra em cada forma pelo valor da parte (e não toda na forma principal).
+            var partesDivididas = (await db.PagamentosVenda.AsNoTracking()
+                .Where(p => db.Vendas.Any(v => v.Id == p.VendaId && !v.Cancelada && v.DataHora >= ini30 && v.DataHora < hoje))
+                .Select(p => new { p.VendaId, p.Forma, p.ValorCentavos }).ToListAsync(ct).ConfigureAwait(false))
+                .GroupBy(p => p.VendaId).Where(g => g.Count() > 1).SelectMany(g => g).ToList();
+            var idsDivididas = partesDivididas.Select(p => p.VendaId).ToHashSet();
+            var formas = vendas.Where(v => v.DataHora >= ini30 && !idsDivididas.Contains(v.Id))
+                .Select(v => (v.FormaPagamento, Valor: v.TotalCentavos))
+                .Concat(partesDivididas.Select(p => (p.Forma, Valor: p.ValorCentavos)))
+                .GroupBy(x => x.Item1)
+                .Select(g => new VendasPorForma(g.Key, g.Count(), g.Sum(x => x.Valor))).ToList();
             var primeira = await db.Vendas.AsNoTracking().Where(v => !v.Cancelada).OrderBy(v => v.DataHora)
                 .Select(v => (DateTime?)v.DataHora).FirstOrDefaultAsync(ct).ConfigureAwait(false);
             var clientes = await db.Clientes.AsNoTracking().Where(c => c.Ativo && c.DataNascimento != null).ToListAsync(ct).ConfigureAwait(false);

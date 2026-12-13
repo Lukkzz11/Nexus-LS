@@ -505,7 +505,7 @@ public sealed class PdfsDoNexus
 
         var costuma = validas.SelectMany(v => v.Itens).GroupBy(i => (i.NomeProduto, i.Tamanho)).Select(g => (g.Key.NomeProduto, g.Key.Tamanho, Vezes: g.Count()))
             .OrderByDescending(x => x.Vezes).Take(5).ToList();
-        var formas = validas.GroupBy(v => v.FormaPagamento).Select(g => (Nome: SelecaoPagamento.Nome(g.Key), F: (double)g.Count() / Math.Max(1, validas.Count))).OrderByDescending(x => x.F).Take(2).ToList();
+        var formas = validas.SelectMany(v => v.Partes().Select(pt => pt.Forma)).GroupBy(f => f).Select(g => (Nome: SelecaoPagamento.Nome(g.Key), F: (double)g.Count() / Math.Max(1, validas.Count))).OrderByDescending(x => x.F).Take(2).ToList();
         doc.Colunas(e =>
         {
             e.Secao("Conta a prazo");

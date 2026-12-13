@@ -28,7 +28,9 @@ public static class DesempenhoEtiquetas
     public static void Iniciar()
     {
         Aplicar(Ler());
-        EventManager.RegisterClassHandler(typeof(FrameworkElement), FrameworkElement.LoadedEvent, new RoutedEventHandler(AoCarregar));
+        // O WPF só avisa 'carregado' a quem pediu (não dá para vigiar cada elemento): vigia-se a janela e, a cada mudança
+        // de layout (abrir aba, abrir painel), passa-se uma vez por cima tirando as sombras que apareceram.
+        EventManager.RegisterClassHandler(typeof(Window), FrameworkElement.LoadedEvent, new RoutedEventHandler(AoCarregarJanela));
         try
         {
             var caminho = PreferenciasStore.CaminhoPadrao();
@@ -42,6 +44,7 @@ public static class DesempenhoEtiquetas
             };
             _vigia.Changed += mudou;
             _vigia.Created += mudou;
+            _vigia.Renamed += (s, e) => mudou(s, e);   // o arquivo é gravado como temporário + troca de nome
             _vigia.EnableRaisingEvents = true;
         }
         catch (Exception e) when (e is IOException or ArgumentException or UnauthorizedAccessException) { }
@@ -57,10 +60,27 @@ public static class DesempenhoEtiquetas
         MuitoLeve = RegrasDeDesempenho.UsarMuitoLeve(modo, pc);
     }
 
-    /// <summary>No modo leve, tira a sombra de cada elemento que aparece (sombra desfocada é cara para o vídeo de PC simples).</summary>
-    private static void AoCarregar(object sender, RoutedEventArgs e)
+    private static void AoCarregarJanela(object sender, RoutedEventArgs e)
     {
-        if (Leve && sender is FrameworkElement { Effect: DropShadowEffect } el) el.Effect = null;
+        if (sender is not Window janela) return;
+        TirarSombras(janela);
+        var pendente = false;
+        janela.LayoutUpdated += (_, _) =>
+        {
+            if (!Leve || pendente) return;
+            pendente = true;
+            // espera o layout assentar e passa uma vez só (evita varrer a árvore a cada quadro)
+            janela.Dispatcher.BeginInvoke(() => { pendente = false; TirarSombras(janela); }, System.Windows.Threading.DispatcherPriority.ContextIdle);
+        };
+    }
+
+    /// <summary>No modo leve, tira a sombra de cada elemento da janela (sombra desfocada é cara para o vídeo de PC simples).</summary>
+    public static void TirarSombras(DependencyObject raiz)
+    {
+        if (!Leve || raiz is null) return;
+        if (raiz is FrameworkElement { Effect: DropShadowEffect } el) el.Effect = null;
+        var filhos = VisualTreeHelper.GetChildrenCount(raiz);
+        for (var i = 0; i < filhos; i++) TirarSombras(VisualTreeHelper.GetChild(raiz, i));
     }
 
     private static InfoComputador Detectar()

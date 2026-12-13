@@ -26,6 +26,7 @@ public partial class PdvViewModel
             if (texto.Length == 0)
             {
                 Resultados.Clear();
+                _buscaPendente = false;
                 return;
             }
 
@@ -35,6 +36,7 @@ public partial class PdvViewModel
             Resultados.Clear();
             foreach (var p in lista.Take(NexusLS.App.Aparencia.GerenciadorDeDesempenho.LimiteDaBusca)) Resultados.Add(p); // tudo o que casa; a lista rola
             ResultadoSelecionado = Resultados.FirstOrDefault();
+            _buscaPendente = false;
         }
         catch (OperationCanceledException)
         {
@@ -42,6 +44,7 @@ public partial class PdvViewModel
         }
         catch (Exception ex)
         {
+            _buscaPendente = false;
             MostrarErro("Erro ao buscar: " + ex.Message);
         }
     }
@@ -53,7 +56,7 @@ public partial class PdvViewModel
     private async Task EscolherProdutoAsync()
     {
         var texto = Busca;
-        var destacado = _desceu ? ResultadoSelecionado : null;
+        var destacado = _desceu && !_buscaPendente ? ResultadoSelecionado : null;   // lista velha nunca vale: busca pelo texto
 
         // O leitor leu o código de barras de um cupom: abre a troca daquela venda.
         if (destacado is null && Trocas is not null && TrocaService.LerCodigoDeDefeito(texto) is int defeito)

@@ -35,7 +35,7 @@ public sealed record LinhaCompraCliente(Venda Venda)
     public string Numero => Venda.Id.ToString();
     public string Data => Venda.DataHora.ToString("dd/MM/yyyy");
     public int Pecas => Venda.Itens.Sum(i => i.Quantidade);
-    public string Forma => SelecaoPagamento.Nome(Venda.FormaPagamento);
+    public string Forma => SelecaoPagamento.Resumo(Venda);
     public string Total => Dinheiro.Formatar(Venda.TotalCentavos);
 }
 

@@ -122,7 +122,7 @@ public partial class TrocaService
         if (filtro.NumeroCupom is int n) q = q.Where(v => v.Id == n);
         if (filtro.De is DateTime de) { var ini = de.Date; q = q.Where(v => v.DataHora >= ini); }
         if (filtro.Ate is DateTime ate) { var fim = ate.Date.AddDays(1); q = q.Where(v => v.DataHora < fim); }
-        if (filtro.Forma is FormaPagamento f) q = q.Where(v => v.FormaPagamento == f);
+        if (filtro.Forma is FormaPagamento f) q = q.Where(v => v.FormaPagamento == f || v.Pagamentos.Any(p => p.Forma == f));   // venda dividida: acha por qualquer parte
         var cliente = (filtro.Cliente ?? "").Trim();
         if (cliente.Length > 0)
         {

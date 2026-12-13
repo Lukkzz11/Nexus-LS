@@ -65,8 +65,8 @@ public static class RelatorioDiaPdf
     {
         var operador = (venda.Operador ?? "").Trim();
         if (operador.Length > 16) operador = operador[..16];
-        var forma = SelecaoPagamento.Nome(venda.FormaPagamento);
-        if (venda.FormaPagamento == FormaPagamento.CartaoCredito && venda.Parcelas > 1) forma += $" {venda.Parcelas}x";
+        var forma = venda.Dividida ? SelecaoPagamento.Resumo(venda) : SelecaoPagamento.Nome(venda.FormaPagamento);
+        if (!venda.Dividida && venda.FormaPagamento == FormaPagamento.CartaoCredito && venda.Parcelas > 1) forma += $" {venda.Parcelas}x";
 
         var valor = Dinheiro.Formatar(venda.TotalCentavos);
         var espaco = Largura - valor.Length - 1;

@@ -47,6 +47,7 @@ public partial class PdvViewModel : ViewModelBase, IEditorCarrinho
     private SelecaoSucesso _sucessoSel = new();
 
     private bool _desceu;       // o operador desceu com ↑↓ na lista de resultados
+    private bool _buscaPendente; // digitou e a lista ainda é a da busca anterior (a busca espera o operador parar de digitar)
     private bool _ocupado;      // há uma operação (busca, venda) em andamento: Enter extra é engolido
     private readonly TimeSpan _tempoMinimoSucesso;
     private DateTime _sucessoDesde = DateTime.MinValue;
@@ -237,6 +238,7 @@ public partial class PdvViewModel : ViewModelBase, IEditorCarrinho
     {
         OnPropertyChanged(nameof(DicaFinalizar));
         _desceu = false;
+        _buscaPendente = true;   // até a busca nova terminar, a lista na tela é a velha: ↑↓ e Enter não podem usá-la
         _ = AtualizarResultadosAsync(value);
     }
 

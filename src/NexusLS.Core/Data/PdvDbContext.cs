@@ -193,6 +193,8 @@ public class PdvDbContext : DbContext
         {
             e.HasMany(v => v.Itens).WithOne().HasForeignKey(i => i.VendaId);
             e.HasMany(v => v.Pagamentos).WithOne().HasForeignKey(p => p.VendaId).OnDelete(DeleteBehavior.Cascade);
+            // Toda consulta de venda já traz as partes do pagamento: sem isso, quem esquecesse o Include trataria a venda dividida como uma forma só.
+            e.Navigation(v => v.Pagamentos).AutoInclude();
             e.HasOne(v => v.Cliente).WithMany().HasForeignKey(v => v.ClienteId).OnDelete(DeleteBehavior.Restrict);
             e.HasIndex(v => v.DataHora);
             // Consultas do caixa/relatórios filtram período e ignoram (ou separam) canceladas.
