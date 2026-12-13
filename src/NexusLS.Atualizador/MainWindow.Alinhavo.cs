@@ -223,7 +223,9 @@ public partial class MainWindow
         }
     }
 
-    private async void BtnIniciarAlinhavo_Click(object sender, RoutedEventArgs e)
+    private async void BtnIniciarAlinhavo_Click(object sender, RoutedEventArgs e) => await IniciarAlinhavoAsync();
+
+    private async Task IniciarAlinhavoAsync()
     {
         if (_ocupadoAlinhavo) return;
 
@@ -260,7 +262,7 @@ public partial class MainWindow
                 WorkingDirectory = Path.GetDirectoryName(exe)!
             });
             TxtStatusGeral.Text = "Alinhavo iniciado com sucesso.";
-            SinalizarAbrindo(sender, "alinhavo", "Alinhavo");
+            SinalizarAbrindo(null, "alinhavo", "Alinhavo");
         }
         catch (Exception ex)
         {

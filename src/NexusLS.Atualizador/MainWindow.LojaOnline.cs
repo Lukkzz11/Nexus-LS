@@ -331,7 +331,7 @@ public partial class MainWindow
     /// Chamado na sincronização geral: se o Nexus Catálogo já estiver instalado, verifica e atualiza.
     /// Devolve uma linha para o resumo, ou null quando não está instalado neste computador.
     /// </summary>
-    private async Task<string?> AtualizarLojaOnlineSeInstaladaAsync()
+    private async Task<string?> AtualizarLojaOnlineSeInstaladaAsync(bool soVerificar = false)
     {
         var exe = LocalizarLojaOnline();
         if (exe is null) return null;
@@ -345,14 +345,16 @@ public partial class MainWindow
             var res = await servico.VerificarAsync(exe);
             if (res.Estado != EstadoVerificacao.Disponivel || res.Nova is null)
                 return $"• Nexus Catálogo: atualizado (v{res.Atual})";
+            // Só olhar: nada é baixado nem instalado sem o usuário confirmar (antes o Catálogo se atualizava sozinho nesta consulta).
+            if (soVerificar) return $"• Nexus Catálogo: nova versão v{res.Nova.Versao}";
 
             using var tarefa = NovaTarefa("catalogo", "Nexus Catálogo");
             var baixado = await servico.BaixarAsync(res.Nova, new Progress<double>(tarefa.Progresso), "NexusLojaOnline");
-            if (!FecharProcessoSeguro("NexusLojaOnline"))
+            if (!await FecharProcessoSeguroAsync("NexusLojaOnline"))
                 return "• Nexus Catálogo: feche o programa e verifique de novo para atualizar";
 
             tarefa.Etapa("Instalando…");
-            File.Copy(exe, Path.Combine(Path.GetDirectoryName(exe)!, "NexusLojaOnline.anterior.exe"), overwrite: true);
+            await Task.Run(() => File.Copy(exe, Path.Combine(Path.GetDirectoryName(exe)!, "NexusLojaOnline.anterior.exe"), overwrite: true));
             var conferencia = await Task.Run(() => ArrumarInstalacao.TrocarEConferir(exe, baixado));
             await ArrumarDepoisDeInstalarAsync(tarefa, exe, conferencia);
             tarefa.Concluir($"Atualizado para a v{res.Nova.Versao}");

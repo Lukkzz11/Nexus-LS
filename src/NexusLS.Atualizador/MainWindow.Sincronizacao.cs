@@ -295,13 +295,14 @@ public partial class MainWindow
             var resBt = await _atualizadorBarTender.VerificarAsync(exeBt);
 
             AtualizarUiAposChecagemGit(resNexus, resBt);
-            var linhaLoja = await AtualizarLojaOnlineSeInstaladaAsync();
+            var linhaLoja = await AtualizarLojaOnlineSeInstaladaAsync(soVerificar: true);
+            var catalogoPrecisa = linhaLoja is not null && linhaLoja.Contains("nova versão");
 
             bool precisaNexus = resNexus.Estado == EstadoVerificacao.Disponivel && resNexus.Nova != null;
             bool precisaBt = resBt.Estado == EstadoVerificacao.Disponivel && resBt.Nova != null;
             bool precisaAlinhavo = _estadoAlinhavo == EstadoAlinhavo.Atualizar;
 
-            if (!precisaNexus && !precisaBt && !precisaAlinhavo)
+            if (!precisaNexus && !precisaBt && !precisaAlinhavo && !catalogoPrecisa)
             {
                 TxtStatusGeral.Text = $"Todos os programas estão 100% atualizados na nuvem (v{resNexus.Atual}).";
                 JanelaDialogo.Mostrar(
@@ -332,17 +333,20 @@ public partial class MainWindow
 
             NavegarPara("atualizacoes");
 
+            // Um de cada vez (antes todos começavam juntos, brigando por tela e disco). O painel de instalações
+            // mostra cada um; só começa o próximo quando o anterior termina.
             if (precisaNexus)
             {
                 _versaoDisponivel = resNexus.Nova;
-                BtnBaixarEInstalar_Click(sender, e);
+                await BaixarEInstalarNexusAsync();
             }
             if (precisaBt)
             {
                 _versaoDisponivelBarTender = resBt.Nova;
-                BtnBaixarEInstalarBarTender_Click(sender, e);
+                await BaixarEInstalarBarTenderAsync();
             }
-            if (precisaAlinhavo) BtnIniciarAlinhavo_Click(sender, e);
+            if (catalogoPrecisa) await AtualizarLojaOnlineSeInstaladaAsync();
+            if (precisaAlinhavo) await IniciarAlinhavoAsync();
         }
         catch (Exception ex)
         {
