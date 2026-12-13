@@ -35,10 +35,10 @@ public sealed class ConexaoBancoWindow : Window
     private readonly TextBlock _erpChaveEstado = new() { FontSize = 11, Opacity = 0.7, Margin = new Thickness(0, -6, 0, 10), TextWrapping = TextWrapping.Wrap };
     private readonly Button _testar = new() { Content = "Testar conexão", Padding = new Thickness(16, 8, 16, 8), MinWidth = 140, HorizontalAlignment = HorizontalAlignment.Left };
     private readonly TextBlock _erpAviso = new() { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 10, 0, 0), MinHeight = 20 };
-    private readonly CheckBox _erpGravar = new() { Content = "Permitir que o Nexus grave no ERP (vendas, clientes e produtos)", Margin = new Thickness(0, 4, 0, 6) };
+    private readonly CheckBox _erpGravar = new() { Content = "Manter este PC e o ERP da loja sincronizados (enviar o que eu fizer aqui)", Margin = new Thickness(0, 4, 0, 6) };
     private readonly TextBlock _erpGravarAviso = new() { TextWrapping = TextWrapping.Wrap, FontSize = 12, Opacity = 0.8, Margin = new Thickness(0, 0, 0, 8),
-        Text = "Atenção: isto grava na base REAL da loja. Antes, faça backup do Firestore do ERP ou use uma empresa de teste. O Nexus só cria vendas novas (nunca sobrescreve), baixa o estoque por incremento e atualiza só os campos de cadastro de clientes e produtos." };
-    private readonly Button _enviarErp = new() { Content = "Enviar ao ERP agora", Padding = new Thickness(16, 8, 16, 8), MinWidth = 140, HorizontalAlignment = HorizontalAlignment.Left };
+        Text = "Atenção: isto grava no banco REAL da loja. Testes feitos neste PC também vão para lá; para só testar, deixe desmarcado. O Nexus só cria vendas novas (nunca sobrescreve), baixa o estoque e atualiza só o cadastro de clientes e produtos." };
+    private readonly Button _enviarErp = new() { Content = "Enviar tudo ao ERP agora", Padding = new Thickness(16, 8, 16, 8), MinWidth = 140, HorizontalAlignment = HorizontalAlignment.Left };
     private readonly Button _parear = new() { Content = "Parear o celular (QR)", Padding = new Thickness(14, 7, 14, 7), HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 4, 0, 0) };
     private readonly Button _parearErp = new() { Content = "Parear o celular (QR)", Padding = new Thickness(14, 7, 14, 7), HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 4, 0, 10) };
     private readonly Button _colar = new() { Content = "Colar configuração do Firebase", Padding = new Thickness(14, 7, 14, 7), HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 0, 0, 14) };
@@ -73,7 +73,7 @@ public sealed class ConexaoBancoWindow : Window
         _erpGravar.IsChecked = e.GravacaoAtivada;
         _erpEmail.Text = _contaErp?.Email ?? "";
         _erpChaveEstado.Text = string.IsNullOrWhiteSpace(e.ApiKey)
-            ? "Chave da API ainda não informada."
+            ? "Em branco: o Nexus usa a chave do ERP da loja."
             : "Chave da API salva neste computador (oculta). Deixe em branco para manter.";
         _erpChaveEstado.Opacity = 1;
         _erpChaveEstado.SetResourceReference(TextBlock.ForegroundProperty, "CorTextoSuave");
@@ -105,22 +105,25 @@ public sealed class ConexaoBancoWindow : Window
         // Cada conexão: o essencial no cartão, o que é técnico em "Avançado" (aberto se ainda não está ligada).
         Preencher(_painelErp,
             Cartao(
-                Secao("ERP PDV Life"),
-                Texto("Traz clientes, produtos, estoque e vendas do ERP da loja. Só envia algo ao ERP se você permitir em Avançado."),
-                Rotulo("E-mail com que você entra no ERP"), _erpEmail,
-                Rotulo("Senha do ERP (só para o teste, não fica guardada)"), _erpSenha,
-                _testar),
+                Secao("1. Entrar no ERP da loja"),
+                Texto("Use o mesmo e-mail e a mesma senha com que você entra no ERP PDV Life. Só isso: o Nexus já sabe o endereço do ERP da loja."),
+                Rotulo("E-mail do ERP"), _erpEmail,
+                Rotulo("Senha do ERP (não fica guardada)"), _erpSenha,
+                _testar,
+                _erpAviso),
+            Cartao(
+                Secao("2. Os dois ao vivo, no mesmo banco"),
+                Texto("O Nexus sempre LÊ do ERP (clientes, produtos, estoque, vendas). Marcando abaixo, ele também ENVIA para o ERP o que for feito aqui, sozinho, e os dois PCs passam a usar o mesmo banco de dados."),
+                _erpGravar, _erpGravarAviso, _enviarErp),
             Cartao(
                 Secao("Celular (Nexus Mobile)"),
                 Texto("Mostra um QR Code. No celular, entre com o e-mail e a senha do ERP. O celular só consulta."),
                 _parearErp),
-            Avancado("Avançado · projeto, empresa e chave do ERP", !erpConfigurado,
-                Rotulo("ID do projeto do ERP"), _erpProjeto,
+            Avancado("Avançado · só se o ERP for outro (normalmente deixe como está)", false,
+                Texto("Em branco = ERP da loja. Só preencha se a loja usar outro projeto ou outra empresa."),
+                Rotulo("Projeto do ERP"), _erpProjeto,
                 Rotulo("Empresa do ERP"), _erpEmpresa,
-                Rotulo("Chave da API (Web API Key) do ERP"), _erpChave, _erpChaveEstado),
-            Avancado("Avançado · gravar no ERP", false,
-                _erpGravar, _erpGravarAviso, _enviarErp),
-            _erpAviso);
+                Rotulo("Chave de acesso do projeto"), _erpChave, _erpChaveEstado));
         Preencher(_painelCatalogo,
             Cartao(
                 Secao("Catálogo online"),
@@ -215,6 +218,7 @@ public sealed class ConexaoBancoWindow : Window
                 var c = _erp.Carregar();
                 if (!string.IsNullOrWhiteSpace(_erpProjeto.Text)) c.ProjectId = _erpProjeto.Text.Trim();
                 if (!string.IsNullOrWhiteSpace(_erpEmpresa.Text)) c.EmpresaId = _erpEmpresa.Text.Trim();
+                GuardaErp.CompletarComPadrao(c);
                 new ParearCelularWindow(DadosDePareamento.Montar(c)) { Owner = this }.ShowDialog();
             }
             catch (InvalidOperationException ex)
@@ -364,16 +368,18 @@ public sealed class ConexaoBancoWindow : Window
     }
 
     /// <summary>Grava o projeto e a empresa do ERP. A chave só muda se uma nova for digitada; o resto do erp.json é mantido.</summary>
-    private bool SalvarErp()
+    private bool SalvarErp(bool completarComPadrao = false)
     {
         if (_erp is null) return false;
-        if (string.IsNullOrWhiteSpace(_erpProjeto.Text) && string.IsNullOrWhiteSpace(_erpChave.Password)) return false;
+        if (!completarComPadrao && string.IsNullOrWhiteSpace(_erpProjeto.Text) && string.IsNullOrWhiteSpace(_erpChave.Password)) return false;
         var atual = _erp.Carregar();
-        atual.ProjectId = _erpProjeto.Text;
-        atual.EmpresaId = string.IsNullOrWhiteSpace(_erpEmpresa.Text) ? atual.EmpresaId : _erpEmpresa.Text;
+        if (!string.IsNullOrWhiteSpace(_erpProjeto.Text)) atual.ProjectId = _erpProjeto.Text;
+        if (!string.IsNullOrWhiteSpace(_erpEmpresa.Text)) atual.EmpresaId = _erpEmpresa.Text;
         if (!string.IsNullOrWhiteSpace(_erpChave.Password)) atual.ApiKey = _erpChave.Password;
+        GuardaErp.CompletarComPadrao(atual); // o usuário só digita e-mail e senha; projeto, empresa e chave vêm do ERP da loja
         atual.GravacaoAtivada = _erpGravar.IsChecked == true;
         _erp.Salvar(atual);
+        _erpProjeto.Text = atual.ProjectId; _erpEmpresa.Text = atual.EmpresaId;
         _erpChave.Clear();
         _erpChaveEstado.Text = "Chave da API salva neste computador (oculta). Deixe em branco para manter.";
         return true;
@@ -385,7 +391,7 @@ public sealed class ConexaoBancoWindow : Window
         if (_contaErp is null || _erp is null) { Mensagem(_erpAviso, "O envio não está disponível aqui.", erro: true); return; }
         if (_erpGravar.IsChecked != true)
         {
-            Mensagem(_erpAviso, "Marque \"Permitir que o Nexus grave no ERP\" antes de enviar.", erro: true);
+            Mensagem(_erpAviso, "Marque \"Manter este PC e o ERP da loja sincronizados\" antes de enviar.", erro: true);
             return;
         }
         var confirmou = CaixaDeMensagem.Mostrar(this,
@@ -397,7 +403,7 @@ public sealed class ConexaoBancoWindow : Window
         Mensagem(_erpAviso, "Enviando ao ERP...", erro: false);
         try
         {
-            SalvarErp();
+            SalvarErp(completarComPadrao: true);
             await _contaErp.EntrarAsync(_erpEmail.Text, _erpSenha.Password);
             _erpSenha.Clear();
             var enviador = new EnviadorErp(App.Servicos.FabricaBanco, _erp.Carregar(), _contaErp.CriarDestinoGravacao());
@@ -415,13 +421,15 @@ public sealed class ConexaoBancoWindow : Window
     {
         if (_contaErp is null) { Mensagem(_erpAviso, "O teste não está disponível aqui.", erro: true); return; }
         _testar.IsEnabled = false;
-        Mensagem(_erpAviso, "Testando (entra no ERP e lê um produto)...", erro: false);
+        Mensagem(_erpAviso, "Entrando no ERP...", erro: false);
         try
         {
-            SalvarErp();
+            SalvarErp(completarComPadrao: true);
             var r = await _contaErp.TestarConexaoAsync(_erpEmail.Text, _erpSenha.Password);
             _erpSenha.Clear();
-            Mensagem(_erpAviso, r.Mensagem, erro: false);
+            _salvou = true;
+            AtualizarEstados();
+            Mensagem(_erpAviso, "Pronto, conectado ao ERP da loja. " + r.Mensagem, erro: false);
         }
         catch (Exception ex) when (ex is RegraDeNegocioException or FalhaLoginException or FalhaDestinoException)
         {
@@ -454,7 +462,7 @@ public sealed class ConexaoBancoWindow : Window
     {
         try
         {
-            SalvarErp();
+            SalvarErp(completarComPadrao: _conta.SelectedIndex == 0);
             if (!string.IsNullOrWhiteSpace(_projeto.Text) || !string.IsNullOrWhiteSpace(_chave.Text))
                 _firebase.Salvar(new ConfiguracaoFirebase { ProjectId = _projeto.Text, ApiKey = _chave.Text, Email = _email.Text, Bucket = _bucket.Text }, _senha.Password);
             if (!string.IsNullOrWhiteSpace(_opProjeto.Text) || !string.IsNullOrWhiteSpace(_opChave.Text))
