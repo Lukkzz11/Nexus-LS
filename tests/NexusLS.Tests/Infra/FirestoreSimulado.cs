@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using System.Text.Json.Nodes;
 using NexusLS.Core.Importacao.Erp;
 using NexusLS.Core.Sincronizacao;
@@ -16,6 +16,8 @@ internal sealed class FirestoreSimulado : IDestinoErp, IFonteErp
     public Func<IReadOnlyList<DocumentoGravacaoErp>, Exception?>? FalhaNaGravacao { get; set; }
     /// <summary>Faz uma leitura falhar (internet caindo na busca).</summary>
     public Func<string, Exception?>? FalhaNaLeitura { get; set; }
+    /// <summary>Cada consulta feita (nome da coleção): no Firebase real cada uma custa pelo menos uma leitura.</summary>
+    public List<string> Consultas { get; } = new();
 
     public Task GravarAsync(IReadOnlyList<DocumentoGravacaoErp> documentos, CancellationToken ct = default)
     {
@@ -36,6 +38,7 @@ internal sealed class FirestoreSimulado : IDestinoErp, IFonteErp
 
     public Task<IReadOnlyList<DocumentoErp>> LerAsync(string colecao, string campoData, DateTime? aPartirDe, int limite, CancellationToken ct = default)
     {
+        Consultas.Add(colecao);
         if (FalhaNaLeitura?.Invoke(colecao) is { } erro) throw erro;
         var prefixo = $"empresas/{EmpresaSim}/{colecao}/";
         var achados = Docs.Where(k => k.Key.StartsWith(prefixo) && !k.Key[prefixo.Length..].Contains('/'))

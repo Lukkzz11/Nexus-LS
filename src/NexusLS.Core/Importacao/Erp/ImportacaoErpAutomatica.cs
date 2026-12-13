@@ -1,4 +1,4 @@
-using NexusLS.Core.Services;
+﻿using NexusLS.Core.Services;
 using NexusLS.Core.Sincronizacao;
 using NexusLS.Core.Sincronizacao.Firebase;
 
@@ -20,6 +20,10 @@ public sealed class ImportacaoErpAutomatica
     private DateTime _ultimaTentativa = DateTime.MinValue;
 
     public TimeSpan Intervalo { get; init; } = TimeSpan.FromSeconds(60);
+
+    /// <summary>De quanto em quanto tempo a busca traz TUDO (caixa, pedidos, financeiro, fábrica). Nas outras vezes só produtos, clientes e vendas.</summary>
+    public TimeSpan CompletaACada { get; init; } = TimeSpan.FromMinutes(10);
+    private DateTime _ultimaCompleta = DateTime.MinValue;
 
     /// <summary>A última mensagem da busca automática (para mostrar na tela de conexão). Nula antes da primeira.</summary>
     public string? Ultima { get; private set; }
@@ -51,7 +55,9 @@ public sealed class ImportacaoErpAutomatica
             var importador = await _criarImportador(ct);
             if (importador is null) { Ultima = "Busca automática do ERP parada: entre na conta do ERP na Conexão com a nuvem."; return null; }
 
-            var r = await importador.ImportarAsync(ct);
+            var completa = _agora() - _ultimaCompleta >= CompletaACada;
+            var r = await importador.ImportarAsync(ct, null, soEssenciais: !completa);
+            if (completa) _ultimaCompleta = _agora();
             Ultima = r.Novos + r.Atualizados == 0 ? "ERP em dia." : $"Do ERP: {r.Novos} novo(s), {r.Atualizados} atualizado(s).";
             return r;
         }

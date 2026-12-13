@@ -264,7 +264,7 @@ public sealed class HubHostPage : ContentPage
         });
 
         _timerSync = Dispatcher.CreateTimer();
-        _timerSync.Interval = TimeSpan.FromSeconds(25);
+        _timerSync.Interval = TimeSpan.FromSeconds(60); // cada busca gasta leituras do Firebase
         _timerSync.Tick += async (_, _) => await SincronizarEmSegundoPlanoAsync();
         _timerSync.Start();
     }
