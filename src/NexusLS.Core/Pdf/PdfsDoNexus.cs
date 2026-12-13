@@ -369,7 +369,7 @@ public sealed class PdfsDoNexus
         var (_, linhas, vendeu) = await CarregarEstoqueAsync(db, hoje);
         var compras = await (from i in db.ItensCompra.AsNoTracking() join c in db.Compras on i.CompraId equals c.Id
                              where !c.Cancelada
-                             select new { i.ProdutoId, i.CustoUnitarioCentavos, c.DataHora, Nome = c.Fornecedor != null ? c.Fornecedor.Nome : null, Tel = c.Fornecedor != null ? c.Fornecedor.Telefone : null })
+                             select new { i.ProdutoId, i.CustoUnitarioCentavos, c.DataHora, Nome = c.Fornecedor != null ? c.Fornecedor.Nome : null, Tel = c.Fornecedor != null ? c.Fornecedor.Telefone : null, Min = c.Fornecedor != null ? c.Fornecedor.PedidoMinimoCentavos : 0L })
             .ToListAsync();
         var ultima = compras.GroupBy(c => c.ProdutoId).ToDictionary(g => g.Key, g => g.OrderByDescending(c => c.DataHora).First());
 
@@ -380,7 +380,7 @@ public sealed class PdfsDoNexus
             var u = ultima.TryGetValue(l.P.Id, out var c) ? c : null;
             var custo = u?.CustoUnitarioCentavos ?? l.P.PrecoCustoCentavos;
             var dura = l.Estoque <= 0 ? -1 : v30 == 0 ? 999 : Math.Max(1, (int)Math.Floor(l.Estoque / (v30 / 30.0)));
-            return (L: l, V30: v30, Sug: sugerida, Custo: custo, Dura: dura, Forn: u?.Nome ?? "Sem fornecedor", Tel: u?.Tel);
+            return (L: l, V30: v30, Sug: sugerida, Custo: custo, Dura: dura, Forn: u?.Nome ?? "Sem fornecedor", Tel: u?.Tel, Min: u?.Min ?? 0L);
         }).ToList();
         var totalCusto = repor.Sum(r => r.Sug * r.Custo);
         var fornecedores = repor.GroupBy(r => r.Forn).OrderBy(g => g.Key == "Sem fornecedor").ThenByDescending(g => g.Sum(r => r.Sug * r.Custo)).ToList();
@@ -411,6 +411,14 @@ public sealed class PdfsDoNexus
                     "§b|" + r.Sug.ToString(Br), R(r.Custo), R(r.Sug * r.Custo)
                 }),
                 new[] { $"Total {g.Key}", "", "", "", "", "", g.Sum(r => r.Sug).ToString(Br), "", R(g.Sum(r => r.Sug * r.Custo)) });
+            var minimo = g.First().Min;
+            if (minimo > 0)
+            {
+                var soma = g.Sum(r => r.Sug * r.Custo);
+                doc.Paragrafo(soma >= minimo
+                    ? $"Pedido mínimo deste fornecedor: {R(minimo)}. Este pedido já passa do mínimo."
+                    : $"Pedido mínimo deste fornecedor: {R(minimo)}. Faltam {R(minimo - soma)} para chegar nele.", cinza: true);
+            }
         }
         doc.Assinaturas(new[] { "Conferido por", "Pedido feito por" });
         return doc.Gerar();
@@ -427,7 +435,9 @@ public sealed class PdfsDoNexus
         doc.CamposParaEscrever(new (string, double)[] { ("Data da contagem:", 1), ("Quem contou:", 1.4), ("Prateleira / setor:", 1) });
         doc.Aviso("Conte cada item e escreva a quantidade em **Contado**. A coluna **Diferença** é preenchida depois, no Nexus, ao lançar a contagem." +
                   (aCegas ? " Esta folha é para contagem às cegas: sai sem a coluna \"No sistema\"." : " Para contagem às cegas, a folha sai sem a coluna \"No sistema\"."));
+        var comLocal = linhas.Any(l => !string.IsNullOrWhiteSpace(l.P.Local));
         var colunas = new List<ColunaPdf> { new("#", 0.4), new("Código", 1.6), new("Produto", 2.6), new("Tam./cor", 0.9) };
+        if (comLocal) colunas.Add(new("Local", 1.1));
         if (!aCegas) colunas.Add(new("No sistema", 1, AlinhamentoPdf.Direita));
         colunas.Add(new("Contado", 1.1, AlinhamentoPdf.Centro));
         colunas.Add(new("Diferença", 1.1, AlinhamentoPdf.Centro));
@@ -435,6 +445,7 @@ public sealed class PdfsDoNexus
         doc.Tabela(colunas, ordenadas.Select((l, i) =>
         {
             var c = new List<string> { (i + 1).ToString(Br), "§c|" + (l.Codigo ?? l.P.CodigoInterno ?? ""), l.P.Nome, Tam(l.Tamanho) };
+            if (comLocal) c.Add(l.P.Local ?? "");
             if (!aCegas) c.Add(l.Estoque.ToString(Br));
             c.Add("§caixa"); c.Add("§caixa");
             return c.ToArray();

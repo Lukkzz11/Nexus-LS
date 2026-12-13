@@ -714,6 +714,9 @@ namespace NexusLS.Core.Migrations
                         .HasMaxLength(30)
                         .HasColumnType("TEXT");
 
+                    b.Property<int>("ValidadeValeDias")
+                        .HasColumnType("INTEGER");
+
                     b.Property<string>("WhatsApp")
                         .HasColumnType("TEXT");
 
@@ -984,6 +987,9 @@ namespace NexusLS.Core.Migrations
                     b.Property<string>("Observacao")
                         .HasMaxLength(300)
                         .HasColumnType("TEXT");
+
+                    b.Property<long>("PedidoMinimoCentavos")
+                        .HasColumnType("INTEGER");
 
                     b.Property<string>("Telefone")
                         .HasMaxLength(30)
@@ -2279,6 +2285,9 @@ namespace NexusLS.Core.Migrations
                         .HasColumnType("TEXT");
 
                     b.Property<Guid>("Guid")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Local")
                         .HasColumnType("TEXT");
 
                     b.Property<string>("Ncm")

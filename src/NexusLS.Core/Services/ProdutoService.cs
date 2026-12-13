@@ -33,6 +33,7 @@ public class ProdutoService
             CodigoInterno = await ProximoCodigoInternoAsync(db),
             Categoria = Limpar(dados.Categoria),
             Cores = NormalizarCores(dados.Cores),
+            Local = LimparLocal(dados.Local),
             Ncm = ValidarNcm(dados.Ncm),
             Cfop = ValidarCfop(dados.Cfop),
             VenderSemBaixa = dados.VenderSemBaixa,
@@ -82,6 +83,7 @@ public class ProdutoService
         produto.Nome = dados.Nome.Trim();
         produto.Categoria = Limpar(dados.Categoria);
         produto.Cores = NormalizarCores(dados.Cores);
+        produto.Local = LimparLocal(dados.Local);
         produto.VenderSemBaixa = dados.VenderSemBaixa;
         produto.Sobra = dados.Sobra;
         produto.CodigoInterno ??= await ProximoCodigoInternoAsync(db); // produtos antigos ganham o código ao serem editados
@@ -423,6 +425,14 @@ public class ProdutoService
 
     /// <summary>Acrescenta um tamanho (ex.: "M", "38") com estoque zero. O nome é guardado em maiúsculas.</summary>
     /// <summary>"preto,  branco ,PRETO" vira "preto, branco": tira espaços, repetidos e itens vazios. Nulo se não sobrar nada.</summary>
+    /// <summary>Onde o produto fica guardado: tira espaços e corta em 60 letras. Vazio vira nulo.</summary>
+    public static string? LimparLocal(string? texto)
+    {
+        var t = texto?.Trim();
+        if (string.IsNullOrEmpty(t)) return null;
+        return t.Length > 60 ? t[..60] : t;
+    }
+
     public static string? NormalizarCores(string? texto)
     {
         var cores = (texto ?? "").Split(new[] { ',', ';', '/' }, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)

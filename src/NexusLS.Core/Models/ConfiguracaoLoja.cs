@@ -110,4 +110,7 @@ public class ConfiguracaoLoja
     public string? HorarioFuncionamento { get; set; }
     /// <summary>Prazo para troca, em dias (0 = não mostra o aviso de troca no comprovante).</summary>
     public int PrazoTrocaDias { get; set; } = 30;
+
+    /// <summary>Validade do vale-troca, em dias a partir do dia em que foi emitido (0 = o vale não vence).</summary>
+    public int ValidadeValeDias { get; set; }
 }

@@ -842,6 +842,11 @@
                                                          ToolTip="Ex.: Preto, Branco, Azul. Só informativo: o estoque é por tamanho." />
                                             </StackPanel>
                                         </Grid>
+                                        <StackPanel Margin="0,10,0,0">
+                                            <TextBlock Text="Local (prateleira, corredor)" Style="{StaticResource Rotulo}" />
+                                            <TextBox Text="{Binding Local, UpdateSourceTrigger=PropertyChanged}" MaxLength="60" AutomationProperties.Name="Local do produto"
+                                                     ToolTip="Ex.: Prateleira B3. Aparece na folha de inventário." />
+                                        </StackPanel>
 
                                         <Grid>
                                             <Grid.ColumnDefinitions>

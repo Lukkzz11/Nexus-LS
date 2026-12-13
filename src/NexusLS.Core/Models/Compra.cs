@@ -11,6 +11,9 @@ public class Fornecedor : EntidadeSincronizavel
     public string? Email { get; set; }
     public string? Observacao { get; set; }
 
+    /// <summary>Pedido mínimo do fornecedor, em centavos (0 = sem mínimo). Sai na lista de reposição.</summary>
+    public long PedidoMinimoCentavos { get; set; }
+
     /// <summary>Fornecedor desativado some da busca, mas continua nas compras antigas.</summary>
     public bool Ativo { get; set; } = true;
     public DateTime DataCadastro { get; set; }

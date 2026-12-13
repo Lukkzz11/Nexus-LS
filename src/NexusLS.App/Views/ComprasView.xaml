@@ -201,6 +201,8 @@
                 <TextBlock Text="Nova compra" Style="{StaticResource TituloTela}" Margin="0" VerticalAlignment="Center" />
                 <StackPanel Grid.Column="1" Orientation="Horizontal">
                     <Button Content="Cancelar" Style="{StaticResource BotaoSecundario}" Command="{Binding FecharNovaCompraCommand}" />
+                    <Button Content="Ler XML da nota" Style="{StaticResource BotaoSecundario}" Margin="8,0,0,0"
+                            AutomationProperties.Name="Ler XML da nota" Command="{Binding LerXmlDaNotaCommand}" />
                     <Button Content="Limpar" Style="{StaticResource BotaoSecundario}" Margin="8,0,0,0" Command="{Binding LimparCommand}" />
                     <Button Content="Registrar compra" Style="{StaticResource BotaoPrimario}" Margin="8,0,0,0"
                             AutomationProperties.Name="Registrar compra" Command="{Binding RegistrarCommand}" />

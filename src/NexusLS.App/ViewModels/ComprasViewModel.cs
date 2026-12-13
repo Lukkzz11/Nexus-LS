@@ -86,6 +86,9 @@ public partial class ComprasViewModel : ViewModelBase
     public Func<string, string?> PedirMotivo { get; set; } = _ => null;
     public Func<string, bool> Confirmar { get; set; } = _ => true;
 
+    /// <summary>Abre a janela para escolher o XML da nota (a tela define); nulo = o operador desistiu.</summary>
+    public Func<string?> EscolherXmlDaNota { get; set; } = () => null;
+
     public IReadOnlyList<OpcaoForma> Formas { get; } = SelecaoPagamento.Formas
         .Where(f => f != FormaPagamento.APrazo).Select(f => new OpcaoForma(SelecaoPagamento.Nome(f), f)).ToList();
 
@@ -201,6 +204,48 @@ public partial class ComprasViewModel : ViewModelBase
         Resultados.Clear();
         Mensagem = "";
         Recalcular();
+    });
+
+    /// <summary>
+    /// Lê o XML da NF-e do fornecedor e preenche a compra: fornecedor (pelo CNPJ), número da nota, os produtos que o Nexus
+    /// já conhece (pelo código de barras ou pela referência) com quantidade e custo da nota, e as parcelas. O que não for
+    /// reconhecido não entra: a mensagem diz quais são, para o operador cadastrar ou adicionar à mão. Nada é gravado aqui.
+    /// </summary>
+    [RelayCommand]
+    private Task LerXmlDaNotaAsync() => ExecutarAsync(async () =>
+    {
+        var caminho = EscolherXmlDaNota();
+        if (string.IsNullOrWhiteSpace(caminho)) return;
+        var nota = NexusLS.Core.Fiscal.LeitorXmlNfe.Ler(await System.IO.File.ReadAllTextAsync(caminho));
+        var conferida = await _compras.ConferirNotaAsync(nota);
+
+        var semCadastro = new List<string>();
+        foreach (var c in conferida.Itens)
+        {
+            if (c.ProdutoId is not int id || await _produtos.ObterAsync(id) is not { } produto) { semCadastro.Add(c.Item.Nome); continue; }
+            var tamanhos = (await _produtos.ListarTamanhosAsync(produto.Id)).Select(t => t.Tamanho).ToList();
+            var reais = tamanhos.Where(t => t != Tamanhos.SemTamanho).ToList();
+            var opcoes = reais.Count > 0 ? reais : tamanhos.Count > 0 ? tamanhos : new List<string> { Tamanhos.SemTamanho };
+            Itens.Add(new ItemCompraViewModel(produto, opcoes, Recalcular)
+            {
+                QuantidadeTexto = Math.Max(1, (int)Math.Round(c.Item.Quantidade)).ToString(),
+                CustoTexto = Dinheiro.FormatarParaEdicao(c.Item.CustoUnitarioCentavos)
+            });
+        }
+
+        if (conferida.FornecedorId is int fid) Fornecedor = Fornecedores.FirstOrDefault(f => f.Id == fid);
+        if (!string.IsNullOrWhiteSpace(nota.Numero)) NumeroNota = nota.Numero!;
+        if (nota.Parcelas.Count > 0)
+        {
+            ParcelasTexto = nota.Parcelas.Count.ToString();
+            PrimeiroVencimento = nota.Parcelas.Min(p => p.Vencimento);
+        }
+        Recalcular();
+
+        var texto = $"Nota {nota.Numero ?? "sem número"} de {nota.FornecedorNome ?? "fornecedor desconhecido"} lida: {Itens.Count} produto(s) preenchido(s).";
+        if (conferida.FornecedorId is null) texto += " O fornecedor não está cadastrado: escolha ou cadastre.";
+        if (semCadastro.Count > 0) texto += $" Sem cadastro ({semCadastro.Count}): {string.Join(", ", semCadastro.Take(5))}{(semCadastro.Count > 5 ? "…" : "")}. Cadastre em Estoque da loja e adicione.";
+        if (semCadastro.Count > 0 || conferida.FornecedorId is null) MostrarErro(texto); else MostrarSucesso(texto);
     });
 
     [RelayCommand]
