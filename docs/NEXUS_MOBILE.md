@@ -240,3 +240,12 @@ Um produto só, quantidade e tamanho, cliente = só um nome digitado, **varejo**
 - Dinheiro sempre em `decimal`/centavos (`long`), arredondando como o Core (`AwayFromZero`); `double` só na hora de montar o JSON.
 - Continuar usando **só** o `:commit` para gravar e **só** documentos novos em `vendas`/`movimentacoes_estoque`; estoque sempre por incremento. Nada de editar ou apagar vendas existentes.
 - Depois de mexer, testar uma venda de 1 peça barata e conferir no PC da loja (número, forma, total com acréscimo, estoque e Kardex).
+
+### 14.7 Pedido: QR Code para pagar com Pix (13/12/2026) — A FAZER (não implementado)
+- **O que o dono quer:** na venda em Pix, o celular mostrar um QR Code para o cliente pagar. Chave Pix da loja informada pelo dono: **08131239411** (guardar em Ajustes do app, não fixa no código; confirmar com o dono se é CPF ou celular: celular precisa do prefixo `+55`).
+- **Já existe pronto no Core:** `src/NexusLS.Core/Pdf/PixCopiaECola.cs` (`PixCopiaECola.Montar(chave, nome, cidade, valorCentavos)`) gera o "Pix copia e cola" (BR Code estático do Banco Central, com CRC16). É C# puro: dá para ligar ao projeto Android com `<Compile Include="..\NexusLS.Core\Pdf\PixCopiaECola.cs" Link="Pix\PixCopiaECola.cs" />`, como já é feito com `GuardaErp.cs`.
+- **O QR em si:** o pacote `ZXing.Net.Maui.Controls` (já no app, `.UseBarcodeReader()` em `MauiProgram.cs`) tem `BarcodeGeneratorView` (`Format = QrCode`, `Value = copiaECola`), então não precisa de biblioteca nova.
+- **Fluxo sugerido:** ao tocar "Finalizar" com Pix → tela cheia com o QR (fundo branco), o valor grande e o botão "Copiar código"; botões "Recebi o Pix — registrar a venda" e "Cancelar". **A venda só é gravada no Firebase depois do "Recebi"** (a confirmação é manual: o app não consegue saber se o Pix caiu, pois o Pix vai direto para a conta da loja, sem banco ou API no meio).
+- **Valor:** o QR leva o valor final da venda (com desconto; Pix não tem acréscimo). Cidade e nome da loja vão no QR (nome sem acento, até 25 letras; cidade até 15).
+- **Depois (opcional):** o mesmo QR no PDF do comprovante de venda a prazo, como o PC já faz nos PDFs de cobrança.
+
