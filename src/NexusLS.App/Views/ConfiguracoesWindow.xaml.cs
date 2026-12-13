@@ -81,6 +81,14 @@ public partial class ConfiguracoesWindow : Window
         config.UsarTelaDeDescanso(new NexusLS.Core.Vitrine.ConfiguracaoTelaDeDescansoStore(NexusLS.Core.Vitrine.ConfiguracaoTelaDeDescansoStore.CaminhoPadrao()));
         config.UsarMeta(new NexusLS.Core.Metas.ConfiguracaoMetaStore(NexusLS.Core.Metas.ConfiguracaoMetaStore.CaminhoPadrao()));
         config.AoMudarTema = GerenciadorDeTema.Definir;
+        config.AoMudarCores = GerenciadorDeTema.DefinirCores;
+        config.EscolherCor = (titulo, atual) =>
+        {
+            var seletor = new SeletorDeCorWindow(titulo, atual) { Owner = System.Windows.Application.Current?.Windows.OfType<System.Windows.Window>().FirstOrDefault(w => w.IsActive) };
+            return seletor.ShowDialog() == true ? seletor.Escolhida : null;
+        };
+        config.CopiarTexto = texto => { try { System.Windows.Clipboard.SetText(texto); } catch (System.Runtime.InteropServices.COMException) { } };
+        config.LerTextoCopiado = () => { try { return System.Windows.Clipboard.ContainsText() ? System.Windows.Clipboard.GetText() : ""; } catch (System.Runtime.InteropServices.COMException) { return ""; } };
         config.AoMudarDesempenho = GerenciadorDeDesempenho.Aplicar;
         config.AoMudarMenuRecolhido = v => { if (System.Windows.Application.Current?.MainWindow?.DataContext is MainViewModel principal) principal.DefinirMenuRecolhido(v); };
         var pc = GerenciadorDeDesempenho.Computador;

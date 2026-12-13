@@ -151,7 +151,7 @@ public partial class App : Application
             System.Windows.Media.Color.FromRgb(0x00, 0x67, 0xB8), Wpf.Ui.Appearance.ApplicationTheme.Light);
 
         // Tema Claro / Escuro / Automático (segue o Windows): aplica o que está guardado nas preferências deste computador.
-        Aparencia.GerenciadorDeTema.Iniciar(NexusLS.Core.Services.RegrasDeTema.Ler(Servicos.Preferencias.Carregar().Tema));
+        Aparencia.GerenciadorDeTema.Iniciar(NexusLS.Core.Services.RegrasDeTema.Ler(Servicos.Preferencias.Carregar().Tema), Servicos.Preferencias.Carregar().Cores);
 
         // Modo leve: Automático olha o computador (vídeo, memória, núcleos); a pessoa pode fixar Leve ou Completo nas Configurações.
         Aparencia.GerenciadorDeDesempenho.Aplicar(NexusLS.Core.Services.RegrasDeDesempenho.Ler(Servicos.Preferencias.Carregar().Desempenho));
