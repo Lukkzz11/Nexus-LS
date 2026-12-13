@@ -36,6 +36,7 @@ public sealed class ConexaoBancoWindow : Window
     private readonly Button _testar = new() { Content = "Testar conexão", Padding = new Thickness(16, 8, 16, 8), MinWidth = 140, HorizontalAlignment = HorizontalAlignment.Left };
     private readonly TextBlock _erpAviso = new() { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 10, 0, 0), MinHeight = 20 };
     private readonly CheckBox _erpGravar = new() { Content = "Manter este PC e o ERP da loja sincronizados (enviar o que eu fizer aqui)", Margin = new Thickness(0, 4, 0, 6) };
+    private readonly CheckBox _erpTeste = new() { Content = "Modo teste: este PC está só testando (nada vai para o ERP)", Margin = new Thickness(0, 0, 0, 6) };
     private readonly TextBlock _erpGravarAviso = new() { TextWrapping = TextWrapping.Wrap, FontSize = 12, Opacity = 0.8, Margin = new Thickness(0, 0, 0, 8),
         Text = "Atenção: isto grava no banco REAL da loja. Testes feitos neste PC também vão para lá; para só testar, deixe desmarcado. O Nexus só cria vendas novas (nunca sobrescreve), baixa o estoque e atualiza só o cadastro de clientes e produtos." };
     private readonly Button _enviarErp = new() { Content = "Enviar tudo ao ERP agora", Padding = new Thickness(16, 8, 16, 8), MinWidth = 140, HorizontalAlignment = HorizontalAlignment.Left };
@@ -71,6 +72,7 @@ public sealed class ConexaoBancoWindow : Window
         var erpConfigurado = e.EstaCompleta;
         _erpProjeto.Text = e.ProjectId; _erpEmpresa.Text = e.EmpresaId;
         _erpGravar.IsChecked = e.GravacaoAtivada;
+        _erpTeste.IsChecked = e.ModoTeste;
         _erpEmail.Text = _contaErp?.Email ?? "";
         _erpChaveEstado.Text = string.IsNullOrWhiteSpace(e.ApiKey)
             ? "Em branco: o Nexus usa a chave do ERP da loja."
@@ -114,7 +116,9 @@ public sealed class ConexaoBancoWindow : Window
             Cartao(
                 Secao("2. Os dois ao vivo, no mesmo banco"),
                 Texto("O Nexus sempre LÊ do ERP (clientes, produtos, estoque, vendas). Marcando abaixo, ele também ENVIA para o ERP o que for feito aqui, sozinho, e os dois PCs passam a usar o mesmo banco de dados."),
-                _erpGravar, _erpGravarAviso, _enviarErp),
+                _erpGravar, _erpTeste,
+                Texto("Vendas, clientes e ajustes feitos com o modo teste ligado nunca sobem ao ERP, nem depois de desligar. O que já existia aqui antes de ligar a sincronização também não sobe."),
+                _erpGravarAviso, _enviarErp),
             Cartao(
                 Secao("Celular (Nexus Mobile)"),
                 Texto("Mostra um QR Code. No celular, entre com o e-mail e a senha do ERP. O celular só consulta."),
@@ -377,7 +381,17 @@ public sealed class ConexaoBancoWindow : Window
         if (!string.IsNullOrWhiteSpace(_erpEmpresa.Text)) atual.EmpresaId = _erpEmpresa.Text;
         if (!string.IsNullOrWhiteSpace(_erpChave.Password)) atual.ApiKey = _erpChave.Password;
         GuardaErp.CompletarComPadrao(atual); // o usuário só digita e-mail e senha; projeto, empresa e chave vêm do ERP da loja
-        atual.GravacaoAtivada = _erpGravar.IsChecked == true;
+        var agora = DateTime.Now;
+        var quer = _erpGravar.IsChecked == true;
+        if (quer && atual.EnviarAPartirDe is null) atual.EnviarAPartirDe = agora; // o que já existe aqui (testes antigos) nunca sobe
+        atual.GravacaoAtivada = quer;
+        var teste = _erpTeste.IsChecked == true;
+        if (teste && !atual.ModoTeste) { atual.ModoTeste = true; atual.ModoTesteDesde = agora; }
+        else if (!teste && atual.ModoTeste)
+        {
+            if (atual.ModoTesteDesde is { } desde) atual.IntervalosDeTeste.Add(new IntervaloDeTeste { De = desde, Ate = agora });
+            atual.ModoTeste = false; atual.ModoTesteDesde = null;
+        }
         _erp.Salvar(atual);
         _erpProjeto.Text = atual.ProjectId; _erpEmpresa.Text = atual.EmpresaId;
         _erpChave.Clear();

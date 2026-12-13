@@ -37,6 +37,7 @@ public sealed class EnvioErpAutomatico
             if (marca == _enviadoAte) return null;
             var cfg = _config();
             if (!cfg.GravacaoAtivada || !cfg.EstaCompleta) return null;
+            if (cfg.ModoTeste) { Ultima = "Modo teste ligado: nada está sendo enviado ao ERP."; return null; }
 
             var enviador = await _criarEnviador(ct);
             if (enviador is null) { Ultima = "Envio automático ao ERP parado: entre na conta do ERP na Conexão com a nuvem."; return null; }
