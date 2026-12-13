@@ -103,6 +103,7 @@ public partial class App : Application
         // instância única (o Nexus pode estar aberto neste computador) e não fecha o Application.
         if (SemInicializacao) return;
 
+        NexusLS.App.Aparencia.EnterAvanca.Registrar();
         NexusLS.App.Views.BolinhasDoCampo.LigarEmTodos(); // bolinhas animadas em todo campo de PIN e senha (8.9)
 
         // Modo Simulação (8.11): trabalha numa cópia temporária dos dados. Tem de vir antes de qualquer coisa que abra o banco ou os arquivos.

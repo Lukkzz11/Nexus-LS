@@ -1,4 +1,6 @@
-<UserControl x:Class="NexusLS.App.Views.ContasFinanceirasView"
+<UserControl
+             xmlns:aparencia="clr-namespace:NexusLS.App.Aparencia"
+             aparencia:EnterAvanca.Ativo="True" x:Class="NexusLS.App.Views.ContasFinanceirasView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              Foreground="{DynamicResource CorTexto}">
