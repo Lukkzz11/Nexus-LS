@@ -38,6 +38,40 @@ public partial class App : Application
     // Trava de instância única: dois Nexus abertos gravariam no mesmo banco ao mesmo tempo.
     private static NexusLS.Core.Diagnostico.InstanciaUnica? _instanciaUnica;
 
+    /// <summary>Verdadeiro enquanto o Nexus fecha para o programa novo abrir: nada (como a trava do caixa) pode segurar o fechamento.</summary>
+    public static bool SaindoParaAtualizar { get; private set; }
+
+    /// <summary>
+    /// Prepara a saída da atualização: libera a vez de "instância única" (o programa novo entra na hora, sem esperar) e
+    /// marca que o fechamento não pode ser barrado. Se por algum motivo o programa ainda estiver vivo depois de 12 s,
+    /// encerra à força: melhor fechar do que deixar o antigo aberto parecendo que a atualização não fez nada.
+    /// </summary>
+    /// <summary>Nome do sinal que o Nexus Hub manda quando precisa fechar o Nexus para atualizar (o fechamento normal pode ser barrado pelo caixa aberto).</summary>
+    public const string SinalFecharParaAtualizar = @"Local\NexusLS.FecharParaAtualizar";
+    private static EventWaitHandle? _pedidoDeFechar;
+
+    private void EscutarPedidoDeFechar()
+    {
+        try
+        {
+            _pedidoDeFechar = new EventWaitHandle(false, EventResetMode.AutoReset, SinalFecharParaAtualizar);
+            ThreadPool.RegisterWaitForSingleObject(_pedidoDeFechar, (_, _) => Dispatcher.BeginInvoke(() =>
+            {
+                PrepararSaidaParaAtualizar();
+                Shutdown();
+            }), null, Timeout.Infinite, executeOnlyOnce: true);
+        }
+        catch (Exception erro) { NexusLS.Core.Diagnostico.RegistroDeLog.Falha("escutar o pedido de fechar para atualizar", erro); }
+    }
+
+    public static void PrepararSaidaParaAtualizar()
+    {
+        SaindoParaAtualizar = true;
+        try { _instanciaUnica?.Dispose(); _instanciaUnica = null; } catch (Exception) { }
+        var vigia = new System.Threading.Timer(_ => Environment.Exit(0), null, TimeSpan.FromSeconds(12), Timeout.InfiniteTimeSpan);
+        GC.KeepAlive(vigia);
+    }
+
     /// <summary>
     /// Só um Nexus por usuário do Windows: abrir de novo traz o que já está aberto para a frente.
     /// Espera até 15 s porque, numa atualização, o programa novo abre enquanto o antigo ainda está terminando de fechar.
@@ -48,6 +82,7 @@ public partial class App : Application
         _instanciaUnica = EmSimulacao
             ? NexusLS.Core.Diagnostico.InstanciaUnica.Assumir("NexusLS.Simulacao", TimeSpan.FromSeconds(3), @"Local\NexusLS.Simulacao")
             : NexusLS.Core.Diagnostico.InstanciaUnica.Assumir("NexusLS", TimeSpan.FromSeconds(15), NomeDoBalcao);
+        if (!EmSimulacao) EscutarPedidoDeFechar();
         _instanciaUnica?.AoSerChamado(() => Dispatcher.BeginInvoke(() =>
         {
             if (Windows.OfType<Window>().LastOrDefault(w => w.IsVisible) is not { } janela) return;

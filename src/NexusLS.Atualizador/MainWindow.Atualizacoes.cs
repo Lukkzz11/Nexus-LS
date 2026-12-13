@@ -478,8 +478,16 @@ public partial class MainWindow
         }
 
         var limite = DateTime.UtcNow.AddSeconds(20);
+        var pediuFecharMesmoAssim = false;
         while (DateTime.UtcNow < limite)
         {
+            // O fechamento normal pode ser barrado (caixa aberto). Passados 4 s, manda o sinal de "feche para atualizar".
+            if (!pediuFecharMesmoAssim && DateTime.UtcNow > limite.AddSeconds(-16))
+            {
+                pediuFecharMesmoAssim = true;
+                try { if (EventWaitHandle.TryOpenExisting(@"Local\NexusLS.FecharParaAtualizar", out var sinal)) { sinal.Set(); sinal.Dispose(); } }
+                catch (Exception ex) { NexusLS.Core.Diagnostico.RegistroDeLog.Falha("pedir ao Nexus que feche para atualizar", ex); }
+            }
             var vivos = 0;
             foreach (var p in processos)
             {

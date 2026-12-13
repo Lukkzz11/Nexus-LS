@@ -34,7 +34,8 @@ public static class AplicadorDeAtualizacao
             WorkingDirectory = Path.GetDirectoryName(exe)!
         };
         if (!string.IsNullOrEmpty(argumento)) psi.ArgumentList.Add(argumento);
-        Process.Start(psi);
+        Process.Start(psi); // se falhar, sobe o erro e este programa continua aberto, sem nada perdido
+        App.PrepararSaidaParaAtualizar(); // libera a vez de instância única e impede que o caixa aberto segure o fechamento
         Application.Current.Dispatcher.Invoke(() => Application.Current.Shutdown());
         return Task.CompletedTask;
     }

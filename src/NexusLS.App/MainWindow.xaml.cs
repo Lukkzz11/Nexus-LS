@@ -145,7 +145,7 @@ public partial class MainWindow : FluentWindow
         // Fechar o app com o caixa aberto não é permitido: leva o operador para a conferência do caixa.
         Closing += (_, e) =>
         {
-            if (_semTravaDeCaixa) return;
+            if (_semTravaDeCaixa || App.SaindoParaAtualizar) return; // atualizando: o Nexus tem de fechar mesmo com o caixa aberto (os dados ficam salvos)
             try
             {
                 var aberto = Task.Run(() => App.Servicos.Caixa.ObterAbertoAsync()).GetAwaiter().GetResult();
