@@ -42,7 +42,7 @@ public partial class MainViewModel
             {
                 ImpressoraOk = true;
                 ImpressoraTitulo = "Impressora: desligada";
-                ImpressoraDetalhe = "Não imprime comprovantes (Configurações › Loja)";
+                ImpressoraDetalhe = "Comprovantes desligados em Configurações";
                 return;
             }
             var situacao = await Task.Run(() => ImpressoraWindows.Consultar(config.ImpressoraCupom));

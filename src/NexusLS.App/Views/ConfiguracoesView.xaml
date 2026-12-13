@@ -1083,6 +1083,11 @@
                                 <TextBlock Text="Impressora do cupom" FontSize="18" FontWeight="SemiBold" />
                                 <TextBlock Foreground="{DynamicResource CorTextoSuave}" FontSize="13" TextWrapping="Wrap" Margin="0,4,0,0"
                                            Text="1. Ligue a impressora no computador. 2. Se ela não aparecer na lista, adicione no Windows. 3. Escolha, imprima o teste e salve." />
+                                <CheckBox Margin="0,12,0,0" IsChecked="{Binding ImprimirComprovantes}"
+                                          Content="Imprimir comprovantes (desmarque se a loja não imprime nada)" />
+                                <TextBlock Foreground="{DynamicResource CorTextoSuave}" FontSize="12" TextWrapping="Wrap" Margin="0,4,0,0"
+                                           Visibility="{Binding AvisoSemComprovantes, Converter={StaticResource BoolVis}}"
+                                           Text="Desmarcado: nenhum comprovante sai na impressora (nem ao finalizar a venda, nem ao reimprimir). O PDF do cupom continua sendo guardado, se estiver ligado. Salve para valer." />
                                 <TextBlock Text="Impressora" Style="{StaticResource Rotulo}" />
                                 <ComboBox ItemsSource="{Binding Impressoras}" SelectedItem="{Binding ImpressoraSelecionada}" Padding="8,7"
                                           AutomationProperties.Name="Impressora do cupom" />

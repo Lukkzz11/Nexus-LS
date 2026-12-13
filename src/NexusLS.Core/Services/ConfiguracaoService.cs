@@ -57,7 +57,8 @@ public record DadosLoja(
     string? Instagram = null,
     string? HorarioFuncionamento = null,
     int? PrazoTrocaDias = null,
-    int? ValidadeValeDias = null);
+    int? ValidadeValeDias = null,
+    bool ImprimirComprovantes = true);
 
 /// <summary>Dados da loja e do cupom. Só existe uma configuração; ela é criada na primeira leitura.</summary>
 public class ConfiguracaoService
@@ -123,6 +124,7 @@ public class ConfiguracaoService
         config.ImpressoraCupom = Limpar(dados.ImpressoraCupom);
         config.LarguraCupom = dados.LarguraCupom;
         config.ImprimirCupomAoFinalizar = dados.ImprimirCupomAoFinalizar;
+        config.ImprimirComprovantes = dados.ImprimirComprovantes;
         config.PerguntarTamanho = dados.PerguntarTamanho;
         config.AbrirNoPdv = dados.AbrirNoPdv;
         config.RazaoSocial = Limpar(dados.RazaoSocial);

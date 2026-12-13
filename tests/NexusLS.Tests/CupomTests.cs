@@ -280,13 +280,13 @@ public class CupomServiceTests
         var (banco, cupons, config, impressora, vendaId) = await PrepararAsync();
         using var _ = banco;
 
-        await config.SalvarAsync(new DadosLoja("Loja Teste", ImpressoraCupom: ConfiguracaoLoja.SemImpressora));
+        await config.SalvarAsync(new DadosLoja("Loja Teste", ImprimirComprovantes: false));
 
         Assert.True((await config.ObterAsync()).NaoImprimeComprovantes);
         Assert.False(await cupons.ImprimirAoFinalizarAsync(vendaId));    // mesmo com a impressão automática ligada
         Assert.Empty(impressora.Impressos);
 
-        await config.SalvarAsync(new DadosLoja("Loja Teste", ImpressoraCupom: "EPSON TM-T20"));
+        await config.SalvarAsync(new DadosLoja("Loja Teste", ImpressoraCupom: "EPSON TM-T20", ImprimirComprovantes: true));
         Assert.False((await config.ObterAsync()).NaoImprimeComprovantes);
         Assert.True(await cupons.ImprimirAoFinalizarAsync(vendaId));
     }

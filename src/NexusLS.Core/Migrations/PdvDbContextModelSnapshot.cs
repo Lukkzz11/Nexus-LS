@@ -663,6 +663,9 @@ namespace NexusLS.Core.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("TEXT");
 
+                    b.Property<bool>("ImprimirComprovantes")
+                        .HasColumnType("INTEGER");
+
                     b.Property<bool>("ImprimirCupomAoFinalizar")
                         .HasColumnType("INTEGER");
 
