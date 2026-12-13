@@ -36,6 +36,7 @@ public sealed class ConexaoBancoWindow : Window
     private readonly Button _testar = new() { Content = "Testar conexão", Padding = new Thickness(16, 8, 16, 8), MinWidth = 140, HorizontalAlignment = HorizontalAlignment.Left };
     private readonly TextBlock _erpAviso = new() { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 10, 0, 0), MinHeight = 20 };
     private readonly CheckBox _erpGravar = new() { Content = "Manter este PC e o ERP da loja sincronizados (enviar o que eu fizer aqui)", Margin = new Thickness(0, 4, 0, 6) };
+    private readonly CheckBox _erpHistorico = new() { Content = "Enviar também tudo o que já existe neste PC (histórico: vendas, clientes, produtos)", Margin = new Thickness(0, 0, 0, 6) };
     private readonly Button _importarErp = new() { Content = "Trazer dados do ERP agora", Padding = new Thickness(16, 8, 16, 8), MinWidth = 140, HorizontalAlignment = HorizontalAlignment.Left };
     private readonly TextBlock _importarAviso = new() { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 10, 0, 0), MinHeight = 20 };
     private readonly CheckBox _erpTeste = new() { Content = "Modo teste: este PC está só testando (nada vai para o ERP)", Margin = new Thickness(0, 0, 0, 6) };
@@ -75,6 +76,7 @@ public sealed class ConexaoBancoWindow : Window
         _erpProjeto.Text = e.ProjectId; _erpEmpresa.Text = e.EmpresaId;
         _erpGravar.IsChecked = e.GravacaoAtivada;
         _erpTeste.IsChecked = e.ModoTeste;
+        _erpHistorico.IsChecked = e.GravacaoAtivada && e.EnviarAPartirDe is null; // sem data de início = tudo vai
         _erpEmail.Text = _contaErp?.Email ?? "";
         _erpChaveEstado.Text = string.IsNullOrWhiteSpace(e.ApiKey)
             ? "Em branco: o Nexus usa a chave do ERP da loja."
@@ -119,8 +121,8 @@ public sealed class ConexaoBancoWindow : Window
             Cartao(
                 Secao("2. Os dois ao vivo, no mesmo banco"),
                 Texto("O Nexus sempre LÊ do ERP (clientes, produtos, estoque, vendas). Marcando abaixo, ele também ENVIA para o ERP o que for feito aqui, sozinho, e os dois PCs passam a usar o mesmo banco de dados."),
-                _erpGravar, _erpTeste,
-                Texto("Vendas, clientes e ajustes feitos com o modo teste ligado nunca sobem ao ERP, nem depois de desligar. O que já existia aqui antes de ligar a sincronização também não sobe."),
+                _erpGravar, _erpHistorico, _erpTeste,
+                Texto("Sem o histórico marcado, só sobe o que for feito daqui para frente. Marcado, o Nexus manda também tudo o que já existe neste PC: o que o ERP já tem é reconhecido e não repete (venda nunca é sobrescrita). Faça antes o passo 3 (trazer os dados do ERP), para os cadastros se encaixarem. Vendas, clientes e ajustes feitos com o modo teste ligado nunca sobem."),
                 _erpGravarAviso, _enviarErp),
             Cartao(
                 Secao("3. Trazer os dados do ERP para este PC"),
@@ -392,7 +394,8 @@ public sealed class ConexaoBancoWindow : Window
         GuardaErp.CompletarComPadrao(atual); // o usuário só digita e-mail e senha; projeto, empresa e chave vêm do ERP da loja
         var agora = DateTime.Now;
         var quer = _erpGravar.IsChecked == true;
-        if (quer && atual.EnviarAPartirDe is null) atual.EnviarAPartirDe = agora; // o que já existe aqui (testes antigos) nunca sobe
+        // Com "histórico" marcado, tudo o que já existe aqui sobe (sem data de início). Sem ele, só o que for feito daqui para frente.
+        if (quer) atual.EnviarAPartirDe = _erpHistorico.IsChecked == true ? null : (atual.EnviarAPartirDe ?? agora);
         atual.GravacaoAtivada = quer;
         var teste = _erpTeste.IsChecked == true;
         if (teste && !atual.ModoTeste) { atual.ModoTeste = true; atual.ModoTesteDesde = agora; }
