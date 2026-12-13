@@ -173,7 +173,7 @@ public sealed class EnviadorErp
     public async Task<ResultadoEnvioErp> EnviarAsync(CancellationToken ct = default)
     {
         if (!_config.GravacaoAtivada)
-            throw new RegraDeNegocioException("A gravação no ERP está desligada. Ligue \"Permitir gravar no ERP\" na Conexão com a nuvem.");
+            throw new RegraDeNegocioException("A gravação no ERP está desligada. Marque \"Manter este PC e o ERP da loja sincronizados\" na Conexão com a nuvem.");
 
         await using var db = await _fabrica.CreateDbContextAsync(ct);
         var empresa = _config.EmpresaId;

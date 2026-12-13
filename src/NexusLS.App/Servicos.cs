@@ -212,8 +212,10 @@ public sealed class ContainerDeServicos
         NexusLS.App.Seguranca.Alcada.Solicitar = NexusLS.App.Seguranca.Alcada.PedirNaTela;
         NexusLS.App.ViewModels.PdvViewModel.DescontoPorPecaPadrao = () => Preferencias.Carregar().DescontoPorPecaCentavos;
         var googleStore = new NexusLS.Core.Google.GoogleStore(NexusLS.Core.Google.GoogleStore.CaminhoPadrao(), new NexusLS.App.Seguranca.ProtetorDpapi());
+        // Drive com tempo longo: o envio de um backup grande passava dos 30 s do _httpFirebase e falhava com "demorou demais".
+        var httpDrive = new System.Net.Http.HttpClient { Timeout = TimeSpan.FromMinutes(30) };
         var googleAuth = new NexusLS.Core.Google.GoogleOAuth(_httpFirebase, googleStore);
-        Google = new(googleStore, googleAuth, new NexusLS.Core.Google.DriveRest(_httpFirebase, googleAuth));
+        Google = new(googleStore, googleAuth, new NexusLS.Core.Google.DriveRest(httpDrive, googleAuth));
         AgendaNoGoogle = new(googleStore, new NexusLS.Core.Google.CalendarRest(_httpFirebase, googleAuth));
         Fotos = new(fabrica, new NexusLS.App.Imagens.ProcessadorImagemWpf(), FotoProdutoService.PastaPadrao(),
             new NexusLS.Core.Sincronizacao.Firebase.EnviadorFotoConfiguravel(Firebase, _httpFirebase));
