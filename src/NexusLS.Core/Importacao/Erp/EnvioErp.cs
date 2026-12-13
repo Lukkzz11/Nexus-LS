@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Security.Cryptography;
@@ -208,12 +208,25 @@ public sealed class EnviadorErp
             }
         }
 
+        // As vendas que vão subir agora (só as do Nexus; as importadas do ERP já estão lá).
+        var jaEnviadas = enviados.Where(e => e.Colecao == EnvVendas).Select(e => e.EntidadeGuid).ToHashSet();
+        var doErp = idErp.Where(k => k.Key.Colecao == "vendas").Select(k => k.Key.EntidadeGuid).ToHashSet();
+        var aSubir = (await db.Vendas.AsNoTracking().Include(v => v.Itens).Include(v => v.Cliente)
+            .Where(v => !v.Cancelada).OrderBy(v => v.DataHora).ToListAsync(ct))
+            .Where(v => !jaEnviadas.Contains(v.Guid) && !doErp.Contains(v.Guid) && _config.DeveEnviar(v.DataHora)).ToList();
+        // Produto novo no ERP leva o saldo de hoje, que já está sem o que essas vendas baixaram; como cada venda baixa de novo ao subir,
+        // devolvemos aqui o que elas vão baixar (senão o estoque na nuvem seria descontado duas vezes).
+        var aBaixar = aSubir.SelectMany(v => v.Itens).Where(i => i.BaixouEstoque)
+            .GroupBy(i => (i.ProdutoId, i.Tamanho)).ToDictionary(g => g.Key, g => g.Sum(i => i.Quantidade));
+
         // ---- 2) Produtos ----
         foreach (var p in await db.Produtos.AsNoTracking().Include(p => p.Tamanhos).ToListAsync(ct))
         {
             var existe = ExisteNoErp("produtos", p.Guid);
             if (!existe && !p.Ativo) continue; // não cria no ERP um produto já desativado
-            var doc = MontadorErp.Produto(empresa, p, p.Tamanhos, agora, IdDe("produtos", p.Guid), novo: !existe, incluirEstoque: !existe);
+            var tamanhosParaEnviar = existe ? p.Tamanhos
+                : p.Tamanhos.Select(t => new ProdutoTamanho { Tamanho = t.Tamanho, Estoque = t.Estoque + (aBaixar.TryGetValue((p.Id, t.Tamanho), out var q) ? q : 0) }).ToList();
+            var doc = MontadorErp.Produto(empresa, p, tamanhosParaEnviar, agora, IdDe("produtos", p.Guid), novo: !existe, incluirEstoque: !existe);
             if (await JaEnviadoIgualAsync(enviados, EnvProdutos, p.Guid, doc)) continue;
             if (await TentarAsync(new[] { doc }, $"produto {p.Nome}", falhas, ct))
             {
@@ -230,12 +243,8 @@ public sealed class EnviadorErp
         await db.SaveChangesAsync(ct);
 
         // ---- 3) Vendas (só as do Nexus; as importadas do ERP já estão lá) ----
-        var jaEnviadas = enviados.Where(e => e.Colecao == EnvVendas).Select(e => e.EntidadeGuid).ToHashSet();
-        var doErp = idErp.Where(k => k.Key.Colecao == "vendas").Select(k => k.Key.EntidadeGuid).ToHashSet();
-        var pendentes = await db.Vendas.AsNoTracking().Include(v => v.Itens).Include(v => v.Cliente)
-            .Where(v => !v.Cancelada).OrderBy(v => v.DataHora).ToListAsync(ct);
         var produtosPorId = await db.Produtos.AsNoTracking().ToDictionaryAsync(p => p.Id, ct);
-        foreach (var v in pendentes.Where(v => !jaEnviadas.Contains(v.Guid) && !doErp.Contains(v.Guid) && _config.DeveEnviar(v.DataHora)))
+        foreach (var v in aSubir)
         {
             var docs = MontarVendaCompleta(empresa, v, produtosPorId, c => IdDe("clientes", c.Guid), g => IdDe("produtos", g), agora);
             try
