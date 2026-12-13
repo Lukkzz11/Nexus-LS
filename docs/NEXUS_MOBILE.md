@@ -171,3 +171,11 @@ Fluxo combinado na conversa "Conexões": o **PC da loja** (Enviar dados para o F
 - Vendas: últimos 40 dias (até 3.000), as canceladas ficam de fora. Número da venda = `nexusVendaId`; venda dividida mostra "Dividido: Pix + Dinheiro".
 - Atualiza a cada 25 s com o app aberto; avisa venda nova se ligado em Ajustes.
 - Ainda **não testado com o Firebase real**: parear, entrar com o usuário do ERP e conferir uma venda feita na loja.
+
+## 13. Venda feita no celular sai nos outros apps (13/12/2026)
+
+- A tela "Nova venda" agora tem tamanho e quantidade e **grava no Firebase do ERP** (`Servicos/EnviadorDeVenda.cs`), no mesmo formato do Nexus do PC: documento em `vendas` (origem `nexus-mobile`, número `MB-...`), baixa de estoque por **incremento atômico** (`estoqueTotal` e `gradeTamanhos.{tam}`) e linha em `movimentacoes_estoque`. Tudo numa operação só (tudo ou nada).
+- Se o envio falhar (sem internet, regra do Firebase, produto sumiu), a venda **não** é registrada no celular e o app mostra o motivo.
+- Os PCs recebem como qualquer venda do ERP (importador de `vendas`); vendas `nexus-mobile` aparecem como "Celular" no app.
+- **Esta é a única escrita do celular no Firebase do ERP.** Leitura continua só por `:runQuery`. Cliente é só o nome; venda a prazo, desconto e venda dividida ainda não existem no celular.
+- NÃO testado com o Firebase real: as regras do Firebase podem negar a escrita para o usuário usado no celular.

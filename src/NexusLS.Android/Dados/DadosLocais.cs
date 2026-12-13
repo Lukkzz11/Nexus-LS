@@ -29,7 +29,8 @@ public sealed record ProdutoMobile(
     decimal PrecoCusto,
     int EstoqueMinimo,
     int Vendas30Dias,
-    Dictionary<string, int> Grade)
+    Dictionary<string, int> Grade,
+    string Id = "")
 {
     public int EstoqueTotal => Grade.Values.Sum();
 
@@ -169,7 +170,7 @@ public static class DadosLocais
     public static string MensagemRelatorio(RelatorioMobile relatorio) =>
         $"Olá! Segue o relatório *{relatorio.Titulo}* da *{NomeLoja}* ({DateTime.Now:dd/MM/yyyy HH:mm}).";
 
-    public static VendaMobile RegistrarVenda(string cliente, ProdutoMobile produto, string forma, string origem = "Celular")
+    public static VendaMobile RegistrarVenda(string cliente, ProdutoMobile produto, string forma, string origem = "Celular", int quantidade = 1)
     {
         var novoId = Vendas.Count > 0 ? Vendas.Max(v => v.Id) + 1 : 1001;
         var agora = DateTime.Now;
@@ -180,7 +181,7 @@ public static class DadosLocais
             agora.ToString("HH:mm"),
             origem,
             agora,
-            [new ItemVendaMobile(produto.Nome, 1, produto.PrecoVenda)]);
+            [new ItemVendaMobile(produto.Nome, quantidade, produto.PrecoVenda)]);
 
         Vendas.Insert(0, venda);
         RecalcularPeriodos();
