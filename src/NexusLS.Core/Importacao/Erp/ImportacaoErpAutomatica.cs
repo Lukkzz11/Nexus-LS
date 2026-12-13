@@ -1,0 +1,65 @@
+using NexusLS.Core.Services;
+using NexusLS.Core.Sincronizacao;
+using NexusLS.Core.Sincronizacao.Firebase;
+
+namespace NexusLS.Core.Importacao.Erp;
+
+/// <summary>
+/// Traz do ERP, sozinho, o que mudou lá (outro PC vendeu, estoque, clientes, produtos). Junto com o <see cref="EnvioErpAutomatico"/>
+/// deixa os dois computadores no mesmo banco, ao vivo. Regras de segurança:
+/// só age com a sincronização ligada, com a conta do ERP aberta e DEPOIS de uma importação manual (que faz a cópia de segurança e
+/// marca o ponto de partida: sem isso uma importação inteira rodaria sozinha); lê só o que mudou desde a última vez; no máximo uma vez por
+/// <see cref="Intervalo"/>; e nunca junto com outra importação.
+/// </summary>
+public sealed class ImportacaoErpAutomatica
+{
+    private readonly Func<ConfiguracaoErp> _config;
+    private readonly Func<CancellationToken, Task<ImportadorErp?>> _criarImportador;
+    private readonly Func<CancellationToken, Task<bool>> _temPontoDePartida;
+    private readonly Func<DateTime> _agora;
+    private DateTime _ultimaTentativa = DateTime.MinValue;
+
+    public TimeSpan Intervalo { get; init; } = TimeSpan.FromSeconds(60);
+
+    /// <summary>A última mensagem da busca automática (para mostrar na tela de conexão). Nula antes da primeira.</summary>
+    public string? Ultima { get; private set; }
+
+    public ImportacaoErpAutomatica(Func<ConfiguracaoErp> config, Func<CancellationToken, Task<ImportadorErp?>> criarImportador,
+        Func<CancellationToken, Task<bool>> temPontoDePartida, Func<DateTime>? agora = null)
+    {
+        _config = config;
+        _criarImportador = criarImportador;
+        _temPontoDePartida = temPontoDePartida;
+        _agora = agora ?? (() => DateTime.UtcNow);
+    }
+
+    /// <summary>Busca agora se já passou o intervalo e tudo está pronto. Nulo = nada a fazer ou não foi possível.</summary>
+    public async Task<ResultadoImportacaoErp?> TentarAsync(CancellationToken ct = default)
+    {
+        var cfg = _config();
+        if (!cfg.GravacaoAtivada || !cfg.EstaCompleta) return null;
+        if (_agora() - _ultimaTentativa < Intervalo) return null;
+        if (!await ImportadorErp.TravaImportacao.WaitAsync(0, ct)) return null; // há uma importação em andamento
+        try
+        {
+            _ultimaTentativa = _agora();
+            if (!await _temPontoDePartida(ct))
+            {
+                Ultima = "Busca automática do ERP parada: faça uma vez \"Importar do ERP\" (ela guarda uma cópia de segurança) e depois fica sozinha.";
+                return null;
+            }
+            var importador = await _criarImportador(ct);
+            if (importador is null) { Ultima = "Busca automática do ERP parada: entre na conta do ERP na Conexão com a nuvem."; return null; }
+
+            var r = await importador.ImportarAsync(ct);
+            Ultima = r.Novos + r.Atualizados == 0 ? "ERP em dia." : $"Do ERP: {r.Novos} novo(s), {r.Atualizados} atualizado(s).";
+            return r;
+        }
+        catch (Exception ex) when (ex is RegraDeNegocioException or FalhaDestinoException or FalhaLoginException)
+        {
+            Ultima = "Busca automática do ERP: " + ex.Message;
+            return null;
+        }
+        finally { ImportadorErp.TravaImportacao.Release(); }
+    }
+}
