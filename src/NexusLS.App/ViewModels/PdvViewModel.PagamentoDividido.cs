@@ -43,6 +43,12 @@ public partial class PdvViewModel
 
     public bool DivididoEmDinheiro => _dividido?.Forma == FormaPagamento.Dinheiro;
     public bool DivididoEmCredito => _dividido?.Forma == FormaPagamento.CartaoCredito;
+    public bool DivididoEmAPrazo => _dividido?.Forma == FormaPagamento.APrazo;
+
+    /// <summary>"Crediário em 3 parcelas (↑ mais · ↓ menos)": quantas vezes a parte a prazo será paga.</summary>
+    public string DivididoParcelasPrazoTexto => _dividido is null ? "" : _dividido.ParcelasPrazo <= 1
+        ? "Crediário em 1 parcela, vence em 30 dias (↑ mais parcelas)"
+        : $"Crediário em {_dividido.ParcelasPrazo} parcelas, de 30 em 30 dias (↑ mais · ↓ menos)";
     public bool DivididoTemPartes => PartesLancadas.Count > 0;
 
     partial void OnDivididoValorTextoChanged(string value)
@@ -121,7 +127,7 @@ public partial class PdvViewModel
             else if (p.Forma == FormaPagamento.CartaoCredito && TaxasCartao.Acrescimo(p.ValorCentavos, p.Parcelas) > 0)
                 detalhe = $"+ {Dinheiro.Formatar(TaxasCartao.Acrescimo(p.ValorCentavos, p.Parcelas))} de acréscimo";
             else if (p.Forma == FormaPagamento.APrazo)
-                detalhe = "vai para a conta do cliente";
+                detalhe = d.ParcelasPrazoDaParteLancada > 1 ? $"vai para a conta do cliente em {d.ParcelasPrazoDaParteLancada} parcelas" : "vai para a conta do cliente";
             PartesLancadas.Add(new ParteLancadaViewModel(nome, Dinheiro.Formatar(p.ValorCentavos), detalhe, RemoverParteCommand));
         }
 
@@ -140,6 +146,8 @@ public partial class PdvViewModel
 
         OnPropertyChanged(nameof(DivididoEmDinheiro));
         OnPropertyChanged(nameof(DivididoEmCredito));
+        OnPropertyChanged(nameof(DivididoEmAPrazo));
+        OnPropertyChanged(nameof(DivididoParcelasPrazoTexto));
         OnPropertyChanged(nameof(DivididoTemPartes));
         AtualizarTrocoDividido();
     }

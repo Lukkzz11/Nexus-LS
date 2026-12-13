@@ -114,3 +114,11 @@ Mesma ideia do desenho aprovado em 11/12/2026:
 - ERP: numa venda dividida só a parte a prazo vira título e dívida do cliente (antes: 0 ou o total); o documento da venda leva `infoPagamento.partes`. Continua desligado por padrão (`GravacaoAtivada`).
 - Filtro de forma na lista de vendas acha a venda por qualquer parte; Consultor e PDF do cliente somam por parte.
 - Testes lendo a venda do banco: `VendaDivididaLidaDoBancoTests`.
+
+## Parcelas do crediário (13/12/2026)
+
+- **Venda a prazo simples:** no PDV, depois de escolher o cliente, os botões **−** e **+** escolhem de 1 a 12 parcelas (uma por mês, de 30 em 30 dias).
+- **Pagamento dividido (F9):** na forma "A prazo", **↑** e **↓** escolhem as parcelas da parte a prazo (as outras partes não parcelam desse jeito; o crédito do cartão continua de 1 a 4).
+- **Como a dívida fica:** cada parcela é um título do cliente (`ContaCorrente`), a última leva a sobra dos centavos, e o pagamento do cliente abate a mais antiga primeiro. As regras de cancelar, trocar e mudar de cliente olham a venda inteira (`ContaCliente.DaVenda`).
+- **Limite conhecido:** ajuste de título (valor ou vencimento) só vale em venda de uma parcela só.
+- **Testes:** `tests/NexusLS.Tests/CrediarioParceladoTests.cs`.
