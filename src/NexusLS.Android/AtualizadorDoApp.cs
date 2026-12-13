@@ -56,26 +56,34 @@ public static class AtualizadorDoApp
         return Analisar(await resposta.Content.ReadAsStringAsync(ct), atual);
     }
 
-    /// <summary>Baixa o APK para <paramref name="destino"/> e confere o hash. Apaga o arquivo e falha se não conferir.</summary>
+    /// <summary>Baixa o APK para <paramref name="destino"/> e confere o hash. Baixa num arquivo ".parcial" e só troca o nome se conferir, então nunca sobra APK pela metade.</summary>
     public static async Task BaixarAsync(HttpClient http, VersaoNova nova, string destino, CancellationToken ct = default)
     {
         if (string.IsNullOrEmpty(nova.Sha256)) throw new InvalidDataException("A atualização não traz o código de conferência (SHA-256).");
         Directory.CreateDirectory(Path.GetDirectoryName(destino)!);
-        using (var pedido = new HttpRequestMessage(HttpMethod.Get, nova.Url))
+        var parcial = destino + ".parcial";
+        if (File.Exists(destino)) File.Delete(destino);
+        try
         {
-            pedido.Headers.UserAgent.ParseAdd("NexusMobile-Atualizador");
-            using var resposta = await http.SendAsync(pedido, HttpCompletionOption.ResponseHeadersRead, ct);
-            resposta.EnsureSuccessStatusCode();
-            await using var origem = await resposta.Content.ReadAsStreamAsync(ct);
-            await using var arquivo = File.Create(destino);
-            await origem.CopyToAsync(arquivo, ct);
+            using (var pedido = new HttpRequestMessage(HttpMethod.Get, nova.Url))
+            {
+                pedido.Headers.UserAgent.ParseAdd("NexusMobile-Atualizador");
+                using var resposta = await http.SendAsync(pedido, HttpCompletionOption.ResponseHeadersRead, ct);
+                resposta.EnsureSuccessStatusCode();
+                await using var origem = await resposta.Content.ReadAsStreamAsync(ct);
+                await using var arquivo = File.Create(parcial);
+                await origem.CopyToAsync(arquivo, ct);
+            }
+            string hash;
+            await using (var lido = File.OpenRead(parcial)) hash = Convert.ToHexString(await SHA256.HashDataAsync(lido, ct)).ToLowerInvariant();
+            if (hash != nova.Sha256)
+                throw new InvalidDataException("O arquivo baixado não confere com o publicado. A atualização foi descartada.");
+            File.Move(parcial, destino);
         }
-        string hash;
-        await using (var lido = File.OpenRead(destino)) hash = Convert.ToHexString(await SHA256.HashDataAsync(lido, ct)).ToLowerInvariant();
-        if (hash != nova.Sha256)
+        catch
         {
-            File.Delete(destino);
-            throw new InvalidDataException("O arquivo baixado não confere com o publicado. A atualização foi descartada.");
+            if (File.Exists(parcial)) File.Delete(parcial);
+            throw;
         }
     }
 }
