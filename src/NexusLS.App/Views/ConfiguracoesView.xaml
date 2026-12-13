@@ -1812,6 +1812,24 @@
                                 </StackPanel>
                             </v:GradeDeCartoes>
 
+                            <TextBlock Text="Trocas" FontWeight="SemiBold" Margin="0,22,0,0" />
+                            <v:GradeDeCartoes LarguraMinima="300" MaximoColunas="3" Espaco="24" Margin="0,8,0,0">
+                                <StackPanel>
+                                    <TextBlock Text="Prazo para troca (dias depois da compra)" Style="{StaticResource Rotulo}" TextWrapping="Wrap" />
+                                    <TextBox Text="{Binding PrazoTrocaDias, UpdateSourceTrigger=PropertyChanged}" Width="160" HorizontalAlignment="Left"
+                                             AutomationProperties.Name="Prazo para troca nos parâmetros" />
+                                </StackPanel>
+                                <StackPanel>
+                                    <TextBlock Text="Validade do vale-troca (dias)" Style="{StaticResource Rotulo}" TextWrapping="Wrap" />
+                                    <TextBox Text="{Binding ValidadeValeDias, UpdateSourceTrigger=PropertyChanged}" Width="160" HorizontalAlignment="Left"
+                                             AutomationProperties.Name="Validade do vale-troca nos parâmetros" />
+                                    <TextBlock Foreground="{DynamicResource CorTextoSuave}" FontSize="13" TextWrapping="Wrap" Margin="0,4,0,0"
+                                               Text="Zero: o vale não vence." />
+                                </StackPanel>
+                            </v:GradeDeCartoes>
+                            <TextBlock Foreground="{DynamicResource CorTextoSuave}" FontSize="13" TextWrapping="Wrap" Margin="0,18,0,0"
+                                       Text="O desconto máximo sem gerente e o PIN do caixa ficam em Segurança." />
+
                             <TextBlock Text="{Binding Mensagem}" Style="{StaticResource TextoMensagem}" />
                         </StackPanel>
                     </Border>
