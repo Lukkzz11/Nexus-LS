@@ -84,6 +84,17 @@ public sealed class ImportadorErp
 
     private IProgress<string>? _progresso;
 
+    /// <summary>Só uma importação por vez (a manual da tela e a automática não podem mexer no banco juntas).</summary>
+    public static readonly SemaphoreSlim TravaImportacao = new(1, 1);
+
+    /// <summary>O registro daqui que o Nexus enviou ao ERP com este id (anotado como <c>enviado_*</c> pelo <see cref="EnviadorErp"/>).</summary>
+    private static async Task<Guid?> GuidEnviadoAsync(PdvDbContext db, string colecao, string erpId)
+    {
+        var nome = "enviado_" + colecao;
+        var item = await db.ImportacaoErp.AsNoTracking().FirstOrDefaultAsync(x => x.Colecao == nome && x.ErpId == erpId);
+        return item?.EntidadeGuid;
+    }
+
     private async Task ColecaoAsync(string colecao, string[] campos, Aplicar aplicar, ResultadoImportacaoErp r, CancellationToken ct)
     {
         _progresso?.Report($"Lendo {colecao} do ERP...");
@@ -199,6 +210,9 @@ public sealed class ImportadorErp
         if (nome is null) return null;
 
         Produto? p = ligacao is null ? null : await db.Produtos.Include(x => x.Tamanhos).FirstOrDefaultAsync(x => x.Guid == ligacao.EntidadeGuid);
+        // Produto que o próprio Nexus enviou ao ERP: volta para o mesmo registro daqui, nunca vira um segundo produto.
+        if (p is null && ligacao is null && await GuidEnviadoAsync(db, "produtos", doc.Id) is { } enviado)
+            p = await db.Produtos.Include(x => x.Tamanhos).FirstOrDefaultAsync(x => x.Guid == enviado);
         // Produto que já existe aqui (cadastrado à mão ou por CSV) e ainda não foi ligado ao ERP: liga em vez de criar outro igual.
         if (p is null && ligacao is null) p = await AcharProdutoLocalAsync(db, nome, Texto(c, "referencia"), Texto(c, "codigoBarras"));
         var novo = p is null;
@@ -293,6 +307,8 @@ public sealed class ImportadorErp
         if (nome is null) return null;
 
         Cliente? cli = ligacao is null ? null : await db.Clientes.FirstOrDefaultAsync(x => x.Guid == ligacao.EntidadeGuid);
+        if (cli is null && ligacao is null && await GuidEnviadoAsync(db, "clientes", doc.Id) is { } enviado) // cliente que o Nexus enviou
+            cli = await db.Clientes.FirstOrDefaultAsync(x => x.Guid == enviado);
         var novo = cli is null;
         if (novo)
         {
@@ -348,6 +364,9 @@ public sealed class ImportadorErp
             UltimoGuid = existente.Guid;
             return false;
         }
+
+        // Venda que o próprio Nexus enviou ao ERP já existe aqui: trazê-la de volta a duplicaria.
+        if (await GuidEnviadoAsync(db, "vendas", doc.Id) is not null) return null;
 
         var forma = Forma(Texto(c, "formaPagamento"));
         if (forma is null)

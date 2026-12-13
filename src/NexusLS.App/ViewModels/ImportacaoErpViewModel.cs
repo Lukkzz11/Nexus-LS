@@ -95,7 +95,10 @@ public partial class ImportacaoErpViewModel : ViewModelBase
             Resultado = "Fazendo uma cópia de segurança...";
             await NexusLS.Core.Backup.CopiaAntesDeImportar.ExecutarAsync();
             Resultado = "Lendo o ERP...";
-            var r = await _criarImportador().ImportarAsync(default, new Progress<string>(m => Resultado = m));
+            await NexusLS.Core.Importacao.Erp.ImportadorErp.TravaImportacao.WaitAsync();
+            ResultadoImportacaoErp r;
+            try { r = await _criarImportador().ImportarAsync(default, new Progress<string>(m => Resultado = m)); }
+            finally { NexusLS.Core.Importacao.Erp.ImportadorErp.TravaImportacao.Release(); }
             Resultado = Resumir(r);
             MostrarSucesso(r.Novos + r.Atualizados == 0 ? "Nada mudou no ERP desde a última importação." : "Importação concluída.");
         }

@@ -52,6 +52,36 @@ public sealed class ImportadorErpTests : IDisposable
             """);
 
     [Fact]
+    public async Task O_que_o_proprio_nexus_enviou_ao_erp_nao_volta_duplicado()
+    {
+        Guid guidCliente;
+        await using (var db = _banco.CriarContexto())
+        {
+            var cli = new Cliente { Nome = "Ana" };
+            db.Clientes.Add(cli);
+            await db.SaveChangesAsync();
+            guidCliente = cli.Guid;
+            db.ImportacaoErp.Add(new ImportacaoErpItem { Colecao = "enviado_clientes", ErpId = "cli-enviado", EntidadeGuid = guidCliente, Hash = "x", ImportadoEm = _agora });
+            db.ImportacaoErp.Add(new ImportacaoErpItem { Colecao = "enviado_vendas", ErpId = "venda-enviada", EntidadeGuid = Guid.NewGuid(), Hash = "enviada", ImportadoEm = _agora });
+            await db.SaveChangesAsync();
+        }
+        _fonte.Por("clientes", "cli-enviado", """{"nome":"Ana Maria","atualizadoEm":"2026-10-30T09:00:00Z"}""");
+        ProdutoNoErp("p1", "Camiseta Surf", "2026-10-30T10:00:00Z");
+        _fonte.Por("vendas", "venda-enviada", """
+            {"dataHoraVenda":"2026-10-30T14:00:00Z","itens":[{"id":"p1","nome":"Camiseta Surf","tamanho":"M","quantidade":1,"precoUnitario":59.9,"subtotal":59.9}],
+             "subtotal":59.9,"desconto":0,"total":59.9,"formaPagamento":"dinheiro","infoPagamento":{"parcelas":1},"tipoVenda":"varejo","criadoEm":"2026-10-30T14:00:00Z"}
+            """);
+
+        await Importador().ImportarAsync();
+
+        await using var db2 = _banco.CriarContexto();
+        var clientes = await db2.Clientes.ToListAsync();
+        Assert.Single(clientes);                      // o cliente enviado voltou para o mesmo registro
+        Assert.Equal("Ana Maria", clientes[0].Nome);
+        Assert.Empty(await db2.Vendas.ToListAsync()); // a venda enviada não foi criada de novo
+    }
+
+    [Fact]
     public async Task Primeira_importacao_traz_produtos_com_grade_clientes_turno_e_venda_sem_mexer_no_estoque()
     {
         ProdutoNoErp("p1", "Camiseta Surf", "2026-10-30T10:00:00Z");

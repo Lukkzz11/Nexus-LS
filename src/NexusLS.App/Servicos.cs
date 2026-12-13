@@ -100,6 +100,7 @@ public sealed class ContainerDeServicos
     public NexusLS.Core.Importacao.Erp.ContaErp ContaErp { get; }
     public Func<NexusLS.Core.Importacao.Erp.ImportadorErp> CriarImportadorErp { get; }
     public NexusLS.Core.Importacao.Erp.EnvioErpAutomatico EnvioErpAuto { get; }
+    public NexusLS.Core.Importacao.Erp.ImportacaoErpAutomatica ImportacaoErpAuto { get; }
     public PrecoLojaService PrecosLoja { get; }
     public NexusLS.Core.Sincronizacao.Nuvem.CacheNuvemLoja CacheNuvem { get; }
     public NexusLS.Core.Sincronizacao.Nuvem.ServicoNuvemLoja NuvemLoja { get; }
@@ -245,6 +246,14 @@ public sealed class ContainerDeServicos
             !ContaErp.Conectada && !await ContaErp.RestaurarAsync(ct) ? null
                 : new NexusLS.Core.Importacao.Erp.EnviadorErp(fabrica, ErpConfig.Carregar(), ContaErp.CriarDestinoGravacao()),
             () => PdvDbContext.Alteracoes);
+        // Busca automática do ERP (o que outro PC fez): depois do envio, para o que é daqui subir antes de descer o que é de lá.
+        ImportacaoErpAuto = new(() => ErpConfig.Carregar(), async ct =>
+            !ContaErp.Conectada && !await ContaErp.RestaurarAsync(ct) ? null : CriarImportadorErp(),
+            async ct =>
+            {
+                await using var db = fabrica.CreateDbContext();
+                return await Microsoft.EntityFrameworkCore.EntityFrameworkQueryableExtensions.AnyAsync(db.ImportacaoErpCursores, ct);
+            });
         _ = Task.Run(async () =>
         {
             using var relogio = new PeriodicTimer(TimeSpan.FromSeconds(30));
@@ -253,6 +262,8 @@ public sealed class ContainerDeServicos
                 if (NexusLS.App.Aparencia.GerenciadorDeDesempenho.AdiarTarefaDeFundo("envio-erp")) continue;   // muito leve: espera a venda acabar
                 try { await EnvioErpAuto.TentarAsync(); }
                 catch (Exception erro) { /* o envio automático nunca derruba o programa; a próxima volta tenta de novo */ RegistroDeLog.Falha("envio automático ao ERP", erro); }
+                try { await ImportacaoErpAuto.TentarAsync(); }
+                catch (Exception erro) { RegistroDeLog.Falha("busca automática do ERP", erro); }
             }
         });
         Rascunho = new(new RascunhoStore(RascunhoStore.CaminhoPadrao()), fabrica);
