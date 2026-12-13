@@ -55,6 +55,7 @@ public partial class FornecedoresViewModel : ViewModelBase
     [ObservableProperty] private string _telefone = "";
     [ObservableProperty] private string _email = "";
     [ObservableProperty] private string _observacao = "";
+    [ObservableProperty] private string _pedidoMinimoTexto = "";
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(TituloFormulario))]
@@ -110,6 +111,7 @@ public partial class FornecedoresViewModel : ViewModelBase
         Telefone = value.Telefone ?? "";
         Email = value.Email ?? "";
         Observacao = value.Observacao ?? "";
+        PedidoMinimoTexto = value.PedidoMinimoCentavos > 0 ? Dinheiro.FormatarParaEdicao(value.PedidoMinimoCentavos) : "";
         Mensagem = "";
     }
 
@@ -118,7 +120,7 @@ public partial class FornecedoresViewModel : ViewModelBase
     {
         EditandoId = null;
         EditandoAtivo = true;
-        Nome = Documento = Telefone = Email = Observacao = "";
+        Nome = Documento = Telefone = Email = Observacao = PedidoMinimoTexto = "";
         Mensagem = "";
         _silenciar = true;
         Selecionado = null;
@@ -188,7 +190,10 @@ public partial class FornecedoresViewModel : ViewModelBase
     [RelayCommand]
     private Task SalvarAsync() => ExecutarAsync(async () =>
     {
-        var dados = new DadosFornecedor(Nome, Documento, Telefone, Email, Observacao);
+        long pedidoMinimo = 0;
+        if (!string.IsNullOrWhiteSpace(PedidoMinimoTexto) && !Dinheiro.TentarConverter(PedidoMinimoTexto, out pedidoMinimo))
+            throw new RegraDeNegocioException("O pedido mínimo deve ser um valor em reais. Exemplo: 500,00");
+        var dados = new DadosFornecedor(Nome, Documento, Telefone, Email, Observacao, pedidoMinimo);
         if (EditandoId is int id)
         {
             await _fornecedores.EditarAsync(id, dados);

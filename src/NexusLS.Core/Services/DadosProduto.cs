@@ -22,4 +22,5 @@ public record DadosProduto(
     string? Cores = null,
     string? Ncm = null,
     string? Cfop = null,
-    NexusLS.Core.Fiscal.DadosFiscaisProduto? Fiscal = null);
+    NexusLS.Core.Fiscal.DadosFiscaisProduto? Fiscal = null,
+    string? Local = null);

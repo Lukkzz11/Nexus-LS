@@ -4,7 +4,7 @@ using NexusLS.Core.Models;
 
 namespace NexusLS.Core.Services;
 
-public record DadosFornecedor(string Nome, string? Documento = null, string? Telefone = null, string? Email = null, string? Observacao = null);
+public record DadosFornecedor(string Nome, string? Documento = null, string? Telefone = null, string? Email = null, string? Observacao = null, long PedidoMinimoCentavos = 0);
 
 public class FornecedorService
 {
@@ -85,6 +85,7 @@ public class FornecedorService
         f.Telefone = Limpar(d.Telefone);
         f.Email = Limpar(d.Email);
         f.Observacao = Limpar(d.Observacao);
+        f.PedidoMinimoCentavos = Math.Max(0, d.PedidoMinimoCentavos);
     }
 
     private static string? Limpar(string? t) => string.IsNullOrWhiteSpace(t) ? null : t.Trim();
@@ -118,6 +119,10 @@ public class CompraService
         _fabrica = fabrica;
         _agora = agora ?? (() => DateTime.Now);
     }
+
+    /// <summary>Casa a nota lida do XML com o fornecedor e os produtos já cadastrados (não grava nada).</summary>
+    public Task<NotaConferida> ConferirNotaAsync(NexusLS.Core.Fiscal.NotaDeCompra nota) =>
+        ConferenciaDeNotaDeCompra.ConferirAsync(_fabrica, nota);
 
     public async Task<Compra> RegistrarAsync(DadosCompra dados, string? operador = null)
     {
@@ -281,4 +286,38 @@ public class CompraService
             : tamanho.Trim().ToUpperInvariant();
 
     private static string? Limpar(string? t) => string.IsNullOrWhiteSpace(t) ? null : t.Trim();
+}
+
+/// <summary>Como um item da nota do fornecedor casou com o cadastro do Nexus.</summary>
+public sealed record ItemDaNotaCasado(NexusLS.Core.Fiscal.ItemDaNota Item, int? ProdutoId, string? ProdutoNome, string Como);
+
+/// <summary>A nota lida, com o fornecedor e os produtos que o Nexus já conhece (o que não casar fica para o operador escolher).</summary>
+public sealed record NotaConferida(NexusLS.Core.Fiscal.NotaDeCompra Nota, int? FornecedorId, string? FornecedorNome, IReadOnlyList<ItemDaNotaCasado> Itens);
+
+public static class ConferenciaDeNotaDeCompra
+{
+    /// <summary>Casa o fornecedor (pelo CNPJ) e cada item (pelo código de barras, depois pela referência igual ao código do fornecedor).</summary>
+    public static async Task<NotaConferida> ConferirAsync(IDbContextFactory<PdvDbContext> fabrica, NexusLS.Core.Fiscal.NotaDeCompra nota)
+    {
+        await using var db = await fabrica.CreateDbContextAsync();
+        var documento = Digitos(nota.FornecedorDocumento);
+        var fornecedores = await db.Fornecedores.AsNoTracking().Where(f => f.Ativo && f.Documento != null).ToListAsync();
+        var forn = documento.Length == 0 ? null : fornecedores.FirstOrDefault(f => Digitos(f.Documento) == documento);
+
+        var produtos = await db.Produtos.AsNoTracking().Where(p => p.Ativo).Select(p => new { p.Id, p.Nome, p.CodigoBarras, p.Referencia }).ToListAsync();
+        var casados = nota.Itens.Select(i =>
+        {
+            var porBarras = i.CodigoBarras is { Length: > 0 } ? produtos.FirstOrDefault(p => p.CodigoBarras == i.CodigoBarras) : null;
+            if (porBarras is not null) return new ItemDaNotaCasado(i, porBarras.Id, porBarras.Nome, "código de barras");
+            var porRef = i.Codigo.Length > 0
+                ? produtos.FirstOrDefault(p => string.Equals(p.Referencia, i.Codigo, StringComparison.OrdinalIgnoreCase))
+                : null;
+            return porRef is not null
+                ? new ItemDaNotaCasado(i, porRef.Id, porRef.Nome, "referência")
+                : new ItemDaNotaCasado(i, null, null, "não achei");
+        }).ToList();
+        return new NotaConferida(nota, forn?.Id, forn?.Nome, casados);
+    }
+
+    private static string Digitos(string? t) => new((t ?? "").Where(char.IsDigit).ToArray());
 }

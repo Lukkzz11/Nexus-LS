@@ -1002,6 +1002,10 @@
                                             <TextBox Text="{Binding PrazoTrocaDias, UpdateSourceTrigger=PropertyChanged}" />
                                         </StackPanel>
                                     </Grid>
+                                    <StackPanel Margin="0,12,0,0" MaxWidth="360" HorizontalAlignment="Left">
+                                        <TextBlock Text="Validade do vale-troca, em dias (0 = o vale não vence)" Style="{StaticResource Rotulo}" />
+                                        <TextBox Text="{Binding ValidadeValeDias, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Validade do vale-troca em dias" />
+                                    </StackPanel>
                                 </StackPanel>
                             </Border>
 

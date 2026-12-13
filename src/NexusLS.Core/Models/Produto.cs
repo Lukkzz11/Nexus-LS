@@ -32,6 +32,9 @@ public class Produto : IEntidadeSincronizavel
     /// <summary>Código interno automático (INT-000001), gerado pelo sistema e sempre único.</summary>
     public string? CodigoInterno { get; set; }
 
+    /// <summary>Onde o produto fica guardado (prateleira, corredor, caixa). Opcional; sai na folha de inventário.</summary>
+    public string? Local { get; set; }
+
     /// <summary>Grupo do produto (ex.: Camisetas, Bonés), usado nos relatórios.</summary>
     public string? Categoria { get; set; }
 

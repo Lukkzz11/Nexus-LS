@@ -495,6 +495,14 @@ public partial class TrocaService
     public static string NormalizarCodigo(string? codigo) =>
         new string((codigo ?? "").Where(char.IsLetterOrDigit).ToArray()).ToUpperInvariant();
 
+    /// <summary>Último dia em que o vale vale (nulo = não vence).</summary>
+    public static DateTime? VencimentoDoVale(DateTime criadoEm, int validadeDias) =>
+        validadeDias > 0 ? criadoEm.Date.AddDays(validadeDias) : null;
+
+    /// <summary>O vale passou da validade? O último dia ainda vale; só no dia seguinte ele vence.</summary>
+    public static bool ValeVencido(DateTime criadoEm, int validadeDias, DateTime agora) =>
+        VencimentoDoVale(criadoEm, validadeDias) is { } ultimo && agora.Date > ultimo;
+
     internal static Task<ValeTroca?> AcharValeAsync(PdvDbContext db, string? codigo)
     {
         var limpo = NormalizarCodigo(codigo);

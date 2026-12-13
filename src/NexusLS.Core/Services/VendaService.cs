@@ -548,6 +548,9 @@ public class VendaService
         var vale = await TrocaService.AcharValeAsync(db, pedido.ValeTrocaCodigo)
             ?? throw new RegraDeNegocioException("Vale-troca não encontrado. Confira o código.");
         if (vale.Cancelado) throw new RegraDeNegocioException($"O vale-troca {vale.Codigo} foi cancelado.");
+        var validadeDias = await db.ConfiguracoesLoja.AsNoTracking().Select(c => c.ValidadeValeDias).FirstOrDefaultAsync();
+        if (TrocaService.ValeVencido(vale.CriadoEm, validadeDias, venda.DataHora))
+            throw new RegraDeNegocioException($"O vale-troca {vale.Codigo} venceu em {TrocaService.VencimentoDoVale(vale.CriadoEm, validadeDias):dd/MM/yyyy}.");
         var saldo = vale.ValorCentavos - await TrocaService.UsadoDoValeAsync(db, vale.Id);
         if (saldo <= 0) throw new RegraDeNegocioException($"O vale-troca {vale.Codigo} já foi usado (sem saldo).");
 

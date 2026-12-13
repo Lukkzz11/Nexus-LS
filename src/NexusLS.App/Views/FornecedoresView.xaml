@@ -234,6 +234,9 @@
                         <TextBlock Text="E-mail" Style="{StaticResource RotuloCampo}" />
                         <TextBox Text="{Binding Email, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="E-mail do fornecedor" />
 
+                        <TextBlock Text="Pedido mínimo (R$, deixe vazio se não tem)" Style="{StaticResource RotuloCampo}" />
+                        <TextBox Text="{Binding PedidoMinimoTexto, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Pedido mínimo do fornecedor" />
+
                         <TextBlock Text="Observação" Style="{StaticResource RotuloCampo}" />
                         <TextBox Text="{Binding Observacao, UpdateSourceTrigger=PropertyChanged}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="64"
                                  AutomationProperties.Name="Observação do fornecedor" />

@@ -370,6 +370,9 @@ public partial class EstoqueLojaViewModel : ViewModelBase
     /// <summary>Cores do produto, separadas por vírgula (informativas).</summary>
     [ObservableProperty] private string _cores = "";
 
+    /// <summary>Onde o produto fica guardado (prateleira, corredor). Sai na folha de inventário.</summary>
+    [ObservableProperty] private string _local = "";
+
     /// <summary>NCM (8 números) e CFOP (4 números) do produto. Vazio = vale o padrão da página Fiscal.</summary>
     [ObservableProperty] private string _ncm = "";
     [ObservableProperty] private string _cfop = "";
@@ -625,6 +628,7 @@ public partial class EstoqueLojaViewModel : ViewModelBase
         CodigoBarras = modelo.NovaReferencia;
         Categoria = b.Categoria ?? "";
         Cores = b.Cores ?? "";
+        Local = "";
         Ncm = b.Ncm ?? "";
         Cfop = b.Cfop ?? "";
         Fiscal.Carregar(b);
@@ -657,6 +661,7 @@ public partial class EstoqueLojaViewModel : ViewModelBase
         PrecoCusto = "";
         Categoria = "";
         Cores = "";
+        Local = "";
         Ncm = "";
         Cfop = "";
         Fiscal.Limpar();
@@ -746,7 +751,7 @@ public partial class EstoqueLojaViewModel : ViewModelBase
         var minimo = LerInteiro(EstoqueMinimo, "Estoque mínimo");
         var inicial = EhNovo ? LerInteiro(EstoqueInicial, "Estoque inicial") : 0;
 
-        return (new DadosProduto(Nome, CodigoBarras, venda, custo, minimo, Referencia, atacado, Categoria, VenderSemBaixa, Sobra, Cores, Ncm ?? "", Cfop ?? "", Fiscal.ParaDados()), inicial);
+        return (new DadosProduto(Nome, CodigoBarras, venda, custo, minimo, Referencia, atacado, Categoria, VenderSemBaixa, Sobra, Cores, Ncm ?? "", Cfop ?? "", Fiscal.ParaDados(), Local), inicial);
     }
 
     private static int LerInteiro(string texto, string campo)
@@ -768,6 +773,7 @@ public partial class EstoqueLojaViewModel : ViewModelBase
         Referencia = produto.Referencia ?? "";
         Categoria = produto.Categoria ?? "";
         Cores = produto.Cores ?? "";
+        Local = produto.Local ?? "";
         Ncm = produto.Ncm ?? "";
         Cfop = produto.Cfop ?? "";
         Fiscal.Carregar(produto);

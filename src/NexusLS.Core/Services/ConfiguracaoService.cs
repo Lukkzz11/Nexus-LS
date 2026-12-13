@@ -56,7 +56,8 @@ public record DadosLoja(
     string? WhatsApp = null,
     string? Instagram = null,
     string? HorarioFuncionamento = null,
-    int? PrazoTrocaDias = null);
+    int? PrazoTrocaDias = null,
+    int? ValidadeValeDias = null);
 
 /// <summary>Dados da loja e do cupom. Só existe uma configuração; ela é criada na primeira leitura.</summary>
 public class ConfiguracaoService
@@ -161,6 +162,7 @@ public class ConfiguracaoService
         if (dados.Instagram is not null) config.Instagram = Limpar(dados.Instagram?.Trim().TrimStart('@'));
         if (dados.HorarioFuncionamento is not null) config.HorarioFuncionamento = Limpar(dados.HorarioFuncionamento);
         if (dados.PrazoTrocaDias is { } prazo) config.PrazoTrocaDias = Math.Clamp(prazo, 0, 365);
+        if (dados.ValidadeValeDias is { } validade) config.ValidadeValeDias = Math.Clamp(validade, 0, 3650);
         if (dados.LogoAlterado) config.LogoCupom = dados.LogoCupom is { Length: > 0 } ? dados.LogoCupom : null;
         config.NomeOperador = string.IsNullOrWhiteSpace(dados.NomeOperador) ? "Caixa" : dados.NomeOperador.Trim();
 
