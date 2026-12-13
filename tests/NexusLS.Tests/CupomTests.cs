@@ -275,6 +275,23 @@ public class CupomServiceTests
     }
 
     [Fact]
+    public async Task Impressora_nao_imprimir_comprovantes_nao_imprime_ao_finalizar_e_fica_gravada()
+    {
+        var (banco, cupons, config, impressora, vendaId) = await PrepararAsync();
+        using var _ = banco;
+
+        await config.SalvarAsync(new DadosLoja("Loja Teste", ImpressoraCupom: ConfiguracaoLoja.SemImpressora));
+
+        Assert.True((await config.ObterAsync()).NaoImprimeComprovantes);
+        Assert.False(await cupons.ImprimirAoFinalizarAsync(vendaId));    // mesmo com a impressão automática ligada
+        Assert.Empty(impressora.Impressos);
+
+        await config.SalvarAsync(new DadosLoja("Loja Teste", ImpressoraCupom: "EPSON TM-T20"));
+        Assert.False((await config.ObterAsync()).NaoImprimeComprovantes);
+        Assert.True(await cupons.ImprimirAoFinalizarAsync(vendaId));
+    }
+
+    [Fact]
     public async Task Ao_finalizar_imprime_so_se_a_impressao_automatica_estiver_ligada()
     {
         var (banco, cupons, config, impressora, vendaId) = await PrepararAsync();

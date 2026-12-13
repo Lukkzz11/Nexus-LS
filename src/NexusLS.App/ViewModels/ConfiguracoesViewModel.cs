@@ -52,6 +52,7 @@ public partial class ConfiguracoesViewModel : ViewModelBase
         foreach (var m in Modelos) m.AoEscolher = EscolherModelo;
         _impressoraSelecionada = ImpressoraWindows.ImpressoraPadrao;
         Impressoras.Add(ImpressoraWindows.ImpressoraPadrao);
+        Impressoras.Add(ConfiguracaoLoja.SemImpressora);
         foreach (var nome in ImpressoraWindows.ListarImpressoras()) Impressoras.Add(nome);
         IniciarDocumentos();
         _ = CarregarAsync();
@@ -341,6 +342,11 @@ public partial class ConfiguracoesViewModel : ViewModelBase
     [RelayCommand]
     private Task ImprimirTesteAsync() => ExecutarAsync(async () =>
     {
+        if (ImpressoraSelecionada == ConfiguracaoLoja.SemImpressora)
+        {
+            MostrarErro("Está escolhido \"Não imprimir comprovantes\": escolha uma impressora da lista para fazer o teste.");
+            return;
+        }
         await _cupons.ImprimirTesteAsync(ConfigDoFormulario());
         VerificarImpressora();
         MostrarSucesso("Cupom de teste enviado para a impressora. Se o papel não sair, veja o aviso sobre a impressora.");

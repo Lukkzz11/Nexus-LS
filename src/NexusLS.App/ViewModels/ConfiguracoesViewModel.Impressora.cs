@@ -18,6 +18,12 @@ public partial class ConfiguracoesViewModel
     private void VerificarImpressora()
     {
         if (string.IsNullOrWhiteSpace(ImpressoraSelecionada)) return;
+        if (ImpressoraSelecionada == NexusLS.Core.Models.ConfiguracaoLoja.SemImpressora)
+        {
+            ImpressoraComAlerta = false;
+            SituacaoImpressoraTexto = "Nenhum comprovante será impresso (nem ao finalizar a venda, nem ao reimprimir). O PDF do cupom continua sendo guardado, se estiver ligado. Salve para valer.";
+            return;
+        }
         var s = ImpressoraWindows.Consultar(ImpressoraSelecionada);
 
         if (ImpressoraVirtual.EhVirtual(s.Nome))
@@ -46,7 +52,7 @@ public partial class ConfiguracoesViewModel
         var nomes = ImpressoraWindows.ListarImpressoras();
 
         // Tira e põe só o que mudou: limpar a lista inteira apagaria a escolha na caixa.
-        foreach (var sumiu in Impressoras.Where(n => n != ImpressoraWindows.ImpressoraPadrao && n != atual && !nomes.Contains(n)).ToList())
+        foreach (var sumiu in Impressoras.Where(n => n != NexusLS.Core.Models.ConfiguracaoLoja.SemImpressora && n != ImpressoraWindows.ImpressoraPadrao && n != atual && !nomes.Contains(n)).ToList())
             Impressoras.Remove(sumiu);
         foreach (var nova in nomes.Where(n => !Impressoras.Contains(n)).ToList())
             Impressoras.Add(nova);
