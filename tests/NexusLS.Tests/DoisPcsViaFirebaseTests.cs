@@ -163,4 +163,33 @@ public class DoisPcsViaFirebaseTests
         await new EnviadorErp(casa.Fabrica, Config(), nuvem).EnviarAsync();
         Assert.Equal(8, nuvem.Docs.Single(k => k.Key.Contains("/produtos/")).Value["estoqueTotal"]!.GetValue<double>());
     }
+
+    [Fact]
+    public async Task Busca_automatica_gasta_pouco_so_o_essencial_a_cada_minuto_e_tudo_de_10_em_10()
+    {
+        var nuvem = new FirestoreSimulado();
+        using var casa = new BancoDeTeste();
+        await new ImportadorErp(casa.Fabrica, nuvem).ImportarAsync(); // a importação manual que dá o ponto de partida
+
+        var agora = new DateTime(2026, 12, 14, 9, 0, 0, DateTimeKind.Utc);
+        var cfg = Config();
+        var auto = new ImportacaoErpAutomatica(() => cfg, _ => Task.FromResult<ImportadorErp?>(new ImportadorErp(casa.Fabrica, nuvem)), _ => Task.FromResult(true), () => agora);
+
+        async Task<List<string>> UmMinutoAsync()
+        {
+            nuvem.Consultas.Clear();
+            agora = agora.AddSeconds(61);
+            await auto.TentarAsync();
+            return nuvem.Consultas.ToList();
+        }
+
+        var primeira = await UmMinutoAsync();          // a primeira vez traz tudo
+        Assert.Contains("caixa_turnos", primeira);
+        var essencial = await UmMinutoAsync();         // depois, só o essencial
+        Assert.DoesNotContain("caixa_turnos", essencial);
+        Assert.DoesNotContain("pedidos", essencial);
+        Assert.True(essencial.Count <= 4, $"consultas por minuto: {essencial.Count} ({string.Join(",", essencial)})"); // produtos, clientes, vendas x2
+        for (var i = 0; i < 8; i++) Assert.DoesNotContain("caixa_turnos", await UmMinutoAsync());
+        Assert.Contains("caixa_turnos", await UmMinutoAsync()); // passados 10 minutos, traz tudo de novo
+    }
 }

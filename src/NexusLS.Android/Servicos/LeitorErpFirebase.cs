@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Text;
@@ -18,6 +18,15 @@ public static class LeitorErpFirebase
     private static readonly HashSet<string> VendasConhecidas = [];
     private static bool _primeiraLeituraConcluida;
     private static string _ultimaAssinatura = "";
+
+    // Leitura incremental: cada leitura completa gasta uma leitura do Firebase por documento (cobrado). Depois da primeira, só se busca o
+    // que mudou desde a última vez; tudo o que já veio fica guardado aqui. De tempos em tempos relê tudo, para tirar vendas antigas e conferir.
+    private static readonly Dictionary<string, ProdutoMobile> ProdutosPorId = [];
+    private static readonly Dictionary<string, VendaMobile> VendasPorId = [];
+    private static DateTime? _cursorUtc;
+    private static DateTime _ultimaCompleta = DateTime.MinValue;
+    private static readonly TimeSpan Folga = TimeSpan.FromMinutes(5);
+    private static readonly TimeSpan RelerTudoACada = TimeSpan.FromMinutes(30);
     private static readonly SemaphoreSlim Trava = new(1, 1);
 
     public sealed record ResultadoSync(bool Sucesso, string Mensagem, int ProdutosLidos, int VendasLidas, List<VendaMobile> NovasVendas);
@@ -36,17 +45,43 @@ public static class LeitorErpFirebase
             if (string.IsNullOrEmpty(token))
                 return new(false, "Sessão expirada. Entre novamente na conta do ERP.", 0, 0, []);
 
-            // Produtos: todos (de 300 em 300, até 5.000). Vendas: os últimos 40 dias (cobre "mês" e "7 dias" completos), até 3.000.
-            var docsProdutos = await LerTudoAsync(cfg.ProjectId, cfg.LojaId, "produtos", null, null, 5000, token, ct);
-            var desde = DateTime.UtcNow.Date.AddDays(-40);
-            var docsVendas = await LerTudoAsync(cfg.ProjectId, cfg.LojaId, "vendas", "criadoEm", desde, 3000, token, ct);
+            var inicio = DateTime.UtcNow;
+            var completa = _cursorUtc is null || inicio - _ultimaCompleta >= RelerTudoACada;
+            List<(string Id, JsonObject Campos)> docsProdutos, docsVendas;
+            if (completa)
+            {
+                // Produtos: todos (de 300 em 300, até 5.000). Vendas: os últimos 40 dias (cobre "mês" e "7 dias" completos), até 3.000.
+                docsProdutos = await LerTudoAsync(cfg.ProjectId, cfg.LojaId, "produtos", null, null, 5000, token, ct);
+                var desde = DateTime.UtcNow.Date.AddDays(-40);
+                docsVendas = await LerTudoAsync(cfg.ProjectId, cfg.LojaId, "vendas", "criadoEm", desde, 3000, token, ct);
+                ProdutosPorId.Clear();
+                VendasPorId.Clear();
+            }
+            else
+            {
+                // Só o que mudou desde a última leitura. Venda feita por um PC sem internet e enviada depois traz "atualizadoEm" novo.
+                var d = _cursorUtc!.Value;
+                docsProdutos = await LerTudoAsync(cfg.ProjectId, cfg.LojaId, "produtos", "atualizadoEm", d, 5000, token, ct);
+                var porCriacao = await LerTudoAsync(cfg.ProjectId, cfg.LojaId, "vendas", "criadoEm", d, 3000, token, ct);
+                var porAtualizacao = await LerTudoAsync(cfg.ProjectId, cfg.LojaId, "vendas", "atualizadoEm", d, 3000, token, ct);
+                docsVendas = porCriacao.Concat(porAtualizacao).GroupBy(x => x.Id).Select(g => g.First()).ToList();
+            }
 
-            var produtos = docsProdutos.Select(ConverterProduto).Where(p => p is not null).Cast<ProdutoMobile>().ToList();
-            var vendasComDocId = docsVendas
-                .Select(d => (DocId: d.Id, Venda: ConverterVenda(d.Id, d.Campos)))
-                .Where(x => x.Venda is not null)
-                .Select(x => (x.DocId, Venda: x.Venda!))
-                .ToList();
+            foreach (var doc in docsProdutos)
+            {
+                if (ConverterProduto(doc) is { } p) ProdutosPorId[doc.Id] = p; else ProdutosPorId.Remove(doc.Id);
+            }
+            var vendasComDocId = new List<(string DocId, VendaMobile Venda)>();
+            foreach (var doc in docsVendas)
+            {
+                if (ConverterVenda(doc.Id, doc.Campos) is { } v) { VendasPorId[doc.Id] = v; vendasComDocId.Add((doc.Id, v)); }
+                else VendasPorId.Remove(doc.Id); // cancelada
+            }
+            var limite = DateTime.Now.Date.AddDays(-40);
+            foreach (var velha in VendasPorId.Where(x => x.Value.DataHora < limite).Select(x => x.Key).ToList()) VendasPorId.Remove(velha);
+            _cursorUtc = inicio - Folga;
+            if (completa) _ultimaCompleta = inicio;
+            var produtos = ProdutosPorId.Values.ToList();
 
             var novas = new List<VendaMobile>();
             foreach (var (docId, venda) in vendasComDocId)
@@ -56,7 +91,7 @@ public static class LeitorErpFirebase
             }
             _primeiraLeituraConcluida = true;
 
-            var todasVendas = vendasComDocId.Select(x => x.Venda).ToList();
+            var todasVendas = VendasPorId.Values.OrderByDescending(v => v.DataHora).ToList();
             var assinatura = $"{produtos.Count}|{produtos.Sum(p => p.EstoqueTotal)}|{todasVendas.Count}|{todasVendas.Sum(v => v.Total)}|{(todasVendas.Count > 0 ? todasVendas[0].Id : 0)}";
 
             if (assinatura != _ultimaAssinatura)
@@ -99,6 +134,10 @@ public static class LeitorErpFirebase
         VendasConhecidas.Clear();
         _primeiraLeituraConcluida = false;
         _ultimaAssinatura = "";
+        ProdutosPorId.Clear();
+        VendasPorId.Clear();
+        _cursorUtc = null;
+        _ultimaCompleta = DateTime.MinValue;
     }
 
     /// <summary>Lê a coleção inteira em páginas (a API do Firestore devolve poucos documentos por consulta).</summary>

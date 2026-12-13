@@ -63,13 +63,20 @@ public sealed class ImportadorErp
 
     private delegate Task<bool?> Aplicar(PdvDbContext db, DocumentoErp doc, ImportacaoErpItem? ligacao, ResultadoImportacaoErp r);
 
-    public async Task<ResultadoImportacaoErp> ImportarAsync(CancellationToken ct = default, IProgress<string>? progresso = null)
+    /// <param name="soEssenciais">Só produtos, clientes e vendas (a busca de todo minuto). O resto (caixa, pedidos, financeiro, fábrica) muda pouco
+    /// e fica para a busca completa de tempos em tempos: cada consulta custa pelo menos uma leitura no Firebase, mesmo sem nada novo.</param>
+    public async Task<ResultadoImportacaoErp> ImportarAsync(CancellationToken ct = default, IProgress<string>? progresso = null, bool soEssenciais = false)
     {
         _progresso = progresso;
         var r = new ResultadoImportacaoErp();
         // Ordem importa: vendas apontam para produtos e clientes.
         await ColecaoAsync("produtos", new[] { "atualizadoEm" }, ProdutoAsync, r, ct);
         await ColecaoAsync("clientes", new[] { "atualizadoEm" }, ClienteAsync, r, ct);
+        if (soEssenciais)
+        {
+            await ColecaoAsync("vendas", new[] { "criadoEm", "atualizadoEm" }, VendaAsync, r, ct);
+            return r;
+        }
         await ColecaoAsync("caixa_turnos", new[] { "criadoEm", "atualizadoEm" }, TurnoAsync, r, ct);
         await ColecaoAsync("vendas", new[] { "criadoEm", "atualizadoEm" }, VendaAsync, r, ct);
         await ColecaoAsync("contas_receber", new[] { "criadoEm", "atualizadoEm" }, TituloAsync, r, ct);
