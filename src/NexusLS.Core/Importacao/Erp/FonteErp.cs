@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Text;
@@ -122,6 +122,9 @@ public sealed class FirestoreErpFonte : IFonteErp
         _token = token;
     }
 
+    /// <summary>Os cursores são guardados em UTC, mas voltam do banco sem marca de fuso: sem marca vale UTC (tratar como local empurrava a busca 3 horas para frente no Brasil e pulava vendas).</summary>
+    public static DateTime ComoUtc(DateTime d) => d.Kind == DateTimeKind.Local ? d.ToUniversalTime() : DateTime.SpecifyKind(d, DateTimeKind.Utc);
+
     public async Task<IReadOnlyList<DocumentoErp>> LerAsync(string colecao, string campoData, DateTime? aPartirDe, int limite, CancellationToken ct = default)
     {
         var consulta = new JsonObject { ["from"] = new JsonArray(new JsonObject { ["collectionId"] = colecao }) };
@@ -133,7 +136,7 @@ public sealed class FirestoreErpFonte : IFonteErp
                 {
                     ["field"] = new JsonObject { ["fieldPath"] = campoData },
                     ["op"] = "GREATER_THAN_OR_EQUAL",
-                    ["value"] = new JsonObject { ["timestampValue"] = desde.ToUniversalTime().ToString("yyyy-MM-dd'T'HH:mm:ss.ffffff'Z'", CultureInfo.InvariantCulture) }
+                    ["value"] = new JsonObject { ["timestampValue"] = ComoUtc(desde).ToString("yyyy-MM-dd'T'HH:mm:ss.ffffff'Z'", CultureInfo.InvariantCulture) }
                 }
             };
             consulta["orderBy"] = new JsonArray(new JsonObject { ["field"] = new JsonObject { ["fieldPath"] = campoData }, ["direction"] = "ASCENDING" });
