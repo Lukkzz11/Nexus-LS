@@ -32,6 +32,13 @@ public class Preferencias
     /// <summary>Nome do arquivo da logo própria, guardado na pasta "marca" dos dados do Nexus.</summary>
     public string MarcaLogo { get; set; } = "";
 
+    /// <summary>Cores da empresa (editor de tema): "#RRGGBB" ou vazio = padrão do Nexus. Veja <see cref="TemaDaEmpresa"/>.</summary>
+    public string CorPrincipal { get; set; } = "";
+    public string CorMenu { get; set; } = "";
+    public string CorFundoTela { get; set; } = "";
+
+    public CoresDaEmpresa Cores => new(TemaDaEmpresa.Normalizar(CorPrincipal) ?? "", TemaDaEmpresa.Normalizar(CorMenu) ?? "", TemaDaEmpresa.Normalizar(CorFundoTela) ?? "");
+
     public static readonly int[] ZoomsPermitidos = { 90, 100, 110, 125, 150 };
 
     public void Normalizar()

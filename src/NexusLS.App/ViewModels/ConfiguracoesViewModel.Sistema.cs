@@ -180,6 +180,7 @@ public partial class ConfiguracoesViewModel
         TemaSelecionado = Temas.First(t => t.Modo == RegrasDeTema.Ler(p.Tema));
         DesempenhoSelecionado = Desempenhos.First(d => d.Modo == RegrasDeDesempenho.Ler(p.Desempenho));
         MenuRecolhido = p.MenuRecolhido;
+        CarregarCores(p);
         MarcaNome = p.MarcaNome ?? "";
         MarcaSubtitulo = p.MarcaSubtitulo ?? "";
         MarcaLogoArquivo = p.MarcaLogo ?? "";
