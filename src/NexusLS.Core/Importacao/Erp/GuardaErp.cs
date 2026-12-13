@@ -14,6 +14,20 @@ public static class GuardaErp
     /// <summary>Projeto Firebase de produção do ERP PDV Life.</summary>
     public const string ProjetoDoErp = "pdv---lifesurf";
 
+    /// <summary>Empresa padrão do ERP da loja.</summary>
+    public const string EmpresaPadrao = "lifesurf-principal";
+
+    /// <summary>Web API Key do projeto do ERP (pública por natureza; o instalador grava a mesma no erp.json).</summary>
+    public const string ChaveApiPadrao = "AIzaSyA6L0L-aPIe6SxqjRz-lWZPdv1bcRJD3zg";
+
+    /// <summary>Completa o que estiver vazio com os dados do ERP da loja, para o usuário só precisar de e-mail e senha.</summary>
+    public static void CompletarComPadrao(ConfiguracaoErp c)
+    {
+        if (string.IsNullOrWhiteSpace(c.ProjectId)) c.ProjectId = ProjetoDoErp;
+        if (string.IsNullOrWhiteSpace(c.ApiKey)) c.ApiKey = ChaveApiPadrao;
+        if (string.IsNullOrWhiteSpace(c.EmpresaId)) c.EmpresaId = EmpresaPadrao;
+    }
+
     public static bool EhProjetoDoErp(string? projectId) =>
         string.Equals((projectId ?? "").Trim(), ProjetoDoErp, StringComparison.OrdinalIgnoreCase);
 
