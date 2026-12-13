@@ -718,8 +718,8 @@
                                         </DataGridTemplateColumn.CellTemplate>
                                     </DataGridTemplateColumn>
 
-                                    <DataGridTextColumn Header="Tamanho" Binding="{Binding TamanhoExibicao}" Width="1*" IsReadOnly="True" />
-                                    <DataGridTextColumn Header="Preço Varejo" Binding="{Binding PrecoVarejoFormatado}" Width="1.5*" IsReadOnly="True" />
+                                    <DataGridTextColumn Header="Tamanho" Binding="{Binding TamanhoExibicao}" Width="1*" IsReadOnly="True"><DataGridTextColumn.ElementStyle><Style TargetType="TextBlock"><Setter Property="VerticalAlignment" Value="Center" /></Style></DataGridTextColumn.ElementStyle></DataGridTextColumn>
+                                    <DataGridTextColumn Header="Preço Varejo" Binding="{Binding PrecoVarejoFormatado}" Width="1.5*" IsReadOnly="True"><DataGridTextColumn.ElementStyle><Style TargetType="TextBlock"><Setter Property="VerticalAlignment" Value="Center" /><Setter Property="FontWeight" Value="SemiBold" /></Style></DataGridTextColumn.ElementStyle></DataGridTextColumn>
 
                                     <DataGridTemplateColumn Header="Quantidade de Etiquetas" Width="2.2*">
                                         <DataGridTemplateColumn.CellTemplate>
@@ -754,7 +754,7 @@
                                                 <Button Command="{Binding DataContext.RemoverItemFilaCommand, RelativeSource={RelativeSource AncestorType=ui:FluentWindow}}"
                                                         CommandParameter="{Binding}"
                                                         Style="{StaticResource BotaoFantasma}" ToolTip="Remover este item da fila" Padding="6,4" AutomationProperties.Name="Remover este item da fila">
-                                                    <ui:SymbolIcon Symbol="Dismiss24" FontSize="14" Foreground="{DynamicResource CorPerigo}" />
+                                                    <ui:SymbolIcon Symbol="Delete24" FontSize="15" Foreground="{DynamicResource CorTextoSuave}" />
                                                 </Button>
                                             </DataTemplate>
                                         </DataGridTemplateColumn.CellTemplate>

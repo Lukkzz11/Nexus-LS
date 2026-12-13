@@ -70,6 +70,15 @@ public sealed class CapturaCatalogoEtiquetas
                 Esperar();
                 Salvar(janela, Path.Combine(pasta, "30-catalogo-claro.png"), 1360, 860);
 
+                vm.PuxarEstoqueAtualCommand.Execute(null);
+                for (var i = 0; i < 50; i++) { Esperar(); Thread.Sleep(20); }
+                vm.TelaAtiva = "Fila";
+                janela.UpdateLayout();
+                Esperar();
+                Salvar(janela, Path.Combine(pasta, "32-fila-claro.png"), 1360, 860);
+                vm.TelaAtiva = "Catalogo";
+                janela.UpdateLayout();
+
                 NexusLS.BarTender.Aparencia.GerenciadorDeTema.Aplicar(true);
                 janela.UpdateLayout();
                 Esperar();
