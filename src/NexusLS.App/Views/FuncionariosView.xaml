@@ -1,4 +1,6 @@
-<UserControl x:Class="NexusLS.App.Views.FuncionariosView"
+<UserControl
+             xmlns:aparencia="clr-namespace:NexusLS.App.Aparencia"
+             aparencia:EnterAvanca.Ativo="True" x:Class="NexusLS.App.Views.FuncionariosView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"

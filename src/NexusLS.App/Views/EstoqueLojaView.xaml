@@ -1,4 +1,5 @@
-<UserControl x:Class="NexusLS.App.Views.EstoqueLojaView"
+<UserControl
+             aparencia:EnterAvanca.Ativo="True" x:Class="NexusLS.App.Views.EstoqueLojaView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
@@ -793,10 +794,7 @@
                                 </Grid.RowDefinitions>
                                 <ScrollViewer x:Name="RolagemProduto" VerticalScrollBarVisibility="Auto">
                                     <StackPanel Margin="16,6,16,14">
-                                        <!-- Enter em qualquer campo do formulário salva -->
-                                        <StackPanel.InputBindings>
-                                            <KeyBinding Key="Enter" Command="{Binding SalvarCommand}" />
-                                        </StackPanel.InputBindings>
+                                        <!-- Enter pula para o próximo campo (EnterAvanca); no fim cai no Salvar -->
 
                                         <TextBlock Text="Nome" Style="{StaticResource Rotulo}" />
                                         <TextBox Text="{Binding Nome, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Nome" />

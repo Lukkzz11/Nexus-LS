@@ -40,6 +40,7 @@ public sealed class NovoProdutoWindow : Window
     {
         _produtos = produtos; _estoque = estoque; _margemPadrao = margemPadrao;
         Title = sobra ? "Nova sobra" : "Novo produto";
+        NexusLS.App.Aparencia.EnterAvanca.SetAtivo(this, true);
         Width = 1000; Height = 780; MinWidth = 720; MinHeight = 520;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
         if (Application.Current.TryFindResource("CorFundo") is Brush fundo) Background = fundo;
