@@ -9,6 +9,7 @@ public sealed class InicioView : ContentView
     private readonly Action<string, string?> _irParaAba;
     private readonly Action _aoNovaVenda;
     private readonly Func<VendaMobile, Task> _aoEnviarPdf;
+    private readonly Action? _aoTocarAtualizacao;
 
     private string _periodoAtual = "hoje";
     private decimal _valorExibido;
@@ -16,6 +17,8 @@ public sealed class InicioView : ContentView
 
     private readonly ScrollView _scroll;
     private readonly VerticalStackLayout _conteudo;
+    private readonly Border _bannerUpdate;
+    private readonly Label _lblBannerUpdateTitulo;
     private readonly Label _lblRotuloPeriodo;
     private readonly Label _lblFaturamento;
     private readonly Label _lblDelta;
@@ -36,12 +39,70 @@ public sealed class InicioView : ContentView
         Action<double> aoRolar,
         Action<string, string?> irParaAba,
         Action aoNovaVenda,
-        Func<VendaMobile, Task> aoEnviarPdf)
+        Func<VendaMobile, Task> aoEnviarPdf,
+        Action? aoTocarAtualizacao = null)
     {
         _aoRolar = aoRolar;
         _irParaAba = irParaAba;
         _aoNovaVenda = aoNovaVenda;
         _aoEnviarPdf = aoEnviarPdf;
+        _aoTocarAtualizacao = aoTocarAtualizacao;
+
+        _lblBannerUpdateTitulo = new Label
+        {
+            Text = "Nova versão disponível",
+            FontSize = 13,
+            FontAttributes = FontAttributes.Bold,
+            TextColor = TemaNexus.Texto
+        };
+        var bannerGrid = new Grid
+        {
+            ColumnDefinitions =
+            {
+                new ColumnDefinition(GridLength.Auto),
+                new ColumnDefinition(GridLength.Star),
+                new ColumnDefinition(GridLength.Auto)
+            },
+            ColumnSpacing = 10
+        };
+        bannerGrid.Add(IconesNexus.CriarEmblema(IconesNexus.Baixar, Colors.White, TemaNexus.Prim, caixa: 34, icone: 17, raio: 9), 0, 0);
+        bannerGrid.Add(new VerticalStackLayout
+        {
+            Spacing = 1,
+            VerticalOptions = LayoutOptions.Center,
+            Children =
+            {
+                _lblBannerUpdateTitulo,
+                new Label { Text = "Toque para atualizar o Nexus Mobile", FontSize = 11.5, TextColor = TemaNexus.Suave }
+            }
+        }, 1, 0);
+        bannerGrid.Add(new Border
+        {
+            BackgroundColor = TemaNexus.Prim,
+            StrokeThickness = 0,
+            StrokeShape = new RoundRectangle { CornerRadius = 99 },
+            Padding = new Thickness(10, 5),
+            VerticalOptions = LayoutOptions.Center,
+            Content = new Label { Text = "Atualizar", FontSize = 11.5, FontAttributes = FontAttributes.Bold, TextColor = Colors.White }
+        }, 2, 0);
+
+        _bannerUpdate = new Border
+        {
+            IsVisible = false,
+            BackgroundColor = TemaNexus.SelSuave,
+            Stroke = TemaNexus.Prim,
+            StrokeThickness = 1,
+            StrokeShape = new RoundRectangle { CornerRadius = 12 },
+            Padding = new Thickness(12, 10),
+            Content = bannerGrid
+        };
+        var tapUpdate = new TapGestureRecognizer();
+        tapUpdate.Tapped += async (_, _) =>
+        {
+            await TemaNexus.AnimarToqueAsync(_bannerUpdate);
+            _aoTocarAtualizacao?.Invoke();
+        };
+        _bannerUpdate.GestureRecognizers.Add(tapUpdate);
 
         var hora = DateTime.Now.Hour;
         var saudacao = (hora < 12 ? "Bom dia" : hora < 18 ? "Boa tarde" : "Boa noite") + ", Lucas";
@@ -290,21 +351,39 @@ public sealed class InicioView : ContentView
 
         _ultimasVendasStack = new VerticalStackLayout { Spacing = 8 };
 
+        var saudacaoGrid = new Grid
+        {
+            ColumnDefinitions = { new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto) },
+            ColumnSpacing = 8
+        };
+        saudacaoGrid.Add(new VerticalStackLayout
+        {
+            Spacing = 2,
+            Children =
+            {
+                new Label { Text = saudacao, FontSize = 20, FontAttributes = FontAttributes.Bold, TextColor = TemaNexus.Texto },
+                new Label { Text = dataTxt, FontSize = 12.5, TextColor = TemaNexus.Leve }
+            }
+        }, 0, 0);
+        saudacaoGrid.Add(new Border
+        {
+            BackgroundColor = TemaNexus.Painel,
+            Stroke = TemaNexus.Borda,
+            StrokeThickness = 1,
+            StrokeShape = new RoundRectangle { CornerRadius = 6 },
+            Padding = new Thickness(8, 3),
+            VerticalOptions = LayoutOptions.Center,
+            Content = new Label { Text = $"v{AppInfo.Current.VersionString}", FontSize = 11, FontAttributes = FontAttributes.Bold, TextColor = TemaNexus.Leve }
+        }, 1, 0);
+
         _conteudo = new VerticalStackLayout
         {
             Padding = new Thickness(16, 14, 16, 24),
             Spacing = 14,
             Children =
             {
-                new VerticalStackLayout
-                {
-                    Spacing = 2,
-                    Children =
-                    {
-                        new Label { Text = saudacao, FontSize = 20, FontAttributes = FontAttributes.Bold, TextColor = TemaNexus.Texto },
-                        new Label { Text = dataTxt, FontSize = 12.5, TextColor = TemaNexus.Leve }
-                    }
-                },
+                _bannerUpdate,
+                saudacaoGrid,
                 segBorder,
                 _painelPrincipal,
                 btnNovaVenda,
@@ -473,7 +552,17 @@ public sealed class InicioView : ContentView
         }
         foreach (var v in DadosLocais.Vendas.Take(3))
         {
-            var grid = new Grid { ColumnDefinitions = { new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto) } };
+            var grid = new Grid
+            {
+                ColumnDefinitions =
+                {
+                    new ColumnDefinition(GridLength.Auto),
+                    new ColumnDefinition(GridLength.Star),
+                    new ColumnDefinition(GridLength.Auto)
+                },
+                ColumnSpacing = 10
+            };
+            grid.Add(IconesNexus.CriarEmblema(IconesNexus.ParaPagamento(v.FormaPagamento), TemaNexus.Prim, TemaNexus.SelSuave, caixa: 34, icone: 16, raio: 9), 0, 0);
             grid.Add(new VerticalStackLayout
             {
                 Spacing = 2,
@@ -482,7 +571,7 @@ public sealed class InicioView : ContentView
                     new Label { Text = $"#{v.Id} · {v.Cliente}", FontSize = 14, FontAttributes = FontAttributes.Bold, TextColor = TemaNexus.Texto },
                     new Label { Text = $"{v.FormaPagamento} · {v.Hora} · {v.Origem}", FontSize = 12, TextColor = TemaNexus.Leve }
                 }
-            }, 0, 0);
+            }, 1, 0);
             grid.Add(new VerticalStackLayout
             {
                 Spacing = 2,
@@ -492,7 +581,7 @@ public sealed class InicioView : ContentView
                     new Label { Text = DadosLocais.FormatarMoeda(v.Total), FontSize = 14.5, FontAttributes = FontAttributes.Bold, TextColor = TemaNexus.Texto, HorizontalTextAlignment = TextAlignment.End },
                     new Label { Text = "Enviar PDF →", FontSize = 11.5, FontAttributes = FontAttributes.Bold, TextColor = TemaNexus.Prim, HorizontalTextAlignment = TextAlignment.End }
                 }
-            }, 1, 0);
+            }, 2, 0);
 
             var card = new Border
             {
@@ -551,6 +640,17 @@ public sealed class InicioView : ContentView
         }
         _valorExibido = destino;
         AplicarTextoFaturamento(destino);
+    }
+
+    public async void MostrarBannerAtualizacao(string versaoNova)
+    {
+        _lblBannerUpdateTitulo.Text = $"Nova versão disponível (v{versaoNova})";
+        _bannerUpdate.Opacity = 0;
+        _bannerUpdate.TranslationY = -8;
+        _bannerUpdate.IsVisible = true;
+        await Task.WhenAll(
+            _bannerUpdate.FadeToAsync(1, 220, Easing.CubicOut),
+            _bannerUpdate.TranslateToAsync(0, 0, 240, Easing.SpringOut));
     }
 
     public void VoltarAoTopo() => _ = _scroll.ScrollToAsync(0, 0, false);

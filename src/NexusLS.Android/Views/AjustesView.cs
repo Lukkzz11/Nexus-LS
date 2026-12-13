@@ -104,24 +104,30 @@ public sealed class AjustesView : ContentView
                     },
 
                     CriarGrupo("Conta do ERP PDV Life (Firebase)",
-                        CriarLinha(_lblContaStatus, _lblContaSub, btnConta),
                         CriarLinha(
+                            IconesNexus.CriarEmblema(IconesNexus.Nuvem, TemaNexus.Ok, TemaNexus.OkSuave),
+                            _lblContaStatus, _lblContaSub, btnConta),
+                        CriarLinha(
+                            IconesNexus.CriarEmblema(IconesNexus.Sincronizar, TemaNexus.Suave, TemaNexus.Cab, TemaNexus.Borda),
                             new Label { Text = "Sincronizar agora", FontSize = 14, FontAttributes = FontAttributes.Bold, TextColor = TemaNexus.Texto },
                             new Label { Text = "Puxa vendas e estoque do ERP (somente leitura)", FontSize = 12, TextColor = TemaNexus.Leve },
                             btnSync)),
 
                     CriarGrupo("Segurança",
                         CriarLinha(
+                            IconesNexus.CriarEmblema(IconesNexus.Digital, TemaNexus.Prim, TemaNexus.SelSuave, TemaNexus.Sel),
                             new Label { Text = "Pedir digital ao abrir", FontSize = 14, FontAttributes = FontAttributes.Bold, TextColor = TemaNexus.Texto },
                             new Label { Text = "Exige digital ou senha do aparelho sempre que entrar", FontSize = 12, TextColor = TemaNexus.Leve },
                             swDigital),
                         CriarLinha(
+                            IconesNexus.CriarEmblema(IconesNexus.Cadeado, TemaNexus.Suave, TemaNexus.Cab, TemaNexus.Borda),
                             new Label { Text = "Testar bloqueio agora", FontSize = 14, FontAttributes = FontAttributes.Bold, TextColor = TemaNexus.Texto },
                             new Label { Text = "Bloqueia o app para testar sua digital", FontSize = 12, TextColor = TemaNexus.Leve },
                             btnTestarDig)),
 
                     CriarGrupo("Notificações",
                         CriarLinha(
+                            IconesNexus.CriarEmblema(IconesNexus.Sino, TemaNexus.Suave, TemaNexus.Cab, TemaNexus.Borda),
                             new Label { Text = "Avisar nova venda", FontSize = 14, FontAttributes = FontAttributes.Bold, TextColor = TemaNexus.Texto },
                             new Label { Text = "Mostra notificação quando sair venda no Nexus PC", FontSize = 12, TextColor = TemaNexus.Leve },
                             swNotif)),
@@ -131,8 +137,9 @@ public sealed class AjustesView : ContentView
                         CriarCampoLinha("Cidade da loja (aparece no QR do Pix)", entryCidade),
                         CriarCampoLinha("Nome do operador", entryOperador)),
 
-                    CriarGrupo("Sobre o aplicativo",
+                    CriarGrupo("Atualização do aplicativo",
                         CriarLinha(
+                            IconesNexus.CriarEmblema(IconesNexus.Baixar, TemaNexus.Prim, TemaNexus.SelSuave, TemaNexus.Sel),
                             new Label { Text = $"Nexus Mobile v{AppInfo.Current.VersionString}", FontSize = 14, FontAttributes = FontAttributes.Bold, TextColor = TemaNexus.Texto },
                             new Label { Text = "Atualização direta pelo GitHub", FontSize = 12, TextColor = TemaNexus.Leve },
                             btnUpdate))
@@ -192,16 +199,22 @@ public sealed class AjustesView : ContentView
         }
     };
 
-    private static Grid CriarLinha(Label titulo, Label sub, View acao)
+    private static Grid CriarLinha(View icone, Label titulo, Label sub, View acao)
     {
         var g = new Grid
         {
             Padding = new Thickness(14, 12),
-            ColumnDefinitions = { new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto) },
+            ColumnDefinitions =
+            {
+                new ColumnDefinition(GridLength.Auto),
+                new ColumnDefinition(GridLength.Star),
+                new ColumnDefinition(GridLength.Auto)
+            },
             ColumnSpacing = 12
         };
-        g.Add(new VerticalStackLayout { Spacing = 2, VerticalOptions = LayoutOptions.Center, Children = { titulo, sub } }, 0, 0);
-        g.Add(acao, 1, 0);
+        g.Add(icone, 0, 0);
+        g.Add(new VerticalStackLayout { Spacing = 2, VerticalOptions = LayoutOptions.Center, Children = { titulo, sub } }, 1, 0);
+        g.Add(acao, 2, 0);
         return g;
     }
 

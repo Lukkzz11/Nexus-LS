@@ -57,7 +57,13 @@ public static class AtualizadorDoApp
     }
 
     /// <summary>Baixa o APK para <paramref name="destino"/> e confere o hash. Baixa num arquivo ".parcial" e só troca o nome se conferir, então nunca sobra APK pela metade.</summary>
-    public static async Task BaixarAsync(HttpClient http, VersaoNova nova, string destino, CancellationToken ct = default)
+    public static async Task BaixarAsync(
+        HttpClient http,
+        VersaoNova nova,
+        string destino,
+        CancellationToken ct = default,
+        IProgress<(long Baixados, long Total)>? progresso = null,
+        Action? aoIniciarConferencia = null)
     {
         if (string.IsNullOrEmpty(nova.Sha256)) throw new InvalidDataException("A atualização não traz o código de conferência (SHA-256).");
         Directory.CreateDirectory(Path.GetDirectoryName(destino)!);
@@ -70,10 +76,30 @@ public static class AtualizadorDoApp
                 pedido.Headers.UserAgent.ParseAdd("NexusMobile-Atualizador");
                 using var resposta = await http.SendAsync(pedido, HttpCompletionOption.ResponseHeadersRead, ct);
                 resposta.EnsureSuccessStatusCode();
+                var total = resposta.Content.Headers.ContentLength ?? nova.Tamanho;
                 await using var origem = await resposta.Content.ReadAsStreamAsync(ct);
                 await using var arquivo = File.Create(parcial);
-                await origem.CopyToAsync(arquivo, ct);
+
+                var buffer = new byte[81920];
+                long baixados = 0;
+                int lidos;
+                var ultimoEnvio = Environment.TickCount64;
+                progresso?.Report((0, total));
+
+                while ((lidos = await origem.ReadAsync(buffer, ct)) > 0)
+                {
+                    await arquivo.WriteAsync(buffer.AsMemory(0, lidos), ct);
+                    baixados += lidos;
+                    var agora = Environment.TickCount64;
+                    if (agora - ultimoEnvio >= 70)
+                    {
+                        ultimoEnvio = agora;
+                        progresso?.Report((baixados, total));
+                    }
+                }
+                progresso?.Report((baixados, total > 0 ? total : baixados));
             }
+            aoIniciarConferencia?.Invoke();
             string hash;
             await using (var lido = File.OpenRead(parcial)) hash = Convert.ToHexString(await SHA256.HashDataAsync(lido, ct)).ToLowerInvariant();
             if (hash != nova.Sha256)

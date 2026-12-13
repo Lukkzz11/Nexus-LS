@@ -14,7 +14,8 @@ public sealed class VendasView : ContentView
         string Titulo,
         string Subtitulo,
         string ItensResumo,
-        string TotalTexto);
+        string TotalTexto,
+        string IconeSvg);
 
     private readonly Action _aoNovaVenda;
     private readonly Func<VendaMobile, Task> _aoTocarVenda;
@@ -111,6 +112,31 @@ public sealed class VendasView : ContentView
 
     private static DataTemplate CriarTemplate() => new(() =>
     {
+        var icoPath = new Microsoft.Maui.Controls.Shapes.Path
+        {
+            Stroke = new SolidColorBrush(TemaNexus.Prim),
+            StrokeThickness = 1.9,
+            StrokeLineCap = PenLineCap.Round,
+            StrokeLineJoin = PenLineJoin.Round,
+            Aspect = Stretch.Uniform,
+            WidthRequest = 16,
+            HeightRequest = 16,
+            HorizontalOptions = LayoutOptions.Center,
+            VerticalOptions = LayoutOptions.Center
+        };
+
+        var icoBox = new Border
+        {
+            WidthRequest = 34,
+            HeightRequest = 34,
+            BackgroundColor = TemaNexus.SelSuave,
+            StrokeThickness = 0,
+            StrokeShape = new RoundRectangle { CornerRadius = 9 },
+            VerticalOptions = LayoutOptions.Start,
+            Margin = new Thickness(0, 2, 0, 0),
+            Content = icoPath
+        };
+
         var lblTit = new Label { FontSize = 14, FontAttributes = FontAttributes.Bold, TextColor = TemaNexus.Texto, LineBreakMode = LineBreakMode.TailTruncation };
         lblTit.SetBinding(Label.TextProperty, nameof(VendaLinha.Titulo));
 
@@ -127,21 +153,37 @@ public sealed class VendasView : ContentView
 
         var row = new Grid
         {
-            ColumnDefinitions = { new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto) },
+            ColumnDefinitions =
+            {
+                new ColumnDefinition(GridLength.Auto),
+                new ColumnDefinition(GridLength.Star),
+                new ColumnDefinition(GridLength.Auto)
+            },
             ColumnSpacing = 10
         };
-        row.Add(new VerticalStackLayout { Spacing = 2, Children = { lblTit, lblSub, lblItens } }, 0, 0);
-        row.Add(new VerticalStackLayout { Spacing = 4, HorizontalOptions = LayoutOptions.End, Children = { lblTot, lblPdf } }, 1, 0);
+        row.Add(icoBox, 0, 0);
+        row.Add(new VerticalStackLayout { Spacing = 2, Children = { lblTit, lblSub, lblItens } }, 1, 0);
+        row.Add(new VerticalStackLayout { Spacing = 4, HorizontalOptions = LayoutOptions.End, Children = { lblTot, lblPdf } }, 2, 0);
 
-        return new Border
+        var card = new Border
         {
             BackgroundColor = TemaNexus.Painel,
             Stroke = TemaNexus.Borda,
             StrokeThickness = 1,
             StrokeShape = new RoundRectangle { CornerRadius = 10 },
-            Padding = new Thickness(14, 11),
+            Padding = new Thickness(12, 11),
             Content = row
         };
+
+        var conversor = new PathGeometryConverter();
+        card.BindingContextChanged += (_, _) =>
+        {
+            if (card.BindingContext is not VendaLinha linha) return;
+            if (conversor.ConvertFromInvariantString(linha.IconeSvg) is Geometry g)
+                icoPath.Data = g;
+        };
+
+        return card;
     });
 
     public void Atualizar()
@@ -184,7 +226,8 @@ public sealed class VendasView : ContentView
                 $"#{v.Id} · {v.Cliente}",
                 $"{v.FormaPagamento} · {v.DataHora:dd/MM} às {v.Hora} · {v.Origem}",
                 string.Join(", ", v.Itens.Select(i => $"{i.Quantidade}x {i.Nome}")),
-                DadosLocais.FormatarMoeda(v.Total)))
+                DadosLocais.FormatarMoeda(v.Total),
+                IconesNexus.ParaPagamento(v.FormaPagamento)))
             .ToList();
 
         _lista.ItemsSource = filtradas;

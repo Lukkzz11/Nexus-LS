@@ -19,11 +19,15 @@ public sealed class HubHostPage : ContentPage
     private readonly DocsView _docsView;
     private readonly AjustesView _ajustesView;
 
-    private readonly List<Button> _tabBtns = [];
+    private readonly List<(Border Caixa, Microsoft.Maui.Controls.Shapes.Path Icone, Label Rotulo)> _tabItens = [];
+    private readonly BoxView _pontoUpdateAba;
     private readonly Border _toast;
     private readonly Label _toastTexto;
     private readonly Label _lblSync;
     private readonly BoxView _syncDot;
+    private readonly Border _btnSyncTopo;
+    private readonly Microsoft.Maui.Controls.Shapes.Path _icoSyncTopo;
+    private readonly BoxView _syncBarraFina;
     private readonly Button _btnFirebase;
     private readonly Grid _telaBloqueio;
     private readonly Label _lblErroDigital;
@@ -33,19 +37,21 @@ public sealed class HubHostPage : ContentPage
     private readonly HashSet<string> _abasSujas = [];
     private bool _verificouAtualizacao;
     private bool _atualizando;
+    private bool _sincronizandoVisual;
+    private VersaoNova? _versaoDisponivel;
     private bool _travaInicialFeita;
     private bool _mostrouFalhaAnterior;
     private bool _bloqueado;
     private bool _autenticando;
     private CancellationTokenSource? _toastCts;
 
-    private static readonly (string Chave, string Titulo)[] Abas =
+    private static readonly (string Chave, string Titulo, string Icone)[] Abas =
     [
-        ("inicio", "Início"),
-        ("vendas", "Vendas"),
-        ("estoque", "Estoque"),
-        ("docs", "Docs"),
-        ("ajustes", "Ajustes")
+        ("inicio", "Início", IconesNexus.Inicio),
+        ("vendas", "Vendas", IconesNexus.Sacola),
+        ("estoque", "Estoque", IconesNexus.Caixa),
+        ("docs", "Docs", IconesNexus.Documento),
+        ("ajustes", "Ajustes", IconesNexus.Engrenagem)
     ];
 
     public HubHostPage()
@@ -91,6 +97,31 @@ public sealed class HubHostPage : ContentPage
         };
         _btnFirebase.Clicked += async (_, _) => await AbrirConectarErpAsync();
 
+        _icoSyncTopo = IconesNexus.Criar(IconesNexus.Sincronizar, TemaNexus.Suave, 17, 2.0);
+        _btnSyncTopo = new Border
+        {
+            WidthRequest = 34,
+            HeightRequest = 34,
+            BackgroundColor = TemaNexus.Cab,
+            Stroke = TemaNexus.Borda,
+            StrokeThickness = 1,
+            StrokeShape = new RoundRectangle { CornerRadius = 8 },
+            VerticalOptions = LayoutOptions.Center,
+            Content = _icoSyncTopo
+        };
+        var tapSyncTopo = new TapGestureRecognizer();
+        tapSyncTopo.Tapped += async (_, _) => await SincronizarManualAsync();
+        _btnSyncTopo.GestureRecognizers.Add(tapSyncTopo);
+
+        _syncBarraFina = new BoxView
+        {
+            HeightRequest = 2.5,
+            Color = TemaNexus.Prim,
+            IsVisible = false,
+            HorizontalOptions = LayoutOptions.Start,
+            WidthRequest = 110
+        };
+
         var topoGrid = new Grid
         {
             Padding = new Thickness(16, 10),
@@ -99,9 +130,10 @@ public sealed class HubHostPage : ContentPage
             {
                 new ColumnDefinition(GridLength.Auto),
                 new ColumnDefinition(GridLength.Star),
+                new ColumnDefinition(GridLength.Auto),
                 new ColumnDefinition(GridLength.Auto)
             },
-            ColumnSpacing = 10
+            ColumnSpacing = 8
         };
         topoGrid.Add(logo, 0, 0);
         topoGrid.Add(new VerticalStackLayout
@@ -114,27 +146,28 @@ public sealed class HubHostPage : ContentPage
                 new HorizontalStackLayout { Spacing = 5, VerticalOptions = LayoutOptions.Center, Children = { _syncDot, _lblSync } }
             }
         }, 1, 0);
-        topoGrid.Add(_btnFirebase, 2, 0);
+        topoGrid.Add(_btnSyncTopo, 2, 0);
+        topoGrid.Add(_btnFirebase, 3, 0);
 
         // 5 telas principais (Estoque e Vendas 100% virtualizadas!)
-        _inicioView = new InicioView(_ => { }, IrParaAba, AbrirNovaVenda, AbrirDetalhesVendaAsync);
+        _inicioView = new InicioView(_ => { }, IrParaAba, AbrirNovaVenda, AbrirDetalhesVendaAsync, () => _ = AbrirTelaAtualizacaoAsync());
         _vendasView = new VendasView(AbrirNovaVenda, AbrirDetalhesVendaAsync) { IsVisible = false };
-        _estoqueView = new EstoqueView(AbrirDetalhesProdutoAsync) { IsVisible = false };
+        _estoqueView = new EstoqueView(AbrirDetalhesProdutoAsync, LerCodigoBarrasParaEstoqueAsync) { IsVisible = false };
         _docsView = new DocsView(EnviarRelatorioAsync, MostrarToast) { IsVisible = false };
-        _ajustesView = new AjustesView(AbrirConectarErpAsync, SincronizarManualAsync, BloquearEPedirDigital, () => VerificarAtualizacaoAsync(manual: true)) { IsVisible = false };
+        _ajustesView = new AjustesView(AbrirConectarErpAsync, SincronizarManualAsync, BloquearEPedirDigital, AbrirTelaAtualizacaoAsync) { IsVisible = false };
 
         var conteudoHost = new Grid
         {
             Children = { _inicioView, _vendasView, _estoqueView, _docsView, _ajustesView }
         };
 
-        // Barra inferior FIXA e ESTÁVEL (Row 3 do Grid raiz — zero bug de scroll!)
+        // Barra inferior FIXA e ESTÁVEL com ícones vetoriais Nexus (Row 3 do Grid raiz)
         var tabGrid = new Grid
         {
             BackgroundColor = TemaNexus.Painel,
             Padding = new Thickness(6, 5, 6, 8),
             ColumnSpacing = 4,
-            HeightRequest = 58,
+            HeightRequest = 62,
             ColumnDefinitions =
             {
                 new ColumnDefinition(GridLength.Star),
@@ -145,24 +178,57 @@ public sealed class HubHostPage : ContentPage
             }
         };
 
+        _pontoUpdateAba = new BoxView
+        {
+            IsVisible = false,
+            WidthRequest = 8,
+            HeightRequest = 8,
+            CornerRadius = 4,
+            Color = TemaNexus.Prim,
+            HorizontalOptions = LayoutOptions.End,
+            VerticalOptions = LayoutOptions.Start,
+            Margin = new Thickness(0, 0, -3, 0)
+        };
+
         for (int i = 0; i < Abas.Length; i++)
         {
             var chave = Abas[i].Chave;
             var ativo = i == 0;
-            var btn = new Button
+            var cor = ativo ? TemaNexus.Prim : TemaNexus.Leve;
+            var ico = IconesNexus.Criar(Abas[i].Icone, cor, 19, 1.9);
+            var lbl = new Label
             {
                 Text = Abas[i].Titulo,
-                BackgroundColor = ativo ? TemaNexus.SelSuave : Colors.Transparent,
-                TextColor = ativo ? TemaNexus.Prim : TemaNexus.Leve,
-                CornerRadius = 10,
-                FontSize = 12,
+                FontSize = 10.5,
                 FontAttributes = FontAttributes.Bold,
-                Padding = 0,
-                HeightRequest = 44
+                TextColor = cor,
+                HorizontalTextAlignment = TextAlignment.Center
             };
-            btn.Clicked += (_, _) => IrParaAba(chave, null);
-            _tabBtns.Add(btn);
-            tabGrid.Add(btn, i, 0);
+
+            View icoHost = chave == "ajustes"
+                ? new Grid { WidthRequest = 24, HeightRequest = 22, HorizontalOptions = LayoutOptions.Center, Children = { ico, _pontoUpdateAba } }
+                : ico;
+
+            var caixa = new Border
+            {
+                BackgroundColor = ativo ? TemaNexus.SelSuave : Colors.Transparent,
+                StrokeThickness = 0,
+                StrokeShape = new RoundRectangle { CornerRadius = 10 },
+                Padding = new Thickness(2, 5),
+                Content = new VerticalStackLayout
+                {
+                    Spacing = 3,
+                    HorizontalOptions = LayoutOptions.Center,
+                    VerticalOptions = LayoutOptions.Center,
+                    Children = { icoHost, lbl }
+                }
+            };
+            var tapAba = new TapGestureRecognizer();
+            tapAba.Tapped += (_, _) => IrParaAba(chave, null);
+            caixa.GestureRecognizers.Add(tapAba);
+
+            _tabItens.Add((caixa, ico, lbl));
+            tabGrid.Add(caixa, i, 0);
         }
 
         // Toast
@@ -241,14 +307,14 @@ public sealed class HubHostPage : ContentPage
             RowDefinitions =
             {
                 new RowDefinition(GridLength.Auto),
-                new RowDefinition(1),
+                new RowDefinition(3),
                 new RowDefinition(GridLength.Star),
                 new RowDefinition(1),
                 new RowDefinition(GridLength.Auto)
             }
         };
         appGrid.Add(topoGrid, 0, 0);
-        appGrid.Add(new BoxView { HeightRequest = 1, Color = TemaNexus.Borda }, 0, 1);
+        appGrid.Add(new Grid { Children = { new BoxView { HeightRequest = 1, Color = TemaNexus.Borda, VerticalOptions = LayoutOptions.End }, _syncBarraFina } }, 0, 1);
         appGrid.Add(new Grid { Children = { conteudoHost, _toast } }, 0, 2);
         appGrid.Add(new BoxView { HeightRequest = 1, Color = TemaNexus.Borda }, 0, 3);
         appGrid.Add(tabGrid, 0, 4);
@@ -258,7 +324,7 @@ public sealed class HubHostPage : ContentPage
         // Só marca abas como sujas e redesenha SOMENTE a aba ativa (performance 120 fps!)
         DadosLocais.DadosAlterados += () => MainThread.BeginInvokeOnMainThread(() =>
         {
-            foreach (var (chave, _) in Abas) _abasSujas.Add(chave);
+            foreach (var (chave, _, _) in Abas) _abasSujas.Add(chave);
             AtualizarAbaAtivaSeNecessario();
             AtualizarCabecalhoSync();
         });
@@ -355,11 +421,15 @@ public sealed class HubHostPage : ContentPage
         _docsView.IsVisible = chave == "docs";
         _ajustesView.IsVisible = chave == "ajustes";
 
-        for (int i = 0; i < _tabBtns.Count; i++)
+        for (int i = 0; i < _tabItens.Count; i++)
         {
             var ativo = i == idx;
-            _tabBtns[i].BackgroundColor = ativo ? TemaNexus.SelSuave : Colors.Transparent;
-            _tabBtns[i].TextColor = ativo ? TemaNexus.Prim : TemaNexus.Leve;
+            var cor = ativo ? TemaNexus.Prim : TemaNexus.Leve;
+            var (caixa, ico, lbl) = _tabItens[i];
+            caixa.BackgroundColor = ativo ? TemaNexus.SelSuave : Colors.Transparent;
+            ico.Stroke = new SolidColorBrush(cor);
+            lbl.TextColor = cor;
+            if (ativo) _ = AnimarIconeAbaAsync(ico);
         }
 
         if (chave == "estoque" && !string.IsNullOrEmpty(filtroEstoque))
@@ -409,13 +479,54 @@ public sealed class HubHostPage : ContentPage
             MostrarToast("Conectado ao Firebase do ERP PDV Life!");
     }
 
+    private static async Task AnimarIconeAbaAsync(View icone)
+    {
+        await icone.ScaleToAsync(1.16, 110, Easing.CubicOut);
+        await icone.ScaleToAsync(1.0, 150, Easing.SpringOut);
+    }
+
+    private async Task<string?> LerCodigoBarrasParaEstoqueAsync()
+    {
+        var leitor = new LeitorPage();
+        await Navigation.PushModalAsync(leitor);
+        var codigo = await leitor.Resultado;
+        await Navigation.PopModalAsync();
+        return codigo;
+    }
+
+    private async Task AnimarSincronizacaoTopoAsync()
+    {
+        _syncBarraFina.IsVisible = true;
+        _syncDot.Color = TemaNexus.Prim;
+        while (_sincronizandoVisual)
+        {
+            var largura = Width > 0 ? Width : 380;
+            _syncBarraFina.TranslationX = -110;
+            await Task.WhenAll(
+                _syncBarraFina.TranslateToAsync(largura + 20, 0, 720, Easing.CubicInOut),
+                _icoSyncTopo.RelRotateToAsync(360, 720, Easing.Linear));
+        }
+        _icoSyncTopo.Rotation = 0;
+        _syncBarraFina.IsVisible = false;
+    }
+
     private async Task SincronizarManualAsync()
     {
         if (!NuvemDaLoja.Entrou) { await AbrirConectarErpAsync(); return; }
-        MostrarToast("Sincronizando com o ERP...");
-        var res = await LeitorErpFirebase.SincronizarAgoraAsync(notificarNovas: false);
-        MostrarToast(res.Sucesso ? res.Mensagem : $"Falha: {res.Mensagem}");
-        AtualizarCabecalhoSync();
+        if (_sincronizandoVisual) return;
+        _sincronizandoVisual = true;
+        _lblSync.Text = "Sincronizando com o Firebase...";
+        _ = AnimarSincronizacaoTopoAsync();
+        try
+        {
+            var res = await LeitorErpFirebase.SincronizarAgoraAsync(notificarNovas: false);
+            MostrarToast(res.Sucesso ? res.Mensagem : $"Falha: {res.Mensagem}");
+        }
+        finally
+        {
+            _sincronizandoVisual = false;
+            AtualizarCabecalhoSync();
+        }
     }
 
     private async Task SincronizarEmSegundoPlanoAsync()
@@ -542,56 +653,43 @@ public sealed class HubHostPage : ContentPage
         }
     }
 
+    private async Task AbrirTelaAtualizacaoAsync()
+    {
+        var modal = new AtualizacaoPage(_versaoDisponivel);
+        await Navigation.PushModalAsync(modal);
+    }
+
     private async Task VerificarAtualizacaoAsync(bool manual)
     {
-        if (_atualizando) return;
-        if (!manual && _verificouAtualizacao) return;
+        if (manual)
+        {
+            await AbrirTelaAtualizacaoAsync();
+            return;
+        }
+
+        if (_atualizando || _verificouAtualizacao) return;
         _verificouAtualizacao = true;
         _atualizando = true;
         InstaladorDeApk.Falhou -= AoFalharInstalacao;
         InstaladorDeApk.Falhou += AoFalharInstalacao;
         try
         {
-            if (!manual)
-            {
-                // Deixa o app abrir, sincronizar e desbloquear antes de aparecer qualquer aviso por cima.
-                await Task.Delay(3000);
-                while (_bloqueado || _autenticando) await Task.Delay(1000);
-            }
+            // Deixa o app abrir, sincronizar e desbloquear antes de checar em segundo plano.
+            await Task.Delay(3000);
+            while (_bloqueado || _autenticando) await Task.Delay(1000);
 
             using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(20) };
             var atual = NexusLS.Core.Atualizacao.VersaoPrograma.TryParse(AppInfo.Current.VersionString, out var v) ? v : default;
             var nova = await AtualizadorDoApp.VerificarAsync(http, atual);
-            if (nova is null)
-            {
-                if (manual) MostrarToast("Você já está na versão mais recente!");
-                return;
-            }
-            if (!await DisplayAlertAsync("Atualização do Nexus Mobile", $"Chegou a versão {nova.Versao}. Baixar e instalar agora?\n\nO app fecha sozinho ao instalar. É só abrir de novo.", "Atualizar", "Depois")) return;
+            if (nova is null) return;
 
-            MostrarToast("Baixando a atualização…");
-            using var longo = new HttpClient { Timeout = TimeSpan.FromMinutes(5) };
-            var arquivo = System.IO.Path.Combine(InstaladorDeApk.PastaDoDownload, AtualizadorDoApp.NomeDoApk);
-            await AtualizadorDoApp.BaixarAsync(longo, nova, arquivo);
-
-            var problema = InstaladorDeApk.Validar(arquivo);
-            if (problema is not null)
-            {
-                File.Delete(arquivo);
-                await DisplayAlertAsync("Atualização", problema, "OK");
-                return;
-            }
-
-            if (!InstaladorDeApk.Instalar(arquivo))
-            {
-                await DisplayAlertAsync("Falta uma permissão", "Libere \"Instalar apps desconhecidos\" para o Nexus Mobile na tela que abriu, volte e toque em Atualizar de novo.", "OK");
-                _verificouAtualizacao = false;
-            }
+            _versaoDisponivel = nova;
+            _inicioView.MostrarBannerAtualizacao(nova.Versao.ToString());
+            _pontoUpdateAba.IsVisible = true;
         }
         catch (Exception erro)
         {
             RegistroDeFalhas.Gravar("Atualização", erro);
-            MostrarToast(manual ? "Não consegui atualizar agora. Tente de novo mais tarde." : "Não consegui verificar atualizações agora.");
             System.Diagnostics.Debug.WriteLine("atualização: " + erro.Message);
         }
         finally
