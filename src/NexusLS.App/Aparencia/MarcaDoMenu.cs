@@ -52,18 +52,12 @@ public static class MarcaDoMenu
                 var arquivo = Path.Combine(Pasta, Path.GetFileName(p.MarcaLogo));
                 if (File.Exists(arquivo))
                 {
-                    var img = new BitmapImage();
-                    img.BeginInit();
-                    img.CacheOption = BitmapCacheOption.OnLoad; // não prende o arquivo
-                    img.CreateOptions = BitmapCreateOptions.IgnoreColorProfile;
-                    img.UriSource = new Uri(arquivo);
-                    img.EndInit();
-                    img.Freeze();
+                    var img = Ajustar(arquivo); // também ajusta logos guardadas antes: margem tirada e tamanho reduzido
                     Logo = img;
                     TemLogoPropria = true;
                 }
             }
-            catch (Exception ex) when (ex is IOException or NotSupportedException or UriFormatException or InvalidOperationException) { /* volta ao padrão */ }
+            catch (Exception ex) when (ex is IOException or NotSupportedException or UriFormatException or InvalidOperationException or FileFormatException or ArgumentException) { /* volta ao padrão */ }
         }
         Mudou?.Invoke();
     }
@@ -75,22 +69,85 @@ public static class MarcaDoMenu
         var ext = Path.GetExtension(origem).ToLowerInvariant();
         if (!Extensoes.Contains(ext)) throw new RegraDeNegocioException("Escolha uma imagem PNG ou JPG.");
         if (new FileInfo(origem).Length > TamanhoMaximo) throw new RegraDeNegocioException("A imagem é grande demais (máximo 5 MB).");
+        Directory.CreateDirectory(Pasta);
+        var nome = "logo-" + DateTime.Now.ToString("yyyyMMddHHmmss") + ".png";
         try
         {
-            var teste = new BitmapImage();
-            teste.BeginInit();
-            teste.CacheOption = BitmapCacheOption.OnLoad;
-            teste.UriSource = new Uri(origem);
-            teste.EndInit();
+            var pronta = Ajustar(origem);
+            var encoder = new PngBitmapEncoder();
+            encoder.Frames.Add(BitmapFrame.Create(pronta));
+            using var saida = File.Create(Path.Combine(Pasta, nome));
+            encoder.Save(saida);
         }
-        catch (Exception ex) when (ex is NotSupportedException or IOException or InvalidOperationException)
+        catch (Exception ex) when (ex is NotSupportedException or IOException or InvalidOperationException or FileFormatException or ArgumentException)
         {
             throw new RegraDeNegocioException("Não consegui abrir essa imagem. Escolha outra.");
         }
-        Directory.CreateDirectory(Pasta);
-        var nome = "logo-" + DateTime.Now.ToString("yyyyMMddHHmmss") + ext;
-        File.Copy(origem, Path.Combine(Pasta, nome), overwrite: true);
         return nome;
+    }
+
+    /// <summary>O maior lado da logo guardada (pixels): sobra para o menu, mesmo em tela de alta resolução, e o arquivo fica leve.</summary>
+    public const int LadoMaximo = 256;
+
+    /// <summary>
+    /// Deixa a logo pronta para o menu: tira a margem vazia em volta (transparente ou da cor do fundo da imagem), reduz
+    /// para no máximo <see cref="LadoMaximo"/> mantendo a proporção e acrescenta uma pequena folga. Nunca estica nem corta o desenho.
+    /// </summary>
+    public static BitmapSource Ajustar(string origem)
+    {
+        var img = new BitmapImage();
+        img.BeginInit();
+        img.CacheOption = BitmapCacheOption.OnLoad;
+        img.CreateOptions = BitmapCreateOptions.IgnoreColorProfile;
+        img.UriSource = new Uri(origem);
+        img.EndInit();
+        return Ajustar(img);
+    }
+
+    public static BitmapSource Ajustar(BitmapSource origem)
+    {
+        var bgra = new FormatConvertedBitmap(origem, PixelFormats.Bgra32, null, 0);
+        int w = bgra.PixelWidth, h = bgra.PixelHeight;
+        if (w < 1 || h < 1) throw new InvalidOperationException("Imagem vazia.");
+        var px = new byte[w * h * 4];
+        bgra.CopyPixels(px, w * 4, 0);
+
+        // Fundo = transparente, ou a cor do canto de cima à esquerda quando a imagem é opaca (ex.: logo em fundo branco).
+        byte bb = px[0], bg = px[1], br = px[2], ba = px[3];
+        bool Vazio(int x, int y)
+        {
+            var i = (y * w + x) * 4;
+            if (px[i + 3] < 12) return true;
+            if (ba < 12) return false; // canto transparente: só o transparente conta como vazio
+            return Math.Abs(px[i] - bb) < 14 && Math.Abs(px[i + 1] - bg) < 14 && Math.Abs(px[i + 2] - br) < 14;
+        }
+
+        int minX = w, minY = h, maxX = -1, maxY = -1;
+        for (var y = 0; y < h; y++)
+            for (var x = 0; x < w; x++)
+                if (!Vazio(x, y))
+                {
+                    if (x < minX) minX = x;
+                    if (x > maxX) maxX = x;
+                    if (y < minY) minY = y;
+                    if (y > maxY) maxY = y;
+                }
+        if (maxX < 0) { minX = 0; minY = 0; maxX = w - 1; maxY = h - 1; } // imagem toda "vazia": usa inteira
+
+        var folga = Math.Max(1, (int)Math.Round(Math.Max(maxX - minX + 1, maxY - minY + 1) * 0.04));
+        minX = Math.Max(0, minX - folga); minY = Math.Max(0, minY - folga);
+        maxX = Math.Min(w - 1, maxX + folga); maxY = Math.Min(h - 1, maxY + folga);
+
+        BitmapSource corte = new CroppedBitmap(bgra, new System.Windows.Int32Rect(minX, minY, maxX - minX + 1, maxY - minY + 1));
+        var maior = Math.Max(corte.PixelWidth, corte.PixelHeight);
+        if (maior > LadoMaximo)
+        {
+            var f = (double)LadoMaximo / maior;
+            corte = new TransformedBitmap(corte, new ScaleTransform(f, f));
+        }
+        var pronta = BitmapFrame.Create(corte);
+        pronta.Freeze();
+        return pronta;
     }
 
     /// <summary>Apaga as logos antigas, deixando só a que está valendo.</summary>

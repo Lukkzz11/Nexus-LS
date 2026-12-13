@@ -167,7 +167,7 @@
             <!-- Marca e loja -->
             <StackPanel Orientation="Horizontal" Margin="16,14,16,8">
                 <Border Width="38" Height="38" CornerRadius="10" ClipToBounds="True" AutomationProperties.Name="Logo da loja">
-                    <Image Source="{Binding MarcaLogo}" Stretch="UniformToFill" RenderOptions.BitmapScalingMode="HighQuality" />
+                    <Image Source="{Binding MarcaLogo}" Stretch="Uniform" Margin="2" RenderOptions.BitmapScalingMode="HighQuality" />
                 </Border>
                 <StackPanel Margin="10,0,0,0" VerticalAlignment="Center" Visibility="{Binding MenuAberto, Converter={StaticResource BoolVis}}">
                     <TextBlock Text="{Binding MarcaNomeTexto}" FontSize="15" FontWeight="Bold" Foreground="{DynamicResource CorMenuTextoForte}" TextTrimming="CharacterEllipsis" MaxWidth="150" />
