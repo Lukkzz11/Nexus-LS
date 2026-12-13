@@ -439,20 +439,49 @@ public sealed class HubHostPage : ContentPage
 
         if (venda is null) return;
         MostrarToast($"Venda #{venda.Id} registrada!");
-        await EnviarComprovanteVendaAsync(venda);
+        var acao = await DisplayActionSheetAsync(
+            $"Venda #{venda.Id} · {DadosLocais.FormatarMoeda(venda.Total)}",
+            "Fechar",
+            null,
+            "Enviar comprovante (PDF + mensagem)",
+            "Comprovante de presente (sem preços)");
+
+        if (acao == "Enviar comprovante (PDF + mensagem)")
+            await EnviarComprovanteVendaAsync(venda);
+        else if (acao == "Comprovante de presente (sem preços)")
+            await EnviarComprovantePresenteAsync(venda);
     }
 
     private async Task AbrirDetalhesVendaAsync(VendaMobile venda)
     {
         var msg = DadosLocais.MensagemComprovante(venda);
-        var enviar = await DisplayAlertAsync(
+        var acao = await DisplayActionSheetAsync(
             $"Venda #{venda.Id} · {DadosLocais.FormatarMoeda(venda.Total)}",
-            msg,
-            "Enviar PDF + mensagem",
-            "Fechar");
+            "Fechar",
+            null,
+            "Enviar comprovante (PDF + mensagem)",
+            "Comprovante de presente (sem preços)",
+            "Ver mensagem do comprovante");
 
-        if (enviar)
+        if (acao == "Enviar comprovante (PDF + mensagem)")
             await EnviarComprovanteVendaAsync(venda);
+        else if (acao == "Comprovante de presente (sem preços)")
+            await EnviarComprovantePresenteAsync(venda);
+        else if (acao == "Ver mensagem do comprovante")
+            await DisplayAlertAsync($"Mensagem · Venda #{venda.Id}", msg, "OK");
+    }
+
+    private async Task EnviarComprovantePresenteAsync(VendaMobile venda)
+    {
+        try
+        {
+            await GeradorPdfAndroid.CompartilharComprovantePresenteAsync(venda);
+            MostrarToast($"Comprovante de presente #{venda.Id} pronto!");
+        }
+        catch (Exception ex)
+        {
+            await DisplayAlertAsync("Erro ao gerar PDF", ex.Message, "OK");
+        }
     }
 
     private async Task AbrirDetalhesProdutoAsync(ProdutoMobile p)

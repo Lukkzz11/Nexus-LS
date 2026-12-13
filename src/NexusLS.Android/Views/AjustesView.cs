@@ -46,6 +46,42 @@ public sealed class AjustesView : ContentView
         var swNotif = new Switch { IsToggled = AjustesApp.NotificarVendas, OnColor = TemaNexus.Prim };
         swNotif.Toggled += (_, e) => AjustesApp.NotificarVendas = e.Value;
 
+        var entryChavePix = new Entry
+        {
+            Text = AjustesApp.ChavePix,
+            Placeholder = "CPF (só números), e-mail ou chave aleatória",
+            BackgroundColor = TemaNexus.Cab,
+            TextColor = TemaNexus.Texto,
+            PlaceholderColor = TemaNexus.Leve,
+            FontSize = 13.5,
+            HeightRequest = 40
+        };
+        entryChavePix.TextChanged += (_, e) => AjustesApp.ChavePix = e.NewTextValue ?? "";
+
+        var entryCidade = new Entry
+        {
+            Text = AjustesApp.CidadeLoja,
+            Placeholder = "Cidade da loja (vai no QR do Pix)",
+            BackgroundColor = TemaNexus.Cab,
+            TextColor = TemaNexus.Texto,
+            PlaceholderColor = TemaNexus.Leve,
+            FontSize = 13.5,
+            HeightRequest = 40
+        };
+        entryCidade.TextChanged += (_, e) => AjustesApp.CidadeLoja = e.NewTextValue ?? "Brasil";
+
+        var entryOperador = new Entry
+        {
+            Text = AjustesApp.Operador,
+            Placeholder = "Nome de quem vende no celular",
+            BackgroundColor = TemaNexus.Cab,
+            TextColor = TemaNexus.Texto,
+            PlaceholderColor = TemaNexus.Leve,
+            FontSize = 13.5,
+            HeightRequest = 40
+        };
+        entryOperador.TextChanged += (_, e) => AjustesApp.Operador = e.NewTextValue ?? "Celular";
+
         var btnUpdate = CriarBotaoSecundario("Procurar");
         btnUpdate.Clicked += async (_, _) => await _aoProcurarAtualizacao();
 
@@ -90,6 +126,11 @@ public sealed class AjustesView : ContentView
                             new Label { Text = "Mostra notificação quando sair venda no Nexus PC", FontSize = 12, TextColor = TemaNexus.Leve },
                             swNotif)),
 
+                    CriarGrupo("Pix e Venda no celular",
+                        CriarCampoLinha("Chave Pix da loja (CPF sem pontos ou outra chave)", entryChavePix),
+                        CriarCampoLinha("Cidade da loja (aparece no QR do Pix)", entryCidade),
+                        CriarCampoLinha("Nome do operador", entryOperador)),
+
                     CriarGrupo("Sobre o aplicativo",
                         CriarLinha(
                             new Label { Text = $"Nexus Mobile v{AppInfo.Current.VersionString}", FontSize = 14, FontAttributes = FontAttributes.Bold, TextColor = TemaNexus.Texto },
@@ -130,6 +171,25 @@ public sealed class AjustesView : ContentView
         HeightRequest = 36,
         Padding = new Thickness(12, 0),
         VerticalOptions = LayoutOptions.Center
+    };
+
+    private static VerticalStackLayout CriarCampoLinha(string rotulo, Entry campo) => new()
+    {
+        Padding = new Thickness(14, 10),
+        Spacing = 4,
+        Children =
+        {
+            new Label { Text = rotulo, FontSize = 12, FontAttributes = FontAttributes.Bold, TextColor = TemaNexus.Suave },
+            new Border
+            {
+                BackgroundColor = TemaNexus.Cab,
+                Stroke = TemaNexus.BordaCampo,
+                StrokeThickness = 1,
+                StrokeShape = new RoundRectangle { CornerRadius = 8 },
+                Padding = new Thickness(10, 0),
+                Content = campo
+            }
+        }
     };
 
     private static Grid CriarLinha(Label titulo, Label sub, View acao)

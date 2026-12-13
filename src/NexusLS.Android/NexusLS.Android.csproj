@@ -64,10 +64,11 @@
 	</ItemGroup>
 
 	<ItemGroup>
-		<!-- Só a leitura de versão do Nexus e constantes/pareamento do ERP (sem o resto do Core). -->
+		<!-- Só a leitura de versão do Nexus, constantes/pareamento do ERP e Pix BR Code (sem o resto do Core). -->
 		<Compile Include="..\NexusLS.Core\Atualizacao\VersaoPrograma.cs" Link="Atualizacao\VersaoPrograma.cs" />
 		<Compile Include="..\NexusLS.Core\Sincronizacao\Operacional\DadosDePareamento.cs" Link="Nuvem\DadosDePareamento.cs" />
 		<Compile Include="..\NexusLS.Core\Importacao\Erp\GuardaErp.cs" Link="Nuvem\GuardaErp.cs" />
+		<Compile Include="..\NexusLS.Core\Pdf\PixCopiaECola.cs" Link="Pix\PixCopiaECola.cs" />
 	</ItemGroup>
 
 	<ItemGroup>

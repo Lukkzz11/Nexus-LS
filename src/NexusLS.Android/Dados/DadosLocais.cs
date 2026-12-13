@@ -15,10 +15,24 @@ public sealed record VendaMobile(
     string Hora,
     string Origem,
     DateTime DataHora,
-    List<ItemVendaMobile> Itens)
+    List<ItemVendaMobile> Itens,
+    decimal Desconto = 0m,
+    decimal Acrescimo = 0m,
+    int Parcelas = 1,
+    string? TelefoneCliente = null)
 {
-    public decimal Total => Itens.Sum(i => i.Subtotal);
+    public decimal Subtotal => Itens.Sum(i => i.Subtotal);
+    public decimal Total => Math.Max(0m, Subtotal - Desconto + Acrescimo);
 }
+
+public sealed record ClienteMobile(
+    string Id,
+    string Nome,
+    string Telefone,
+    string Documento,
+    bool AtacadoPadrao,
+    decimal LimiteCredito,
+    decimal SaldoDevedor);
 
 public sealed record ProdutoMobile(
     string Referencia,
@@ -30,9 +44,13 @@ public sealed record ProdutoMobile(
     int EstoqueMinimo,
     int Vendas30Dias,
     Dictionary<string, int> Grade,
-    string Id = "")
+    string Id = "",
+    decimal PrecoAtacado = 0m,
+    bool VenderSemBaixa = false)
 {
     public int EstoqueTotal => Grade.Values.Sum();
+
+    public decimal PrecoPara(bool atacado) => atacado && PrecoAtacado > 0m ? PrecoAtacado : PrecoVenda;
 
     public decimal MargemPercentual => PrecoVenda > 0 ? ((PrecoVenda - PrecoCusto) / PrecoVenda) * 100m : 0m;
 
@@ -104,6 +122,8 @@ public static class DadosLocais
     public static List<VendaMobile> Vendas { get; } = [];
 
     public static List<ProdutoMobile> Produtos { get; } = [];
+
+    public static List<ClienteMobile> Clientes { get; } = [];
 
     public static List<RelatorioMobile> Relatorios { get; } =
     [
@@ -189,11 +209,43 @@ public static class DadosLocais
         return venda;
     }
 
+    public static VendaMobile RegistrarVendaCompleta(
+        string cliente,
+        List<ItemVendaMobile> itens,
+        string forma,
+        decimal desconto,
+        decimal acrescimo,
+        int parcelas,
+        string? telefoneCliente,
+        DateTime agora,
+        string origem = "Celular")
+    {
+        var novoId = Vendas.Count > 0 ? Vendas.Max(v => v.Id) + 1 : 1001;
+        var venda = new VendaMobile(
+            novoId,
+            string.IsNullOrWhiteSpace(cliente) ? "Consumidor Final" : cliente.Trim(),
+            forma,
+            agora.ToString("HH:mm"),
+            origem,
+            agora,
+            itens,
+            desconto,
+            acrescimo,
+            parcelas,
+            telefoneCliente);
+
+        Vendas.Insert(0, venda);
+        RecalcularPeriodos();
+        DadosAlterados?.Invoke();
+        return venda;
+    }
+
     /// <summary>Zera todos os dados em memória (usado ao desconectar).</summary>
     public static void LimparDados()
     {
         Produtos.Clear();
         Vendas.Clear();
+        Clientes.Clear();
         UsandoDadosReais = false;
         UltimaSincronizacao = null;
         RecalcularPeriodos();
@@ -201,13 +253,19 @@ public static class DadosLocais
     }
 
     /// <summary>Substitui tudo pelos dados reais lidos do Firebase do ERP PDV Life (somente leitura).</summary>
-    public static void AplicarDadosDoErp(List<ProdutoMobile> produtos, List<VendaMobile> vendas)
+    public static void AplicarDadosDoErp(List<ProdutoMobile> produtos, List<VendaMobile> vendas, List<ClienteMobile>? clientes = null)
     {
         Produtos.Clear();
         Produtos.AddRange(produtos);
 
         Vendas.Clear();
         Vendas.AddRange(vendas.OrderByDescending(v => v.DataHora));
+
+        if (clientes is not null)
+        {
+            Clientes.Clear();
+            Clientes.AddRange(clientes.OrderBy(c => c.Nome, StringComparer.OrdinalIgnoreCase));
+        }
 
         RecalcularPeriodos();
         UsandoDadosReais = true;

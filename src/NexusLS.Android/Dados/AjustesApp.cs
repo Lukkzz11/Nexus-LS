@@ -1,10 +1,13 @@
 namespace NexusLS.Android.Dados;
 
-/// <summary>Preferências locais do Nexus Mobile (biometria e notificações).</summary>
+/// <summary>Preferências locais do Nexus Mobile (biometria, notificações, Pix e operador).</summary>
 public static class AjustesApp
 {
     private const string ChaveDigital = "ajustes.exigir_digital";
     private const string ChaveNotif = "ajustes.notificar_vendas";
+    private const string ChavePixPref = "ajustes.chave_pix";
+    private const string ChaveCidadePref = "ajustes.cidade_loja";
+    private const string ChaveOperadorPref = "ajustes.operador";
 
     public static bool ExigirDigital
     {
@@ -16,5 +19,24 @@ public static class AjustesApp
     {
         get => Preferences.Default.Get(ChaveNotif, true);
         set => Preferences.Default.Set(ChaveNotif, value);
+    }
+
+    /// <summary>Chave Pix da loja (CPF só números, e-mail, celular +55 ou aleatória). Guardada em Ajustes.</summary>
+    public static string ChavePix
+    {
+        get => Preferences.Default.Get(ChavePixPref, "08131239411");
+        set => Preferences.Default.Set(ChavePixPref, (value ?? "").Trim());
+    }
+
+    public static string CidadeLoja
+    {
+        get => Preferences.Default.Get(ChaveCidadePref, "Brasil");
+        set => Preferences.Default.Set(ChaveCidadePref, string.IsNullOrWhiteSpace(value) ? "Brasil" : value.Trim());
+    }
+
+    public static string Operador
+    {
+        get => Preferences.Default.Get(ChaveOperadorPref, "Celular");
+        set => Preferences.Default.Set(ChaveOperadorPref, string.IsNullOrWhiteSpace(value) ? "Celular" : value.Trim());
     }
 }

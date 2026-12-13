@@ -8,17 +8,26 @@ using NexusLS.Android.Dados;
 namespace NexusLS.Android.Servicos;
 
 /// <summary>
-/// Manda a venda feita no celular para o Firebase do ERP, no MESMO formato que o Nexus do PC usa
-/// (docs/FIREBASE_MESMO_BANCO_DO_ERP.md). Assim o PC da loja e os outros apps recebem a venda como qualquer outra.
-/// Numa única operação (tudo ou nada): cria a venda (nunca sobrescreve), baixa o estoque por incremento atômico
-/// (nunca regrava o saldo, que o PC também mexe) e deixa a linha no Kardex.
-/// É a ÚNICA escrita do celular no Firebase do ERP.
+/// Manda a venda feita no celular para o Firebase do ERP, no MESMO formato do Nexus do PC
+/// (seção 14.3 do NEXUS_MOBILE.md / MontadorErp.Venda).
+/// Numa única operação (:commit, tudo ou nada): cria a venda (exists=false, idempotente pelo mesmo Guid),
+/// baixa o estoque de cada produto/tamanho por incremento atômico (pulando produtos VenderSemBaixa)
+/// e grava uma linha em movimentacoes_estoque (SAIDA_VENDA) por produto.
 /// </summary>
 public static class EnviadorDeVenda
 {
     private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(25) };
 
-    public sealed record Resultado(bool Sucesso, string Mensagem, string? DocId = null);
+    public sealed record Resultado(bool Sucesso, string Mensagem, string? DocId = null, bool JaExistia = false);
+
+    public sealed record PedidoEnvioVenda(
+        Guid VendaGuid,
+        string ClienteNome,
+        ClienteMobile? Cliente,
+        List<ItemCarrinho> Itens,
+        ResumoCalculoVenda Calculo,
+        bool Atacado,
+        DateTime Agora);
 
     public static string CodigoForma(string forma) => forma switch
     {
@@ -26,57 +35,98 @@ public static class EnviadorDeVenda
         "Dinheiro" => "dinheiro",
         "Cartão crédito" => "cartao_credito",
         "Cartão débito" => "cartao_debito",
+        "A prazo" => "prazo",
+        "Cheque" => "cheque",
+        "Vale-troca" => "vale_troca",
         _ => "dinheiro"
     };
 
-    public static async Task<Resultado> EnviarAsync(string cliente, ProdutoMobile produto, string tamanho, int quantidade, string forma, DateTime agora, CancellationToken ct = default)
+    public static async Task<Resultado> EnviarAsync(PedidoEnvioVenda pedido, CancellationToken ct = default)
     {
         if (!NuvemDaLoja.Entrou || NuvemDaLoja.Pareamento is not { } cfg)
             return new(false, "Conecte ao Firebase do ERP primeiro (Ajustes).");
-        if (string.IsNullOrWhiteSpace(produto.Id))
-            return new(false, "Este produto ainda não veio do Firebase. Atualize os dados e tente de novo.");
-        if (quantidade <= 0) return new(false, "Quantidade inválida.");
+        if (pedido.Itens.Count == 0)
+            return new(false, "Adicione pelo menos um produto.");
+        if (!string.IsNullOrEmpty(pedido.Calculo.ErroValidacao))
+            return new(false, pedido.Calculo.ErroValidacao);
 
-        var temTamanho = !string.IsNullOrWhiteSpace(tamanho) && tamanho != "U";
-        var guid = Guid.NewGuid();
-        var docId = guid.ToString("D");
-        var utc = agora.ToUniversalTime();
-        var numero = "MB-" + agora.ToString("yyMMddHHmmss", CultureInfo.InvariantCulture);
-        var total = produto.PrecoVenda * quantidade;
+        foreach (var it in pedido.Itens)
+        {
+            if (string.IsNullOrWhiteSpace(it.Produto.Id))
+                return new(false, $"O produto \"{it.Produto.Nome}\" ainda não veio do Firebase. Atualize os dados e tente de novo.");
+            if (it.Quantidade <= 0)
+                return new(false, "Quantidade inválida.");
+        }
+
+        var docId = pedido.VendaGuid.ToString("D");
+        var utc = pedido.Agora.ToUniversalTime();
+        var numero = "MB-" + pedido.Agora.ToString("yyMMddHHmmss", CultureInfo.InvariantCulture);
         var empresa = cfg.LojaId;
         var @base = $"projects/{cfg.ProjectId}/databases/(default)/documents";
-        var nomeCliente = string.IsNullOrWhiteSpace(cliente) ? "Consumidor Final" : cliente.Trim();
+        var nomeCliente = !string.IsNullOrWhiteSpace(pedido.Cliente?.Nome)
+            ? pedido.Cliente.Nome.Trim()
+            : (string.IsNullOrWhiteSpace(pedido.ClienteNome) ? "Consumidor Final" : pedido.ClienteNome.Trim());
+        var operador = AjustesApp.Operador;
+        var calc = pedido.Calculo;
+
+        var itensJson = new List<JsonObject>();
+        foreach (var it in pedido.Itens)
+        {
+            var temTam = !string.IsNullOrWhiteSpace(it.Tamanho) && it.Tamanho != "U";
+            itensJson.Add(Mapa(new()
+            {
+                ["id"] = Texto(it.Produto.Id),
+                ["nome"] = Texto(it.Produto.Nome),
+                ["referencia"] = Texto(it.Produto.Referencia),
+                ["tamanho"] = Texto(temTam ? it.Tamanho : ""),
+                ["quantidade"] = Inteiro(it.Quantidade),
+                ["precoUnitario"] = Numero((double)it.PrecoUnitario),
+                ["subtotal"] = Numero((double)it.Subtotal)
+            }));
+        }
+
+        var infoPagMap = new Dictionary<string, JsonObject>
+        {
+            ["valorEntregue"] = Numero((double)calc.ValorEntregue),
+            ["troco"] = Numero((double)calc.Troco),
+            ["parcelas"] = Inteiro(calc.Parcelas),
+            ["taxaPercentual"] = Numero((double)calc.TaxaPercentual)
+        };
+
+        if (calc.EhDividida && calc.Partes.Count >= 2)
+        {
+            var partesJson = calc.Partes.Select(p => Mapa(new()
+            {
+                ["forma"] = Texto(CodigoForma(p.Forma)),
+                ["valor"] = Numero((double)p.ValorBase),
+                ["parcelas"] = Inteiro(p.Forma == "Cartão crédito" ? p.Parcelas : 1)
+            })).ToArray();
+            infoPagMap["partes"] = Lista(partesJson);
+        }
+
+        var clienteMap = new Dictionary<string, JsonObject> { ["nome"] = Texto(nomeCliente) };
+        if (pedido.Cliente is { } cl)
+        {
+            if (!string.IsNullOrWhiteSpace(cl.Id)) clienteMap["id"] = Texto(cl.Id);
+            if (!string.IsNullOrWhiteSpace(cl.Documento)) clienteMap["documento"] = Texto(cl.Documento);
+            if (!string.IsNullOrWhiteSpace(cl.Telefone)) clienteMap["telefone"] = Texto(cl.Telefone);
+        }
 
         var venda = new JsonObject
         {
             ["numeroVenda"] = Texto(numero),
             ["dataHoraVenda"] = Texto(Iso(utc)),
-            ["itens"] = Lista(Mapa(new()
-            {
-                ["id"] = Texto(produto.Id),
-                ["nome"] = Texto(produto.Nome),
-                ["referencia"] = Texto(produto.Referencia),
-                ["tamanho"] = Texto(temTamanho ? tamanho : ""),
-                ["quantidade"] = Inteiro(quantidade),
-                ["precoUnitario"] = Numero((double)produto.PrecoVenda),
-                ["subtotal"] = Numero((double)total)
-            })),
-            ["subtotal"] = Numero((double)total),
-            ["desconto"] = Numero(0),
+            ["itens"] = Lista(itensJson.ToArray()),
+            ["subtotal"] = Numero((double)calc.Subtotal),
+            ["desconto"] = Numero((double)calc.Desconto),
             ["tipoDesconto"] = Texto("reais"),
-            ["total"] = Numero((double)total),
-            ["formaPagamento"] = Texto(CodigoForma(forma)),
-            ["infoPagamento"] = Mapa(new()
-            {
-                ["valorEntregue"] = Numero((double)total),
-                ["troco"] = Numero(0),
-                ["parcelas"] = Inteiro(1),
-                ["taxaPercentual"] = Numero(0)
-            }),
-            ["tipoVenda"] = Texto("varejo"),
+            ["total"] = Numero((double)calc.Total),
+            ["formaPagamento"] = Texto(CodigoForma(calc.FormaPrincipal)),
+            ["infoPagamento"] = Mapa(infoPagMap),
+            ["tipoVenda"] = Texto(pedido.Atacado ? "atacado" : "varejo"),
             ["origemVenda"] = Texto("pdv"),
-            ["cliente"] = Mapa(new() { ["nome"] = Texto(nomeCliente) }),
-            ["operador"] = Texto("Celular"),
+            ["cliente"] = Mapa(clienteMap),
+            ["operador"] = Texto(operador),
             ["operadorId"] = new JsonObject { ["nullValue"] = null },
             ["unidadeId"] = Texto("matriz"),
             ["empresaId"] = Texto(empresa),
@@ -85,48 +135,65 @@ public static class EnviadorDeVenda
             ["nexusGuid"] = Texto(docId)
         };
 
-        var baixas = new JsonArray { Transformacao("estoqueTotal", -quantidade) };
-        if (temTamanho) baixas.Add(Transformacao($"gradeTamanhos.{tamanho}", -quantidade));
-
-        var movimentada = new JsonObject();
-        if (temTamanho) movimentada[tamanho] = Inteiro(quantidade);
-
-        var kardex = new JsonObject
-        {
-            ["tipo"] = Texto("SAIDA_VENDA"),
-            ["produtoId"] = Texto(produto.Id),
-            ["produtoNome"] = Texto(produto.Nome),
-            ["referencia"] = Texto(produto.Referencia),
-            ["quantidade"] = Inteiro(-quantidade),
-            ["gradeMovimentada"] = new JsonObject { ["mapValue"] = new JsonObject { ["fields"] = movimentada } },
-            ["origem"] = Texto("Estoque Loja (Celular)"),
-            ["destino"] = Texto($"Venda {numero}"),
-            ["motivo"] = Texto($"Venda {numero}"),
-            ["justificativa"] = Texto("Movimento gerado pelo Nexus Mobile"),
-            ["vendaId"] = Texto(docId),
-            ["responsavel"] = Mapa(new() { ["nome"] = Texto("Celular") }),
-            ["empresaId"] = Texto(empresa),
-            ["criadoEm"] = new JsonObject { ["timestampValue"] = Iso(utc) }
-        };
-
         var escritas = new JsonArray
         {
-            Criar($"{@base}/empresas/{empresa}/vendas/{docId}", venda),
-            // A baixa de estoque marca o produto como atualizado agora (numa escrita só): o PC da loja só relê um produto quando
-            // essa data muda, e é por ela que ele fica sabendo do novo saldo.
-            new JsonObject
+            Criar($"{@base}/empresas/{empresa}/vendas/{docId}", venda)
+        };
+
+        // Agrupa baixas de estoque e Kardex por produto (pula produtos com VenderSemBaixa)
+        var porProduto = pedido.Itens
+            .Where(i => !i.Produto.VenderSemBaixa)
+            .GroupBy(i => i.Produto.Id);
+
+        int idxKardex = 0;
+        foreach (var grupo in porProduto)
+        {
+            var prod = grupo.First().Produto;
+            var totalQtd = grupo.Sum(x => x.Quantidade);
+            var baixas = new JsonArray { Transformacao("estoqueTotal", -totalQtd) };
+            var movimentada = new JsonObject();
+
+            foreach (var tamGrupo in grupo.Where(x => !string.IsNullOrWhiteSpace(x.Tamanho) && x.Tamanho != "U").GroupBy(x => x.Tamanho))
+            {
+                var qTam = tamGrupo.Sum(x => x.Quantidade);
+                baixas.Add(Transformacao($"gradeTamanhos.{tamGrupo.Key}", -qTam));
+                movimentada[tamGrupo.Key] = Inteiro(qTam);
+            }
+
+            escritas.Add(new JsonObject
             {
                 ["update"] = new JsonObject
                 {
-                    ["name"] = $"{@base}/empresas/{empresa}/produtos/{produto.Id}",
+                    ["name"] = $"{@base}/empresas/{empresa}/produtos/{prod.Id}",
                     ["fields"] = new JsonObject { ["atualizadoEm"] = new JsonObject { ["timestampValue"] = Iso(utc) } }
                 },
                 ["updateMask"] = new JsonObject { ["fieldPaths"] = new JsonArray((JsonNode?)JsonValue.Create("atualizadoEm")) },
                 ["updateTransforms"] = baixas,
                 ["currentDocument"] = new JsonObject { ["exists"] = true }
-            },
-            Criar($"{@base}/empresas/{empresa}/movimentacoes_estoque/mb-{guid:N}", kardex)
-        };
+            });
+
+            var kardex = new JsonObject
+            {
+                ["tipo"] = Texto("SAIDA_VENDA"),
+                ["produtoId"] = Texto(prod.Id),
+                ["produtoNome"] = Texto(prod.Nome),
+                ["referencia"] = Texto(prod.Referencia),
+                ["quantidade"] = Inteiro(-totalQtd),
+                ["gradeMovimentada"] = new JsonObject { ["mapValue"] = new JsonObject { ["fields"] = movimentada } },
+                ["origem"] = Texto("Estoque Loja (Celular)"),
+                ["destino"] = Texto($"Venda {numero}"),
+                ["motivo"] = Texto($"Venda {numero}"),
+                ["justificativa"] = Texto("Movimento gerado pelo Nexus Mobile"),
+                ["vendaId"] = Texto(docId),
+                ["responsavel"] = Mapa(new() { ["nome"] = Texto(operador) }),
+                ["empresaId"] = Texto(empresa),
+                ["criadoEm"] = new JsonObject { ["timestampValue"] = Iso(utc) }
+            };
+
+            var sufixo = idxKardex == 0 ? "" : $"-{idxKardex}";
+            escritas.Add(Criar($"{@base}/empresas/{empresa}/movimentacoes_estoque/mb-{pedido.VendaGuid:N}{sufixo}", kardex));
+            idxKardex++;
+        }
 
         var corpo = new JsonObject { ["writes"] = escritas }.ToJsonString();
         var url = $"https://firestore.googleapis.com/v1/{@base}:commit";
@@ -143,15 +210,18 @@ public static class EnviadorDeVenda
                 var texto = await resp.Content.ReadAsStringAsync(ct);
                 if (resp.StatusCode == HttpStatusCode.Unauthorized && tentativa == 1) continue;
                 if (resp.IsSuccessStatusCode) return new(true, "Venda enviada para a loja.", docId);
+                // Idempotência: se já entrou na tentativa anterior (queda de rede), não duplica!
+                if (texto.Contains("ALREADY_EXISTS", StringComparison.Ordinal))
+                    return new(true, "Esta venda já tinha sido registrada na loja.", docId, JaExistia: true);
                 if (resp.StatusCode == HttpStatusCode.Forbidden || texto.Contains("PERMISSION_DENIED", StringComparison.Ordinal))
                     return new(false, "O Firebase não deixou gravar com este usuário (regras de permissão). A venda NÃO foi feita.");
                 if (texto.Contains("NOT_FOUND", StringComparison.Ordinal))
-                    return new(false, "O produto não existe mais no Firebase. Atualize os dados. A venda NÃO foi feita.");
+                    return new(false, "Um dos produtos não existe mais no Firebase. Atualize os dados. A venda NÃO foi feita.");
                 return new(false, $"O Firebase recusou a venda ({(int)resp.StatusCode}). A venda NÃO foi feita.");
             }
         }
-        catch (HttpRequestException) { return new(false, "Sem internet. A venda NÃO foi feita."); }
-        catch (TaskCanceledException) { return new(false, "O Firebase demorou para responder. Confira se a venda entrou antes de repetir."); }
+        catch (HttpRequestException) { return new(false, "Sem internet. Você pode tocar em Finalizar de novo quando a conexão voltar (não duplica a venda)."); }
+        catch (TaskCanceledException) { return new(false, "O Firebase demorou para responder. Toque em Finalizar de novo — se já entrou, o sistema avisa sem duplicar."); }
     }
 
     private static JsonObject Criar(string nome, JsonObject campos) => new()
@@ -167,7 +237,6 @@ public static class EnviadorDeVenda
         ["increment"] = Inteiro(delta)
     };
 
-    /// <summary>Nome de campo fora do padrão (ex.: tamanho "36") vai entre crases no caminho do Firestore.</summary>
     private static string Caminho(string campo) =>
         string.Join(".", campo.Split('.').Select(s =>
             System.Text.RegularExpressions.Regex.IsMatch(s, "^[A-Za-z_][A-Za-z0-9_]*$") ? s : $"`{s.Replace("`", "\\`")}`"));

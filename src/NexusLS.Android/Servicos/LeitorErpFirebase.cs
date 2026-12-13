@@ -23,6 +23,7 @@ public static class LeitorErpFirebase
     // que mudou desde a última vez; tudo o que já veio fica guardado aqui. De tempos em tempos relê tudo, para tirar vendas antigas e conferir.
     private static readonly Dictionary<string, ProdutoMobile> ProdutosPorId = [];
     private static readonly Dictionary<string, VendaMobile> VendasPorId = [];
+    private static readonly Dictionary<string, ClienteMobile> ClientesPorId = [];
     private static DateTime? _cursorUtc;
     private static DateTime _ultimaCompleta = DateTime.MinValue;
     private static readonly TimeSpan Folga = TimeSpan.FromMinutes(5);
@@ -47,15 +48,17 @@ public static class LeitorErpFirebase
 
             var inicio = DateTime.UtcNow;
             var completa = _cursorUtc is null || inicio - _ultimaCompleta >= RelerTudoACada;
-            List<(string Id, JsonObject Campos)> docsProdutos, docsVendas;
+            List<(string Id, JsonObject Campos)> docsProdutos, docsVendas, docsClientes;
             if (completa)
             {
                 // Produtos: todos (de 300 em 300, até 5.000). Vendas: os últimos 40 dias (cobre "mês" e "7 dias" completos), até 3.000.
                 docsProdutos = await LerTudoAsync(cfg.ProjectId, cfg.LojaId, "produtos", null, null, 5000, token, ct);
                 var desde = DateTime.UtcNow.Date.AddDays(-40);
                 docsVendas = await LerTudoAsync(cfg.ProjectId, cfg.LojaId, "vendas", "criadoEm", desde, 3000, token, ct);
+                docsClientes = await LerTudoAsync(cfg.ProjectId, cfg.LojaId, "clientes", null, null, 2000, token, ct);
                 ProdutosPorId.Clear();
                 VendasPorId.Clear();
+                ClientesPorId.Clear();
             }
             else
             {
@@ -65,11 +68,16 @@ public static class LeitorErpFirebase
                 var porCriacao = await LerTudoAsync(cfg.ProjectId, cfg.LojaId, "vendas", "criadoEm", d, 3000, token, ct);
                 var porAtualizacao = await LerTudoAsync(cfg.ProjectId, cfg.LojaId, "vendas", "atualizadoEm", d, 3000, token, ct);
                 docsVendas = porCriacao.Concat(porAtualizacao).GroupBy(x => x.Id).Select(g => g.First()).ToList();
+                docsClientes = await LerTudoAsync(cfg.ProjectId, cfg.LojaId, "clientes", "atualizadoEm", d, 2000, token, ct);
             }
 
             foreach (var doc in docsProdutos)
             {
                 if (ConverterProduto(doc) is { } p) ProdutosPorId[doc.Id] = p; else ProdutosPorId.Remove(doc.Id);
+            }
+            foreach (var doc in docsClientes)
+            {
+                if (ConverterCliente(doc) is { } cl) ClientesPorId[doc.Id] = cl; else ClientesPorId.Remove(doc.Id);
             }
             var vendasComDocId = new List<(string DocId, VendaMobile Venda)>();
             foreach (var doc in docsVendas)
@@ -92,12 +100,13 @@ public static class LeitorErpFirebase
             _primeiraLeituraConcluida = true;
 
             var todasVendas = VendasPorId.Values.OrderByDescending(v => v.DataHora).ToList();
-            var assinatura = $"{produtos.Count}|{produtos.Sum(p => p.EstoqueTotal)}|{todasVendas.Count}|{todasVendas.Sum(v => v.Total)}|{(todasVendas.Count > 0 ? todasVendas[0].Id : 0)}";
+            var clientes = ClientesPorId.Values.ToList();
+            var assinatura = $"{produtos.Count}|{produtos.Sum(p => p.EstoqueTotal)}|{todasVendas.Count}|{todasVendas.Sum(v => v.Total)}|{clientes.Count}|{(todasVendas.Count > 0 ? todasVendas[0].Id : 0)}";
 
             if (assinatura != _ultimaAssinatura)
             {
                 _ultimaAssinatura = assinatura;
-                DadosLocais.AplicarDadosDoErp(produtos, todasVendas);
+                DadosLocais.AplicarDadosDoErp(produtos, todasVendas, clientes);
             }
 
             if (notificarNovas && AjustesApp.NotificarVendas)
@@ -252,7 +261,31 @@ public static class LeitorErpFirebase
             Math.Max(1, (int)Math.Round(Numero(c["estoqueMinimo"]))),
             0,
             grade,
-            doc.Id);
+            doc.Id,
+            (decimal)Numero(c["precoAtacado"]),
+            (Booleano(c, "venderSemBaixa") ?? Booleano(c, "semBaixaEstoque")) == true);
+    }
+
+    private static ClienteMobile? ConverterCliente((string Id, JsonObject Campos) doc)
+    {
+        var c = doc.Campos;
+        var nome = Texto(c, "nome");
+        if (string.IsNullOrWhiteSpace(nome)) return null;
+        if (Booleano(c, "ativo") == false) return null;
+
+        var tel = Texto(c, "telefone") ?? Texto(c, "whatsapp") ?? Texto(c, "celular") ?? "";
+        var docNum = Texto(c, "documento") ?? Texto(c, "cpf") ?? Texto(c, "cnpj") ?? "";
+        var atacado = (Booleano(c, "atacado") ?? Booleano(c, "precoAtacado")) == true
+            || string.Equals(Texto(c, "tipoPreco"), "atacado", StringComparison.OrdinalIgnoreCase);
+
+        return new ClienteMobile(
+            doc.Id,
+            nome,
+            tel,
+            docNum,
+            atacado,
+            (decimal)Numero(c["limiteCredito"]),
+            (decimal)Numero(c["saldoDevedor"]));
     }
 
     private static VendaMobile? ConverterVenda(string docId, JsonObject c)

@@ -20,9 +20,16 @@ public static class GeradorPdfAndroid
 
     public static async Task CompartilharComprovanteAsync(VendaMobile venda)
     {
-        var caminho = GerarComprovanteOficial(venda);
+        var caminho = GerarComprovanteOficial(venda, presente: false);
         var mensagem = DadosLocais.MensagemComprovante(venda);
         await CompartilharArquivoComMensagemAsync(caminho, $"Comprovante #{venda.Id}", mensagem);
+    }
+
+    public static async Task CompartilharComprovantePresenteAsync(VendaMobile venda)
+    {
+        var caminho = GerarComprovanteOficial(venda, presente: true);
+        var mensagem = $"Olá! Segue o comprovante de presente (sem preços) da *{DadosLocais.NomeLoja}* para troca em até 30 dias.";
+        await CompartilharArquivoComMensagemAsync(caminho, $"Comprovante de presente #{venda.Id}", mensagem);
     }
 
     public static async Task CompartilharRelatorioAsync(RelatorioMobile relatorio)
@@ -32,18 +39,19 @@ public static class GeradorPdfAndroid
         await CompartilharArquivoComMensagemAsync(caminho, relatorio.Titulo, mensagem);
     }
 
-    private static string GerarComprovanteOficial(VendaMobile venda)
+    private static string GerarComprovanteOficial(VendaMobile venda, bool presente)
     {
         var pasta = Path.Combine(FileSystem.CacheDirectory, "comprovantes");
         Directory.CreateDirectory(pasta);
-        var caminho = Path.Combine(pasta, $"comprovante-venda-{venda.Id}.pdf");
+        var sufixo = presente ? "presente" : "venda";
+        var caminho = Path.Combine(pasta, $"comprovante-{sufixo}-{venda.Id}.pdf");
 
 #if ANDROID
         const int largura = 284; // 100 mm (igual ComprovanteEstreito.cs)
         const float m = 16f;
         const float w = largura - 2 * m;
-        // Conteúdo fixo ~422 pt + 42 pt por item (o desenho termina em y = 422 + 42 n + 84 com a margem final); sobra de folga para o rodapé nunca ser cortado.
-        int altura = 470 + venda.Itens.Count * 42;
+        int extrasAltura = (!presente && venda.Desconto > 0m ? 18 : 0) + (!presente && venda.Acrescimo > 0m ? 18 : 0);
+        int altura = 480 + extrasAltura + venda.Itens.Count * 42;
 
         using var doc = new global::Android.Graphics.Pdf.PdfDocument();
         var pageInfo = new global::Android.Graphics.Pdf.PdfDocument.PageInfo.Builder(largura, altura, 1).Create();
@@ -88,16 +96,16 @@ public static class GeradorPdfAndroid
         c.DrawRoundRect(new global::Android.Graphics.RectF(largura / 2f - 17, 14, largura / 2f + 17, 48), 8, 8, pBranco);
         c.DrawText("LS", largura / 2f, 35, pLogoTxt);
         c.DrawText(DadosLocais.NomeLoja, largura / 2f, 65, pFaixaTit);
-        c.DrawText("Comprovante oficial · Nexus", largura / 2f, 78, pFaixaSub);
+        c.DrawText(presente ? "Comprovante de presente · Nexus" : "Comprovante oficial · Nexus", largura / 2f, 78, pFaixaSub);
 
         // 2. Saudação
         var primeiro = string.IsNullOrWhiteSpace(venda.Cliente) || venda.Cliente.Equals("Cliente balcão", StringComparison.OrdinalIgnoreCase) || venda.Cliente.StartsWith("Consumidor", StringComparison.OrdinalIgnoreCase)
             ? ""
             : ", " + venda.Cliente.Trim().Split(' ')[0];
         float y = 112;
-        c.DrawText($"Obrigado pela compra{primeiro}!", largura / 2f, y, pObrig);
+        c.DrawText(presente ? "Presente especial para você!" : $"Obrigado pela compra{primeiro}!", largura / 2f, y, pObrig);
         y += 14;
-        c.DrawText("Aqui está o resumo do que você levou.", largura / 2f, y, pSubCentro);
+        c.DrawText(presente ? "Guarde este comprovante caso precise trocar." : "Aqui está o resumo do que você levou.", largura / 2f, y, pSubCentro);
 
         // 3. Caixa de metadados (#F4F6F9)
         y += 14;
@@ -124,33 +132,65 @@ public static class GeradorPdfAndroid
 
             var nomeCurto = item.Nome.Length > 26 ? item.Nome[..25] + "…" : item.Nome;
             c.DrawText(nomeCurto, m + 34, y + 11, pItemTit);
-            c.DrawText($"{item.Quantidade} × {DadosLocais.FormatarMoeda(item.PrecoUnitario)}", m + 34, y + 22, pItemSub);
-            c.DrawText(DadosLocais.FormatarMoeda(item.Subtotal), m + w, y + 15, pItemVal);
+            if (presente)
+            {
+                c.DrawText($"Quantidade: {item.Quantidade}", m + 34, y + 22, pItemSub);
+            }
+            else
+            {
+                c.DrawText($"{item.Quantidade} × {DadosLocais.FormatarMoeda(item.PrecoUnitario)}", m + 34, y + 22, pItemSub);
+                c.DrawText(DadosLocais.FormatarMoeda(item.Subtotal), m + w, y + 15, pItemVal);
+            }
 
             y += 34;
             c.DrawLine(m, y, m + w, y, pLinha);
             y += 8;
         }
 
-        // 5. Total em destaque azul
-        y += 4;
-        c.DrawLine(m, y, m + w, y, pLinhaForte);
-        y += 22;
-        c.DrawText("Total", m, y - 2, pValor);
-        c.DrawText(DadosLocais.FormatarMoeda(venda.Total), m + w, y, pTotalVal);
+        if (!presente)
+        {
+            if (venda.Desconto > 0m)
+            {
+                y += 8;
+                c.DrawText("Desconto", m, y, pItemSub);
+                c.DrawText("- " + DadosLocais.FormatarMoeda(venda.Desconto), m + w, y, pItemVal);
+                y += 8;
+            }
+            if (venda.Acrescimo > 0m)
+            {
+                y += 8;
+                c.DrawText($"Acréscimo cartão ({venda.Parcelas}x)", m, y, pItemSub);
+                c.DrawText("+ " + DadosLocais.FormatarMoeda(venda.Acrescimo), m + w, y, pItemVal);
+                y += 8;
+            }
 
-        // 6. Cartão de pagamento
-        y += 18;
-        c.DrawText("PAGAMENTO", m, y, pSec);
-        y += 8;
-        var rectPag = new global::Android.Graphics.RectF(m, y, m + w, y + 38);
-        c.DrawRoundRect(rectPag, 8, 8, pBranco);
-        c.DrawRoundRect(rectPag, 8, 8, pBordaCard);
-        c.DrawText(venda.FormaPagamento, m + 12, y + 17, pItemTit);
-        c.DrawText($"Pago em {venda.DataHora:dd/MM/yyyy} · {venda.Cliente}", m + 12, y + 30, pItemSub);
+            // 5. Total em destaque azul
+            y += 4;
+            c.DrawLine(m, y, m + w, y, pLinhaForte);
+            y += 22;
+            c.DrawText("Total", m, y - 2, pValor);
+            c.DrawText(DadosLocais.FormatarMoeda(venda.Total), m + w, y, pTotalVal);
+
+            // 6. Cartão de pagamento
+            y += 18;
+            c.DrawText("PAGAMENTO", m, y, pSec);
+            y += 8;
+            var rectPag = new global::Android.Graphics.RectF(m, y, m + w, y + 38);
+            c.DrawRoundRect(rectPag, 8, 8, pBranco);
+            c.DrawRoundRect(rectPag, 8, 8, pBordaCard);
+            var formaTxt = venda.FormaPagamento == "Cartão crédito" && venda.Parcelas > 1
+                ? $"{venda.FormaPagamento} ({venda.Parcelas}x)"
+                : venda.FormaPagamento;
+            c.DrawText(formaTxt, m + 12, y + 17, pItemTit);
+            c.DrawText($"Pago em {venda.DataHora:dd/MM/yyyy} · {venda.Cliente}", m + 12, y + 30, pItemSub);
+            y += 50;
+        }
+        else
+        {
+            y += 14;
+        }
 
         // 7. Aviso de troca com barra azul de 3pt
-        y += 50;
         c.DrawRoundRect(new global::Android.Graphics.RectF(m, y, m + w, y + 34), 6, 6, pFundoAzul);
         c.DrawRect(m, y, m + 3, y + 34, pAzul);
         c.DrawText("Troca em até 30 dias, com a etiqueta na peça", m + 10, y + 14, pItemTit);
