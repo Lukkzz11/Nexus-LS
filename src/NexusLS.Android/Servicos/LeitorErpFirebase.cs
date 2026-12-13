@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Text;
@@ -36,8 +36,10 @@ public static class LeitorErpFirebase
             if (string.IsNullOrEmpty(token))
                 return new(false, "Sessão expirada. Entre novamente na conta do ERP.", 0, 0, []);
 
-            var docsProdutos = await RunQueryAsync(cfg.ProjectId, cfg.LojaId, "produtos", null, 300, token, ct);
-            var docsVendas = await RunQueryAsync(cfg.ProjectId, cfg.LojaId, "vendas", "criadoEm", 100, token, ct);
+            // Produtos: todos (de 300 em 300, até 5.000). Vendas: os últimos 40 dias (cobre "mês" e "7 dias" completos), até 3.000.
+            var docsProdutos = await LerTudoAsync(cfg.ProjectId, cfg.LojaId, "produtos", null, null, 5000, token, ct);
+            var desde = DateTime.UtcNow.Date.AddDays(-40);
+            var docsVendas = await LerTudoAsync(cfg.ProjectId, cfg.LojaId, "vendas", "criadoEm", desde, 3000, token, ct);
 
             var produtos = docsProdutos.Select(ConverterProduto).Where(p => p is not null).Cast<ProdutoMobile>().ToList();
             var vendasComDocId = docsVendas
@@ -96,14 +98,43 @@ public static class LeitorErpFirebase
         _ultimaAssinatura = "";
     }
 
+    /// <summary>Lê a coleção inteira em páginas (a API do Firestore devolve poucos documentos por consulta).</summary>
+    private static async Task<List<(string Id, JsonObject Campos)>> LerTudoAsync(
+        string projeto, string empresa, string colecao, string? ordenarDescPor, DateTime? aPartirDe, int maximo, string token, CancellationToken ct)
+    {
+        const int Pagina = 300;
+        var todos = new List<(string Id, JsonObject Campos)>();
+        while (todos.Count < maximo)
+        {
+            var lote = await RunQueryAsync(projeto, empresa, colecao, ordenarDescPor, Pagina, token, ct, todos.Count, aPartirDe);
+            todos.AddRange(lote);
+            if (lote.Count < Pagina) break;
+        }
+        return todos;
+    }
+
     private static async Task<List<(string Id, JsonObject Campos)>> RunQueryAsync(
-        string projeto, string empresa, string colecao, string? ordenarDescPor, int limite, string token, CancellationToken ct)
+        string projeto, string empresa, string colecao, string? ordenarDescPor, int limite, string token, CancellationToken ct,
+        int pular = 0, DateTime? aPartirDe = null)
     {
         var consulta = new JsonObject
         {
             ["from"] = new JsonArray(new JsonObject { ["collectionId"] = colecao }),
             ["limit"] = limite
         };
+        if (pular > 0) consulta["offset"] = pular;
+        if (aPartirDe is { } desde && !string.IsNullOrEmpty(ordenarDescPor))
+        {
+            consulta["where"] = new JsonObject
+            {
+                ["fieldFilter"] = new JsonObject
+                {
+                    ["field"] = new JsonObject { ["fieldPath"] = ordenarDescPor },
+                    ["op"] = "GREATER_THAN_OR_EQUAL",
+                    ["value"] = new JsonObject { ["timestampValue"] = desde.ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", CultureInfo.InvariantCulture) }
+                }
+            };
+        }
         if (!string.IsNullOrEmpty(ordenarDescPor))
         {
             consulta["orderBy"] = new JsonArray(new JsonObject
@@ -188,6 +219,8 @@ public static class LeitorErpFirebase
 
         var data = LerData(c, "dataHoraVenda") ?? LerData(c, "criadoEm") ?? DateTime.Now;
         var forma = TraduzirForma(Texto(c, "formaPagamento"));
+        if (c["infoPagamento"] is JsonObject info && info["partes"] is JsonArray partes && partes.Count > 1)
+            forma = "Dividido: " + string.Join(" + ", partes.OfType<JsonObject>().Select(pt => TraduzirForma(Texto(pt, "forma"))).Distinct());
         var clienteNome = (c["cliente"] as JsonObject) is { } cli ? Texto(cli, "nome") : Texto(c, "clienteNome");
         var origem = string.Equals(Texto(c, "origem"), "nexus-ls", StringComparison.OrdinalIgnoreCase) ? "Nexus PC" : "ERP Loja";
 
@@ -215,7 +248,7 @@ public static class LeitorErpFirebase
             itens.Add(new ItemVendaMobile("Venda na loja", 1, tot));
         }
 
-        var idNum = ExtrairIdNumerico(docId);
+        var idNum = c["nexusVendaId"] is JsonValue nv && (int)Numero(nv) > 0 ? (int)Numero(nv) : ExtrairIdNumerico(docId);
         return new VendaMobile(
             idNum,
             string.IsNullOrWhiteSpace(clienteNome) ? "Cliente balcão" : clienteNome,
@@ -239,7 +272,9 @@ public static class LeitorErpFirebase
         "dinheiro" => "Dinheiro",
         "credito" or "cartão crédito" or "cartao_credito" or "cartao credito" => "Cartão crédito",
         "debito" or "cartão débito" or "cartao_debito" or "cartao debito" => "Cartão débito",
-        "a_prazo" or "a prazo" or "crediario" or "crediário" => "A prazo",
+        "a_prazo" or "a prazo" or "crediario" or "crediário" or "prazo" => "A prazo",
+        "cheque" => "Cheque",
+        "vale_troca" or "vale troca" => "Vale-troca",
         _ => string.IsNullOrWhiteSpace(raw) ? "Pix" : raw
     };
 

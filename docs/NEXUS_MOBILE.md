@@ -160,3 +160,14 @@ dotnet test tests\NexusLS.Movel.Tests\NexusLS.Movel.Tests.csproj -c Release
 - A grade de estoque por tamanho existe na nuvem do ERP? (conferir antes de montar a tela)
 - Qual celular será usado nos testes (modelo/versão do Android)?
 - Quais prints de referência visual ele vai mandar.
+
+---
+
+## 12. Como o celular recebe os dados do PC da loja (13/12/2026)
+
+Fluxo combinado na conversa "Conexões": o **PC da loja** (Enviar dados para o Firebase marcado, modo teste desmarcado) grava no Firebase do ERP (`empresas/{empresa}/vendas`, `produtos`, `clientes`, `movimentacoes_estoque`). O **celular só lê** esse mesmo Firebase (`LeitorErpFirebase.cs`, só `:runQuery`), entrando com o usuário do ERP. Sem o PC de casa no meio.
+
+- Produtos: todos (páginas de 300, até 5.000), `gradeTamanhos` vira a grade por tamanho.
+- Vendas: últimos 40 dias (até 3.000), as canceladas ficam de fora. Número da venda = `nexusVendaId`; venda dividida mostra "Dividido: Pix + Dinheiro".
+- Atualiza a cada 25 s com o app aberto; avisa venda nova se ligado em Ajustes.
+- Ainda **não testado com o Firebase real**: parear, entrar com o usuário do ERP e conferir uma venda feita na loja.
