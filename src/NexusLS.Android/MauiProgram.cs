@@ -7,6 +7,7 @@ public static class MauiProgram
 {
 	public static MauiApp CreateMauiApp()
 	{
+		RegistroDeFalhas.Ligar();
 		var builder = MauiApp.CreateBuilder();
 		builder
 			.UseMauiApp<App>()

@@ -1,4 +1,4 @@
-using Microsoft.Maui.Controls.Shapes;
+﻿using Microsoft.Maui.Controls.Shapes;
 using NexusLS.Android.Dados;
 using NexusLS.Android.Servicos;
 using NexusLS.Android.Views;
@@ -32,6 +32,9 @@ public sealed class HubHostPage : ContentPage
     private string _abaAtual = "inicio";
     private readonly HashSet<string> _abasSujas = [];
     private bool _verificouAtualizacao;
+    private bool _atualizando;
+    private bool _travaInicialFeita;
+    private bool _mostrouFalhaAnterior;
     private bool _bloqueado;
     private bool _autenticando;
     private CancellationTokenSource? _toastCts;
@@ -269,6 +272,8 @@ public sealed class HubHostPage : ContentPage
     public void BloquearAoRetomar()
     {
         if (!AjustesApp.ExigirDigital || _autenticando) return;
+        // Voltando da tela do instalador do Android (atualização): não pede a digital de novo.
+        if (DateTime.UtcNow < InstaladorDeApk.IgnorarBloqueioAte) return;
         BloquearEPedirDigital();
     }
 
@@ -309,8 +314,13 @@ public sealed class HubHostPage : ContentPage
         base.OnAppearing();
         AtualizarCabecalhoSync();
 
-        if (AjustesApp.ExigirDigital && !_bloqueado && !_verificouAtualizacao)
+        if (AjustesApp.ExigirDigital && !_bloqueado && !_travaInicialFeita)
+        {
+            _travaInicialFeita = true;
             BloquearEPedirDigital();
+        }
+
+        MostrarFalhaAnterior();
 
         if (NuvemDaLoja.Entrou)
             _ = SincronizarEmSegundoPlanoAsync();
@@ -484,12 +494,42 @@ public sealed class HubHostPage : ContentPage
         }
     }
 
-    private async Task VerificarAtualizacaoAsync(bool manual)
+    /// <summary>Se o app fechou sozinho da última vez, mostra o que foi anotado (para o Lucas mandar para a gente).</summary>
+    private async void MostrarFalhaAnterior()
     {
-        if (!manual && _verificouAtualizacao) return;
-        _verificouAtualizacao = true;
+        if (_mostrouFalhaAnterior) return;
+        _mostrouFalhaAnterior = true;
+        var falha = RegistroDeFalhas.LerELimpar();
+        if (falha is null) return;
         try
         {
+            var resumo = falha.Length > 700 ? falha[..700] + "…" : falha;
+            if (await DisplayAlertAsync("O app fechou sozinho da última vez", resumo, "Copiar", "Fechar"))
+                await Clipboard.Default.SetTextAsync(falha);
+        }
+        catch (Exception erro)
+        {
+            System.Diagnostics.Debug.WriteLine("falha anterior: " + erro.Message);
+        }
+    }
+
+    private async Task VerificarAtualizacaoAsync(bool manual)
+    {
+        if (_atualizando) return;
+        if (!manual && _verificouAtualizacao) return;
+        _verificouAtualizacao = true;
+        _atualizando = true;
+        InstaladorDeApk.Falhou -= AoFalharInstalacao;
+        InstaladorDeApk.Falhou += AoFalharInstalacao;
+        try
+        {
+            if (!manual)
+            {
+                // Deixa o app abrir, sincronizar e desbloquear antes de aparecer qualquer aviso por cima.
+                await Task.Delay(3000);
+                while (_bloqueado || _autenticando) await Task.Delay(1000);
+            }
+
             using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(20) };
             var atual = NexusLS.Core.Atualizacao.VersaoPrograma.TryParse(AppInfo.Current.VersionString, out var v) ? v : default;
             var nova = await AtualizadorDoApp.VerificarAsync(http, atual);
@@ -498,22 +538,43 @@ public sealed class HubHostPage : ContentPage
                 if (manual) MostrarToast("Você já está na versão mais recente!");
                 return;
             }
-            if (!await DisplayAlertAsync("Atualização do Nexus Mobile", $"Chegou a versão {nova.Versao}. Baixar e instalar agora?", "Atualizar", "Depois")) return;
+            if (!await DisplayAlertAsync("Atualização do Nexus Mobile", $"Chegou a versão {nova.Versao}. Baixar e instalar agora?\n\nO app fecha sozinho ao instalar. É só abrir de novo.", "Atualizar", "Depois")) return;
 
+            MostrarToast("Baixando a atualização…");
             using var longo = new HttpClient { Timeout = TimeSpan.FromMinutes(5) };
             var arquivo = System.IO.Path.Combine(InstaladorDeApk.PastaDoDownload, AtualizadorDoApp.NomeDoApk);
             await AtualizadorDoApp.BaixarAsync(longo, nova, arquivo);
+
+            var problema = InstaladorDeApk.Validar(arquivo);
+            if (problema is not null)
+            {
+                File.Delete(arquivo);
+                await DisplayAlertAsync("Atualização", problema, "OK");
+                return;
+            }
+
             if (!InstaladorDeApk.Instalar(arquivo))
             {
-                await DisplayAlertAsync("Falta uma permissão", "Libere \"Instalar apps desconhecidos\" para o Nexus Mobile na tela que abriu, volte e abra o app de novo.", "OK");
+                await DisplayAlertAsync("Falta uma permissão", "Libere \"Instalar apps desconhecidos\" para o Nexus Mobile na tela que abriu, volte e toque em Atualizar de novo.", "OK");
                 _verificouAtualizacao = false;
             }
         }
         catch (Exception erro)
         {
-            if (manual) MostrarToast("Não consegui verificar atualizações agora.");
+            RegistroDeFalhas.Gravar("Atualização", erro);
+            MostrarToast(manual ? "Não consegui atualizar agora. Tente de novo mais tarde." : "Não consegui verificar atualizações agora.");
             System.Diagnostics.Debug.WriteLine("atualização: " + erro.Message);
         }
+        finally
+        {
+            _atualizando = false;
+        }
+    }
+
+    private async void AoFalharInstalacao(string mensagem)
+    {
+        try { await DisplayAlertAsync("Atualização", mensagem, "OK"); }
+        catch (Exception erro) { System.Diagnostics.Debug.WriteLine("aviso de falha: " + erro.Message); }
     }
 
     private async void MostrarToast(string texto)
