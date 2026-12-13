@@ -179,3 +179,64 @@ Fluxo combinado na conversa "Conexões": o **PC da loja** (Enviar dados para o F
 - Os PCs recebem como qualquer venda do ERP (importador de `vendas`); vendas `nexus-mobile` aparecem como "Celular" no app.
 - **Esta é a única escrita do celular no Firebase do ERP.** Leitura continua só por `:runQuery`. Cliente é só o nome; venda a prazo, desconto e venda dividida ainda não existem no celular.
 - NÃO testado com o Firebase real: as regras do Firebase podem negar a escrita para o usuário usado no celular.
+
+## 14. Como é a venda no Nexus do PC (referência) e o que ajustar no celular (13/12/2026)
+
+> Para o Antigravity: este capítulo descreve a venda do Nexus do PC (a "verdade") e lista, no fim, o que a venda do celular
+> (`Pages/NovaVendaPage.cs` + `Servicos/EnviadorDeVenda.cs`) ainda NÃO faz igual. Fonte no PC: `src/NexusLS.Core/Services/VendaService.cs`
+> (`FinalizarAsync`), `PedidoVenda.cs`, `FluxoPdv.cs`, `TaxasCartao.cs`, `Carrinho.cs`, `AtacadoRapido.cs`, `SelecaoPagamentoDividido.cs`;
+> formato no Firebase: `src/NexusLS.Core/Importacao/Erp/GravadorErp.cs` (`MontadorErp.Venda`, `EfeitosDaVenda`) e `docs/FIREBASE_MESMO_BANCO_DO_ERP.md`.
+> O projeto Android NÃO referencia o Core inteiro: as regras abaixo precisam ser reescritas em C# no app (valores sempre em centavos/long ou decimal, nunca double).
+
+### 14.1 O passo a passo da venda no PC (tela do PDV)
+Etapas (`EtapaPdv`): Busca → Tamanho → Quantidade → Desconto → Pagamento (ou Pagamento dividido) → Sucesso. Dá para voltar de qualquer etapa; o carrinho vira **rascunho** e volta se o programa fechar.
+1. **Busca:** por referência, código de barras, código de uma variação (referência + nº do tamanho) ou nome. Leitor de código de barras funciona. Só produto **ativo**.
+2. **Carrinho com várias linhas** (um produto + um tamanho por linha). Linhas iguais (mesmo produto, tamanho e preço) somam a quantidade. A quantidade de uma linha vai de 1 até o estoque do tamanho (descontadas as outras linhas do mesmo tamanho).
+3. **Tamanho:** vem da grade do produto (`ProdutoTamanho`, com estoque por tamanho). "Sem tamanho" só existe no atacado ou quando o produto não tem grade.
+4. **Tabela de preço:** VAREJO ou ATACADO (o cliente pode ter atacado como padrão e a venda dele já abre em atacado). Atacado sem preço de atacado cadastrado usa o varejo. Existe também **preço da loja** (`PrecosLoja`, vindo da nuvem) que vale no lugar do cadastro.
+5. **Preço editável por linha:** o operador troca o preço de UMA unidade OU o total da linha (nunca os dois). Linha com total editado nunca se junta a outra.
+6. **Desconto:** em R$ **ou** em % (nunca os dois); % vira R$ arredondado ao centavo; não pode ser negativo nem maior que o subtotal.
+7. **Pagamento** (forma única) ou **pagamento dividido** (2 a 4 partes). Formas: Dinheiro, Pix, Cartão débito, Cartão crédito (1x a 4x), Cheque, A prazo, Vale-troca.
+8. **Sucesso:** mostra o resumo e oferece: reimprimir cupom, **comprovante de presente** (sem preços, com QR para troca), **enviar comprovante em PDF pelo WhatsApp** (telefone do cliente já preenchido) e nova venda.
+
+### 14.2 Regras de cálculo (têm de dar o MESMO número no celular)
+- `Subtotal = soma(total das linhas)`; cada linha = `preço unitário × quantidade` (ou o total editado).
+- `Desconto` conforme 14.1.6. Base do cartão = `Subtotal − Desconto` (− vale-troca, se houver).
+- **Cartão de crédito tem acréscimo** (`TaxasCartao`): 1x = **5%**, 2x = **7%**, 3x = **9%**, 4x = **10%** sobre a base, arredondado ao centavo (`MidpointRounding.AwayFromZero`). Acima de 4x é erro. **Só o crédito parcela.**
+- `Total = Subtotal − Desconto + Acréscimo`. Nas outras formas o acréscimo é 0.
+- **Dinheiro:** precisa informar o valor recebido (≥ total); `troco = recebido − total`.
+- Pix, débito, cheque, a prazo, vale: pagam exatamente o total (sem troco).
+- **Pagamento dividido:** 2 a 4 partes, no máximo uma de cada forma, cada parte > 0, soma das partes = valor da venda (sem o acréscimo do crédito); o acréscimo vale só para a parte no crédito; dinheiro pode ter valor recebido/troco só na parte dele; **não mistura com vale-troca nem cheque**. A forma principal da venda é a de maior valor.
+- **A prazo (inteiro ou em parte):** **exige cliente**; o cliente tem limite de crédito (`LimiteCreditoCentavos`, 0 = sem limite): dívida atual + esta venda não pode passar do limite; parcelas de crediário 1 a 12 (vencimento a cada 30 dias); gera título em `contas_receber`, soma `saldoDevedor`/`totalGasto`/`qtdCompras` do cliente e vira **pedido** (separação/entrega).
+- **Cheque:** cria cheque "em compensação" (completa os dados depois).
+- **Vale-troca:** informar o código; vale não cancelado, não vencido e com saldo; paga até o saldo; o resto não pode ser a prazo nem cheque. O total da venda continua inteiro (receita); `ValorPago = Total − Vale`.
+- **Estoque:** a venda baixa o estoque **por produto e por tamanho** na mesma transação e escreve uma movimentação "Venda #n". Produto com `VenderSemBaixa` não baixa nem trava. **Sem estoque suficiente = a venda é recusada** (no PC não existe "vender mesmo assim").
+- **Anti-duplicidade:** cada tentativa tem uma chave única (`ChaveUnica` = Guid); repetir o envio devolve a venda que já existe, não grava outra.
+- **Operador:** nome vindo de Configurações. **Cancelar venda:** exige motivo (3+ letras), pode devolver ao estoque; cartão já liquidado e cheque compensado não cancelam. Venda cancelada nunca é apagada (`status = "cancelada"` no Firebase).
+- **Não exige caixa aberto** para vender (só movimentos de caixa exigem).
+
+### 14.3 Como a venda do PC vai para o Firebase (o que o celular tem de copiar)
+Documento `empresas/{empresa}/vendas/{guid}` (só criação, nunca sobrescreve), valores em REAIS:
+`numeroVenda` ("NX-{id}"; do celular "MB-aammddHHmmss"), `dataHoraVenda` (texto ISO UTC), `itens[]` {id (do produto no ERP), nome, referencia, tamanho, quantidade, precoUnitario, subtotal}, `subtotal`, `desconto`, `tipoDesconto` ("reais"), `total` (JÁ com o acréscimo do crédito), `formaPagamento` (códigos: dinheiro, pix, cartao_debito, cartao_credito, cheque, vale_troca, prazo), `infoPagamento` {valorEntregue, troco, parcelas, taxaPercentual, partes[] {forma, valor, parcelas} só na dividida}, `tipoVenda` ("varejo"/"atacado"), `origemVenda` "pdv", `cliente` {nome, id/documento/telefone quando há}, `operador`, `unidadeId` "matriz", `empresaId`, `criadoEm` (timestamp), `origem` ("nexus-ls" no PC, "nexus-mobile" no celular), `nexusGuid`.
+Na MESMA operação (`:commit`, tudo ou nada): baixa de estoque por **incremento atômico** em `produtos/{id}` (`estoqueTotal` e `gradeTamanhos.{tamanho}`, nunca regravar o saldo) + linha em `movimentacoes_estoque` (tipo `SAIDA_VENDA`) + (a prazo) título em `contas_receber/nx-tit-{guid}` e incrementos no cliente. Os outros PCs importam essas vendas pelo `ImportadorErp` (que só aceita as formas acima, parcelas 1 a 4, e **não baixa o estoque de novo**, porque o saldo já vem no produto).
+
+### 14.4 O que a venda do celular faz hoje
+Um produto só, quantidade e tamanho, cliente = só um nome digitado, **varejo**, formas Pix / Cartão crédito / Dinheiro, sem desconto; envia venda + baixa + Kardex num `:commit`. Comprovante em PDF (`GeradorPdfAndroid`).
+
+### 14.5 Diferenças a corrigir (do mais urgente ao menos)
+1. **ERRO DE VALOR (urgente): cartão de crédito sem acréscimo.** O celular grava `taxaPercentual = 0` e `total` sem os 5/7/9/10%. Implementar 1x–4x com a tabela de 14.2 e gravar `total`, `infoPagamento.parcelas` e `infoPagamento.taxaPercentual`; mostrar o total já com o acréscimo antes de confirmar.
+2. **Dinheiro:** pedir o valor recebido e mostrar o troco (hoje grava recebido = total).
+3. **Faltam formas:** Cartão débito (código `cartao_debito`); depois, se o dono quiser, a prazo (exige cliente do Firebase, limite de crédito, título e dívida), cheque e vale-troca. Venda dividida (2 a 4 partes, regras de 14.2) e `infoPagamento.partes`.
+4. **Carrinho com várias linhas** (hoje só 1 produto): somar linhas iguais, limite de quantidade pelo estoque do tamanho, busca por nome/referência/código de barras (câmera já existe para QR; usar leitor de código de barras).
+5. **Desconto** em R$ ou % com as mesmas validações; gravar `desconto`/`subtotal`/`total`.
+6. **Atacado/varejo:** escolher a tabela (`precoAtacado` do produto; sem atacado cadastrado vale o varejo; gravar `tipoVenda`). Hoje o app lê só `precoVarejo`.
+7. **Estoque:** o PC **recusa** venda sem estoque; o celular hoje pergunta "vender mesmo assim?". Alinhar: recusar (exceto produto "vender sem baixa", campo do produto no ERP) para o saldo nunca ficar negativo.
+8. **Cliente de verdade:** buscar na coleção `clientes` do Firebase (nome, telefone, atacado padrão, limite); gravar `cliente.id/documento/telefone`; o WhatsApp do comprovante já abre com o telefone dele.
+9. **Idempotência:** o celular já usa um Guid novo por venda, mas se a internet cair no meio do envio o app não sabe se entrou. Guardar a venda pendente (com o mesmo Guid) e reenviar com o mesmo documento: o `exists=false` do Firestore impede duplicar.
+10. **Cancelar venda pelo celular** (motivo obrigatório, devolver estoque opcional) — só depois dos itens acima e só com permissão (nível N4 do capítulo de permissões).
+11. **Sucesso:** além do PDF/WhatsApp, oferecer o comprovante de presente (sem preços). O PDF em si já usa o modelo oficial de 100 mm; a altura da página foi corrigida em 13/12/2026 (rodapé cortado).
+
+### 14.6 Cuidados ao implementar
+- Dinheiro sempre em `decimal`/centavos (`long`), arredondando como o Core (`AwayFromZero`); `double` só na hora de montar o JSON.
+- Continuar usando **só** o `:commit` para gravar e **só** documentos novos em `vendas`/`movimentacoes_estoque`; estoque sempre por incremento. Nada de editar ou apagar vendas existentes.
+- Depois de mexer, testar uma venda de 1 peça barata e conferir no PC da loja (número, forma, total com acréscimo, estoque e Kardex).
