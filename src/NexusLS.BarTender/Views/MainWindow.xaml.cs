@@ -21,10 +21,50 @@ public partial class MainWindow : FluentWindow
         }
 
         Loaded += (s, e) => App.Log("MainWindow LOADED event fired!");
+        PrepararPulsoDaFila();
         (DataContext as ViewModels.MainViewModel)?.PreparacaoVM.UsarPreferencias(Services.PreferenciasBarTender.CaminhoPadrao());
         Activated += (s, e) => (DataContext as ViewModels.MainViewModel)?.AtualizarImpressoras();
         Closing += (s, e) => App.Log($"MainWindow CLOSING event fired! Cancel={e.Cancel}");
         Closed += (s, e) => App.Log("MainWindow CLOSED event fired!");
+    }
+
+    /// <summary>
+    /// 8.5, "Mandar para a fila": quando o total da fila muda, o contador do menu dá um pulinho.
+    /// No modo leve não anima.
+    /// </summary>
+    private void PrepararPulsoDaFila()
+    {
+        if (BadgeMenuFila is null) return;
+        var escala = new System.Windows.Media.ScaleTransform(1, 1);
+        BadgeMenuFila.RenderTransformOrigin = new Point(0.5, 0.5);
+        BadgeMenuFila.RenderTransform = escala;
+
+        void Pulsar()
+        {
+            if (Aparencia.DesempenhoEtiquetas.Leve) return;
+            var anim = new System.Windows.Media.Animation.DoubleAnimation(1, 1.4, TimeSpan.FromMilliseconds(140))
+            {
+                AutoReverse = true,
+                EasingFunction = new System.Windows.Media.Animation.CubicEase { EasingMode = System.Windows.Media.Animation.EasingMode.EaseOut },
+            };
+            escala.BeginAnimation(System.Windows.Media.ScaleTransform.ScaleXProperty, anim);
+            escala.BeginAnimation(System.Windows.Media.ScaleTransform.ScaleYProperty, anim);
+        }
+
+        DataContextChanged += (_, _) => Ligar();
+        Ligar();
+
+        void Ligar()
+        {
+            if (DataContext is not ViewModels.MainViewModel vm) return;
+            vm.PropertyChanged -= AoMudarFila;
+            vm.PropertyChanged += AoMudarFila;
+        }
+
+        void AoMudarFila(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+        {
+            if (e.PropertyName == nameof(ViewModels.MainViewModel.TotalEtiquetasFila)) Pulsar();
+        }
     }
 
     private System.Windows.Threading.DispatcherTimer? _timerToast;

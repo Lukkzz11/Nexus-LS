@@ -76,6 +76,14 @@ public sealed class CapturaCatalogoEtiquetas
                 janela.UpdateLayout();
                 Esperar();
                 Salvar(janela, Path.Combine(pasta, "32-fila-claro.png"), 1360, 860);
+                vm.TelaAtiva = "Configuracoes";
+                janela.UpdateLayout();
+                Esperar();
+                Salvar(janela, Path.Combine(pasta, "33-configuracoes.png"), 1360, 860);
+                vm.TelaAtiva = "Estudio";
+                janela.UpdateLayout();
+                Esperar();
+                Salvar(janela, Path.Combine(pasta, "34-estudio.png"), 1360, 860);
                 vm.TelaAtiva = "Catalogo";
                 janela.UpdateLayout();
 
