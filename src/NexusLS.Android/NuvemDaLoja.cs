@@ -31,12 +31,58 @@ public static class NuvemDaLoja
         Preferences.Default.Set(ChavePareamento, JsonSerializer.Serialize(dados));
     }
 
+    private static string? _idTokenCache;
+    private static DateTime _idTokenExpiraUtc;
+
     public static void Sair()
     {
+        _idTokenCache = null;
+        _idTokenExpiraUtc = DateTime.MinValue;
         Preferences.Default.Remove(ChavePareamento);
         Preferences.Default.Remove(ChaveEmail);
         Preferences.Default.Remove(ChaveEntrou);
         SecureStorage.Default.Remove(ChaveRenovacao);
+    }
+
+    /// <summary>Obtém um idToken válido do Firebase usando o refresh token guardado no cofre do Android.</summary>
+    public static async Task<string?> ObterIdTokenAsync(bool forcarRenovacao = false, CancellationToken ct = default)
+    {
+        var dados = Pareamento;
+        if (dados is null || !Entrou) return null;
+
+        if (!forcarRenovacao && !string.IsNullOrEmpty(_idTokenCache) && DateTime.UtcNow < _idTokenExpiraUtc)
+            return _idTokenCache;
+
+        var refresh = await SecureStorage.Default.GetAsync(ChaveRenovacao);
+        if (string.IsNullOrWhiteSpace(refresh)) return null;
+
+        using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(20) };
+        using var conteudo = new FormUrlEncodedContent(new Dictionary<string, string>
+        {
+            ["grant_type"] = "refresh_token",
+            ["refresh_token"] = refresh
+        });
+        using var resp = await http.PostAsync(
+            $"https://securetoken.googleapis.com/v1/token?key={Uri.EscapeDataString(dados.ApiKey)}",
+            conteudo, ct);
+        if (!resp.IsSuccessStatusCode) return null;
+
+        var json = await resp.Content.ReadAsStringAsync(ct);
+        using var doc = JsonDocument.Parse(json);
+        var root = doc.RootElement;
+        if (!root.TryGetProperty("id_token", out var idEl)) return null;
+
+        _idTokenCache = idEl.GetString();
+        var expSeg = root.TryGetProperty("expires_in", out var expEl) && int.TryParse(expEl.GetString(), out var s) ? s : 3600;
+        _idTokenExpiraUtc = DateTime.UtcNow.AddSeconds(Math.Max(60, expSeg - 120));
+
+        if (root.TryGetProperty("refresh_token", out var novoRefEl))
+        {
+            var novoRef = novoRefEl.GetString();
+            if (!string.IsNullOrEmpty(novoRef))
+                await SecureStorage.Default.SetAsync(ChaveRenovacao, novoRef);
+        }
+        return _idTokenCache;
     }
 
     /// <summary>Entra com e-mail e senha do usuário no projeto da loja. Devolve a mensagem de erro, ou nulo se deu certo.</summary>

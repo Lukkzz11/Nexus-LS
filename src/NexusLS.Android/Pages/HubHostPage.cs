@@ -1,0 +1,534 @@
+using Microsoft.Maui.Controls.Shapes;
+using NexusLS.Android.Dados;
+using NexusLS.Android.Servicos;
+using NexusLS.Android.Views;
+
+namespace NexusLS.Android.Pages;
+
+/// <summary>
+/// Tela hospedeira principal do Nexus Mobile (Família Nexus Hub).
+/// - Barra inferior FIXA e estável com 5 abas (Início · Vendas · Estoque · Docs · Ajustes)
+/// - Bloqueio nativo por digital (BiometricPrompt) ao abrir e ao voltar do segundo plano
+/// - Atualização inteligente: só redesenha a aba ativa quando há mudança real (zero travamento)
+/// </summary>
+public sealed class HubHostPage : ContentPage
+{
+    private readonly InicioView _inicioView;
+    private readonly VendasView _vendasView;
+    private readonly EstoqueView _estoqueView;
+    private readonly DocsView _docsView;
+    private readonly AjustesView _ajustesView;
+
+    private readonly List<Button> _tabBtns = [];
+    private readonly Border _toast;
+    private readonly Label _toastTexto;
+    private readonly Label _lblSync;
+    private readonly BoxView _syncDot;
+    private readonly Button _btnFirebase;
+    private readonly Grid _telaBloqueio;
+    private readonly Label _lblErroDigital;
+    private readonly IDispatcherTimer _timerSync;
+
+    private string _abaAtual = "inicio";
+    private readonly HashSet<string> _abasSujas = [];
+    private bool _verificouAtualizacao;
+    private bool _bloqueado;
+    private bool _autenticando;
+    private CancellationTokenSource? _toastCts;
+
+    private static readonly (string Chave, string Titulo)[] Abas =
+    [
+        ("inicio", "Início"),
+        ("vendas", "Vendas"),
+        ("estoque", "Estoque"),
+        ("docs", "Docs"),
+        ("ajustes", "Ajustes")
+    ];
+
+    public HubHostPage()
+    {
+        Shell.SetNavBarIsVisible(this, false);
+        BackgroundColor = TemaNexus.Fundo;
+
+        // Topo limpo estilo Nexus Hub
+        var logo = new Border
+        {
+            WidthRequest = 36,
+            HeightRequest = 36,
+            BackgroundColor = TemaNexus.Navy,
+            StrokeThickness = 0,
+            StrokeShape = new RoundRectangle { CornerRadius = 8 },
+            Content = new Label
+            {
+                Text = "N",
+                FontSize = 18,
+                FontAttributes = FontAttributes.Bold,
+                TextColor = Colors.White,
+                HorizontalTextAlignment = TextAlignment.Center,
+                VerticalTextAlignment = TextAlignment.Center
+            }
+        };
+
+        _lblSync = new Label { Text = "Desconectado · toque em Firebase", FontSize = 11.5, TextColor = TemaNexus.Leve, LineBreakMode = LineBreakMode.TailTruncation };
+        _syncDot = new BoxView { WidthRequest = 7, HeightRequest = 7, CornerRadius = 4, Color = TemaNexus.Aviso, VerticalOptions = LayoutOptions.Center };
+
+        _btnFirebase = new Button
+        {
+            Text = NuvemDaLoja.Entrou ? "ERP ✓" : "Firebase",
+            BackgroundColor = NuvemDaLoja.Entrou ? TemaNexus.OkSuave : TemaNexus.Sel,
+            TextColor = NuvemDaLoja.Entrou ? TemaNexus.Ok : TemaNexus.Prim,
+            BorderColor = NuvemDaLoja.Entrou ? TemaNexus.Ok : TemaNexus.Prim,
+            BorderWidth = 1,
+            CornerRadius = 8,
+            FontSize = 12,
+            FontAttributes = FontAttributes.Bold,
+            HeightRequest = 34,
+            Padding = new Thickness(11, 0),
+            VerticalOptions = LayoutOptions.Center
+        };
+        _btnFirebase.Clicked += async (_, _) => await AbrirConectarErpAsync();
+
+        var topoGrid = new Grid
+        {
+            Padding = new Thickness(16, 10),
+            BackgroundColor = TemaNexus.Painel,
+            ColumnDefinitions =
+            {
+                new ColumnDefinition(GridLength.Auto),
+                new ColumnDefinition(GridLength.Star),
+                new ColumnDefinition(GridLength.Auto)
+            },
+            ColumnSpacing = 10
+        };
+        topoGrid.Add(logo, 0, 0);
+        topoGrid.Add(new VerticalStackLayout
+        {
+            VerticalOptions = LayoutOptions.Center,
+            Spacing = 1,
+            Children =
+            {
+                new Label { Text = "Nexus Mobile", FontSize = 16, FontAttributes = FontAttributes.Bold, TextColor = TemaNexus.Texto },
+                new HorizontalStackLayout { Spacing = 5, VerticalOptions = LayoutOptions.Center, Children = { _syncDot, _lblSync } }
+            }
+        }, 1, 0);
+        topoGrid.Add(_btnFirebase, 2, 0);
+
+        // 5 telas principais (Estoque e Vendas 100% virtualizadas!)
+        _inicioView = new InicioView(_ => { }, IrParaAba, AbrirNovaVenda, AbrirDetalhesVendaAsync);
+        _vendasView = new VendasView(AbrirNovaVenda, AbrirDetalhesVendaAsync) { IsVisible = false };
+        _estoqueView = new EstoqueView(AbrirDetalhesProdutoAsync) { IsVisible = false };
+        _docsView = new DocsView(EnviarRelatorioAsync, MostrarToast) { IsVisible = false };
+        _ajustesView = new AjustesView(AbrirConectarErpAsync, SincronizarManualAsync, BloquearEPedirDigital, () => VerificarAtualizacaoAsync(manual: true)) { IsVisible = false };
+
+        var conteudoHost = new Grid
+        {
+            Children = { _inicioView, _vendasView, _estoqueView, _docsView, _ajustesView }
+        };
+
+        // Barra inferior FIXA e ESTÁVEL (Row 3 do Grid raiz — zero bug de scroll!)
+        var tabGrid = new Grid
+        {
+            BackgroundColor = TemaNexus.Painel,
+            Padding = new Thickness(6, 5, 6, 8),
+            ColumnSpacing = 4,
+            HeightRequest = 58,
+            ColumnDefinitions =
+            {
+                new ColumnDefinition(GridLength.Star),
+                new ColumnDefinition(GridLength.Star),
+                new ColumnDefinition(GridLength.Star),
+                new ColumnDefinition(GridLength.Star),
+                new ColumnDefinition(GridLength.Star)
+            }
+        };
+
+        for (int i = 0; i < Abas.Length; i++)
+        {
+            var chave = Abas[i].Chave;
+            var ativo = i == 0;
+            var btn = new Button
+            {
+                Text = Abas[i].Titulo,
+                BackgroundColor = ativo ? TemaNexus.SelSuave : Colors.Transparent,
+                TextColor = ativo ? TemaNexus.Prim : TemaNexus.Leve,
+                CornerRadius = 10,
+                FontSize = 12,
+                FontAttributes = FontAttributes.Bold,
+                Padding = 0,
+                HeightRequest = 44
+            };
+            btn.Clicked += (_, _) => IrParaAba(chave, null);
+            _tabBtns.Add(btn);
+            tabGrid.Add(btn, i, 0);
+        }
+
+        // Toast
+        _toastTexto = new Label { TextColor = Colors.White, FontSize = 13, FontAttributes = FontAttributes.Bold, VerticalOptions = LayoutOptions.Center };
+        _toast = new Border
+        {
+            IsVisible = false,
+            Opacity = 0,
+            BackgroundColor = TemaNexus.Navy,
+            StrokeThickness = 0,
+            StrokeShape = new RoundRectangle { CornerRadius = 10 },
+            Padding = new Thickness(14, 10),
+            Margin = new Thickness(16, 0, 16, 14),
+            VerticalOptions = LayoutOptions.End,
+            Content = new HorizontalStackLayout
+            {
+                Spacing = 10,
+                Children =
+                {
+                    new Label { Text = "✓", FontSize = 14, FontAttributes = FontAttributes.Bold, TextColor = Color.FromArgb("#4ADE80"), VerticalOptions = LayoutOptions.Center },
+                    _toastTexto
+                }
+            }
+        };
+
+        // Overlay de Bloqueio por Digital
+        _lblErroDigital = new Label { FontSize = 12.5, TextColor = Color.FromArgb("#FCA5A5"), HorizontalTextAlignment = TextAlignment.Center };
+        var btnDesbloquear = new Button
+        {
+            Text = "Desbloquear com digital",
+            BackgroundColor = TemaNexus.Prim,
+            TextColor = Colors.White,
+            CornerRadius = 10,
+            FontSize = 14.5,
+            FontAttributes = FontAttributes.Bold,
+            HeightRequest = 48,
+            Padding = new Thickness(24, 0)
+        };
+        btnDesbloquear.Clicked += async (_, _) => await TentarDesbloquearAsync();
+
+        _telaBloqueio = new Grid
+        {
+            IsVisible = false,
+            BackgroundColor = TemaNexus.Navy,
+            Children =
+            {
+                new VerticalStackLayout
+                {
+                    VerticalOptions = LayoutOptions.Center,
+                    HorizontalOptions = LayoutOptions.Center,
+                    Padding = 28,
+                    Spacing = 14,
+                    Children =
+                    {
+                        new Border
+                        {
+                            WidthRequest = 72, HeightRequest = 72,
+                            HorizontalOptions = LayoutOptions.Center,
+                            BackgroundColor = Color.FromArgb("#16233A"),
+                            Stroke = Color.FromArgb("#2A3B58"),
+                            StrokeThickness = 1,
+                            StrokeShape = new RoundRectangle { CornerRadius = 18 },
+                            Content = new Label { Text = "N", FontSize = 36, FontAttributes = FontAttributes.Bold, TextColor = Colors.White, HorizontalTextAlignment = TextAlignment.Center, VerticalTextAlignment = TextAlignment.Center }
+                        },
+                        new Label { Text = "Nexus Mobile bloqueado", FontSize = 21, FontAttributes = FontAttributes.Bold, TextColor = Colors.White, HorizontalTextAlignment = TextAlignment.Center },
+                        new Label { Text = "Confirme sua digital para acessar os dados da loja.", FontSize = 13, TextColor = Color.FromArgb("#94A3B8"), HorizontalTextAlignment = TextAlignment.Center },
+                        btnDesbloquear,
+                        _lblErroDigital
+                    }
+                }
+            }
+        };
+
+        var appGrid = new Grid
+        {
+            RowDefinitions =
+            {
+                new RowDefinition(GridLength.Auto),
+                new RowDefinition(1),
+                new RowDefinition(GridLength.Star),
+                new RowDefinition(1),
+                new RowDefinition(GridLength.Auto)
+            }
+        };
+        appGrid.Add(topoGrid, 0, 0);
+        appGrid.Add(new BoxView { HeightRequest = 1, Color = TemaNexus.Borda }, 0, 1);
+        appGrid.Add(new Grid { Children = { conteudoHost, _toast } }, 0, 2);
+        appGrid.Add(new BoxView { HeightRequest = 1, Color = TemaNexus.Borda }, 0, 3);
+        appGrid.Add(tabGrid, 0, 4);
+
+        Content = new Grid { Children = { appGrid, _telaBloqueio } };
+
+        // Só marca abas como sujas e redesenha SOMENTE a aba ativa (performance 120 fps!)
+        DadosLocais.DadosAlterados += () => MainThread.BeginInvokeOnMainThread(() =>
+        {
+            foreach (var (chave, _) in Abas) _abasSujas.Add(chave);
+            AtualizarAbaAtivaSeNecessario();
+            AtualizarCabecalhoSync();
+        });
+
+        _timerSync = Dispatcher.CreateTimer();
+        _timerSync.Interval = TimeSpan.FromSeconds(25);
+        _timerSync.Tick += async (_, _) => await SincronizarEmSegundoPlanoAsync();
+        _timerSync.Start();
+    }
+
+    public void BloquearAoRetomar()
+    {
+        if (!AjustesApp.ExigirDigital || _autenticando) return;
+        BloquearEPedirDigital();
+    }
+
+    private void BloquearEPedirDigital()
+    {
+        _bloqueado = true;
+        _lblErroDigital.Text = "";
+        _telaBloqueio.IsVisible = true;
+        Dispatcher.DispatchDelayed(TimeSpan.FromMilliseconds(180), async () => await TentarDesbloquearAsync());
+    }
+
+    private async Task TentarDesbloquearAsync()
+    {
+        if (!_bloqueado || _autenticando) return;
+        _autenticando = true;
+        try
+        {
+            var (ok, msg) = await BiometriaAndroid.AutenticarAsync();
+            if (ok)
+            {
+                _bloqueado = false;
+                _telaBloqueio.IsVisible = false;
+                _lblErroDigital.Text = "";
+            }
+            else
+            {
+                _lblErroDigital.Text = msg ?? "Toque no botão acima para tentar novamente.";
+            }
+        }
+        finally
+        {
+            _autenticando = false;
+        }
+    }
+
+    protected override void OnAppearing()
+    {
+        base.OnAppearing();
+        AtualizarCabecalhoSync();
+
+        if (AjustesApp.ExigirDigital && !_bloqueado && !_verificouAtualizacao)
+            BloquearEPedirDigital();
+
+        if (NuvemDaLoja.Entrou)
+            _ = SincronizarEmSegundoPlanoAsync();
+
+#if !DEBUG
+        _ = VerificarAtualizacaoAsync(manual: false);
+#endif
+    }
+
+    private void AtualizarAbaAtivaSeNecessario()
+    {
+        if (!_abasSujas.Remove(_abaAtual)) return;
+        switch (_abaAtual)
+        {
+            case "inicio": _inicioView.Atualizar(animarNumero: false); break;
+            case "vendas": _vendasView.Atualizar(); break;
+            case "estoque": _estoqueView.Atualizar(); break;
+            case "docs": _docsView.Atualizar(); break;
+            case "ajustes": _ajustesView.Atualizar(); break;
+        }
+    }
+
+    private void IrParaAba(string chave, string? filtroEstoque)
+    {
+        var idx = Array.FindIndex(Abas, a => a.Chave == chave);
+        if (idx < 0) return;
+
+        _abaAtual = chave;
+        _inicioView.IsVisible = chave == "inicio";
+        _vendasView.IsVisible = chave == "vendas";
+        _estoqueView.IsVisible = chave == "estoque";
+        _docsView.IsVisible = chave == "docs";
+        _ajustesView.IsVisible = chave == "ajustes";
+
+        for (int i = 0; i < _tabBtns.Count; i++)
+        {
+            var ativo = i == idx;
+            _tabBtns[i].BackgroundColor = ativo ? TemaNexus.SelSuave : Colors.Transparent;
+            _tabBtns[i].TextColor = ativo ? TemaNexus.Prim : TemaNexus.Leve;
+        }
+
+        if (chave == "estoque" && !string.IsNullOrEmpty(filtroEstoque))
+        {
+            _abasSujas.Remove("estoque");
+            _estoqueView.AplicarFiltro(filtroEstoque);
+        }
+        else
+        {
+            AtualizarAbaAtivaSeNecessario();
+        }
+    }
+
+    private void AtualizarCabecalhoSync()
+    {
+        if (NuvemDaLoja.Entrou)
+        {
+            _syncDot.Color = TemaNexus.Ok;
+            _btnFirebase.Text = "ERP ✓";
+            _btnFirebase.BackgroundColor = TemaNexus.OkSuave;
+            _btnFirebase.TextColor = TemaNexus.Ok;
+            _btnFirebase.BorderColor = TemaNexus.Ok;
+            var hora = DadosLocais.UltimaSincronizacao?.ToString("HH:mm") ?? "agora";
+            _lblSync.Text = $"ERP PDV Life · atualizado {hora}";
+        }
+        else
+        {
+            _syncDot.Color = TemaNexus.Aviso;
+            _btnFirebase.Text = "Firebase";
+            _btnFirebase.BackgroundColor = TemaNexus.Sel;
+            _btnFirebase.TextColor = TemaNexus.Prim;
+            _btnFirebase.BorderColor = TemaNexus.Prim;
+            _lblSync.Text = "Desconectado · toque em Firebase";
+        }
+    }
+
+    private async Task AbrirConectarErpAsync()
+    {
+        var modal = new ConectarErpPage();
+        await Navigation.PushModalAsync(modal);
+        var conectou = await modal.Conectou;
+        await Navigation.PopModalAsync();
+
+        AtualizarCabecalhoSync();
+        _ajustesView.Atualizar();
+        if (conectou)
+            MostrarToast("Conectado ao Firebase do ERP PDV Life!");
+    }
+
+    private async Task SincronizarManualAsync()
+    {
+        if (!NuvemDaLoja.Entrou) { await AbrirConectarErpAsync(); return; }
+        MostrarToast("Sincronizando com o ERP...");
+        var res = await LeitorErpFirebase.SincronizarAgoraAsync(notificarNovas: false);
+        MostrarToast(res.Sucesso ? res.Mensagem : $"Falha: {res.Mensagem}");
+        AtualizarCabecalhoSync();
+    }
+
+    private async Task SincronizarEmSegundoPlanoAsync()
+    {
+        if (!NuvemDaLoja.Entrou) return;
+        var res = await LeitorErpFirebase.SincronizarAgoraAsync(notificarNovas: true);
+        if (res.Sucesso && res.NovasVendas.Count > 0)
+        {
+            var ultima = res.NovasVendas[0];
+            MostrarToast($"Nova venda: {DadosLocais.FormatarMoeda(ultima.Total)} ({ultima.FormaPagamento})");
+        }
+        AtualizarCabecalhoSync();
+    }
+
+    private async void AbrirNovaVenda()
+    {
+        var modal = new NovaVendaPage();
+        await Navigation.PushModalAsync(modal);
+        var venda = await modal.Resultado;
+        await Navigation.PopModalAsync();
+
+        if (venda is null) return;
+        MostrarToast($"Venda #{venda.Id} registrada!");
+        await EnviarComprovanteVendaAsync(venda);
+    }
+
+    private async Task AbrirDetalhesVendaAsync(VendaMobile venda)
+    {
+        var msg = DadosLocais.MensagemComprovante(venda);
+        var enviar = await DisplayAlertAsync(
+            $"Venda #{venda.Id} · {DadosLocais.FormatarMoeda(venda.Total)}",
+            msg,
+            "Enviar PDF + mensagem",
+            "Fechar");
+
+        if (enviar)
+            await EnviarComprovanteVendaAsync(venda);
+    }
+
+    private async Task AbrirDetalhesProdutoAsync(ProdutoMobile p)
+    {
+        var grade = string.Join("\n", p.Grade.Select(kv => $"• Tamanho {kv.Key}: {kv.Value} un."));
+        var texto = $"Referência: {p.Referencia}\n" +
+                    $"Categoria: {p.Categoria}\n" +
+                    $"Preço: {DadosLocais.FormatarMoeda(p.PrecoVenda)} (Custo: {DadosLocais.FormatarMoeda(p.PrecoCusto)} · Margem: {p.MargemPercentual:0}%)\n" +
+                    $"Estoque total: {p.EstoqueTotal} un. (Mínimo: {p.EstoqueMinimo})\n" +
+                    (string.IsNullOrWhiteSpace(p.CodigoBarras) ? "" : $"Cód. barras: {p.CodigoBarras}\n") +
+                    $"\nGrade de tamanhos:\n{grade}";
+
+        await DisplayAlertAsync(p.Nome, texto, "Fechar");
+    }
+
+    private async Task EnviarComprovanteVendaAsync(VendaMobile venda)
+    {
+        try
+        {
+            await GeradorPdfAndroid.CompartilharComprovanteAsync(venda);
+            MostrarToast($"PDF oficial #{venda.Id} pronto!");
+        }
+        catch (Exception ex)
+        {
+            await DisplayAlertAsync("Erro ao gerar PDF", ex.Message, "OK");
+        }
+    }
+
+    private async Task EnviarRelatorioAsync(RelatorioMobile relatorio)
+    {
+        try
+        {
+            await GeradorPdfAndroid.CompartilharRelatorioAsync(relatorio);
+            MostrarToast($"PDF \"{relatorio.Titulo}\" pronto!");
+        }
+        catch (Exception ex)
+        {
+            await DisplayAlertAsync("Erro ao gerar PDF", ex.Message, "OK");
+        }
+    }
+
+    private async Task VerificarAtualizacaoAsync(bool manual)
+    {
+        if (!manual && _verificouAtualizacao) return;
+        _verificouAtualizacao = true;
+        try
+        {
+            using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(20) };
+            var atual = NexusLS.Core.Atualizacao.VersaoPrograma.TryParse(AppInfo.Current.VersionString, out var v) ? v : default;
+            var nova = await AtualizadorDoApp.VerificarAsync(http, atual);
+            if (nova is null)
+            {
+                if (manual) MostrarToast("Você já está na versão mais recente!");
+                return;
+            }
+            if (!await DisplayAlertAsync("Atualização do Nexus Mobile", $"Chegou a versão {nova.Versao}. Baixar e instalar agora?", "Atualizar", "Depois")) return;
+
+            using var longo = new HttpClient { Timeout = TimeSpan.FromMinutes(5) };
+            var arquivo = System.IO.Path.Combine(InstaladorDeApk.PastaDoDownload, AtualizadorDoApp.NomeDoApk);
+            await AtualizadorDoApp.BaixarAsync(longo, nova, arquivo);
+            if (!InstaladorDeApk.Instalar(arquivo))
+            {
+                await DisplayAlertAsync("Falta uma permissão", "Libere \"Instalar apps desconhecidos\" para o Nexus Mobile na tela que abriu, volte e abra o app de novo.", "OK");
+                _verificouAtualizacao = false;
+            }
+        }
+        catch (Exception erro)
+        {
+            if (manual) MostrarToast("Não consegui verificar atualizações agora.");
+            System.Diagnostics.Debug.WriteLine("atualização: " + erro.Message);
+        }
+    }
+
+    private async void MostrarToast(string texto)
+    {
+        _toastCts?.Cancel();
+        _toastCts = new CancellationTokenSource();
+        var ct = _toastCts.Token;
+
+        _toastTexto.Text = texto;
+        _toast.IsVisible = true;
+        await _toast.FadeToAsync(1, 160, Easing.CubicOut);
+
+        try { await Task.Delay(2300, ct); } catch (TaskCanceledException) { return; }
+
+        await _toast.FadeToAsync(0, 160, Easing.CubicOut);
+        _toast.IsVisible = false;
+    }
+}
