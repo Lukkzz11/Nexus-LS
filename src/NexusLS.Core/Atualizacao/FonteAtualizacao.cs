@@ -44,6 +44,45 @@ public class FonteGitHub : IFonteAtualizacao
     private static readonly TimeSpan DuracaoCacheRelease = TimeSpan.FromSeconds(60);
     private static readonly TimeSpan DuracaoCacheFalha = TimeSpan.FromSeconds(15);
 
+    /// <summary>
+    /// Pasta onde a última resposta de cada repositório fica guardada em disco (com o ETag). Com ela: pergunta "mudou?" ao GitHub
+    /// (resposta 304 não conta no limite de 60 por hora) e, se o limite estourar, usa a cópia de até um dia. Nulo = sem cache em disco.
+    /// </summary>
+    public static string? PastaPadraoDoCache { get; set; }
+
+    /// <summary>Pasta do cache só desta fonte (testes); nula usa <see cref="PastaPadraoDoCache"/>.</summary>
+    public string? PastaDoCache { get; init; }
+
+    private static readonly TimeSpan IdadeMaximaDoCacheEmDisco = TimeSpan.FromHours(24);
+
+    private sealed record CopiaDaRelease(string? ETag, DateTimeOffset SalvaEm, string Json);
+
+    private string? CaminhoDoCache() => (PastaDoCache ?? PastaPadraoDoCache) is { Length: > 0 } pasta
+        ? Path.Combine(pasta, "release-" + new string(_repositorio.Select(c => char.IsLetterOrDigit(c) || c is '-' or '_' ? c : '_').ToArray()) + ".json")
+        : null;
+
+    private CopiaDaRelease? LerCopia()
+    {
+        try
+        {
+            return CaminhoDoCache() is { } caminho && File.Exists(caminho) ? JsonSerializer.Deserialize<CopiaDaRelease>(File.ReadAllText(caminho)) : null;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException) { return null; }
+    }
+
+    private void GuardarCopia(string? etag, string json)
+    {
+        try
+        {
+            if (CaminhoDoCache() is not { } caminho) return;
+            Directory.CreateDirectory(Path.GetDirectoryName(caminho)!);
+            var tmp = caminho + ".tmp";
+            File.WriteAllText(tmp, JsonSerializer.Serialize(new CopiaDaRelease(etag, DateTimeOffset.UtcNow, json)));
+            File.Move(tmp, caminho, overwrite: true);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { /* sem cache em disco: só perde a economia */ }
+    }
+
     private readonly HttpClient _http;
     private readonly string _repositorio;
     private readonly string _nomeDoExecutavel;
@@ -99,8 +138,16 @@ public class FonteGitHub : IFonteAtualizacao
         using var pedido = new HttpRequestMessage(HttpMethod.Get, $"https://api.github.com/repos/{_repositorio}/releases/latest");
         pedido.Headers.UserAgent.ParseAdd("NexusLS-Atualizador");
         pedido.Headers.Accept.ParseAdd("application/vnd.github+json");
+        var copia = LerCopia();
+        if (copia?.ETag is { Length: > 0 } etagGuardado && System.Net.Http.Headers.EntityTagHeaderValue.TryParse(etagGuardado, out var condicao))
+            pedido.Headers.IfNoneMatch.Add(condicao);
 
         using var resposta = await _http.SendAsync(pedido).ConfigureAwait(false);
+        if (resposta.StatusCode == HttpStatusCode.NotModified && copia is not null)
+        {
+            GuardarCopia(copia.ETag, copia.Json);   // renova a data: continua valendo como "visto agora"
+            return copia.Json;
+        }
         if (resposta.StatusCode == HttpStatusCode.NotFound) return null; // repositório sem nenhuma versão publicada
         if (resposta.StatusCode is HttpStatusCode.Forbidden or HttpStatusCode.TooManyRequests)
         {
@@ -108,10 +155,14 @@ public class FonteGitHub : IFonteAtualizacao
             // descobrimos a versão pelo redirecionamento de /releases/latest e montamos o mesmo JSON.
             var viaWeb = await JsonPelaPaginaWebAsync().ConfigureAwait(false);
             if (viaWeb is not null) return viaWeb;
+            // Sem o plano B também: a cópia guardada (de até um dia) é melhor que nenhuma resposta.
+            if (copia is not null && DateTimeOffset.UtcNow - copia.SalvaEm <= IdadeMaximaDoCacheEmDisco) return copia.Json;
             throw new RegraDeAtualizacaoException("O GitHub limitou temporariamente as consultas neste IP (limite por hora). Aguarde alguns minutos e tente novamente.");
         }
         resposta.EnsureSuccessStatusCode();
-        return await resposta.Content.ReadAsStringAsync().ConfigureAwait(false);
+        var corpo = await resposta.Content.ReadAsStringAsync().ConfigureAwait(false);
+        GuardarCopia(resposta.Headers.ETag?.ToString(), corpo);
+        return corpo;
     }
 
     /// <summary>Plano B sem limite: lê a tag em <c>github.com/{repo}/releases/latest</c> e monta o JSON no formato da API.</summary>

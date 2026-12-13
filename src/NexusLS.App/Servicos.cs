@@ -185,6 +185,8 @@ public sealed class ContainerDeServicos
         Limpeza = new(fabrica,
             async () => (await Backup.FazerAsync(NexusLS.Core.Backup.MotivoBackup.PreLimpeza)).Caminho);
         Retencao = new(fabrica);
+        // Guarda a última resposta do GitHub em disco: pergunta "mudou?" (não gasta o limite por hora) e usa a cópia se o limite estourar.
+        NexusLS.Core.Atualizacao.FonteGitHub.PastaPadraoDoCache = System.IO.Path.Combine(NexusLS.Core.Data.PastasDoUsuario.LocalAppData, "NexusLS", "cache-releases");
         Firebase = new(NexusLS.Core.Sincronizacao.Firebase.ConfiguracaoFirebaseStore.CaminhoPadrao(), new NexusLS.App.Seguranca.ProtetorDpapi());
         SincronizacaoRepo = new(fabrica);
         DestinoCatalogo = new NexusLS.Core.Sincronizacao.Firebase.DestinoFirestoreConfiguravel(Firebase, _httpFirebase);
