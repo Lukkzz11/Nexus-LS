@@ -795,7 +795,31 @@ public partial class MainWindow
         await VerificarLojaOnlineNuvemAsync(silencioso: false);
     }
 
-    private async void BtnVerificarTudo_Click(object sender, RoutedEventArgs e)
+    private async void BtnVerificarTudo_Click(object sender, RoutedEventArgs e) => await VerificarTudoAsync();
+
+    private DispatcherTimer? _timerVerificacaoAutomatica;
+
+    /// <summary>Quanto tempo o Hub espera para conferir sozinho de novo (o cache em disco do GitHub evita gastar o limite).</summary>
+    private static readonly TimeSpan IntervaloDaVerificacaoAutomatica = TimeSpan.FromMinutes(15);
+
+    /// <summary>
+    /// Verificação automática (pedido de 13/12/2026): além da conferência ao abrir, o Hub confere sozinho a cada 15 minutos e
+    /// quando a janela volta ao foco depois de um tempo parada. O botão "Verificar agora" continua para forçar.
+    /// </summary>
+    private void LigarVerificacaoAutomatica()
+    {
+        _timerVerificacaoAutomatica = new DispatcherTimer { Interval = IntervaloDaVerificacaoAutomatica };
+        _timerVerificacaoAutomatica.Tick += async (_, _) => await VerificarTudoAsync();
+        _timerVerificacaoAutomatica.Start();
+        Activated += async (_, _) =>
+        {
+            // Sem verificação ainda = o Hub acabou de abrir e a conferência da abertura está rodando: não repete.
+            if (_ultimaVerificacao is not { } q || DateTime.Now - q < TimeSpan.FromMinutes(5)) return;
+            await VerificarTudoAsync();
+        };
+    }
+
+    private async Task VerificarTudoAsync()
     {
         if (_verificandoTudo) return;
         _verificandoTudo = true;
