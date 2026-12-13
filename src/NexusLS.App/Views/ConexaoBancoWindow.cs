@@ -36,6 +36,8 @@ public sealed class ConexaoBancoWindow : Window
     private readonly Button _testar = new() { Content = "Testar conexão", Padding = new Thickness(16, 8, 16, 8), MinWidth = 140, HorizontalAlignment = HorizontalAlignment.Left };
     private readonly TextBlock _erpAviso = new() { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 10, 0, 0), MinHeight = 20 };
     private readonly CheckBox _erpGravar = new() { Content = "Manter este PC e o ERP da loja sincronizados (enviar o que eu fizer aqui)", Margin = new Thickness(0, 4, 0, 6) };
+    private readonly Button _importarErp = new() { Content = "Trazer dados do ERP agora", Padding = new Thickness(16, 8, 16, 8), MinWidth = 140, HorizontalAlignment = HorizontalAlignment.Left };
+    private readonly TextBlock _importarAviso = new() { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 10, 0, 0), MinHeight = 20 };
     private readonly CheckBox _erpTeste = new() { Content = "Modo teste: este PC está só testando (nada vai para o ERP)", Margin = new Thickness(0, 0, 0, 6) };
     private readonly TextBlock _erpGravarAviso = new() { TextWrapping = TextWrapping.Wrap, FontSize = 12, Opacity = 0.8, Margin = new Thickness(0, 0, 0, 8),
         Text = "Atenção: isto grava no banco REAL da loja. Testes feitos neste PC também vão para lá; para só testar, deixe desmarcado. O Nexus só cria vendas novas (nunca sobrescreve), baixa o estoque e atualiza só o cadastro de clientes e produtos." };
@@ -93,6 +95,7 @@ public sealed class ConexaoBancoWindow : Window
         _conta.Visibility = Visibility.Collapsed; // a escolha agora é pelos cartões de cima (8.14); a lista fica por trás
 
         _testar.SetResourceReference(StyleProperty, "BotaoPrimario");
+        _importarErp.SetResourceReference(StyleProperty, "BotaoPrimario");
         foreach (var b in new[] { _enviarErp, _parear, _parearErp, _colar })
         {
             b.SetResourceReference(StyleProperty, "BotaoSecundario");
@@ -119,6 +122,11 @@ public sealed class ConexaoBancoWindow : Window
                 _erpGravar, _erpTeste,
                 Texto("Vendas, clientes e ajustes feitos com o modo teste ligado nunca sobem ao ERP, nem depois de desligar. O que já existia aqui antes de ligar a sincronização também não sobe."),
                 _erpGravarAviso, _enviarErp),
+            Cartao(
+                Secao("3. Trazer os dados do ERP para este PC"),
+                Texto("Clique uma vez, depois de entrar no passo 1. O Nexus guarda uma cópia de segurança e traz clientes, produtos, estoque e vendas. Depois disso a busca fica sozinha, a cada 1 minuto."),
+                _importarErp,
+                _importarAviso),
             Cartao(
                 Secao("Celular (Nexus Mobile)"),
                 Texto("Mostra um QR Code. No celular, entre com o e-mail e a senha do ERP. O celular só consulta."),
@@ -244,6 +252,7 @@ public sealed class ConexaoBancoWindow : Window
             }
         };
         _enviarErp.Click += async (_, _) => await EnviarAoErpAsync();
+        _importarErp.Click += async (_, _) => await ImportarDoErpAsync();
         _testar.Click += async (_, _) => await TestarAsync();
     }
 
@@ -429,6 +438,39 @@ public sealed class ConexaoBancoWindow : Window
             Mensagem(_erpAviso, ex.Message, erro: true);
         }
         finally { _enviarErp.IsEnabled = true; }
+    }
+
+    /// <summary>Traz do ERP o que mudou (com cópia de segurança antes). É o ponto de partida da busca automática.</summary>
+    private async Task ImportarDoErpAsync()
+    {
+        if (_contaErp is null || _erp is null) { Mensagem(_importarAviso, "A importação não está disponível aqui.", erro: true); return; }
+        _importarErp.IsEnabled = false;
+        try
+        {
+            SalvarErp(completarComPadrao: true);
+            Mensagem(_importarAviso, "Conferindo a conta do ERP...", erro: false);
+            if (!await _contaErp.RestaurarAsync())
+            {
+                Mensagem(_importarAviso, "Entre primeiro no passo 1 (e-mail, senha e Testar conexão).", erro: true);
+                return;
+            }
+            Mensagem(_importarAviso, "Fazendo uma cópia de segurança...", erro: false);
+            await NexusLS.Core.Backup.CopiaAntesDeImportar.ExecutarAsync();
+            Mensagem(_importarAviso, "Lendo o ERP...", erro: false);
+            await ImportadorErp.TravaImportacao.WaitAsync();
+            ResultadoImportacaoErp r;
+            try { r = await App.Servicos.CriarImportadorErp().ImportarAsync(default, new Progress<string>(m => Mensagem(_importarAviso, m, erro: false))); }
+            finally { ImportadorErp.TravaImportacao.Release(); }
+            _salvou = true;
+            Mensagem(_importarAviso, r.Novos + r.Atualizados == 0
+                ? $"Pronto. O ERP não tinha nada novo ({r.Leituras} documentos lidos). A busca automática já pode funcionar."
+                : $"Pronto. Vieram {r.Novos} novo(s) e {r.Atualizados} atualizado(s) do ERP.", erro: false);
+        }
+        catch (Exception ex) when (ex is RegraDeNegocioException or FalhaLoginException or FalhaDestinoException)
+        {
+            Mensagem(_importarAviso, ex.Message, erro: true);
+        }
+        finally { _importarErp.IsEnabled = true; }
     }
 
     private async Task TestarAsync()
