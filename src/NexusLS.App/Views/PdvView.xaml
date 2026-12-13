@@ -1111,30 +1111,54 @@
                     <!-- segunda fileira: dá para descer até ela com a seta para baixo -->
                     <UniformGrid Columns="2" Margin="0,2,0,0">
                         <Border x:Name="BtWhats" Margin="5" Padding="8" CornerRadius="8" BorderThickness="2" Cursor="Hand"
-                                BorderBrush="{DynamicResource CorBorda}" Background="{DynamicResource CorPainel}"
                                 MouseLeftButtonUp="Whats_Click" DataContext="{Binding OpcoesSucessoExtras[0]}">
-                            <TextBlock Text="{Binding Texto}" FontSize="15" FontWeight="SemiBold" TextAlignment="Center" Foreground="{DynamicResource CorTexto}" />
+                            <TextBlock Text="{Binding Texto}" FontSize="15" FontWeight="SemiBold" TextAlignment="Center">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock">
+                                        <Setter Property="Foreground" Value="{DynamicResource CorTexto}" />
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding Selecionada}" Value="True">
+                                                <Setter Property="Foreground" Value="{DynamicResource CorSobrePrimaria}" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
                             <Border.Style>
                                 <Style TargetType="Border">
+                                    <Setter Property="BorderBrush" Value="{DynamicResource CorBorda}" />
+                                    <Setter Property="Background" Value="{DynamicResource CorPainel}" />
                                     <Style.Triggers>
                                         <DataTrigger Binding="{Binding Selecionada}" Value="True">
                                             <Setter Property="BorderBrush" Value="{DynamicResource CorPrimaria}" />
-                                            <Setter Property="Background" Value="{DynamicResource CorSelecao}" />
+                                            <Setter Property="Background" Value="{DynamicResource CorPrimaria}" />
                                         </DataTrigger>
                                     </Style.Triggers>
                                 </Style>
                             </Border.Style>
                         </Border>
                         <Border x:Name="BtPresente" Margin="5" Padding="8" CornerRadius="8" BorderThickness="2" Cursor="Hand"
-                                BorderBrush="{DynamicResource CorBorda}" Background="{DynamicResource CorPainel}"
                                 MouseLeftButtonUp="Presente_Click" DataContext="{Binding OpcoesSucessoExtras[1]}">
-                            <TextBlock Text="{Binding Texto}" FontSize="15" FontWeight="SemiBold" TextAlignment="Center" Foreground="{DynamicResource CorTexto}" />
+                            <TextBlock Text="{Binding Texto}" FontSize="15" FontWeight="SemiBold" TextAlignment="Center">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock">
+                                        <Setter Property="Foreground" Value="{DynamicResource CorTexto}" />
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding Selecionada}" Value="True">
+                                                <Setter Property="Foreground" Value="{DynamicResource CorSobrePrimaria}" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
                             <Border.Style>
                                 <Style TargetType="Border">
+                                    <Setter Property="BorderBrush" Value="{DynamicResource CorBorda}" />
+                                    <Setter Property="Background" Value="{DynamicResource CorPainel}" />
                                     <Style.Triggers>
                                         <DataTrigger Binding="{Binding Selecionada}" Value="True">
                                             <Setter Property="BorderBrush" Value="{DynamicResource CorPrimaria}" />
-                                            <Setter Property="Background" Value="{DynamicResource CorSelecao}" />
+                                            <Setter Property="Background" Value="{DynamicResource CorPrimaria}" />
                                         </DataTrigger>
                                     </Style.Triggers>
                                 </Style>

@@ -108,6 +108,10 @@ public sealed class CapturaDeTelas : IDisposable
         Capturador.Salvar(vm, Path.Combine(saida, "10-sucesso.png"));
         Capturador.Rodar(() => vm.SucessoTrocoCliente = "R$ 50,00"); // em dinheiro: o troco grande (8.3)
         Capturador.Salvar(vm, Path.Combine(saida, "10b-sucesso-troco.png"));
+        Tecla(ComandoTecla.Baixo); // desce para "Cupom de presente": o azulejo de baixo também fica azul
+        Capturador.Salvar(vm, Path.Combine(saida, "10c-sucesso-presente-selecionado.png"));
+        Tecla(ComandoTecla.Esquerda);
+        Capturador.Salvar(vm, Path.Combine(saida, "10d-sucesso-whatsapp-selecionado.png"));
     }
 
     [Fact]
