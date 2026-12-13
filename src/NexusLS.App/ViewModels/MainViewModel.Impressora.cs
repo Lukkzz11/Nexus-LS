@@ -38,6 +38,13 @@ public partial class MainViewModel
         try
         {
             var config = await _servicos.Configuracao.ObterAsync();
+            if (config.NaoImprimeComprovantes)
+            {
+                ImpressoraOk = true;
+                ImpressoraTitulo = "Impressora: desligada";
+                ImpressoraDetalhe = "Não imprime comprovantes (Configurações › Loja)";
+                return;
+            }
             var situacao = await Task.Run(() => ImpressoraWindows.Consultar(config.ImpressoraCupom));
             AplicarImpressora(situacao);
         }

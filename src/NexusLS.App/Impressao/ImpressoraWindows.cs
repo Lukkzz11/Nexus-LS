@@ -68,6 +68,7 @@ public class ImpressoraWindows : IImpressoraCupom
 
     private static Task Enviar(string texto, ConfiguracaoLoja loja, string? codigo)
     {
+        if (loja.NaoImprimeComprovantes) return Task.CompletedTask; // a loja escolheu não imprimir comprovantes
         var dispatcher = Application.Current?.Dispatcher
             ?? throw new InvalidOperationException("A impressão só funciona com o programa aberto.");
 

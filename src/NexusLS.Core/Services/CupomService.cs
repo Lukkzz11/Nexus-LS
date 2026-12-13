@@ -103,7 +103,7 @@ public class CupomService
             try { await GuardarPdfNaGavetaAsync(vendaId); }
             catch (Exception ex) { Diagnostico.RegistroDeLog.Erro("Não foi possível guardar o PDF do cupom na gaveta.", ex); }
         }
-        if (!loja.ImprimirCupomAoFinalizar) return false;
+        if (loja.NaoImprimeComprovantes || !loja.ImprimirCupomAoFinalizar) return false;
 
         await ImprimirAsync(vendaId);
         return true;

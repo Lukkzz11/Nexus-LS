@@ -15,6 +15,14 @@ public class ConfiguracaoLoja
     /// <summary>Nome da impressora do Windows que imprime o cupom. Vazio = a impressora padrão do Windows.</summary>
     public string? ImpressoraCupom { get; set; }
 
+    /// <summary>
+    /// Valor especial da "impressora": a loja não imprime comprovantes (nem sozinho, nem ao reimprimir). Aparece na lista de
+    /// impressoras de Configurações; o cupom continua sendo guardado em PDF na gaveta, se estiver ligado.
+    /// </summary>
+    public const string SemImpressora = "Não imprimir comprovantes";
+
+    public bool NaoImprimeComprovantes => string.Equals(ImpressoraCupom, SemImpressora, StringComparison.Ordinal);
+
     /// <summary>Quantos caracteres cabem numa linha do cupom (32 = bobina de 58 mm, 42 ou 48 = bobina de 80 mm).</summary>
     public int LarguraCupom { get; set; } = 42;
 
