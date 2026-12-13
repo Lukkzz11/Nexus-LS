@@ -35,14 +35,14 @@ public sealed class ConexaoBancoWindow : Window
     private readonly TextBlock _erpChaveEstado = new() { FontSize = 11, Opacity = 0.7, Margin = new Thickness(0, -6, 0, 10), TextWrapping = TextWrapping.Wrap };
     private readonly Button _testar = new() { Content = "Testar conexão", Padding = new Thickness(16, 8, 16, 8), MinWidth = 140, HorizontalAlignment = HorizontalAlignment.Left };
     private readonly TextBlock _erpAviso = new() { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 10, 0, 0), MinHeight = 20 };
-    private readonly CheckBox _erpReceber = new() { Content = "Receber dados do Firebase (trazer o que os outros PCs fizerem, sempre que houver internet)", Margin = new Thickness(0, 4, 0, 6) };
-    private readonly CheckBox _erpGravar = new() { Content = "Enviar dados para o Firebase (deixar a nuvem atualizada com o que eu fizer aqui)", Margin = new Thickness(0, 4, 0, 6) };
-    private readonly CheckBox _erpHistorico = new() { Content = "Enviar também tudo o que já existe neste PC (histórico: vendas, clientes, produtos)", Margin = new Thickness(0, 0, 0, 6) };
+    private readonly CheckBox _erpReceber = new() { Content = new TextBlock { Text = "Receber dados do Firebase (trazer o que os outros PCs fizerem, sempre que houver internet)", TextWrapping = TextWrapping.Wrap }, Margin = new Thickness(0, 4, 0, 6) };
+    private readonly CheckBox _erpGravar = new() { Content = new TextBlock { Text = "Enviar dados para o Firebase (deixar a nuvem atualizada com o que eu fizer aqui)", TextWrapping = TextWrapping.Wrap }, Margin = new Thickness(0, 4, 0, 6) };
+    private readonly CheckBox _erpHistorico = new() { Content = new TextBlock { Text = "Enviar também tudo o que já existe neste PC (histórico: vendas, clientes, produtos)", TextWrapping = TextWrapping.Wrap }, Margin = new Thickness(0, 0, 0, 6) };
     private readonly Button _importarErp = new() { Content = "Trazer dados do ERP agora", Padding = new Thickness(16, 8, 16, 8), MinWidth = 140, HorizontalAlignment = HorizontalAlignment.Left };
     private readonly TextBlock _importarAviso = new() { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 10, 0, 0), MinHeight = 20 };
-    private readonly CheckBox _erpTeste = new() { Content = "Modo teste: este PC está só testando (nada vai para o ERP)", Margin = new Thickness(0, 0, 0, 6) };
+    private readonly CheckBox _erpTeste = new() { Content = new TextBlock { Text = "Modo teste: este PC está só testando (nada vai para o ERP)", TextWrapping = TextWrapping.Wrap }, Margin = new Thickness(0, 0, 0, 6) };
     private readonly TextBlock _erpGravarAviso = new() { TextWrapping = TextWrapping.Wrap, FontSize = 12, Opacity = 0.8, Margin = new Thickness(0, 0, 0, 8),
-        Text = "Atenção: isto grava no banco REAL da loja. Testes feitos neste PC também vão para lá; para só testar, deixe desmarcado. O Nexus só cria vendas novas (nunca sobrescreve), baixa o estoque e atualiza só o cadastro de clientes e produtos." };
+        Text = "Atenção: isto grava no banco REAL da loja. Para só testar neste PC, deixe desmarcado ou ligue o Modo teste. O Nexus só cria vendas novas (nunca sobrescreve), baixa o estoque e atualiza só o cadastro de clientes e produtos." };
     private readonly Button _enviarErp = new() { Content = "Enviar tudo ao ERP agora", Padding = new Thickness(16, 8, 16, 8), MinWidth = 140, HorizontalAlignment = HorizontalAlignment.Left };
     private readonly Button _parear = new() { Content = "Parear o celular (QR)", Padding = new Thickness(14, 7, 14, 7), HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 4, 0, 0) };
     private readonly Button _parearErp = new() { Content = "Parear o celular (QR)", Padding = new Thickness(14, 7, 14, 7), HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 4, 0, 10) };
