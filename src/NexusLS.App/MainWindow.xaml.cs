@@ -159,7 +159,7 @@ public partial class MainWindow : FluentWindow
                 RegistroDeLog.Falha("consultar o caixa ao fechar", erro);
             }
         };
-        vm.AbrirConexaoBanco = () => new Views.ConexaoBancoWindow(App.Servicos.Firebase, App.Servicos.Operacional) { Owner = this }.ShowDialog() == true;
+        vm.AbrirConexaoBanco = () => { new Views.ConexaoBancoWindow(App.Servicos.Firebase, App.Servicos.Operacional) { Owner = this }.ShowDialog(); return true; };   // sempre confere de novo: fechar pelo X depois de salvar também vale
         vm.AtualizarBanco();
 
         // Só depois da janela desenhada: no Loaded ela ainda está invisível, e a caixa de avisos (que pertence a ela)
