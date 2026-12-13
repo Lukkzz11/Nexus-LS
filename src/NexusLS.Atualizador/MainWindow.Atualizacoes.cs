@@ -126,7 +126,7 @@ public partial class MainWindow
             TxtStatusGeral.Text = "Download concluído e conferido com assinatura SHA-256.";
             tarefa.Etapa("Instalando…");
 
-            if (!FecharProcessoSeguro("NexusLS"))
+            if (!await FecharProcessoSeguroAsync("NexusLS"))
             {
                 AvisarQueNaoFechou("Nexus LS");
                 return;
@@ -136,7 +136,7 @@ public partial class MainWindow
             if (File.Exists(exeAlvo))
             {
                 var backup = Path.Combine(Path.GetDirectoryName(exeAlvo)!, "NexusLS.anterior.exe");
-                File.Copy(exeAlvo, backup, overwrite: true);
+                await Task.Run(() => File.Copy(exeAlvo, backup, overwrite: true)); // centenas de MB: fora da thread da tela
             }
 
             var conferencia = await Task.Run(() => ArrumarInstalacao.TrocarEConferir(exeAlvo, arquivoBaixado));
@@ -348,7 +348,7 @@ public partial class MainWindow
             TxtStatusGeral.Text = "Download do Nexus Etiquetas concluído com verificação SHA-256.";
             tarefa.Etapa("Instalando…");
 
-            if (!FecharProcessoSeguro("NexusBarTender"))
+            if (!await FecharProcessoSeguroAsync("NexusBarTender"))
             {
                 AvisarQueNaoFechou("Nexus Etiquetas");
                 return;
@@ -360,7 +360,7 @@ public partial class MainWindow
             if (File.Exists(exeAlvo))
             {
                 var backup = Path.Combine(Path.GetDirectoryName(exeAlvo)!, "NexusBarTender.anterior.exe");
-                File.Copy(exeAlvo, backup, overwrite: true);
+                await Task.Run(() => File.Copy(exeAlvo, backup, overwrite: true));
             }
 
             var conferencia = await Task.Run(() => ArrumarInstalacao.TrocarEConferir(exeAlvo, arquivoBaixado));
@@ -466,6 +466,45 @@ public partial class MainWindow
     /// encerrar o Nexus à força no meio de uma gravação é justamente o que estraga o banco. Se ele não
     /// fechar (por exemplo, com o caixa aberto, que o programa bloqueia de propósito), o chamador avisa e desiste.
     /// </summary>
+    /// <summary>
+    /// O mesmo que <see cref="FecharProcessoSeguro"/>, mas esperando de verdade (sem girar o laço de mensagens da janela):
+    /// durante a atualização nada na tela reage a clique ou timer no meio da troca. Mais: se o programa recusar o
+    /// fechamento normal (ex.: caixa aberto), depois de 4 s ele recebe o sinal de "feche para atualizar".
+    /// </summary>
+    private static async Task<bool> FecharProcessoSeguroAsync(string nomeDoProcesso)
+    {
+        var processos = Process.GetProcessesByName(nomeDoProcesso);
+        if (processos.Length == 0) return true;
+        foreach (var p in processos)
+        {
+            try { p.CloseMainWindow(); }
+            catch (Exception ex) { NexusLS.Core.Diagnostico.RegistroDeLog.Falha($"pedir para fechar {nomeDoProcesso}", ex); }
+        }
+        var inicio = DateTime.UtcNow;
+        var sinalEnviado = false;
+        while (DateTime.UtcNow - inicio < TimeSpan.FromSeconds(20))
+        {
+            if (!sinalEnviado && DateTime.UtcNow - inicio > TimeSpan.FromSeconds(4))
+            {
+                sinalEnviado = true;
+                try { if (EventWaitHandle.TryOpenExisting(@"Local\NexusLS.FecharParaAtualizar", out var sinal)) { sinal.Set(); sinal.Dispose(); } }
+                catch (Exception ex) { NexusLS.Core.Diagnostico.RegistroDeLog.Falha("pedir ao Nexus que feche para atualizar", ex); }
+            }
+            var vivos = 0;
+            foreach (var p in processos)
+            {
+                try { if (!p.HasExited) vivos++; } catch (Exception) { }
+            }
+            if (vivos == 0) return true;
+            await Task.Delay(300);
+        }
+        foreach (var p in processos)
+        {
+            try { if (!p.HasExited) return false; } catch (Exception) { }
+        }
+        return true;
+    }
+
     private static bool FecharProcessoSeguro(string nomeDoProcesso)
     {
         var processos = Process.GetProcessesByName(nomeDoProcesso);

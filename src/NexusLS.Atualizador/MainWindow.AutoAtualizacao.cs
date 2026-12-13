@@ -36,7 +36,9 @@ public partial class MainWindow
 
             await Dispatcher.InvokeAsync(() =>
             {
-                JanelaDialogo.Mostrar("Nexus Hub Atualizado", $"O Nexus Hub foi atualizado para a versão {res.Nova.Versao} e será reiniciado agora.", TipoDialogo.Sucesso, this);
+                // Sem janela que trava no meio: o Hub novo abre e o antigo sai em seguida. A vez de "um Hub só" é
+                // liberada ANTES de abrir o novo, assim ele não precisa "chamar" este (o que fazia a janela aparecer de novo).
+                App.LiberarInstancia();
                 Process.Start(new ProcessStartInfo(meuExe) { UseShellExecute = true });
                 SairDeVez();
             });
