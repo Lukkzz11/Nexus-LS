@@ -1,4 +1,4 @@
-﻿using System.Globalization;
+using System.Globalization;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Text;
@@ -10,7 +10,7 @@ namespace NexusLS.Android.Servicos;
 
 /// <summary>
 /// Lê produtos e vendas direto do Firebase do ERP PDV Life pela API REST do Firestore.
-/// REGRA DE OURO: SOMENTE LEITURA (apenas :runQuery). Nunca grava, edita nem apaga nada no ERP.
+/// Aqui é SOMENTE LEITURA (apenas :runQuery). A única escrita do celular no ERP é a venda, em EnviadorDeVenda.
 /// </summary>
 public static class LeitorErpFirebase
 {
@@ -90,6 +90,9 @@ public static class LeitorErpFirebase
             Trava.Release();
         }
     }
+
+    /// <summary>Venda que este celular acabou de enviar: não vira notificação de "nova venda" na próxima leitura.</summary>
+    public static void MarcarVendaPropria(string docId) => VendasConhecidas.Add(docId);
 
     public static void ResetarEstado()
     {
@@ -209,7 +212,8 @@ public static class LeitorErpFirebase
             (decimal)Numero(c["custoUnitario"]),
             Math.Max(1, (int)Math.Round(Numero(c["estoqueMinimo"]))),
             0,
-            grade);
+            grade,
+            doc.Id);
     }
 
     private static VendaMobile? ConverterVenda(string docId, JsonObject c)
@@ -222,7 +226,9 @@ public static class LeitorErpFirebase
         if (c["infoPagamento"] is JsonObject info && info["partes"] is JsonArray partes && partes.Count > 1)
             forma = "Dividido: " + string.Join(" + ", partes.OfType<JsonObject>().Select(pt => TraduzirForma(Texto(pt, "forma"))).Distinct());
         var clienteNome = (c["cliente"] as JsonObject) is { } cli ? Texto(cli, "nome") : Texto(c, "clienteNome");
-        var origem = string.Equals(Texto(c, "origem"), "nexus-ls", StringComparison.OrdinalIgnoreCase) ? "Nexus PC" : "ERP Loja";
+        var origemTxt = Texto(c, "origem");
+        var origem = string.Equals(origemTxt, "nexus-ls", StringComparison.OrdinalIgnoreCase) ? "Nexus PC"
+            : string.Equals(origemTxt, "nexus-mobile", StringComparison.OrdinalIgnoreCase) ? "Celular" : "ERP Loja";
 
         var itens = new List<ItemVendaMobile>();
         if (c["itens"] is JsonArray arr)
