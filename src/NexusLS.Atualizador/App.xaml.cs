@@ -86,4 +86,10 @@ public partial class App : Application
     }
 
     private static InstanciaUnica? _instancia;
+
+    /// <summary>Solta a vez de "um Hub só" (usado ao reiniciar para atualizar o próprio Hub).</summary>
+    public static void LiberarInstancia()
+    {
+        try { _instancia?.Dispose(); _instancia = null; } catch (Exception) { }
+    }
 }
