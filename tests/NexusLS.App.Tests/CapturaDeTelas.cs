@@ -313,6 +313,9 @@ internal static class Capturador
         return tela;
     }
 
+    public static void SalvarClientes(ClientesViewModel vm, string caminho, int largura = 1400, int altura = 820) =>
+        Desenhar(() => new ClientesView { DataContext = vm }, caminho, largura, altura);
+
     public static void SalvarCatalogoOnline(CatalogoOnlineViewModel vm, string caminho, int largura = 1400, int altura = 1500) =>
         Desenhar(() => new CatalogoOnlineView { DataContext = vm }, caminho, largura, altura);
 

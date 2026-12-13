@@ -232,6 +232,7 @@
     <UserControl.InputBindings>
         <KeyBinding Key="N" Modifiers="Ctrl" Command="{Binding AbrirNovoClienteCommand}" />
         <KeyBinding Key="S" Modifiers="Ctrl" Command="{Binding SalvarCommand}" />
+        <KeyBinding Key="Escape" Command="{Binding FecharFichaGrandeCommand}" />
     </UserControl.InputBindings>
 
     <Grid>
@@ -281,7 +282,8 @@
 
                     <Grid Grid.Row="1">
                         <DataGrid Style="{StaticResource GradeLista}" RowStyle="{StaticResource LinhaLista}" ItemsSource="{Binding Linhas}"
-                                  SelectedItem="{Binding LinhaSelecionada, Mode=TwoWay}" AutomationProperties.Name="Lista de clientes">
+                                  SelectedItem="{Binding LinhaSelecionada, Mode=TwoWay}" AutomationProperties.Name="Lista de clientes"
+                                  MouseDoubleClick="ListaClientes_DoubleClick" PreviewKeyDown="ListaClientes_KeyDown">
                             <DataGrid.Columns>
                                 <DataGridTemplateColumn Header="Cliente" Width="2*">
                                     <DataGridTemplateColumn.CellTemplate>
@@ -426,6 +428,7 @@
                                 <TextBlock Text="Receber" />
                             </StackPanel>
                         </Button>
+                        <Button Content="Ficha completa" Style="{StaticResource AcaoFicha}" Command="{Binding AbrirFichaGrandeCommand}" ToolTip="Abre a ficha grande: compras, relatório e anotações (ou dê dois cliques no cliente)." />
                         <Button Content="Vender para este cliente" Style="{StaticResource AcaoFicha}" Command="{Binding VenderCommand}"
                                 Visibility="{Binding PodeVender, Converter={StaticResource BoolVis}}" />
                         <Button Content="PDF…" Style="{StaticResource AcaoFicha}" ToolTip="Ficha, extrato da conta ou lembrete de pagamento em PDF."
@@ -764,6 +767,268 @@
                             </Grid>
                         </TabItem>
                     </TabControl>
+                </Grid>
+            </Border>
+        </Grid>
+
+        <!-- ===================== Ficha grande do cliente ===================== -->
+        <Grid Background="{DynamicResource CorSobreposicao}" Panel.ZIndex="9"
+              Visibility="{Binding FichaGrandeAberta, Converter={StaticResource BoolVis}}">
+            <Border Style="{StaticResource Painel}" Padding="0" Margin="40,24" MaxWidth="1120"
+                    HorizontalAlignment="Stretch" VerticalAlignment="Stretch">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+                    <Border Style="{StaticResource BarraTitulo}">
+                        <Grid>
+                            <TextBlock Text="Ficha do cliente" Style="{StaticResource TituloPainel}" />
+                            <Button Style="{StaticResource BotaoIcone}" HorizontalAlignment="Right" Command="{Binding FecharFichaGrandeCommand}"
+                                    AutomationProperties.Name="Fechar a ficha grande" ToolTip="Fechar (Esc)">
+                                <ui:SymbolIcon Symbol="Dismiss16" FontSize="15" />
+                            </Button>
+                        </Grid>
+                    </Border>
+                    <Grid Grid.Row="1">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="300" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+
+                        <!-- Esquerda: quem é, números e botões -->
+                        <Border Background="{DynamicResource CorColunaFundo}" BorderBrush="{DynamicResource CorBorda}" BorderThickness="0,0,1,0">
+                            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                                <StackPanel Margin="20,22">
+                                    <Border Style="{StaticResource Avatar}" Width="56" Height="56" CornerRadius="28" HorizontalAlignment="Left">
+                                        <TextBlock Text="{Binding IniciaisFicha}" Style="{StaticResource TextoAvatar}" FontSize="19" />
+                                    </Border>
+                                    <TextBlock Text="{Binding Nome}" FontSize="19" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,12,0,2" />
+                                    <TextBlock Text="{Binding FichaContato}" Style="{StaticResource Leve}" FontSize="13" TextWrapping="Wrap" TextTrimming="None" LineHeight="20" />
+                                    <StackPanel Margin="0,18,0,0">
+                                        <Border BorderBrush="{DynamicResource CorBorda}" BorderThickness="0,0,0,1" Padding="0,9">
+                                            <Grid><TextBlock Text="Total comprado" Style="{StaticResource Leve}" FontSize="13" VerticalAlignment="Center" />
+                                                <TextBlock Text="{Binding FichaTotalComprado}" FontSize="20" FontWeight="Bold" HorizontalAlignment="Right" /></Grid>
+                                        </Border>
+                                        <Border BorderBrush="{DynamicResource CorBorda}" BorderThickness="0,0,0,1" Padding="0,9">
+                                            <Grid><TextBlock Text="Compras" Style="{StaticResource Leve}" FontSize="13" />
+                                                <TextBlock Text="{Binding FichaCompras}" FontSize="15" FontWeight="Bold" HorizontalAlignment="Right" /></Grid>
+                                        </Border>
+                                        <Border BorderBrush="{DynamicResource CorBorda}" BorderThickness="0,0,0,1" Padding="0,9">
+                                            <Grid><TextBlock Text="Ticket médio" Style="{StaticResource Leve}" FontSize="13" />
+                                                <TextBlock Text="{Binding FichaTicket}" FontSize="15" FontWeight="Bold" HorizontalAlignment="Right" /></Grid>
+                                        </Border>
+                                        <Border BorderBrush="{DynamicResource CorBorda}" BorderThickness="0,0,0,1" Padding="0,9">
+                                            <Grid><TextBlock Text="Última compra" Style="{StaticResource Leve}" FontSize="13" />
+                                                <TextBlock Text="{Binding FichaUltimaCompra}" FontSize="15" FontWeight="Bold" HorizontalAlignment="Right" /></Grid>
+                                        </Border>
+                                        <Border BorderBrush="{DynamicResource CorBorda}" BorderThickness="0,0,0,1" Padding="0,9">
+                                            <Grid><TextBlock Text="Em aberto" Style="{StaticResource Leve}" FontSize="13" />
+                                                <TextBlock Text="{Binding FichaDeve}" Tag="{Binding FichaDeveNivel}" Style="{StaticResource ValorNumero}" FontSize="15" HorizontalAlignment="Right" /></Grid>
+                                        </Border>
+                                    </StackPanel>
+                                    <Button Content="Nova venda para este cliente" Style="{StaticResource BotaoPrimario}" HorizontalAlignment="Stretch" Margin="0,18,0,8"
+                                            Command="{Binding VenderDaFichaGrandeCommand}" Visibility="{Binding PodeVender, Converter={StaticResource BoolVis}}" />
+                                    <Button Content="Relatório do cliente (PDF)" Style="{StaticResource BotaoSecundario}" HorizontalAlignment="Stretch" Margin="0,0,0,8"
+                                            Command="{Binding FichaPdfCommand}" />
+                                    <Button Content="Cobrar no WhatsApp" Style="{StaticResource BotaoSecundario}" HorizontalAlignment="Stretch" Margin="0,0,0,8"
+                                            Command="{Binding CobrarWhatsAppCommand}" Visibility="{Binding PodeCobrar, Converter={StaticResource BoolVis}}" />
+                                    <Button Content="WhatsApp" Style="{StaticResource BotaoSecundario}" HorizontalAlignment="Stretch" Margin="0,0,0,8" Command="{Binding WhatsAppCommand}" />
+                                    <Button Content="Editar dados" Style="{StaticResource BotaoSecundario}" HorizontalAlignment="Stretch" Command="{Binding EditarDadosDaFichaCommand}" />
+                                </StackPanel>
+                            </ScrollViewer>
+                        </Border>
+
+                        <!-- Direita: abas -->
+                        <TabControl Grid.Column="1" Style="{StaticResource AbasSublinhadas}" SelectedIndex="{Binding AbaGrande}" Margin="16,0,16,12">
+                            <TabItem Header="Resumo">
+                                <ScrollViewer VerticalScrollBarVisibility="Auto" Margin="0,16,0,0">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="32" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+                                        <StackPanel>
+                                            <TextBlock Text="Compras por mês" Style="{StaticResource RotuloCampo}" Margin="0,0,0,6" />
+                                            <ItemsControl ItemsSource="{Binding ComprasPorMes}">
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate>
+                                                        <StackPanel Margin="0,0,0,8">
+                                                            <Grid><TextBlock Text="{Binding Nome}" Style="{StaticResource Leve}" FontSize="13" />
+                                                                <TextBlock Text="{Binding Valor}" FontWeight="SemiBold" HorizontalAlignment="Right" /></Grid>
+                                                            <Border Height="6" CornerRadius="3" Background="{DynamicResource CorColunaFundo}" Margin="0,3,0,0">
+                                                                <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="{Binding Cheia}" /><ColumnDefinition Width="{Binding Vazia}" /></Grid.ColumnDefinitions>
+                                                                    <Border CornerRadius="3" Background="{DynamicResource CorPrimaria}" /></Grid>
+                                                            </Border>
+                                                        </StackPanel>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="2">
+                                            <TextBlock Text="O que mais leva" Style="{StaticResource RotuloCampo}" Margin="0,0,0,6" />
+                                            <ItemsControl ItemsSource="{Binding MaisLeva}">
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate>
+                                                        <Border BorderBrush="{DynamicResource CorBorda}" BorderThickness="0,0,0,1" Padding="0,7">
+                                                            <Grid><TextBlock Text="{Binding Nome}" Style="{StaticResource Leve}" FontSize="13" Margin="0,0,60,0" />
+                                                                <TextBlock Text="{Binding Valor}" FontWeight="SemiBold" HorizontalAlignment="Right" /></Grid>
+                                                        </Border>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                            <TextBlock Text="Como paga" Style="{StaticResource RotuloCampo}" Margin="0,20,0,6" />
+                                            <ItemsControl ItemsSource="{Binding ComoPaga}">
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate>
+                                                        <Border BorderBrush="{DynamicResource CorBorda}" BorderThickness="0,0,0,1" Padding="0,7">
+                                                            <Grid><TextBlock Text="{Binding Nome}" Style="{StaticResource Leve}" FontSize="13" />
+                                                                <TextBlock Text="{Binding Valor}" FontWeight="SemiBold" HorizontalAlignment="Right" /></Grid>
+                                                        </Border>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                        </StackPanel>
+                                    </Grid>
+                                </ScrollViewer>
+                            </TabItem>
+
+                            <TabItem Header="Compras" Tag="{Binding FichaCompras}">
+                                <Grid Margin="0,12,0,0">
+                                    <Grid.RowDefinitions><RowDefinition Height="*" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
+                                    <DataGrid Style="{StaticResource GradeLista}" RowStyle="{StaticResource LinhaLista}" ItemsSource="{Binding ComprasGrande}"
+                                              RowDetailsVisibilityMode="VisibleWhenSelected" AutomationProperties.Name="Compras do cliente">
+                                        <DataGrid.RowDetailsTemplate>
+                                            <DataTemplate>
+                                                <TextBlock Text="{Binding Itens}" Style="{StaticResource Leve}" FontSize="13" TextWrapping="Wrap" TextTrimming="None" Margin="12,2,12,10" />
+                                            </DataTemplate>
+                                        </DataGrid.RowDetailsTemplate>
+                                        <DataGrid.Columns>
+                                            <DataGridTemplateColumn Header="Data" Width="110">
+                                                <DataGridTemplateColumn.CellTemplate><DataTemplate>
+                                                    <TextBlock Text="{Binding Data}" VerticalAlignment="Center" Margin="6,0" Style="{StaticResource Leve}" FontSize="13" Foreground="{DynamicResource CorTexto}" />
+                                                </DataTemplate></DataGridTemplateColumn.CellTemplate>
+                                            </DataGridTemplateColumn>
+                                            <DataGridTemplateColumn Header="Venda" Width="80">
+                                                <DataGridTemplateColumn.CellTemplate><DataTemplate>
+                                                    <TextBlock Text="{Binding Numero}" VerticalAlignment="Center" Margin="6,0" Style="{StaticResource Leve}" FontSize="13" Foreground="{DynamicResource CorTexto}" />
+                                                </DataTemplate></DataGridTemplateColumn.CellTemplate>
+                                            </DataGridTemplateColumn>
+                                            <DataGridTemplateColumn Header="Peças" Width="70">
+                                                <DataGridTemplateColumn.CellTemplate><DataTemplate>
+                                                    <TextBlock Text="{Binding Pecas}" VerticalAlignment="Center" Margin="6,0" Style="{StaticResource Leve}" FontSize="13" Foreground="{DynamicResource CorTexto}" />
+                                                </DataTemplate></DataGridTemplateColumn.CellTemplate>
+                                            </DataGridTemplateColumn>
+                                            <DataGridTemplateColumn Header="Pagamento" Width="*">
+                                                <DataGridTemplateColumn.CellTemplate><DataTemplate>
+                                                    <TextBlock Text="{Binding Forma}" VerticalAlignment="Center" Margin="6,0" Style="{StaticResource Leve}" FontSize="13" Foreground="{DynamicResource CorTexto}" />
+                                                </DataTemplate></DataGridTemplateColumn.CellTemplate>
+                                            </DataGridTemplateColumn>
+                                            <DataGridTemplateColumn Header="Valor" Width="120" HeaderStyle="{StaticResource CabecalhoDireita}">
+                                                <DataGridTemplateColumn.CellTemplate><DataTemplate>
+                                                    <TextBlock Text="{Binding Total}" VerticalAlignment="Center" Margin="0" Style="{StaticResource CelulaDireita}" FontSize="13" Foreground="{DynamicResource CorTexto}" />
+                                                </DataTemplate></DataGridTemplateColumn.CellTemplate>
+                                            </DataGridTemplateColumn>
+                                        </DataGrid.Columns>
+                                    </DataGrid>
+                                    <TextBlock Grid.Row="1" Style="{StaticResource Leve}" Margin="0,8,0,0" Text="Clique numa compra para ver as peças."
+                                               Visibility="{Binding SemComprasGrande, Converter={StaticResource BoolInverso}}" />
+                                    <TextBlock Text="Ainda não comprou." Style="{StaticResource Leve}" FontSize="13" Margin="0,40,0,0" HorizontalAlignment="Center" VerticalAlignment="Top"
+                                               Visibility="{Binding SemComprasGrande, Converter={StaticResource BoolVis}}" />
+                                </Grid>
+                            </TabItem>
+
+                            <TabItem Header="Financeiro">
+                                <ScrollViewer VerticalScrollBarVisibility="Auto" Margin="0,16,0,0">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="32" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+                                        <StackPanel>
+                                            <TextBlock Text="A prazo em aberto" Style="{StaticResource RotuloCampo}" Margin="0,0,0,6" />
+                                            <TextBlock Text="Nada em aberto." Style="{StaticResource Leve}" FontSize="13"
+                                                       Visibility="{Binding TemDivida, Converter={StaticResource BoolInverso}}" />
+                                            <ItemsControl ItemsSource="{Binding TitulosAbertos}">
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate>
+                                                        <Border BorderBrush="{DynamicResource CorBorda}" BorderThickness="0,0,0,1" Padding="0,8">
+                                                            <Grid><TextBlock Style="{StaticResource Leve}" FontSize="13"><Run Text="#" /><Run Text="{Binding Numero, Mode=OneWay}" /><Run Text=" · vence " /><Run Text="{Binding Vence, Mode=OneWay}" /></TextBlock>
+                                                                <TextBlock Text="{Binding Falta}" FontWeight="Bold" HorizontalAlignment="Right" /></Grid>
+                                                        </Border>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                            <StackPanel Orientation="Horizontal" Margin="0,12,0,0" Visibility="{Binding TemDivida, Converter={StaticResource BoolVis}}">
+                                                <Button Content="Receber pagamento" Style="{StaticResource BotaoPrimario}" Command="{Binding AbrirReceberCommand}" />
+                                            </StackPanel>
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="2">
+                                            <TextBlock Text="Limite e crédito" Style="{StaticResource RotuloCampo}" Margin="0,0,0,6" />
+                                            <Border BorderBrush="{DynamicResource CorBorda}" BorderThickness="0,0,0,1" Padding="0,8">
+                                                <Grid><TextBlock Text="Limite a prazo" Style="{StaticResource Leve}" FontSize="13" /><TextBlock Text="{Binding FichaLimite}" FontWeight="SemiBold" HorizontalAlignment="Right" /></Grid>
+                                            </Border>
+                                            <Border BorderBrush="{DynamicResource CorBorda}" BorderThickness="0,0,0,1" Padding="0,8">
+                                                <Grid><TextBlock Text="Em aberto" Style="{StaticResource Leve}" FontSize="13" /><TextBlock Text="{Binding FichaDeve}" Tag="{Binding FichaDeveNivel}" Style="{StaticResource ValorNumero}" FontSize="13" HorizontalAlignment="Right" /></Grid>
+                                            </Border>
+                                            <Border BorderBrush="{DynamicResource CorBorda}" BorderThickness="0,0,0,1" Padding="0,8">
+                                                <Grid><TextBlock Text="Crédito na loja" Style="{StaticResource Leve}" FontSize="13" /><TextBlock Text="{Binding CreditoAtualTexto}" FontWeight="SemiBold" HorizontalAlignment="Right" /></Grid>
+                                            </Border>
+                                        </StackPanel>
+                                    </Grid>
+                                </ScrollViewer>
+                            </TabItem>
+
+                            <TabItem Header="Anotações" Tag="{Binding FichaAnotacoesQtd}">
+                                <Grid Margin="0,16,0,0">
+                                    <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="*" /></Grid.RowDefinitions>
+                                    <Grid>
+                                        <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                                        <Grid>
+                                            <TextBox x:Name="CampoAnotacao" Text="{Binding NovaAnotacao, UpdateSourceTrigger=PropertyChanged}" MaxLength="500"
+                                                     AutomationProperties.Name="Nova anotação">
+                                                <TextBox.InputBindings><KeyBinding Key="Return" Command="{Binding AnotarCommand}" /></TextBox.InputBindings>
+                                            </TextBox>
+                                            <TextBlock Text="Anotar: o que combinou ou o que aconteceu…" Style="{StaticResource Leve}" FontSize="13.5" Margin="11,0,0,0"
+                                                       VerticalAlignment="Center" IsHitTestVisible="False"
+                                                       Visibility="{Binding Text, ElementName=CampoAnotacao, Converter={StaticResource TextoVis}, ConverterParameter=vazio}" />
+                                        </Grid>
+                                        <Button Grid.Column="1" Content="Anotar" Style="{StaticResource BotaoPrimario}" Margin="8,0,0,0" Command="{Binding AnotarCommand}" />
+                                    </Grid>
+                                    <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,8,0,14">
+                                        <TextBlock Text="Atalhos:" Style="{StaticResource Leve}" FontSize="13" VerticalAlignment="Center" Margin="0,0,10,0" />
+                                        <ItemsControl ItemsSource="{Binding AtalhosAnotacao}">
+                                            <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate>
+                                                    <Button Content="{Binding}" Style="{StaticResource BotaoFantasma}" Padding="6,2" Margin="0,0,8,0" FontSize="13"
+                                                            Foreground="{DynamicResource CorPrimaria}" CommandParameter="{Binding}"
+                                                            Command="{Binding DataContext.UsarAtalhoAnotacaoCommand, ElementName=Raiz}" />
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </StackPanel>
+                                    <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto">
+                                        <Grid>
+                                            <TextBlock Text="Nenhuma anotação ainda. Escreva acima o que combinou com o cliente." Style="{StaticResource Leve}" FontSize="13"
+                                                       Visibility="{Binding SemAnotacoes, Converter={StaticResource BoolVis}}" />
+                                            <ItemsControl ItemsSource="{Binding Anotacoes}">
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate>
+                                                        <Grid Margin="0,0,0,14">
+                                                            <Grid.ColumnDefinitions><ColumnDefinition Width="22" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+                                                            <Ellipse Width="9" Height="9" Stroke="{DynamicResource CorPrimaria}" StrokeThickness="2" VerticalAlignment="Top" Margin="0,5,0,0" HorizontalAlignment="Left" />
+                                                            <StackPanel Grid.Column="1">
+                                                                <TextBlock Text="{Binding Texto}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                                                <TextBlock Style="{StaticResource Leve}" FontSize="12.5" TextTrimming="None">
+                                                                    <Run Text="{Binding Meta, Mode=OneWay}" /><Run Text=" · " Foreground="Transparent" />
+                                                                    <Run Text="{Binding Venda, Mode=OneWay}" Foreground="{DynamicResource CorPrimaria}" FontWeight="SemiBold" />
+                                                                </TextBlock>
+                                                            </StackPanel>
+                                                        </Grid>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                        </Grid>
+                                    </ScrollViewer>
+                                </Grid>
+                            </TabItem>
+                        </TabControl>
+                    </Grid>
                 </Grid>
             </Border>
         </Grid>

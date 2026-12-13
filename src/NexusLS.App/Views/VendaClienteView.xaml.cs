@@ -30,6 +30,12 @@ public partial class VendaClienteView : UserControl
         }
     }
 
+    /// <summary>Ao abrir o cadastro rápido, o cursor já vai para o nome.</summary>
+    private void CampoRapido_IsVisibleChanged(object sender, DependencyPropertyChangedEventArgs e)
+    {
+        if (e.NewValue is true) Dispatcher.BeginInvoke(new Action(() => { CampoRapidoNome.Focus(); CampoRapidoNome.SelectAll(); }), System.Windows.Threading.DispatcherPriority.Input);
+    }
+
     private void Lista_DuploClique(object sender, MouseButtonEventArgs e)
     {
         if (DataContext is VendaClienteViewModel vm && vm.Selecionado is not null && vm.VenderCommand.CanExecute(null))

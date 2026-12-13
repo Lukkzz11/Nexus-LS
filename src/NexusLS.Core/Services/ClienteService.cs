@@ -272,6 +272,37 @@ public partial class ClienteService
             .Select(a => new AjusteDeCredito(a.SaldoAnteriorCentavos, a.SaldoNovoCentavos, a.Motivo, a.Operador, a.CriadoEm)).ToList();
     }
 
+    // ---------- caderno de anotações do cliente ----------
+
+    /// <summary>As anotações do cliente, da mais nova para a mais antiga.</summary>
+    public async Task<IReadOnlyList<AnotacaoCliente>> AnotacoesAsync(int clienteId)
+    {
+        await using var db = await _fabrica.CreateDbContextAsync();
+        var lista = await db.AnotacoesCliente.AsNoTracking().Where(a => a.ClienteId == clienteId).ToListAsync();
+        return lista.OrderByDescending(a => a.CriadoEm).ThenByDescending(a => a.Id).ToList();
+    }
+
+    /// <summary>Acrescenta uma anotação ao caderno do cliente (com quem anotou e, se quiser, a venda a que se refere).</summary>
+    public async Task<AnotacaoCliente> AnotarAsync(int clienteId, string texto, int? vendaId = null)
+    {
+        texto = (texto ?? "").Trim();
+        if (texto.Length == 0) throw new RegraDeNegocioException("Escreva a anotação.");
+        if (texto.Length > 500) throw new RegraDeNegocioException("A anotação passou de 500 letras.");
+        await using var db = await _fabrica.CreateDbContextAsync();
+        if (!await db.Clientes.AnyAsync(c => c.Id == clienteId)) throw new RegraDeNegocioException("Cliente não encontrado.");
+        var nota = new AnotacaoCliente
+        {
+            ClienteId = clienteId,
+            Texto = texto,
+            VendaId = vendaId,
+            Operador = string.IsNullOrWhiteSpace(OperadorAtual.Nome) ? null : OperadorAtual.Nome.Trim(),
+            CriadoEm = _agora()
+        };
+        db.AnotacoesCliente.Add(nota);
+        await db.SaveChangesAsync();
+        return nota;
+    }
+
     /// <summary>Muda o saldo e cria o registro do ajuste e a atividade no contexto; quem chama grava (mesma transação).</summary>
     private static AjusteCreditoCliente RegistrarAjusteDeCredito(PdvDbContext db, Cliente cliente, long novoSaldo, string motivo, DateTime agora)
     {

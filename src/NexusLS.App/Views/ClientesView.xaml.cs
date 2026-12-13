@@ -49,6 +49,29 @@ public partial class ClientesView : UserControl
         };
     }
 
+    /// <summary>Dois cliques (ou Enter) num cliente da lista abrem a ficha grande por cima.</summary>
+    private void ListaClientes_DoubleClick(object sender, System.Windows.Input.MouseButtonEventArgs e)
+    {
+        if (e.OriginalSource is DependencyObject origem && System.Windows.Media.VisualTreeHelper.GetParent(origem) is not null
+            && FindAncestor<System.Windows.Controls.DataGridRow>(origem) is not null && DataContext is ClientesViewModel vm)
+            vm.AbrirFichaGrandeCommand.Execute(null);
+    }
+
+    private void ListaClientes_KeyDown(object sender, System.Windows.Input.KeyEventArgs e)
+    {
+        if (e.Key == System.Windows.Input.Key.Enter && DataContext is ClientesViewModel vm && vm.EstaEditando)
+        {
+            vm.AbrirFichaGrandeCommand.Execute(null);
+            e.Handled = true;
+        }
+    }
+
+    private static T? FindAncestor<T>(DependencyObject? o) where T : DependencyObject
+    {
+        while (o is not null && o is not T) o = o is System.Windows.Media.Visual or System.Windows.Media.Media3D.Visual3D ? System.Windows.Media.VisualTreeHelper.GetParent(o) : LogicalTreeHelper.GetParent(o);
+        return o as T;
+    }
+
     private void PdfDoCliente_Click(object sender, RoutedEventArgs e)
     {
         if (sender is not Button { ContextMenu: { } menu } botao) return;

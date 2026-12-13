@@ -4,6 +4,10 @@
              xmlns:aparencia="clr-namespace:NexusLS.App.Aparencia"
              xmlns:v="clr-namespace:NexusLS.App.Views"
              Foreground="{DynamicResource CorTexto}">
+    <UserControl.InputBindings>
+        <KeyBinding Key="N" Modifiers="Ctrl" Command="{Binding AbrirRapidoCommand}" />
+        <KeyBinding Key="Escape" Command="{Binding FecharRapidoCommand}" />
+    </UserControl.InputBindings>
 
     <!-- Venda Cliente no layout da web aprovada: busca com lupa e "Vender para este cliente" ao lado,
          e os clientes em cartões (iniciais, quanto deve, limite, última compra e a barrinha do limite). -->
@@ -39,6 +43,7 @@
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
             <TextBox x:Name="CampoBusca" Text="{Binding Busca, UpdateSourceTrigger=PropertyChanged}" Height="38" Padding="34,0,10,0"
                      VerticalContentAlignment="Center" FontSize="14"
@@ -59,7 +64,14 @@
                     </Style>
                 </TextBlock.Style>
             </TextBlock>
-            <Button Grid.Column="1" Command="{Binding VenderCommand}" Style="{StaticResource BotaoPrimario}" Height="38" Margin="12,0,0,0"
+            <Button Grid.Column="1" Command="{Binding AbrirRapidoCommand}" Style="{StaticResource BotaoSecundario}" Height="38" Margin="12,0,0,0"
+                    AutomationProperties.Name="Cadastrar cliente rápido" ToolTip="Cadastra só nome e telefone e já usa na venda (Ctrl+N)">
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock Text="&#xE710;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="14" VerticalAlignment="Center" Margin="0,0,8,0" />
+                    <TextBlock Text="Cadastrar cliente rápido" VerticalAlignment="Center" />
+                </StackPanel>
+            </Button>
+            <Button Grid.Column="2" Command="{Binding VenderCommand}" Style="{StaticResource BotaoPrimario}" Height="38" Margin="12,0,0,0"
                     AutomationProperties.Name="Vender para este cliente">
                 <StackPanel Orientation="Horizontal">
                     <TextBlock Text="&#xE7BF;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="14" VerticalAlignment="Center" Margin="0,0,8,0" />
@@ -309,5 +321,38 @@
                    Text="Clique num cliente para ver as compras e o crediário; duplo clique ou Enter abre o PDV. Cliente novo? Cadastre na Gestão › Clientes, ou digite o nome no pagamento do PDV e tecle Enter." />
         </StackPanel>
         </ScrollViewer>
+        <!-- Cadastro rápido: nome e telefone, e já entra na venda -->
+        <Grid Grid.RowSpan="5" Background="{DynamicResource CorSobreposicao}" Panel.ZIndex="10"
+              Visibility="{Binding RapidoAberto, Converter={StaticResource BoolVis}}">
+            <Border Width="480" Background="{DynamicResource CorPainel}" BorderBrush="{DynamicResource CorBorda}" BorderThickness="1" CornerRadius="8"
+                    HorizontalAlignment="Center" VerticalAlignment="Center" Padding="20,16">
+                <StackPanel>
+                    <TextBlock Text="Cliente rápido" FontSize="16" FontWeight="SemiBold" Margin="0,0,0,10" />
+                    <Grid>
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="12" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+                        <StackPanel>
+                            <TextBlock Text="Nome *" FontSize="12.5" FontWeight="SemiBold" Foreground="{DynamicResource CorTextoSuave}" Margin="0,0,0,4" />
+                            <TextBox x:Name="CampoRapidoNome" Text="{Binding RapidoNome, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Nome do cliente rápido"
+                                     IsVisibleChanged="CampoRapido_IsVisibleChanged">
+                                <TextBox.InputBindings><KeyBinding Key="Return" Command="{Binding CadastrarRapidoCommand}" /></TextBox.InputBindings>
+                            </TextBox>
+                        </StackPanel>
+                        <StackPanel Grid.Column="2">
+                            <TextBlock Text="Telefone / WhatsApp" FontSize="12.5" FontWeight="SemiBold" Foreground="{DynamicResource CorTextoSuave}" Margin="0,0,0,4" />
+                            <TextBox Text="{Binding RapidoTelefone, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Telefone do cliente rápido">
+                                <TextBox.InputBindings><KeyBinding Key="Return" Command="{Binding CadastrarRapidoCommand}" /></TextBox.InputBindings>
+                            </TextBox>
+                        </StackPanel>
+                    </Grid>
+                    <TextBlock Text="O resto (CPF, endereço, aniversário, limite) dá para completar depois em Clientes." FontSize="12.5"
+                               Foreground="{DynamicResource CorTextoSuave}" TextWrapping="Wrap" Margin="0,12,0,0" />
+                    <TextBlock Text="{Binding Mensagem}" Foreground="{DynamicResource CorPerigo}" TextWrapping="Wrap" Margin="0,8,0,0" />
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,16,0,0">
+                        <Button Content="Voltar" Style="{StaticResource BotaoSecundario}" Command="{Binding FecharRapidoCommand}" Margin="0,0,8,0" />
+                        <Button Content="Salvar e usar na venda" Style="{StaticResource BotaoPrimario}" Command="{Binding CadastrarRapidoCommand}" />
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+        </Grid>
     </Grid>
 </UserControl>

@@ -151,6 +151,46 @@ namespace NexusLS.Core.Migrations
                     b.ToTable("AnexosLancamento");
                 });
 
+            modelBuilder.Entity("NexusLS.Core.Models.AnotacaoCliente", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("AtualizadoEm")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("ClienteId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("CriadoEm")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("Guid")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Operador")
+                        .HasMaxLength(80)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Texto")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int?>("VendaId")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ClienteId");
+
+                    b.HasIndex("Guid")
+                        .IsUnique();
+
+                    b.ToTable("AnotacoesCliente");
+                });
+
             modelBuilder.Entity("NexusLS.Core.Models.Atividade", b =>
                 {
                     b.Property<int>("Id")
@@ -2775,6 +2815,17 @@ namespace NexusLS.Core.Migrations
                         .HasForeignKey("LancamentoEmpresaId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("NexusLS.Core.Models.AnotacaoCliente", b =>
+                {
+                    b.HasOne("NexusLS.Core.Models.Cliente", "Cliente")
+                        .WithMany()
+                        .HasForeignKey("ClienteId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Cliente");
                 });
 
             modelBuilder.Entity("NexusLS.Core.Models.ChequeEmitido", b =>

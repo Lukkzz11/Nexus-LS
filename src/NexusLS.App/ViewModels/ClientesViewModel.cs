@@ -240,6 +240,7 @@ public partial class ClientesViewModel : ViewModelBase
         FichaComprou = FichaDeve = FichaDeveNivel = FichaLimite = CreditoNaLoja = "";
         FichaCompras = CrediarioAbertos = 0;
         TemDivida = false;
+        LimparFichaGrande();
         LinhasCompras.Clear();
         TitulosAbertos.Clear();
         ReceberAberto = false;
@@ -496,6 +497,7 @@ public partial class ClientesViewModel : ViewModelBase
             ? "Sem vendas a prazo."
             : $"Deve {Dinheiro.Formatar(conta.SaldoDevedorCentavos)} · Já pagou {Dinheiro.Formatar(conta.TotalPagoCentavos)}"
               + (vencido > 0 ? $"\nVENCIDO: {Dinheiro.Formatar(vencido)}" + TextoEncargos(conta, agora) : "");
+        await MontarFichaGrandeAsync(clienteId, h);
     }
 
     private static string SemCentavos(long centavos) =>

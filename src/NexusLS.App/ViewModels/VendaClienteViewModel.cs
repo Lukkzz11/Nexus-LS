@@ -156,6 +156,29 @@ public partial class VendaClienteViewModel : ViewModelBase
         }
     }
 
+    // ----- Cadastro rápido: só nome e telefone; já entra na venda -----
+    [ObservableProperty] private bool _rapidoAberto;
+    [ObservableProperty] private string _rapidoNome = "";
+    [ObservableProperty] private string _rapidoTelefone = "";
+
+    [RelayCommand]
+    private void AbrirRapido()
+    {
+        RapidoNome = Busca.Any(char.IsLetter) ? Busca.Trim() : "";   // o que foi digitado na busca já vira o nome
+        RapidoTelefone = "";
+        RapidoAberto = true;
+    }
+
+    [RelayCommand] private void FecharRapido() => RapidoAberto = false;
+
+    [RelayCommand]
+    private Task CadastrarRapidoAsync() => ExecutarAsync(async () =>
+    {
+        var cliente = await _clientes.CadastrarAsync(new DadosCliente(RapidoNome, Telefone: string.IsNullOrWhiteSpace(RapidoTelefone) ? null : RapidoTelefone.Trim()));
+        RapidoAberto = false;
+        await _escolher(cliente);
+    });
+
     [RelayCommand]
     private Task VenderAsync() => ExecutarAsync(async () =>
     {

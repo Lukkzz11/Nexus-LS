@@ -21,6 +21,7 @@ public class PdvDbContext : DbContext
     public DbSet<ConfiguracaoLoja> ConfiguracoesLoja => Set<ConfiguracaoLoja>();
     public DbSet<PagamentoCliente> PagamentosCliente => Set<PagamentoCliente>();
     public DbSet<AjusteCreditoCliente> AjustesCreditoCliente => Set<AjusteCreditoCliente>();
+    public DbSet<AnotacaoCliente> AnotacoesCliente => Set<AnotacaoCliente>();
     public DbSet<TurnoCaixa> TurnosCaixa => Set<TurnoCaixa>();
     public DbSet<MovimentoCaixa> MovimentosCaixa => Set<MovimentoCaixa>();
     public DbSet<NexusLS.Core.Pagamentos.CobrancaPixRegistro> CobrancasPix => Set<NexusLS.Core.Pagamentos.CobrancaPixRegistro>();
@@ -289,6 +290,14 @@ public class PdvDbContext : DbContext
             e.Property(a => a.Motivo).IsRequired().HasMaxLength(200);
             e.Property(a => a.Operador).HasMaxLength(80);
             e.HasOne(a => a.Cliente).WithMany().HasForeignKey(a => a.ClienteId).OnDelete(DeleteBehavior.Restrict);
+            e.HasIndex(a => a.ClienteId);
+        });
+
+        modelBuilder.Entity<AnotacaoCliente>(e =>
+        {
+            e.Property(a => a.Texto).IsRequired().HasMaxLength(500);
+            e.Property(a => a.Operador).HasMaxLength(80);
+            e.HasOne(a => a.Cliente).WithMany().HasForeignKey(a => a.ClienteId).OnDelete(DeleteBehavior.Cascade);
             e.HasIndex(a => a.ClienteId);
         });
 

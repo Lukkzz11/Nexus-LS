@@ -552,6 +552,13 @@ public sealed class PdfsDoNexus
             doc.Tabela(new ColunaPdf[] { new("Data", 1.1), new("Venda", 0.9), new("Motivo", 4), new("Valor", 1.2, AlinhamentoPdf.Direita) },
                 trocas.Select(t => new[] { t.DataHora.ToString("dd/MM/yyyy", Br), $"nº {t.VendaId}", t.Motivo, R(t.ValorCentavos) }));
         }
+        var notas = (await db.AnotacoesCliente.AsNoTracking().Where(n => n.ClienteId == clienteId).ToListAsync()).OrderByDescending(n => n.CriadoEm).Take(15).ToList();
+        if (notas.Count > 0)
+        {
+            doc.Secao("Anotações");
+            doc.Tabela(new ColunaPdf[] { new("Quando", 1.5), new("Quem", 1.1), new("Anotação", 4.6) },
+                notas.Select(n => new[] { n.CriadoEm.ToString("dd/MM/yyyy HH:mm", Br), n.Operador ?? "—", n.Texto + (n.VendaId is int vid ? $" (venda nº {vid})" : "") }));
+        }
         return doc.Gerar();
     }
 
