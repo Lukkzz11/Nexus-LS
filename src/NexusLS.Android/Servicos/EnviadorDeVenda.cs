@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Text;
@@ -112,13 +112,17 @@ public static class EnviadorDeVenda
         var escritas = new JsonArray
         {
             Criar($"{@base}/empresas/{empresa}/vendas/{docId}", venda),
+            // A baixa de estoque marca o produto como atualizado agora (numa escrita só): o PC da loja só relê um produto quando
+            // essa data muda, e é por ela que ele fica sabendo do novo saldo.
             new JsonObject
             {
-                ["transform"] = new JsonObject
+                ["update"] = new JsonObject
                 {
-                    ["document"] = $"{@base}/empresas/{empresa}/produtos/{produto.Id}",
-                    ["fieldTransforms"] = baixas
+                    ["name"] = $"{@base}/empresas/{empresa}/produtos/{produto.Id}",
+                    ["fields"] = new JsonObject { ["atualizadoEm"] = new JsonObject { ["timestampValue"] = Iso(utc) } }
                 },
+                ["updateMask"] = new JsonObject { ["fieldPaths"] = new JsonArray((JsonNode?)JsonValue.Create("atualizadoEm")) },
+                ["updateTransforms"] = baixas,
                 ["currentDocument"] = new JsonObject { ["exists"] = true }
             },
             Criar($"{@base}/empresas/{empresa}/movimentacoes_estoque/mb-{guid:N}", kardex)

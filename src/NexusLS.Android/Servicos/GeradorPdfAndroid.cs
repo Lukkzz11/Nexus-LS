@@ -42,7 +42,8 @@ public static class GeradorPdfAndroid
         const int largura = 284; // 100 mm (igual ComprovanteEstreito.cs)
         const float m = 16f;
         const float w = largura - 2 * m;
-        int altura = Math.Max(490, 390 + venda.Itens.Count * 42);
+        // Conteúdo fixo ~422 pt + 42 pt por item (o desenho termina em y = 422 + 42 n + 84 com a margem final); sobra de folga para o rodapé nunca ser cortado.
+        int altura = 470 + venda.Itens.Count * 42;
 
         using var doc = new global::Android.Graphics.Pdf.PdfDocument();
         var pageInfo = new global::Android.Graphics.Pdf.PdfDocument.PageInfo.Builder(largura, altura, 1).Create();
@@ -90,7 +91,7 @@ public static class GeradorPdfAndroid
         c.DrawText("Comprovante oficial · Nexus", largura / 2f, 78, pFaixaSub);
 
         // 2. Saudação
-        var primeiro = string.IsNullOrWhiteSpace(venda.Cliente) || venda.Cliente.Equals("Cliente balcão", StringComparison.OrdinalIgnoreCase)
+        var primeiro = string.IsNullOrWhiteSpace(venda.Cliente) || venda.Cliente.Equals("Cliente balcão", StringComparison.OrdinalIgnoreCase) || venda.Cliente.StartsWith("Consumidor", StringComparison.OrdinalIgnoreCase)
             ? ""
             : ", " + venda.Cliente.Trim().Split(' ')[0];
         float y = 112;
