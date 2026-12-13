@@ -21,6 +21,8 @@ public partial class App : Application
 
     protected override void OnStartup(StartupEventArgs e)
     {
+        // Guarda a última resposta do GitHub em disco: pergunta "mudou?" (não gasta o limite por hora) e usa a cópia se o limite estourar.
+        NexusLS.Core.Atualizacao.FonteGitHub.PastaPadraoDoCache = Path.Combine(NexusLS.Core.Data.PastasDoUsuario.LocalAppData, "NexusLS", "cache-releases");
         base.OnStartup(e);
 
         var idxAnimacoes = Array.FindIndex(e.Args, a => a.Equals("--capturar-animacoes", StringComparison.OrdinalIgnoreCase));
