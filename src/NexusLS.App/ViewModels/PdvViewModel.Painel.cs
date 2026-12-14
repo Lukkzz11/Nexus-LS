@@ -38,6 +38,7 @@ public partial class PdvViewModel
     {
         if (_clienteFixo is not null) return; // na Venda Cliente o cliente já está escolhido
         EscolhendoCliente = !EscolhendoCliente;
+        CadastroRapidoAberto = false;
         if (!EscolhendoCliente) return;
         BuscaClientePainel = "";
         _ = BuscarClientesPainelAsync();

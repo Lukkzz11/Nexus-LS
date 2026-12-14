@@ -586,6 +586,21 @@
                                         </DataTemplate>
                                     </ItemsControl.ItemTemplate>
                                 </ItemsControl>
+                                <Button Content="+ Cadastrar cliente rápido" Command="{Binding AbrirCadastroRapidoCommand}" Focusable="False"
+                                        Style="{StaticResource BotaoFantasma}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
+                                        Margin="0,4,0,0" Padding="6,4" Height="Auto" FontWeight="SemiBold"
+                                        Visibility="{Binding CadastroRapidoAberto, Converter={StaticResource BoolInverso}}" />
+                                <!-- Cadastro rápido: só nome e telefone, e já escolhe para a venda -->
+                                <StackPanel Margin="0,6,0,0" Visibility="{Binding CadastroRapidoAberto, Converter={StaticResource BoolVis}}">
+                                    <TextBox Text="{Binding RapidoNome, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Nome do cliente novo"
+                                             ToolTip="Nome do cliente novo" />
+                                    <TextBox Text="{Binding RapidoTelefone, UpdateSourceTrigger=PropertyChanged}" Margin="0,6,0,0"
+                                             AutomationProperties.Name="Telefone ou WhatsApp" ToolTip="Telefone / WhatsApp (opcional)" />
+                                    <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                                        <Button Content="Voltar" Command="{Binding FecharCadastroRapidoCommand}" Focusable="False" Style="{StaticResource BotaoSecundario}" />
+                                        <Button Content="Salvar e usar" Command="{Binding CadastrarClienteRapidoCommand}" Margin="8,0,0,0" Style="{StaticResource BotaoPrimario}" />
+                                    </StackPanel>
+                                </StackPanel>
                             </StackPanel>
                         </StackPanel>
                     </Border>
