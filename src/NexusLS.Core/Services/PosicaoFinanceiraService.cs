@@ -209,11 +209,11 @@ public class PosicaoFinanceiraService
         var idsProdutos = doPeriodo.SelectMany(v => v.Itens).Select(i => i.ProdutoId).Distinct().ToList();
         var custosAtuais = await db.Produtos.AsNoTracking().Where(p => idsProdutos.Contains(p.Id))
             .ToDictionaryAsync(p => p.Id, p => p.PrecoCustoCentavos);
-        var vigentes = ContaCorrente.UltimoPorVenda(ajustesTitulos);
+        var vigentes = ContaCorrente.UltimoPorParcela(ajustesTitulos);
         var vendasFin = doPeriodo.Select(v => new VendaFin($"venda:{v.Id}", v.DataHora, v.TotalCentavos,
             v.Itens.Sum(i => (i.CustoUnitarioCentavos ?? custosAtuais.GetValueOrDefault(i.ProdutoId)) * i.Quantidade),
             // abatimento/acréscimo no título a prazo: mexe na receita da venda (que em si nunca é alterada)
-            v.ValorAPrazoCentavos > 0 && vigentes.TryGetValue(v.Id, out var aj) ? aj.ValorNovoCentavos - v.ValorAPrazoCentavos : 0)).ToList();
+            ContaCorrente.AjusteNaReceitaDaVenda(v, vigentes))).ToList();
 
         // ---- trocas do período: a peça voltou, o valor virou vale (devolução da receita) e o custo sai do CMV ----
         var devolucoes = await db.Devolucoes.AsNoTracking().Include(d => d.Itens)

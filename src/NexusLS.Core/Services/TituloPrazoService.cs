@@ -6,7 +6,7 @@ namespace NexusLS.Core.Services;
 
 /// <summary>Um ajuste de título com os textos prontos para o histórico do cliente (de → para, motivo, quem, quando).</summary>
 public record AjusteDoTitulo(int VendaId, long ValorAnteriorCentavos, long ValorNovoCentavos,
-    DateTime VencimentoAnterior, DateTime VencimentoNovo, string Motivo, string? Operador, DateTime Quando)
+    DateTime VencimentoAnterior, DateTime VencimentoNovo, string Motivo, string? Operador, DateTime Quando, int Parcela = 1)
 {
     public bool MudouValor => ValorAnteriorCentavos != ValorNovoCentavos;
     public bool MudouVencimento => VencimentoAnterior.Date != VencimentoNovo.Date;
@@ -31,8 +31,10 @@ public class TituloPrazoService
     /// <summary>
     /// Muda o valor devido e/ou o vencimento do título da venda a prazo. Informe só o que muda (nulo = mantém).
     /// O valor novo precisa ser maior que zero e não menor que o que os pagamentos já abateram desse título (FIFO).
+    /// Na venda parcelada, <paramref name="parcela"/> diz qual parcela mudar (1 = a única, nas vendas de uma parcela só); cada
+    /// parcela tem o seu ajuste e as outras ficam como estão.
     /// </summary>
-    public async Task<AjusteTituloPrazo> EditarAsync(int vendaId, long? novoValorCentavos, DateTime? novoVencimento, string motivo)
+    public async Task<AjusteTituloPrazo> EditarAsync(int vendaId, long? novoValorCentavos, DateTime? novoVencimento, string motivo, int parcela = 1)
     {
         var texto = (motivo ?? "").Trim();
         if (texto.Length < 3) throw new RegraDeNegocioException("Informe o motivo da mudança (pelo menos 3 letras).");
@@ -48,10 +50,9 @@ public class TituloPrazoService
             throw new RegraDeNegocioException("Só venda a prazo, de um cliente, tem título a editar.");
 
         var conta = await ClienteService.ContaAsync(db, clienteId);
-        var titulo = conta.Titulos.FirstOrDefault(t => t.VendaId == vendaId)
+        var titulo = conta.Titulos.FirstOrDefault(t => t.VendaId == vendaId && t.Parcela == parcela)
                      ?? throw new RegraDeNegocioException("Título não encontrado.");
-        if (titulo.TotalParcelas > 1)
-            throw new RegraDeNegocioException($"Esta venda foi parcelada em {titulo.TotalParcelas} vezes: o ajuste do título só vale para venda de uma parcela só.");
+        var ondeFoi = titulo.TotalParcelas > 1 ? $" (parcela {titulo.Parcela} de {titulo.TotalParcelas})" : "";
 
         var valor = novoValorCentavos ?? titulo.TotalCentavos;
         var vencimento = (novoVencimento ?? titulo.Vencimento).Date;
@@ -68,6 +69,7 @@ public class TituloPrazoService
         var ajuste = new AjusteTituloPrazo
         {
             VendaId = vendaId,
+            Parcela = parcela,
             ValorAnteriorCentavos = titulo.TotalCentavos,
             VencimentoAnterior = titulo.Vencimento.Date,
             ValorNovoCentavos = valor,
@@ -82,7 +84,7 @@ public class TituloPrazoService
         if (valor != titulo.TotalCentavos) partes.Add($"valor {Dinheiro.Formatar(titulo.TotalCentavos)} → {Dinheiro.Formatar(valor)}");
         if (vencimento != titulo.Vencimento.Date) partes.Add($"vencimento {titulo.Vencimento:dd/MM/yyyy} → {vencimento:dd/MM/yyyy}");
         AtividadeService.Registrar(db, TipoAtividade.TituloAPrazoEditado,
-            $"Editou o título a prazo da venda #{vendaId} ({string.Join("; ", partes)}): {texto}", $"Venda #{vendaId}", null, agora);
+            $"Editou o título a prazo da venda #{vendaId}{ondeFoi} ({string.Join("; ", partes)}): {texto}", $"Venda #{vendaId}", null, agora);
 
         await db.SaveChangesAsync();
         await transacao.CommitAsync();
@@ -98,6 +100,6 @@ public class TituloPrazoService
         var ajustes = await db.AjustesTitulosPrazo.AsNoTracking().Where(a => ids.Contains(a.VendaId)).ToListAsync();
         return ajustes.OrderByDescending(a => a.CriadoEm).ThenByDescending(a => a.Id)
             .Select(a => new AjusteDoTitulo(a.VendaId, a.ValorAnteriorCentavos, a.ValorNovoCentavos, a.VencimentoAnterior,
-                a.VencimentoNovo, a.Motivo, a.Operador, a.CriadoEm)).ToList();
+                a.VencimentoNovo, a.Motivo, a.Operador, a.CriadoEm, a.Parcela)).ToList();
     }
 }

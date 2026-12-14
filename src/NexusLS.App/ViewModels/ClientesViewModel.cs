@@ -11,7 +11,7 @@ public record OpcaoForma(string Texto, FormaPagamento Forma);
 
 /// <summary>Uma venda a prazo na tela, com os textos prontos.</summary>
 public record LinhaTitulo(int VendaId, string Data, string Vencimento, string Total, string Pago, string Saldo, string Situacao,
-    string Ajuste = "", long TotalCentavos = 0, DateTime? VencimentoData = null)
+    string Ajuste = "", long TotalCentavos = 0, DateTime? VencimentoData = null, int Parcela = 1)
 {
     /// <summary>O resto da linha depois do número da venda; só mostra o ajuste quando existe.</summary>
     public string Detalhe => $" {Total} · {Situacao}\nvence {Vencimento} · falta {Saldo}" + (string.IsNullOrEmpty(Ajuste) ? "" : $"\n{Ajuste}");   // linhas próprias: "R$" nunca fica longe do valor
@@ -462,22 +462,25 @@ public partial class ClientesViewModel : ViewModelBase
         var conta = await _clientes.ContaAsync(clienteId);
         var agora = _hoje();
         var selecionadoId = TituloSelecionado?.VendaId;
+        var selecionadaParcela = TituloSelecionado?.Parcela ?? 1;
         Titulos.Clear();
         foreach (var t in conta.Titulos)
             Titulos.Add(new LinhaTitulo(t.VendaId, $"{t.DataVenda:dd/MM/yyyy}", $"{t.Vencimento:dd/MM/yyyy}",
                 Dinheiro.Formatar(t.TotalCentavos), Dinheiro.Formatar(t.PagoCentavos), Dinheiro.Formatar(t.SaldoCentavos),
                 t.Quitado ? "Pago" : t.VencidoEm(agora) ? "Vencido" : "Em aberto",
-                t.Ajustado ? $"ajustado (venda: {Dinheiro.Formatar(t.ValorOriginalCentavos)})" : t.TotalParcelas > 1 ? $"parcela {t.Parcela} de {t.TotalParcelas}" : "", t.TotalCentavos, t.Vencimento));
-        TituloSelecionado = Titulos.FirstOrDefault(t => t.VendaId == selecionadoId);
+                (t.TotalParcelas > 1 ? $"parcela {t.Parcela} de {t.TotalParcelas}" : "") +
+                (t.Ajustado ? (t.TotalParcelas > 1 ? " · " : "") + $"ajustado (era {Dinheiro.Formatar(t.ValorOriginalCentavos)})" : ""), t.TotalCentavos, t.Vencimento, t.Parcela));
+        TituloSelecionado = Titulos.FirstOrDefault(t => t.VendaId == selecionadoId && t.Parcela == selecionadaParcela);
 
         Ajustes.Clear();
+        var parceladas = conta.Titulos.Where(t => t.TotalParcelas > 1).Select(t => t.VendaId).ToHashSet();
         if (_titulosPrazo is not null)
             foreach (var a in await _titulosPrazo.HistoricoDoClienteAsync(clienteId))
             {
                 var partes = new List<string>();
                 if (a.MudouValor) partes.Add($"{Dinheiro.Formatar(a.ValorAnteriorCentavos)} → {Dinheiro.Formatar(a.ValorNovoCentavos)}");
                 if (a.MudouVencimento) partes.Add($"vence {a.VencimentoAnterior:dd/MM/yyyy} → {a.VencimentoNovo:dd/MM/yyyy}");
-                Ajustes.Add($"Venda #{a.VendaId}: {string.Join(" · ", partes)} · {a.Motivo}" +
+                Ajustes.Add($"Venda #{a.VendaId}{(a.Parcela > 1 || parceladas.Contains(a.VendaId) ? $" (parcela {a.Parcela})" : "")}: {string.Join(" · ", partes)} · {a.Motivo}" +
                             $"{(string.IsNullOrWhiteSpace(a.Operador) ? "" : " · " + a.Operador)} · {a.Quando:dd/MM/yyyy HH:mm}");
             }
 
@@ -618,10 +621,10 @@ public partial class ClientesViewModel : ViewModelBase
         if (!Dinheiro.TentarConverter(AjusteValorTexto, out var valor))
             throw new RegraDeNegocioException("Valor inválido. Digite um valor como 80,00.");
 
-        await _titulosPrazo.EditarAsync(t.VendaId, valor, AjusteVencimento, AjusteMotivo);
+        await _titulosPrazo.EditarAsync(t.VendaId, valor, AjusteVencimento, AjusteMotivo, t.Parcela);
         AjusteMotivo = "";
         await CarregarHistoricoAsync(id);
-        MostrarSucesso($"Título da venda #{t.VendaId} ajustado. A dívida do cliente foi recalculada.");
+        MostrarSucesso($"Título da venda #{t.VendaId}{(t.Parcela > 1 || Titulos.Count(x => x.VendaId == t.VendaId) > 1 ? $" (parcela {t.Parcela})" : "")} ajustado. A dívida do cliente foi recalculada.");
     });
 
     /// <summary>Recebe um pagamento da dívida do cliente aberto; ele abate as vendas mais antigas primeiro.</summary>

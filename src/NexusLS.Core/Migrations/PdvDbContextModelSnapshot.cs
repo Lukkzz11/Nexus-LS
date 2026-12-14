@@ -84,6 +84,9 @@ namespace NexusLS.Core.Migrations
                         .HasMaxLength(80)
                         .HasColumnType("TEXT");
 
+                    b.Property<int>("Parcela")
+                        .HasColumnType("INTEGER");
+
                     b.Property<long>("ValorAnteriorCentavos")
                         .HasColumnType("INTEGER");
 

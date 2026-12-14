@@ -11,6 +11,9 @@ public class AjusteTituloPrazo : EntidadeSincronizavel
     public int Id { get; set; }
     public int VendaId { get; set; }
 
+    /// <summary>Qual parcela do crediário foi ajustada (1 = a única, nas vendas de uma parcela só).</summary>
+    public int Parcela { get; set; } = 1;
+
     /// <summary>Valor devido e vencimento ANTES do ajuste (para mostrar de → para).</summary>
     public long ValorAnteriorCentavos { get; set; }
     public DateTime VencimentoAnterior { get; set; }

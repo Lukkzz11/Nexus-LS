@@ -58,42 +58,67 @@ public static class ContaCorrente
         IEnumerable<AjusteTituloPrazo> ajustes)
     {
         var restante = pagamentos.Sum(p => p.ValorCentavos);
-        var vigentes = UltimoPorVenda(ajustes);
+        var vigentes = UltimoPorParcela(ajustes);
         var titulos = new List<TituloAReceber>();
 
         foreach (var v in vendas
                      .Where(v => !v.Cancelada && v.ValorAPrazoCentavos > 0)
                      .OrderBy(v => v.DataHora).ThenBy(v => v.Id))
         {
-            var devido = v.ValorAPrazoCentavos;
-            var vencimento = v.DataHora.AddDays(PrazoEmDias);
-            var ajustado = false;
-            if (vigentes.TryGetValue(v.Id, out var ajuste))
+            // Venda parcelada: uma parcela por mês; cada parcela pode ter o seu próprio ajuste de valor e vencimento.
+            var basicas = ParcelasBasicas(v);
+            for (var k = 1; k <= basicas.Count; k++)
             {
-                devido = ajuste.ValorNovoCentavos;
-                vencimento = ajuste.VencimentoNovo;
-                ajustado = true;
-            }
-            // Venda parcelada (e sem ajuste de título): uma parcela por mês, as iguais primeiro e a última leva a sobra dos centavos.
-            var quantas = !ajustado && v.ParcelasPrazo > 1 ? v.ParcelasPrazo : 1;
-            var parcela = devido / quantas;
-            for (var k = 1; k <= quantas; k++)
-            {
-                var valorParcela = k == quantas ? devido - parcela * (quantas - 1) : parcela;
-                var pago = Math.Min(restante, valorParcela);
+                var (baseValor, baseVenc) = basicas[k - 1];
+                var devido = baseValor;
+                var vencimento = baseVenc;
+                var ajustado = false;
+                if (vigentes.TryGetValue((v.Id, k), out var ajuste))
+                {
+                    devido = ajuste.ValorNovoCentavos;
+                    vencimento = ajuste.VencimentoNovo;
+                    ajustado = true;
+                }
+                var pago = Math.Min(restante, devido);
                 restante -= pago;
-                var venc = quantas == 1 ? vencimento : v.DataHora.AddDays(PrazoEmDias * k);
-                titulos.Add(new TituloAReceber(v.Id, v.DataHora, venc, valorParcela, pago,
-                    quantas == 1 ? v.ValorAPrazoCentavos : valorParcela, ajustado, k, quantas));
+                titulos.Add(new TituloAReceber(v.Id, v.DataHora, vencimento, devido, pago, baseValor, ajustado, k, basicas.Count));
             }
         }
         return new ContaCliente(titulos, pagamentos.Sum(p => p.ValorCentavos));
     }
 
-    /// <summary>O ajuste mais recente de cada venda (o que vale agora).</summary>
-    public static Dictionary<int, AjusteTituloPrazo> UltimoPorVenda(IEnumerable<AjusteTituloPrazo> ajustes) => ajustes
-        .GroupBy(a => a.VendaId)
+    /// <summary>
+    /// As parcelas da venda sem nenhum ajuste: (valor, vencimento). Uma parcela só vence em 30 dias; parceladas vencem de 30 em 30
+    /// dias, as iguais primeiro e a última leva a sobra dos centavos.
+    /// </summary>
+    public static List<(long Valor, DateTime Vencimento)> ParcelasBasicas(Venda v)
+    {
+        var quantas = Math.Max(1, v.ParcelasPrazo);
+        var parcela = v.ValorAPrazoCentavos / quantas;
+        var lista = new List<(long, DateTime)>();
+        for (var k = 1; k <= quantas; k++)
+            lista.Add((k == quantas ? v.ValorAPrazoCentavos - parcela * (quantas - 1) : parcela, v.DataHora.AddDays(PrazoEmDias * k)));
+        return lista;
+    }
+
+    /// <summary>O ajuste mais recente de cada parcela de cada venda (o que vale agora), por (venda, parcela).</summary>
+    public static Dictionary<(int VendaId, int Parcela), AjusteTituloPrazo> UltimoPorParcela(IEnumerable<AjusteTituloPrazo> ajustes) => ajustes
+        .GroupBy(a => (a.VendaId, Math.Max(1, a.Parcela)))
         .ToDictionary(g => g.Key, g => g.OrderByDescending(a => a.CriadoEm).ThenByDescending(a => a.Id).First());
+
+    /// <summary>
+    /// Quanto os ajustes mexeram na receita de UMA venda a prazo (valor devido atual das parcelas menos o das parcelas sem ajuste).
+    /// Venda cancelada ou sem prazo não tem.
+    /// </summary>
+    public static long AjusteNaReceitaDaVenda(Venda v, IReadOnlyDictionary<(int VendaId, int Parcela), AjusteTituloPrazo> vigentes)
+    {
+        if (v.Cancelada || v.ValorAPrazoCentavos <= 0) return 0;
+        var basicas = ParcelasBasicas(v);
+        long soma = 0;
+        for (var k = 1; k <= basicas.Count; k++)
+            if (vigentes.TryGetValue((v.Id, k), out var a)) soma += a.ValorNovoCentavos - basicas[k - 1].Valor;
+        return soma;
+    }
 
     /// <summary>
     /// Quanto os ajustes de título mexeram na receita das vendas dadas (negativo = abatimento, positivo = acréscimo):
@@ -101,8 +126,7 @@ public static class ContaCorrente
     /// </summary>
     public static long AjustesNaReceita(IEnumerable<Venda> vendas, IEnumerable<AjusteTituloPrazo> ajustes)
     {
-        var vigentes = UltimoPorVenda(ajustes);
-        return vendas.Where(v => !v.Cancelada && v.ValorAPrazoCentavos > 0)
-            .Sum(v => vigentes.TryGetValue(v.Id, out var a) ? a.ValorNovoCentavos - v.ValorAPrazoCentavos : 0);
+        var vigentes = UltimoPorParcela(ajustes);
+        return vendas.Sum(v => AjusteNaReceitaDaVenda(v, vigentes));
     }
 }
