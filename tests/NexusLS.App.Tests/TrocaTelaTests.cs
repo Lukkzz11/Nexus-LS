@@ -149,6 +149,107 @@ public sealed class TrocaTelaTests : IDisposable
         Assert.Contains(venda.Pagamentos, p => p.Forma == FormaPagamento.Pix && p.ValorCentavos == 1500);
     }
 
+    private async Task AteOPagamentoComUmBoneAsync()
+    {
+        await _produtos.CadastrarAsync(new DadosProduto("Boné", "555", 2000, 800, 1), 10);
+        _pdv.Busca = "555";
+        _pdv.ProcessarTecla(ComandoTecla.Enter);
+        await AteAsync(() => _pdv.Etapa == EtapaPdv.Tamanho, "tamanho");
+        _pdv.ProcessarTecla(ComandoTecla.Enter);
+        await AteAsync(() => _pdv.Etapa == EtapaPdv.Quantidade, "quantidade");
+        _pdv.ProcessarTecla(ComandoTecla.Enter);
+        await AteAsync(() => _pdv.Etapa == EtapaPdv.Busca, "carrinho");
+        _pdv.ProcessarTecla(ComandoTecla.F10);
+        _pdv.ProcessarTecla(ComandoTecla.Enter);
+        Assert.Equal(EtapaPdv.Pagamento, _pdv.Etapa);
+    }
+
+    [Fact]
+    public async Task Pix_automatico_no_pagamento_dividido_cobra_so_o_valor_da_parte_Pix()
+    {
+        await AteOPagamentoComUmBoneAsync();
+        var cobrancas = new List<long>();
+        var repo = new NexusLS.Core.Pagamentos.RepositorioPixSqlite(_banco.Fabrica);
+        _pdv.Pix = new NexusLS.Core.Pagamentos.ServicoPix(Array.Empty<NexusLS.Core.Pagamentos.IGatewayPix>(), repo);
+        _pdv.PixAutomaticoAtivo = () => true;
+        _pdv.CobrarPix = (chave, valor) => { cobrancas.Add(valor); return Task.FromResult(true); };
+
+        _pdv.ProcessarTecla(ComandoTecla.F9);
+        _pdv.DivididoValorTexto = "5,00";
+        _pdv.ProcessarTecla(ComandoTecla.Enter);                 // R$ 5,00 em dinheiro
+        _pdv.ProcessarTecla(ComandoTecla.Enter);                 // Pix com o que falta (R$ 15,00)
+        _pdv.ProcessarTecla(ComandoTecla.Enter);                 // finaliza
+        await AteAsync(() => _pdv.Etapa == EtapaPdv.Sucesso, "venda");
+
+        Assert.Equal(new long[] { 1500 }, cobrancas);            // o gateway cobrou só a parte Pix
+        Assert.True((await _vendas.ListarDoDiaAsync()).Single().Dividida);
+    }
+
+    [Fact]
+    public async Task Vale_aplicado_antes_do_F9_paga_a_parte_dele_e_so_o_resto_e_dividido()
+    {
+        var original = await VendaDeDoisBonesAsync();            // 2 bonés de 20,00 pagos no Pix
+        var vale = (await _trocas.DevolverAsync(original.Id, new[] { new ItemADevolver(original.Itens[0].Id, 1) }, "Troca")).Vale!;
+        await _produtos.CadastrarAsync(new DadosProduto("Camisa", "777", 5000, 2000, 1), 10);   // 50,00: o vale de 20,00 paga uma parte
+
+        _pdv.Busca = "777";
+        _pdv.ProcessarTecla(ComandoTecla.Enter);
+        await AteAsync(() => _pdv.Etapa == EtapaPdv.Tamanho, "tamanho");
+        _pdv.ProcessarTecla(ComandoTecla.Enter);
+        await AteAsync(() => _pdv.Etapa == EtapaPdv.Quantidade, "quantidade");
+        _pdv.ProcessarTecla(ComandoTecla.Enter);
+        await AteAsync(() => _pdv.Etapa == EtapaPdv.Busca, "carrinho");
+        _pdv.ProcessarTecla(ComandoTecla.F10);
+        _pdv.ProcessarTecla(ComandoTecla.Enter);
+        _pdv.PedirCodigoVale = () => vale.Codigo;
+        _pdv.ProcessarTecla(ComandoTecla.F6);
+        await AteAsync(() => _pdv.ValeTexto.Contains("Vale-troca"), "vale aplicado");
+
+        _pdv.ProcessarTecla(ComandoTecla.F9);
+        Assert.Equal(EtapaPdv.PagamentoDividido, _pdv.Etapa);
+        Assert.Equal("R$ 30,00", _pdv.DivididoFaltaTexto);       // 50,00 menos os 20,00 do vale
+        Assert.Contains("já paga", _pdv.DivididoValeTexto);
+        if (Environment.GetEnvironmentVariable("NEXUSLS_PRINTS") is { Length: > 0 } pasta)   // só desenha quando pedido
+        {
+            Directory.CreateDirectory(pasta);
+            Capturador.Salvar(_pdv, Path.Combine(pasta, "dividido-com-vale.png"));
+        }
+
+        _pdv.DivididoValorTexto = "10,00";
+        _pdv.ProcessarTecla(ComandoTecla.Enter);                 // R$ 10,00 em dinheiro
+        _pdv.ProcessarTecla(ComandoTecla.Enter);                 // Pix com o que falta (R$ 20,00)
+        Assert.True(_pdv.DivididoCompleto);
+        _pdv.ProcessarTecla(ComandoTecla.Enter);                 // finaliza
+        await AteAsync(() => _pdv.Etapa == EtapaPdv.Sucesso, "venda");
+
+        var nova = (await _vendas.ListarDoDiaAsync()).Single(v => v.Id != original.Id);
+        Assert.True(nova.Dividida);
+        Assert.Equal(5000, nova.TotalCentavos);
+        Assert.Equal(2000, nova.ValeTrocaCentavos);
+        Assert.Equal(3000, nova.Pagamentos.Sum(x => x.ValorCentavos));
+        Assert.Equal(0, Assert.Single(await _trocas.ListarValesAsync()).SaldoCentavos);
+    }
+
+    [Fact]
+    public async Task Pix_automatico_no_dividido_que_nao_confirma_nao_grava_a_venda()
+    {
+        await AteOPagamentoComUmBoneAsync();
+        var repo = new NexusLS.Core.Pagamentos.RepositorioPixSqlite(_banco.Fabrica);
+        _pdv.Pix = new NexusLS.Core.Pagamentos.ServicoPix(Array.Empty<NexusLS.Core.Pagamentos.IGatewayPix>(), repo);
+        _pdv.PixAutomaticoAtivo = () => true;
+        _pdv.CobrarPix = (chave, valor) => Task.FromResult(false);
+
+        _pdv.ProcessarTecla(ComandoTecla.F9);
+        _pdv.DivididoValorTexto = "5,00";
+        _pdv.ProcessarTecla(ComandoTecla.Enter);
+        _pdv.ProcessarTecla(ComandoTecla.Enter);
+        _pdv.ProcessarTecla(ComandoTecla.Enter);
+        await AteAsync(() => _pdv.Mensagem.Contains("Pix não confirmado"), "aviso de Pix não confirmado");
+
+        Assert.Equal(EtapaPdv.PagamentoDividido, _pdv.Etapa);
+        Assert.Empty(await _vendas.ListarDoDiaAsync());
+    }
+
     [Fact]
     public async Task F9_com_a_prazo_sem_cliente_nao_deixa_lancar_e_Esc_volta_ao_pagamento()
     {

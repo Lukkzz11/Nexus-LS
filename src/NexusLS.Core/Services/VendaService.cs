@@ -138,7 +138,7 @@ public class VendaService
         venda.SubtotalCentavos = venda.Itens.Sum(i => i.TotalCentavos);
         venda.ClienteId = await ValidarClienteAsync(db, pedido);
         var desconto = CalcularDesconto(venda, pedido);
-        if (!pedido.Dividido) await AplicarValeAsync(db, venda, pedido, venda.SubtotalCentavos - desconto);
+        await AplicarValeAsync(db, venda, pedido, venda.SubtotalCentavos - desconto);
         CalcularPagamento(venda, pedido, desconto);
         if (venda.ValorAPrazoCentavos > 0 && venda.ClienteId is int clienteId)
             await ValidarLimiteAsync(db, clienteId, venda.ValorAPrazoCentavos);
@@ -487,9 +487,6 @@ public class VendaService
         var partes = pedido.Partes!;
         if (partes.Count > 4)
             throw new RegraDeNegocioException("O pagamento pode ser dividido em no máximo 4 formas.");
-        if (!string.IsNullOrWhiteSpace(pedido.ValeTrocaCodigo))
-            throw new RegraDeNegocioException("Vale-troca não pode ser misturado com pagamento dividido.");
-
         var tipos = new HashSet<int>();
         foreach (var p in partes)
         {
@@ -571,12 +568,15 @@ public class VendaService
         if (saldo <= 0) throw new RegraDeNegocioException($"O vale-troca {vale.Codigo} já foi usado (sem saldo).");
 
         var usado = Math.Min(saldo, baseCentavos);
+        if (pedido.Dividido && usado >= baseCentavos)
+            throw new RegraDeNegocioException($"O vale-troca {vale.Codigo} cobre a venda inteira: pague só com o vale, sem dividir.");
         if (usado < baseCentavos)
         {
-            if (pedido.FormaPagamento == FormaPagamento.ValeTroca)
+            if (pedido.Dividido) { /* o resto vai nas partes (a prazo é permitido: a parte a prazo é só do que sobra) */ }
+            else if (pedido.FormaPagamento == FormaPagamento.ValeTroca)
                 throw new RegraDeNegocioException(
                     $"O vale-troca cobre {Dinheiro.Formatar(usado)}: faltam {Dinheiro.Formatar(baseCentavos - usado)}. Escolha como pagar o resto.");
-            if (pedido.FormaPagamento is FormaPagamento.APrazo or FormaPagamento.Cheque)
+            else if (pedido.FormaPagamento is FormaPagamento.APrazo or FormaPagamento.Cheque)
                 throw new RegraDeNegocioException("O resto de uma venda com vale-troca não pode ser a prazo nem em cheque.");
         }
         else
@@ -649,7 +649,8 @@ public class VendaService
     /// </summary>
     private static void CalcularPagamentoDividido(Venda venda, PedidoVenda pedido, long desconto)
     {
-        var resto = venda.SubtotalCentavos - desconto;
+        var totalSemAcrescimo = venda.SubtotalCentavos - desconto;
+        var resto = totalSemAcrescimo - venda.ValeTrocaCentavos;   // o vale-troca (se houver) já pagou a parte dele
         var soma = pedido.Partes!.Sum(p => p.ValorCentavos);
         if (soma != resto)
             throw new RegraDeNegocioException(soma < resto
@@ -689,7 +690,7 @@ public class VendaService
             venda.Pagamentos.Add(pagamento);
         }
 
-        venda.TotalCentavos = resto + venda.AcrescimoCentavos;
+        venda.TotalCentavos = totalSemAcrescimo + venda.AcrescimoCentavos;
         venda.FormaPagamento = venda.Pagamentos.OrderByDescending(p => p.ValorCentavos).First().Forma;
     }
 }

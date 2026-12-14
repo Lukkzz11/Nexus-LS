@@ -67,18 +67,28 @@ public partial class PdvViewModel
 
     private bool _atualizandoDividido;
 
+    /// <summary>Código do vale-troca aplicado antes de abrir o pagamento dividido (null = sem vale).</summary>
+    private string? _valeDoDividido;
+
+    [ObservableProperty] private string _divididoValeTexto = "";
+
     /// <summary>F9 no pagamento: abre a tela para dividir o valor da venda em mais de uma forma.</summary>
     private void AbrirPagamentoDividido()
     {
         if (_pagamento is null) return;
-        if (_pagamento.ValeCodigo is not null)
+        if (_pagamento.ValeCobreTudo)
         {
-            MostrarErro("Vale-troca não pode ser misturado com pagamento dividido. Tire o vale (F6) para dividir.");
+            MostrarErro("O vale-troca já paga a venda inteira: não há o que dividir. Tecle Enter para finalizar (ou F6 tira o vale).");
             return;
         }
 
+        // Com vale-troca aplicado (F6), o vale paga a parte dele e só o RESTO é dividido entre as formas.
+        _valeDoDividido = _pagamento.ValeCodigo;
+        DivididoValeTexto = _valeDoDividido is null
+            ? ""
+            : $"Vale-troca {_valeDoDividido} já paga {Dinheiro.Formatar(_pagamento.ValeAplicadoCentavos)}: divida só o resto.";
         var clienteId = _clienteFixo?.Id ?? ClienteDaVenda?.Id;
-        _dividido = new SelecaoPagamentoDividido(_pagamento.BaseCentavos, clienteId);
+        _dividido = new SelecaoPagamentoDividido(_pagamento.RestoCentavos, clienteId);
         PartesLancadas.Clear();
         OpcoesDividido.Clear();
         foreach (var forma in SelecaoPagamentoDividido.Formas)

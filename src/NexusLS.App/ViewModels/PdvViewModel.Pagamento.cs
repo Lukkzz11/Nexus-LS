@@ -318,16 +318,14 @@ public partial class PdvViewModel
 
         // Pix automático: a venda só é gravada depois que o gateway confirma o pagamento (QR gerado não é venda paga).
         var chavePix = "pdv-" + _chaveVenda.ToString("N");
-        if (dividido && PixAutomaticoAtivo() && _dividido!.Partes.Any(p => p.Forma == FormaPagamento.Pix))
-        {
-            MostrarErro("O Pix automático ainda não funciona no pagamento dividido. Pague de uma forma só (Esc) ou desligue o Pix automático.");
-            return;
-        }
-        var pixAutomatico = !dividido && _pagamento.Forma == FormaPagamento.Pix && Pix is not null && CobrarPix is not null && PixAutomaticoAtivo();
+        // No pagamento dividido o Pix automático cobra só o valor da parte Pix (as outras partes são pagas no balcão).
+        var partePix = dividido ? _dividido!.Partes.FirstOrDefault(p => p.Forma == FormaPagamento.Pix) : null;
+        var pixAutomatico = (dividido ? partePix is not null : _pagamento.Forma == FormaPagamento.Pix)
+                            && Pix is not null && CobrarPix is not null && PixAutomaticoAtivo();
         if (pixAutomatico)
         {
             bool aprovado;
-            try { aprovado = await CobrarPix!(chavePix, _pagamento.TotalCentavos); }
+            try { aprovado = await CobrarPix!(chavePix, dividido ? partePix!.ValorCentavos : _pagamento.TotalCentavos); }
             catch (Exception ex) when (ex is InvalidOperationException or System.Net.Http.HttpRequestException)
             {
                 MostrarErro("Não foi possível gerar o Pix: " + ex.Message + " Use Dinheiro/cartão ou tente de novo.");
@@ -341,9 +339,9 @@ public partial class PdvViewModel
         }
 
         var usouValeDaTroca = _valeDaTroca is not null && _pagamento.ValeCodigo == _valeDaTroca.Codigo;
-        var pedido = dividido ? _dividido!.ParaPedido(_carrinho, _descontoResolvido) : _pagamento.ParaPedido(_carrinho, _descontoResolvido);
+        var pedido = dividido ? _dividido!.ParaPedido(_carrinho, _descontoResolvido) with { ValeTrocaCodigo = _valeDoDividido } : _pagamento.ParaPedido(_carrinho, _descontoResolvido);
         var venda = await _vendas.FinalizarAsync(pedido with { ChaveUnica = _chaveVenda });
-        if (dividido) { _dividido = null; PartesLancadas.Clear(); }
+        if (dividido) { _dividido = null; _valeDoDividido = null; DivididoValeTexto = ""; PartesLancadas.Clear(); }
 
         if (pixAutomatico && PixRepo is not null) await PixRepo.VincularVendaAsync(chavePix, venda.Id);
 

@@ -159,6 +159,47 @@ public class TrocaTests : IDisposable
     // ================= vale-troca no pagamento =================
 
     [Fact]
+    public async Task Vale_junto_com_pagamento_dividido_paga_a_parte_dele_e_so_o_resto_e_dividido()
+    {
+        await PrepararAsync();
+        var original = await VenderAsync(FormaPagamento.Pix, 0, new ItemCarrinho(_camisa.Id, 1, "P"));
+        var vale = (await _trocas.DevolverAsync(original.Id, new[] { new ItemADevolver(ItemDe(original, _camisa.Id, "P"), 1) }, "Troca")).Vale!;
+
+        // 3 bonés (90,00): o vale de 50,00 paga uma parte, os 40,00 que faltam vão em dinheiro (15,00) e Pix (25,00)
+        var nova = await _vendas.FinalizarAsync(new PedidoVenda(new[] { new ItemCarrinho(_bone.Id, 3) }, 0, FormaPagamento.Dinheiro,
+            ValeTrocaCodigo: vale.Codigo,
+            Partes: new ParteDoPagamento[] { new(FormaPagamento.Dinheiro, 1500, ValorRecebidoCentavos: 2000), new(FormaPagamento.Pix, 2500) }));
+
+        Assert.True(nova.Dividida);
+        Assert.Equal(9000, nova.TotalCentavos);
+        Assert.Equal(5000, nova.ValeTrocaCentavos);
+        Assert.Equal(4000, nova.ValorPagoCentavos);
+        Assert.Equal(4000, nova.Pagamentos.Sum(x => x.ValorCentavos));
+        Assert.Equal(500, nova.TrocoCentavos);
+        Assert.Equal(0, (await _trocas.ConsultarValeAsync(vale.Codigo))!.SaldoCentavos);   // o vale foi todo usado
+    }
+
+    [Fact]
+    public async Task Vale_com_pagamento_dividido_recusa_partes_que_nao_fecham_o_resto_e_vale_que_cobre_tudo()
+    {
+        await PrepararAsync();
+        var original = await VenderAsync(FormaPagamento.Pix, 0, new ItemCarrinho(_camisa.Id, 1, "P"));
+        var vale = (await _trocas.DevolverAsync(original.Id, new[] { new ItemADevolver(ItemDe(original, _camisa.Id, "P"), 1) }, "Troca")).Vale!;
+
+        // as partes somam o valor INTEIRO da venda (90,00), mas o vale já pagou 50,00: passam do que resta
+        await Assert.ThrowsAsync<RegraDeNegocioException>(() => _vendas.FinalizarAsync(new PedidoVenda(
+            new[] { new ItemCarrinho(_bone.Id, 3) }, 0, FormaPagamento.Dinheiro, ValeTrocaCodigo: vale.Codigo,
+            Partes: new ParteDoPagamento[] { new(FormaPagamento.Dinheiro, 4500), new(FormaPagamento.Pix, 4500) })));
+
+        // venda de 30,00 e vale de 50,00: o vale cobre tudo, não há o que dividir
+        var erro = await Assert.ThrowsAsync<RegraDeNegocioException>(() => _vendas.FinalizarAsync(new PedidoVenda(
+            new[] { new ItemCarrinho(_bone.Id, 1) }, 0, FormaPagamento.Dinheiro, ValeTrocaCodigo: vale.Codigo,
+            Partes: new ParteDoPagamento[] { new(FormaPagamento.Dinheiro, 1500), new(FormaPagamento.Pix, 1500) })));
+        Assert.Contains("cobre a venda inteira", erro.Message);
+        Assert.Equal(5000, (await _trocas.ConsultarValeAsync(vale.Codigo))!.SaldoCentavos);   // nada foi gasto
+    }
+
+    [Fact]
     public async Task Vale_que_cobre_tudo_vira_a_forma_e_o_saldo_que_sobra_continua_no_vale()
     {
         await PrepararAsync();

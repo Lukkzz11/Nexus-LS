@@ -915,6 +915,17 @@
                     Visibility="{Binding EmPagamentoDividido, Converter={StaticResource BoolVis}}">
                 <StackPanel>
                     <TextBlock Text="Dividir o pagamento" Style="{StaticResource TituloModal}" />
+                    <TextBlock Text="{Binding DivididoValeTexto}" FontSize="13" Margin="0,4,0,0" TextWrapping="Wrap" Foreground="{DynamicResource CorTextoSuave}">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding DivididoValeTexto}" Value="">
+                                        <Setter Property="Visibility" Value="Collapsed" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
 
                     <UniformGrid Columns="3" Margin="0,14,0,0">
                         <StackPanel Margin="0,0,8,0">
