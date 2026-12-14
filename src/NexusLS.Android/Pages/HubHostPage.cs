@@ -154,7 +154,12 @@ public sealed class HubHostPage : ContentPage
         _vendasView = new VendasView(AbrirNovaVenda, AbrirDetalhesVendaAsync) { IsVisible = false };
         _estoqueView = new EstoqueView(AbrirDetalhesProdutoAsync, LerCodigoBarrasParaEstoqueAsync) { IsVisible = false };
         _docsView = new DocsView(EnviarRelatorioAsync, MostrarToast) { IsVisible = false };
-        _ajustesView = new AjustesView(AbrirConectarErpAsync, SincronizarManualAsync, BloquearEPedirDigital, AbrirTelaAtualizacaoAsync) { IsVisible = false };
+        _ajustesView = new AjustesView(
+            AbrirConectarErpAsync,
+            SincronizarManualAsync,
+            BloquearEPedirDigital,
+            AbrirTelaAtualizacaoAsync,
+            (titulo, msg, valorAtual) => DisplayPromptAsync(titulo, msg, "Salvar", "Cancelar", initialValue: valorAtual)) { IsVisible = false };
 
         var conteudoHost = new Grid
         {
@@ -685,6 +690,7 @@ public sealed class HubHostPage : ContentPage
 
             _versaoDisponivel = nova;
             _inicioView.MostrarBannerAtualizacao(nova.Versao.ToString());
+            _ajustesView.MarcarAtualizacaoDisponivel(nova.Versao.ToString());
             _pontoUpdateAba.IsVisible = true;
         }
         catch (Exception erro)
