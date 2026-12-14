@@ -37,7 +37,7 @@ App **Android** (arquivo `.apk`, instalado por fora da Play Store) que leva ao c
 | Android SDK | `C:\androidsdk` (variáveis `ANDROID_HOME` e `ANDROID_SDK_ROOT` do usuário apontam para lá). Tem `platform-tools` (adb), `emulator`, `system-images`, `cmdline-tools` |
 | JDK | JDK 21 em `C:\Program Files\Eclipse Adoptium` |
 | Chave de assinatura | `%LOCALAPPDATA%\NexusLS\chaves\nexus-mobile.keystore` (senha no arquivo ao lado, na variável `NEXUS_MOBILE_SENHA` durante a release). **Fora do repositório. Nunca commitar. Fazer cópia de segurança.** |
-| Documentos relacionados | `docs/NEXUS_MOVEL.md`, `docs/PROJETO_ANDROID_E_CATALOGO.md`, `docs/FIREBASE_MESMO_BANCO_DO_ERP.md`, `docs/GRAVACAO_DADOS_E_FIREBASE.md`, `docs/VALIDACAO_NUVEM.md`, `docs/REGRAS_FIRESTORE_POR_LOJA.md`, `docs/LICENCAS_FIREBASE.md`, `ARQUITETURA_SINCRONIZACAO.md` |
+| Documentos relacionados (resumidos nos capítulos 15 a 21 deste arquivo) | `docs/NEXUS_MOVEL.md`, `docs/PROJETO_ANDROID_E_CATALOGO.md`, `docs/FIREBASE_MESMO_BANCO_DO_ERP.md`, `docs/GRAVACAO_DADOS_E_FIREBASE.md`, `docs/VALIDACAO_NUVEM.md`, `docs/REGRAS_FIRESTORE_POR_LOJA.md`, `docs/LICENCAS_FIREBASE.md`, `ARQUITETURA_SINCRONIZACAO.md` |
 | Outro app Android (NÃO é este) | `central-documentos/` (Capacitor + web; comprovantes/documentos). Não misturar. |
 
 ---
@@ -81,7 +81,7 @@ Código atual (~540 linhas de C#):
 3. **Teste em aparelho real** (nunca foi testado num celular): instalar por cabo USB, conferir QR, login, câmera, atualização.
 4. **N3 — contagem de estoque pela nuvem**: grava em coleção própria; o Nexus importa em *Planilhas > Contagem*. O celular não altera o estoque direto.
 5. **N4 — ações com permissão** (cadastro rápido de cliente, baixa de conta): exige regras do Firestore por usuário antes (`tests/regras-firebase`).
-6. **Venda no celular (PDV)**: só depois, uma tela por vez. Não está planejada para já.
+6. **Venda no celular (PDV)**: já existe uma versão simples (capítulo 13); os ajustes que faltam estão no capítulo 14.5.
 7. **Etiquetas** no celular (impressora Bluetooth/Wi-Fi): marco M4 antigo, depois.
 8. Pendências visuais: ícone próprio e tema (hoje o ícone/splash são os do modelo MAUI, cor `#512BD4`).
 
@@ -89,7 +89,7 @@ Código atual (~540 linhas de C#):
 
 ## 6. Firebase / nuvem
 
-- O celular usa o **mesmo Firebase do ERP PDV Life** (projeto `pdv---lifesurf`, empresa `lifesurf-principal`, segundo `docs/FIREBASE_MESMO_BANCO_DO_ERP.md`), onde já estão vendas e estoque. O app só **lê**.
+- O celular usa o **mesmo Firebase do ERP PDV Life** (projeto `pdv---lifesurf`, empresa `lifesurf-principal`, segundo `docs/FIREBASE_MESMO_BANCO_DO_ERP.md`), onde já estão vendas e estoque. O app **lê** e, desde o capítulo 13, também **grava a venda feita no celular** (única escrita permitida).
 - Já está na nuvem (não precisa criar): vendas com itens, turnos/movimentos/fechamentos de caixa, clientes, fornecedores, compras, pedidos, lançamentos e contas financeiras, cheques, matéria-prima, ordens de produção; no projeto do catálogo, produtos (preço, estoque) e resumo por dia/loja.
 - Documentos do ERP vivem em `empresas/{empresa}/...` (ex.: `produtos/{id}` com preços em reais, grade como mapa `tamanho -> quantidade`, `estoqueTotal`).
 - Acesso: login do usuário (Firebase Auth e-mail/senha) + API REST do Firestore. As regras do Firestore do ERP é que mandam; "permissão negada" é um erro esperado se o usuário não tiver acesso.
@@ -100,7 +100,7 @@ Código atual (~540 linhas de C#):
 
 ## 7. Regras que não podem ser quebradas
 
-1. **Nunca gravar no Firebase do ERP** a partir do celular enquanto não houver decisão explícita do Lucas. Hoje o celular é só leitura. A trava `GuardaErp` do Core recusa destinos de gravação apontando para o projeto do ERP.
+1. **No Firebase do ERP o celular só escreve a venda nova** (capítulo 13: documento em `vendas`, baixa de estoque por incremento e linha no Kardex, num `:commit` só). Qualquer outra gravação (editar ou apagar venda, produto, cliente, preço) exige decisão explícita do Lucas. O resto é só leitura. A trava `GuardaErp` do Core recusa destinos de gravação apontando para o projeto do ERP.
 2. **Nunca guardar senha** no celular (só o refresh token, no `SecureStorage`). Nunca colocar senha, chave de API privada ou keystore no repositório nem em logs/chat.
 3. O QR de pareamento **nunca** leva senha nem e-mail.
 4. O celular **não altera o estoque** diretamente: contagem vira planilha/coleção própria e só o Nexus aplica.
@@ -249,3 +249,124 @@ Um produto só, quantidade e tamanho, cliente = só um nome digitado, **varejo**
 - **Valor:** o QR leva o valor final da venda (com desconto; Pix não tem acréscimo). Cidade e nome da loja vão no QR (nome sem acento, até 25 letras; cidade até 15).
 - **Depois (opcional):** o mesmo QR no PDF do comprovante de venda a prazo, como o PC já faz nos PDFs de cobrança.
 
+
+---
+
+# Parte B — Documentos ligados ao celular (reunidos em 13/12/2026)
+
+> Os capítulos 15 a 21 reúnem, num lugar só, o que estava espalhado em outros arquivos de `docs/`. Os arquivos originais **continuam existindo** (têm mais detalhe); aqui está o resumo para quem for mexer no celular. Em caso de conflito entre este capítulo e os capítulos 1 a 14, vale o mais recente (capítulos 12, 13 e 14).
+
+## 15. Nexus Móvel: o servidor no PC da loja (fonte: `docs/NEXUS_MOVEL.md`)
+
+Consulta pelo Wi-Fi da loja, sem internet. Duas peças:
+
+1. **`NexusMovel.exe`**: servidor local (Kestrel, porta `5123`) que lê o banco SQLite do Nexus. **Não grava nada no banco.**
+2. **A tela do celular**: HTML/CSS/JS embutido no executável, aberta no navegador (`http://<ip-do-pc>:5123`) ou dentro do app Android ("Abrir na rede da loja").
+
+**Como usar:** abrir `NexusMovel.exe` no PC; ele mostra o endereço e o **PIN de 6 dígitos**. No celular (mesmo Wi-Fi), digitar o endereço e o PIN uma vez; o botão **Sair** apaga o PIN do aparelho.
+
+| Opção | Para que serve |
+|---|---|
+| `--banco <arquivo>` | Outro banco (padrão `%LOCALAPPDATA%\NexusLS\nexus.db`) |
+| `--porta <número>` | Muda a porta (padrão 5123) |
+| `--pin <6 dígitos>` | PIN fixo |
+| `--novo-pin` | Gera PIN novo (os celulares pedem de novo) |
+| `--ajuda` | Lista as opções |
+
+Se o celular não abrir a página, liberar a porta no firewall (PowerShell como administrador): `netsh advfirewall firewall add rule name="Nexus Movel" dir=in action=allow protocol=TCP localport=5123`. Rede de convidados costuma isolar os aparelhos.
+
+**Abas (somente leitura):**
+
+| Aba | O que mostra |
+|---|---|
+| Produtos | Busca na mesma ordem do PDV: código do tamanho (referência + número), referência, código de barras/interno, nome. Foto, preço varejo/atacado, estoque total, grade por tamanho, código de etiqueta com botão Copiar |
+| Vendas | Hoje, 7 dias ou mês, com comparação com o período anterior: total, nº de vendas, peças, ticket médio, formas de pagamento, 5 mais vendidos, pesquisa por produto. Usa `ResumoVendasService` do Core. Canceladas ficam fora dos totais |
+| Painel (dono) | Caixa aberto/fechado, vendas de hoje (vs. ontem), contas a pagar (atrasado e próximos 7 dias), crediário (só totais), estoque baixo, últimos 7 dias. Usa `InicioService` |
+| Contagem | Bipar, digitar a quantidade contada por tamanho, **Salvar contagem**, **Gerar planilha** (`.csv` em `%LOCALAPPDATA%\NexusLS\contagens-movel\`). No PC: *Planilhas > Contagem*. **Não muda o estoque** (arquivo próprio `contagem-movel.json`) |
+
+Rotas (todas atrás do PIN; sem PIN = 401; erro de parâmetro = 400 com `{"erro": ...}`): `GET /api/vendas/resumo?periodo=hoje|semana|mes`, `GET /api/vendas/busca`, `GET /api/painel`, `GET/POST /api/contagem`, `POST /api/contagem/limpar`, `POST /api/contagem/finalizar`.
+
+**Câmera:** leitura ao vivo (`BarcodeDetector`) só em `localhost`/HTTPS; no Wi-Fi por HTTP o caminho é tirar foto (`<input capture>`) e decodificar com ZXing (`wwwroot/vendor/`, Apache-2.0). Dentro do app Android a câmera ao vivo funciona (botão Ler código).
+
+**Segurança:** PIN comparado em tempo constante; 8 erros do mesmo IP = bloqueio de 60 s; PIN em `%LOCALAPPDATA%\NexusLS\movel.json`; API com `no-store`, CSP restritiva; caminho de foto passa por `Path.GetFileName`. Nenhuma rota de vendas devolve nome de cliente, vendedor, custo ou lucro. A tela usa `textContent`, nunca HTML montado com dado do banco.
+
+**Publicação:** o `NexusMovel.exe` entra no `publicar-tudo.ps1` (com `.sha256`). Gerar sozinho: `dotnet publish src/NexusLS.Movel -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o publicar_movel`.
+
+**Limites:** só consulta (não vende nem dá baixa); o servidor precisa estar aberto no PC; ícone de "tela de início" só completo com HTTPS.
+
+**Ideias futuras (não compromisso):** HTTPS local para câmera ao vivo; reimprimir etiqueta pelo celular; embutir o servidor no Nexus.
+
+## 16. Visual do Nexus Móvel (fonte: `docs/NEXUS_MOVEL_VISUAL.md`)
+
+Aprovado em 02/12/2026: visual **A (etiqueta)** com a tela inicial do **C (atalhos)** e botão de WhatsApp. Mexe **só na tela** (`src/NexusLS.Movel/wwwroot`), sem rota nem dado novo.
+
+- **Paleta (trocada em 02/12/2026, escolhida pelo Lucas):** Ink Black `#000814`, Prussian Blue `#001D3D`, Oxford Navy `#003566`, School Bus Yellow `#FFC300`, Gold `#FFD60A`. Claro: topo `#001D3D`, marca `#003566`, etiqueta `#FFD60A`, ação `#FFC300` com texto `#000814`. Escuro: fundo `#000814`, cartões `#001D3D`, marca `#FFC300`.
+- **CSP:** `default-src 'self'; style-src 'self'; script-src 'self'`. Nada de `style="..."` em HTML montado em texto (largura de barra pelo JS), nada de fonte, ícone ou script de fora (ícones em SVG embutido).
+- **Testes procuram** no HTML: `Nexus Móvel`, `manifest.webmanifest`, `aba-vendas`, `aba-btn-painel`, `/painel.js`; e servem `/estilo.css`, `/app.js`, `/vendor/zxing.min.js`, `/manifest.webmanifest`, `/icone-192.png`. Manter esses ids e arquivos.
+- `sw.js`: subir `VERSAO` e pôr todos os arquivos na `CASCA`. Arquivos novos em `wwwroot` entram sozinhos no executável.
+- Detalhe completo (estrutura e telas Início, Produtos, Vendas, Painel, Contagem, PIN): `docs/NEXUS_MOVEL_VISUAL.md`.
+
+## 17. Marcos do app Android e App Catálogo no Hub (fonte: `docs/PROJETO_ANDROID_E_CATALOGO.md`)
+
+**Marcos do Android (desenho de 01/12/2026):**
+
+| Marco | O que entrega | Situação |
+|---|---|---|
+| M1: app instalável | `.apk` que abre o Nexus Móvel com câmera ao vivo, guarda endereço e PIN, avisa computador fora do ar | Feito |
+| M2: HTTPS local e atualização | App confere versão nova e baixa o `.apk` do GitHub | Atualização feita (capítulo 9); HTTPS local não |
+| M3: conferência de estoque | Aba Contagem do Nexus Móvel | Feito em 01/12 |
+| M4: etiquetas | Imprimir etiqueta de produto/tamanho por Bluetooth/Wi-Fi ou mandar para o PC | A fazer |
+| M5: venda e demais telas | Uma tela por vez | Venda iniciada (capítulos 13 e 14) |
+
+**Etapas pela nuvem (sem IP):** N1 parear por QR (feito, v1.2.120); N2 telas de leitura (feito em parte, capítulo 12); N3 contagem pela nuvem; N4 ações com permissão (exige regras do Firestore por usuário antes).
+
+**Ambiente de teste:** Android Studio e SDK em `C:\androidsdk`, JDK 21, aparelho virtual `Edge_40` (Motorola Edge 40, Android 14). O emulador não abre enquanto a virtualização estiver desligada no BIOS. Alternativa: celular real por cabo USB com depuração.
+
+**App Catálogo no Hub (projeto separado, ainda não construído):** o editor do catálogo e a publicação saem da Gestão e viram app próprio com cartão no Hub. Hoje existe `NexusLojaOnline.exe` (`src/NexusLS.LojaOnline`), mas o Hub só o atualiza se já instalado. Etapas: (1) cartão "Nexus Catálogo" no Hub e instalador incluindo o programa; (2) item da Gestão vira botão "Abrir o Nexus Catálogo"; (3) mover a tela "Catálogo online" (Firebase, Atualizar Firestore, fila, importar do Life) para o app; (4) nome e ícone próprios. Nada é apagado da Gestão antes de a tela nova estar testada. A publicação usa o Firebase do catálogo, **nunca** o do ERP (`GuardaErp`).
+
+## 18. Comprovante em PDF pelo WhatsApp (fonte: `docs/WHATSAPP_COMPROVANTE.md`)
+
+- **No PC:** botão publicado na 1.2.143 (PDV, venda concluída, F7; e na lista de Vendas). Usa o WhatsApp Web dentro do Nexus (`WhatsAppWindow`), QR lido uma vez. PDF: `DocumentosPdf.ComprovanteVenda`, com "Documento sem valor fiscal". Ainda não testado com WhatsApp de verdade.
+- **No celular:** o PDF é gerado no app (`Servicos/GeradorPdfAndroid.cs`, modelo oficial de 100 mm) e enviado pelo menu de compartilhar do Android; o WhatsApp abre com o telefone do cliente quando ele está na venda.
+- **Caminhos avaliados:** A) WhatsApp Web (atual, grátis, o operador confere e envia); B) API oficial da Meta (envia sozinho, cerca de R$ 0,035 por mensagem segundo sites de terceiros, exige conta empresarial e modelo aprovado); C) robôs não oficiais: **não usar** (risco de bloquear o número da loja). Recomendação: ficar no A; ir para o B só se o volume justificar.
+- **Melhorias ainda não feitas (não continuar sem o Lucas mandar):** perguntar o telefone na hora quando faltar (com opção de salvar no cliente); mostrar se o WhatsApp está conectado; decidir se o PDF leva campo de assinatura (hoje leva).
+
+## 19. Firebase do ERP: regras e formato (fonte: `docs/FIREBASE_MESMO_BANCO_DO_ERP.md`)
+
+- O projeto do ERP (`pdv---lifesurf`, empresa `lifesurf-principal`) é a **base real da loja**. O Nexus do PC lê dele por importação e só grava com `GravacaoAtivada` ligada (desligada por padrão) e confirmação.
+- **Trava `GuardaErp`:** os destinos de gravação do catálogo online, nuvem operacional, vitrine e fotos recusam apontar para o projeto do ERP.
+- **Configuração:** `%LOCALAPPDATA%\NexusLS\erp.json` (projeto, empresa, chave da API; fora do Git). Login com e-mail e senha digitados pela pessoa; a senha não é guardada, só o refresh token (no PC protegido por DPAPI; no celular, `SecureStorage`).
+- **Formato dos documentos:** `empresas/{empresa}/produtos/{id}` com preços em **reais**, grade como mapa `tamanho -> quantidade`, `estoqueTotal`, datas em timestamp UTC, `empresaId` carimbado (as regras do ERP exigem), `origem`, `nexusGuid`.
+- **Venda enviada:** só é **criada** (`exists=false`, nunca sobrescreve), no formato do Caixa Loja (`NX-{id}`; do celular, `MB-...`). Na mesma operação (tudo ou nada): baixa de estoque por incremento atômico (`estoqueTotal` e `gradeTamanhos.{tam}`), linha do Kardex (`movimentacoes_estoque`) e, se a prazo, título em `contas_receber` e dívida do cliente. Repetir é seguro (`ALREADY_EXISTS`).
+- **Limites conhecidos:** métricas agregadas do ERP (`recordSaleMetrics`) e o pedido que o ERP cria para venda a prazo não são gerados; vendas canceladas depois do envio não voltam ao ERP; o estoque pode ficar negativo no ERP se já estiver abaixo do vendido.
+- **Nada disso foi executado contra o Firebase real.** O primeiro envio real deve ser feito com backup ou em empresa de teste.
+
+## 20. Regras do Firestore por loja (fonte: `docs/REGRAS_FIRESTORE_POR_LOJA.md`)
+
+Arquivo pronto em `firebase/firestore.lojas.rules`; **nada foi publicado nem testado no Firestore real**. Vale para o projeto do **Catálogo online**, nunca para o do ERP.
+
+1. Authentication: uma conta (e-mail e senha) para o administrador e uma por loja.
+2. Em cada PC: Catálogo online com projeto, chave e conta da loja; em *Gestão da empresa > Lojas*, preencher "Empresa na nuvem" e copiar o "Código da loja".
+3. No arquivo de regras: preencher `ehDonoDaLicenca()` e `contas()` (um e-mail por linha; `loja: '*'` = administrador).
+4. Console > Firestore > Regras: colar, testar no Simulador e publicar.
+
+Testes do Simulador: conta da loja lê e cria no próprio caminho (`/empresas/E/lojas/L2`, `.../dias/...`) e é **negada** em outra loja e em `precos`; administrador cria em `precos`; sem login é negado, exceto catálogo público. Cuidados: loja que publica catálogo precisa estar nas duas listas; banco copiado de um PC para outro repete o "Código da loja" (não fazer); loja nova = criar conta, incluir em `contas()` e publicar de novo.
+
+## 21. Como o Nexus do PC guarda os dados (fonte: `docs/GRAVACAO_DADOS_E_FIREBASE.md`)
+
+- **SQLite** (`%LOCALAPPDATA%\NexusLS\nexus.db`) é a fonte da verdade; toda alteração grava aqui primeiro, em transação.
+- **Produto:** nome, referência, código de barras e interno, categoria, cores, preços (centavos), estoque atual e mínimo, vender sem baixa, ativo, foto, `Guid`. **Tamanhos** em `TamanhosProduto` (uma linha por produto e tamanho), com grades prontas: Letras (PP a G10), Calça e bermuda (36 a 70, de 2 em 2), Camisa de botão (1 a 10).
+- **Cliente:** nome, CPF/CNPJ (só dígitos), telefone, e-mail, endereço completo, inscrição estadual, limite de crédito, crédito a favor. A dívida **não fica no cliente**: é calculada pelos títulos das vendas a prazo e pelos pagamentos.
+- **Venda:** venda, itens (nome e preço copiados no momento), baixa por tamanho e movimentações gravados na mesma transação. Cancelar não apaga: marca motivo, quem e quando.
+- **Destinos Firebase:** Catálogo online (produtos), Nuvem operacional (vendas, clientes, caixa, pedidos, financeiro, produção) e ERP PDV Life (leitura; gravação desligada por padrão). Uma fila no SQLite (`FilaSincronizacao`) recebe o que muda; reenviar não duplica, porque o id do documento é o `Guid`.
+- **Outros documentos, fora deste arquivo de propósito:** `docs/VALIDACAO_NUVEM.md` (validação da nuvem, 360 linhas), `docs/LICENCAS_FIREBASE.md`, `ARQUITETURA_SINCRONIZACAO.md`.
+
+## 15. Quanto custa ter o Nexus Mobile no Android e no iPhone (pesquisa de 14/12/2026)
+
+Valores em dólar; conferir antes de contratar. Fontes: páginas oficiais do Firebase/Google Cloud e da Apple (links na conversa).
+- **Android (APK fora da Play Store):** inicial US$ 0 (Play Store, se um dia quiser: ~US$ 25 uma vez); mensal US$ 0 (APK no GitHub).
+- **iPhone:** Apple Developer Program **US$ 99/ano** (~US$ 8/mês; o valor em R$ aparece na inscrição); obrigatório até para TestFlight. Instalação sem App Store: TestFlight (até 10.000 testadores externos, cada versão vale 90 dias; não há atualização automática como no Android). Brasil: iOS 26.5 abriu lojas alternativas, mas ainda exige a conta; comissão de 5% é sobre venda de bens digitais (não se aplica ao Nexus).
+- **Mac para compilar o MAUI para iOS (obrigatório):** Codemagic 500 min grátis/mês (depois US$ 0,095/min); GitHub Actions macOS ~US$ 0,06/min (fonte secundária); Mac na nuvem a partir de ~US$ 25/mês (MacinCloud) ou ~US$ 109/mês (Mac mini no MacStadium). Poucas compilações: US$ 0 a 10/mês.
+- **Firebase (Firestore):** grátis por dia 50.000 leituras, 20.000 gravações, 1 GB; acima: US$ 0,03/100 mil leituras e US$ 0,09/100 mil gravações (EUA; a tabela de São Paulo não foi confirmada, pode ser ~o dobro). O celular lê só o que mudou a cada 60 s e relê tudo a cada 30 min (`LeitorErpFirebase`): numa loja de ~2.000 produtos + 1.500 vendas + 500 clientes, cerca de 190 mil leituras/dia por celular aberto 24 h (≈ US$ 1 a 3/mês por celular); aberto ~10 h/dia costuma ficar no grátis. Gravações das vendas dos PCs cabem no grátis. Plano do projeto do ERP (Spark ou Blaze) não verificado: se Blaze, ligar alerta de orçamento.
+- **Total estimado (Android + iPhone):** inicial ~US$ 99 (+ Mac, se alugar); mensal ~US$ 10 a 40.
+- **Trabalho extra para o iPhone (não é dinheiro):** instalador de atualização, biometria, PDF (`GeradorPdfAndroid`), notificações e câmera são específicos do Android e precisam ser refeitos para iOS.
