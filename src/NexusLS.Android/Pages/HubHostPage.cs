@@ -661,7 +661,7 @@ public sealed class HubHostPage : ContentPage
     private async Task AbrirTelaAtualizacaoAsync()
     {
         var modal = new AtualizacaoPage(_versaoDisponivel);
-        await Navigation.PushModalAsync(modal);
+        await Navigation.PushModalAsync(modal, animated: false);
     }
 
     private async Task VerificarAtualizacaoAsync(bool manual)
@@ -692,6 +692,7 @@ public sealed class HubHostPage : ContentPage
             _inicioView.MostrarBannerAtualizacao(nova.Versao.ToString());
             _ajustesView.MarcarAtualizacaoDisponivel(nova.Versao.ToString());
             _pontoUpdateAba.IsVisible = true;
+            await AbrirTelaAtualizacaoAsync();
         }
         catch (Exception erro)
         {

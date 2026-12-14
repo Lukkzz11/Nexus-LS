@@ -5,9 +5,9 @@ using NexusLS.Core.Atualizacao;
 namespace NexusLS.Android.Pages;
 
 /// <summary>
-/// Tela modal animada de atualização do Nexus Mobile (padrão Nexus Hub).
-/// Mostra o logo com anel circular animado, progresso real em MB/%, etapas (Baixar → Conferir → Instalar)
-/// e confirmação verde ao concluir.
+/// Bottom Sheet modal animado de atualização do Nexus Mobile (idêntico ao protótipo web aprovado).
+/// Mostra o logo com anel circular animado, "O que mudou nesta versão", progresso real em MB/%,
+/// etapas (1. Baixar · 2. Conferir · 3. Instalar) e confirmação verde ao concluir.
 /// </summary>
 public sealed class AtualizacaoPage : ContentPage
 {
@@ -28,7 +28,6 @@ public sealed class AtualizacaoPage : ContentPage
             canvas.StrokeSize = 5f;
             canvas.StrokeLineCap = LineCap.Round;
 
-            // Trilha neutra
             canvas.StrokeColor = TemaNexus.Borda;
             canvas.DrawEllipse(rect);
 
@@ -56,12 +55,16 @@ public sealed class AtualizacaoPage : ContentPage
 
     private readonly AnelAtualizacaoDrawable _anel = new();
     private readonly GraphicsView _anelView;
+    private readonly Border _sheet;
     private readonly Border _logoCentro;
     private readonly Label _lblLogoCentro;
     private readonly Border _badgeVersao;
     private readonly Label _lblBadgeVersao;
     private readonly Label _lblTitulo;
     private readonly Label _lblDesc;
+
+    private readonly Border _boxNovidades;
+    private readonly VerticalStackLayout _listaNovidades;
 
     private readonly VerticalStackLayout _boxProgresso;
     private readonly ProgressBar _barraProgresso;
@@ -71,8 +74,9 @@ public sealed class AtualizacaoPage : ContentPage
     private readonly Border _etapa1, _etapa2, _etapa3;
     private readonly Label _lblEtapa1, _lblEtapa2, _lblEtapa3;
 
-    private readonly Button _btnAcao;
-    private readonly Button _btnFechar;
+    private readonly Border _btnAcao;
+    private readonly Label _lblBtnAcao;
+    private readonly Microsoft.Maui.Controls.Shapes.Path _icoBtnAcao;
 
     private readonly IDispatcherTimer _timerAnim;
     private readonly CancellationTokenSource _cts = new();
@@ -85,14 +89,65 @@ public sealed class AtualizacaoPage : ContentPage
     public AtualizacaoPage(VersaoNova? versaoJaEncontrada = null)
     {
         Shell.SetNavBarIsVisible(this, false);
-        BackgroundColor = TemaNexus.Fundo;
+        BackgroundColor = Color.FromRgba(15, 23, 42, 0.52);
         _versaoEncontrada = versaoJaEncontrada;
 
+        // Cabeçalho do Bottom Sheet (alça + título + botão X redondo)
+        var alca = new BoxView
+        {
+            WidthRequest = 40,
+            HeightRequest = 4,
+            CornerRadius = 2,
+            Color = TemaNexus.BordaCampo,
+            HorizontalOptions = LayoutOptions.Center,
+            Margin = new Thickness(0, 10, 0, 6)
+        };
+
+        var btnX = new Border
+        {
+            WidthRequest = 34,
+            HeightRequest = 34,
+            BackgroundColor = TemaNexus.Cab,
+            Stroke = TemaNexus.Borda,
+            StrokeThickness = 1,
+            StrokeShape = new RoundRectangle { CornerRadius = 17 },
+            VerticalOptions = LayoutOptions.Center,
+            Content = new Label
+            {
+                Text = "×",
+                FontSize = 20,
+                TextColor = TemaNexus.Suave,
+                HorizontalTextAlignment = TextAlignment.Center,
+                VerticalTextAlignment = TextAlignment.Center,
+                Margin = new Thickness(0, -2, 0, 0)
+            }
+        };
+        var tapX = new TapGestureRecognizer();
+        tapX.Tapped += async (_, _) => await FecharAsync();
+        btnX.GestureRecognizers.Add(tapX);
+
+        var cabGrid = new Grid
+        {
+            Padding = new Thickness(20, 4, 18, 12),
+            ColumnDefinitions = { new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto) }
+        };
+        cabGrid.Add(new VerticalStackLayout
+        {
+            Spacing = 2,
+            Children =
+            {
+                new Label { Text = "Atualização do Nexus", FontSize = 18, FontAttributes = FontAttributes.Bold, TextColor = TemaNexus.Texto },
+                new Label { Text = "Atualização direta sem Play Store", FontSize = 12, TextColor = TemaNexus.Leve }
+            }
+        }, 0, 0);
+        cabGrid.Add(btnX, 1, 0);
+
+        // Anel circular + Logo oficial do Nexus no centro
         _anelView = new GraphicsView
         {
             Drawable = _anel,
-            WidthRequest = 114,
-            HeightRequest = 114,
+            WidthRequest = 112,
+            HeightRequest = 112,
             HorizontalOptions = LayoutOptions.Center,
             VerticalOptions = LayoutOptions.Center
         };
@@ -109,8 +164,8 @@ public sealed class AtualizacaoPage : ContentPage
 
         _logoCentro = new Border
         {
-            WidthRequest = 72,
-            HeightRequest = 72,
+            WidthRequest = 70,
+            HeightRequest = 70,
             BackgroundColor = TemaNexus.Navy,
             StrokeThickness = 0,
             StrokeShape = new RoundRectangle { CornerRadius = 18 },
@@ -121,8 +176,8 @@ public sealed class AtualizacaoPage : ContentPage
 
         var palcoAnel = new Grid
         {
-            WidthRequest = 118,
-            HeightRequest = 118,
+            WidthRequest = 116,
+            HeightRequest = 116,
             HorizontalOptions = LayoutOptions.Center,
             Children = { _anelView, _logoCentro }
         };
@@ -162,6 +217,34 @@ public sealed class AtualizacaoPage : ContentPage
             HorizontalTextAlignment = TextAlignment.Center
         };
 
+        // Caixa "O QUE MUDOU NESTA VERSÃO" (igual ao protótipo web!)
+        _listaNovidades = new VerticalStackLayout { Spacing = 5 };
+        _boxNovidades = new Border
+        {
+            IsVisible = false,
+            BackgroundColor = TemaNexus.Cab,
+            Stroke = TemaNexus.Borda,
+            StrokeThickness = 1,
+            StrokeShape = new RoundRectangle { CornerRadius = 10 },
+            Padding = new Thickness(14, 12),
+            Content = new VerticalStackLayout
+            {
+                Spacing = 6,
+                Children =
+                {
+                    new Label
+                    {
+                        Text = "O QUE MUDOU NESTA VERSÃO",
+                        FontSize = 11,
+                        FontAttributes = FontAttributes.Bold,
+                        TextColor = TemaNexus.Leve
+                    },
+                    _listaNovidades
+                }
+            }
+        };
+
+        // Progresso real + 3 etapas
         _barraProgresso = new ProgressBar
         {
             Progress = 0,
@@ -202,94 +285,91 @@ public sealed class AtualizacaoPage : ContentPage
             Children = { _barraProgresso, metaGrid, etapasGrid }
         };
 
-        _btnAcao = new Button
+        // Botão principal com ícone de download
+        _icoBtnAcao = IconesNexus.Criar(IconesNexus.Baixar, Colors.White, 18, 2.2);
+        _lblBtnAcao = new Label
         {
-            IsVisible = false,
             Text = "Baixar e atualizar agora",
-            BackgroundColor = TemaNexus.Prim,
-            TextColor = Colors.White,
             FontSize = 14.5,
             FontAttributes = FontAttributes.Bold,
-            CornerRadius = 10,
-            HeightRequest = 48
+            TextColor = Colors.White,
+            VerticalOptions = LayoutOptions.Center
         };
-        _btnAcao.Clicked += async (_, _) => await AoTocarAcaoAsync();
+        _btnAcao = new Border
+        {
+            IsVisible = false,
+            BackgroundColor = TemaNexus.Prim,
+            StrokeThickness = 0,
+            StrokeShape = new RoundRectangle { CornerRadius = 10 },
+            HeightRequest = 48,
+            Content = new HorizontalStackLayout
+            {
+                Spacing = 8,
+                HorizontalOptions = LayoutOptions.Center,
+                VerticalOptions = LayoutOptions.Center,
+                Children = { _icoBtnAcao, _lblBtnAcao }
+            }
+        };
+        var tapAcao = new TapGestureRecognizer();
+        tapAcao.Tapped += async (_, _) => await AoTocarAcaoAsync();
+        _btnAcao.GestureRecognizers.Add(tapAcao);
 
-        _btnFechar = new Button
+        var corpoScroll = new ScrollView
         {
-            Text = "Fechar",
-            BackgroundColor = TemaNexus.Painel,
-            TextColor = TemaNexus.Suave,
-            BorderColor = TemaNexus.BordaCampo,
-            BorderWidth = 1,
-            FontSize = 13.5,
-            FontAttributes = FontAttributes.Bold,
-            CornerRadius = 10,
-            HeightRequest = 44
-        };
-        _btnFechar.Clicked += async (_, _) =>
-        {
-            _cts.Cancel();
-            await Navigation.PopModalAsync();
-        };
-
-        var card = new Border
-        {
-            BackgroundColor = TemaNexus.Painel,
-            Stroke = TemaNexus.Borda,
-            StrokeThickness = 1,
-            StrokeShape = new RoundRectangle { CornerRadius = 16 },
-            Padding = new Thickness(20, 24),
-            VerticalOptions = LayoutOptions.Center,
             Content = new VerticalStackLayout
             {
-                Spacing = 14,
+                Padding = new Thickness(20, 18, 20, 24),
+                Spacing = 13,
                 Children =
                 {
                     palcoAnel,
                     _badgeVersao,
                     _lblTitulo,
                     _lblDesc,
+                    _boxNovidades,
                     _boxProgresso,
-                    _btnAcao,
-                    _btnFechar
+                    _btnAcao
                 }
             }
         };
 
-        var topo = new Grid
+        _sheet = new Border
         {
-            Padding = new Thickness(16, 14, 16, 8),
-            ColumnDefinitions = { new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto) }
-        };
-        topo.Add(new VerticalStackLayout
-        {
-            Spacing = 1,
-            Children =
+            BackgroundColor = TemaNexus.Painel,
+            Stroke = TemaNexus.Borda,
+            StrokeThickness = 1,
+            StrokeShape = new RoundRectangle { CornerRadius = new CornerRadius(22, 22, 0, 0) },
+            VerticalOptions = LayoutOptions.End,
+            MaximumHeightRequest = 680,
+            Content = new Grid
             {
-                new Label { Text = "Atualização do Nexus", FontSize = 18, FontAttributes = FontAttributes.Bold, TextColor = TemaNexus.Texto },
-                new Label { Text = "Atualização direta sem Play Store", FontSize = 12, TextColor = TemaNexus.Leve }
-            }
-        }, 0, 0);
-
-        Content = new Grid
-        {
-            RowDefinitions = { new RowDefinition(GridLength.Auto), new RowDefinition(GridLength.Star) },
-            Children =
-            {
-                topo,
-                new ScrollView
+                RowDefinitions =
                 {
-                    Content = new ContentView
-                    {
-                        Padding = new Thickness(16, 8, 16, 24),
-                        VerticalOptions = LayoutOptions.Center,
-                        Content = card
-                    }
+                    new RowDefinition(GridLength.Auto),
+                    new RowDefinition(GridLength.Auto),
+                    new RowDefinition(1),
+                    new RowDefinition(GridLength.Star)
+                },
+                Children =
+                {
+                    alca,
+                    cabGrid,
+                    new BoxView { HeightRequest = 1, Color = TemaNexus.Borda },
+                    corpoScroll
                 }
             }
         };
-        Grid.SetRow(((Grid)Content).Children[1] as BindableObject, 1);
+        var sheetGrid = (Grid)_sheet.Content;
+        Grid.SetRow(sheetGrid.Children[1] as BindableObject, 1);
+        Grid.SetRow(sheetGrid.Children[2] as BindableObject, 2);
+        Grid.SetRow(sheetGrid.Children[3] as BindableObject, 3);
+
+        var fundoToque = new BoxView { Color = Colors.Transparent };
+        var tapFundo = new TapGestureRecognizer();
+        tapFundo.Tapped += async (_, _) => { if (!_emDownload) await FecharAsync(); };
+        fundoToque.GestureRecognizers.Add(tapFundo);
+
+        Content = new Grid { Children = { fundoToque, _sheet } };
 
         _timerAnim = Dispatcher.CreateTimer();
         _timerAnim.Interval = TimeSpan.FromMilliseconds(28);
@@ -306,6 +386,12 @@ public sealed class AtualizacaoPage : ContentPage
     protected override void OnAppearing()
     {
         base.OnAppearing();
+        _sheet.TranslationY = 140;
+        _sheet.Opacity = 0.6;
+        _ = Task.WhenAll(
+            _sheet.TranslateToAsync(0, 0, 260, Easing.SpringOut),
+            _sheet.FadeToAsync(1, 180, Easing.CubicOut));
+
         _timerAnim.Start();
         _ = PulsarLogoEnquantoBuscaAsync();
 
@@ -319,6 +405,13 @@ public sealed class AtualizacaoPage : ContentPage
     {
         base.OnDisappearing();
         _timerAnim.Stop();
+    }
+
+    private async Task FecharAsync()
+    {
+        _cts.Cancel();
+        await _sheet.TranslateToAsync(0, 120, 160, Easing.CubicIn);
+        await Navigation.PopModalAsync(animated: false);
     }
 
     private async Task PulsarLogoEnquantoBuscaAsync()
@@ -338,8 +431,7 @@ public sealed class AtualizacaoPage : ContentPage
             using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(20) };
             var atual = VersaoPrograma.TryParse(AppInfo.Current.VersionString, out var v) ? v : default;
             var buscaTask = AtualizadorDoApp.VerificarAsync(http, atual, _cts.Token);
-            // Garante ao menos 650ms de animação suave para o usuário ver que verificou
-            await Task.WhenAll(buscaTask, Task.Delay(650, _cts.Token));
+            await Task.WhenAll(buscaTask, Task.Delay(700, _cts.Token));
             var nova = await buscaTask;
 
             if (nova is null)
@@ -359,7 +451,8 @@ public sealed class AtualizacaoPage : ContentPage
             _anelView.Invalidate();
             _lblTitulo.Text = "Não consegui verificar agora";
             _lblDesc.Text = "Confira a internet do celular e tente novamente em alguns instantes.";
-            _btnAcao.Text = "Tentar novamente";
+            _icoBtnAcao.IsVisible = false;
+            _lblBtnAcao.Text = "Tentar novamente";
             _btnAcao.BackgroundColor = TemaNexus.Prim;
             _btnAcao.IsVisible = true;
         }
@@ -380,8 +473,8 @@ public sealed class AtualizacaoPage : ContentPage
         _badgeVersao.BackgroundColor = TemaNexus.OkSuave;
         _lblTitulo.Text = "Tudo em dia!";
         _lblDesc.Text = "Você já está usando a versão mais recente do Nexus Mobile.";
+        _boxNovidades.IsVisible = false;
         _btnAcao.IsVisible = false;
-        _btnFechar.Text = "Fechar";
     }
 
     private void MostrarNovaVersao(VersaoNova nova)
@@ -393,11 +486,46 @@ public sealed class AtualizacaoPage : ContentPage
         var mb = nova.Tamanho > 0 ? $" ({nova.Tamanho / (1024d * 1024d):0.0} MB)" : "";
         _lblBadgeVersao.Text = $"v{AppInfo.Current.VersionString} → v{nova.Versao}";
         _lblTitulo.Text = "Nova versão pronta!";
-        _lblDesc.Text = $"Chegou a versão {nova.Versao} do Nexus Mobile{mb}. O app fecha sozinho ao instalar — depois é só abrir de novo.";
-        _btnAcao.Text = "Baixar e atualizar agora";
+        _lblDesc.Text = $"Uma atualização do Nexus Mobile está disponível{mb}.";
+
+        PreencherNovidades(nova.Novidades);
+        _boxNovidades.IsVisible = true;
+
+        _icoBtnAcao.IsVisible = true;
+        _lblBtnAcao.Text = "Baixar e atualizar agora";
         _btnAcao.BackgroundColor = TemaNexus.Prim;
         _btnAcao.IsVisible = true;
-        _btnFechar.Text = "Depois";
+    }
+
+    private void PreencherNovidades(string? corpoRelease)
+    {
+        _listaNovidades.Children.Clear();
+        var linhas = (corpoRelease ?? "")
+            .Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries)
+            .Select(l => l.Trim().TrimStart('-', '*', '•', '#').Trim())
+            .Where(l => l.Length >= 6 && !l.StartsWith("SHA", StringComparison.OrdinalIgnoreCase))
+            .Take(4)
+            .ToList();
+
+        if (linhas.Count == 0)
+        {
+            linhas =
+            [
+                "Melhorias de desempenho e estabilidade no celular",
+                "Atualizações visuais no padrão Nexus Hub",
+                "Correções gerais na sincronização e vendas"
+            ];
+        }
+
+        foreach (var item in linhas)
+        {
+            _listaNovidades.Children.Add(new Label
+            {
+                Text = $"•  {item}",
+                FontSize = 12.5,
+                TextColor = TemaNexus.Texto
+            });
+        }
     }
 
     private async Task AoTocarAcaoAsync()
@@ -425,10 +553,10 @@ public sealed class AtualizacaoPage : ContentPage
         if (_emDownload) return;
         _emDownload = true;
         _btnAcao.IsVisible = false;
-        _btnFechar.Text = "Cancelar";
+        _boxNovidades.IsVisible = false;
         _boxProgresso.IsVisible = true;
         _lblTitulo.Text = "Baixando atualização...";
-        _lblDesc.Text = "Mantenha esta tela aberta — já está quase pronto.";
+        _lblDesc.Text = "Não precisa fechar o app — já está quase pronto.";
         DefinirEstadoEtapa(_etapa1, _lblEtapa1, "1. Baixar", ativa: true, feita: false);
         DefinirEstadoEtapa(_etapa2, _lblEtapa2, "2. Conferir", ativa: false, feita: false);
         DefinirEstadoEtapa(_etapa3, _lblEtapa3, "3. Instalar", ativa: false, feita: false);
@@ -486,11 +614,11 @@ public sealed class AtualizacaoPage : ContentPage
             DefinirEstadoEtapa(_etapa3, _lblEtapa3, "✓ Pronto", ativa: false, feita: true);
 
             _lblTitulo.Text = "Pronto para instalar!";
-            _lblDesc.Text = "Arquivo verificado com segurança. Toque abaixo para concluir a instalação.";
-            _btnAcao.Text = $"Instalar v{_versaoEncontrada.Versao} agora";
+            _lblDesc.Text = "Arquivo verificado com segurança. Toque abaixo para concluir.";
+            _icoBtnAcao.IsVisible = false;
+            _lblBtnAcao.Text = $"Instalar v{_versaoEncontrada.Versao} agora";
             _btnAcao.BackgroundColor = TemaNexus.Ok;
             _btnAcao.IsVisible = true;
-            _btnFechar.Text = "Fechar";
 
             TentarInstalar(arquivo);
         }
@@ -500,10 +628,10 @@ public sealed class AtualizacaoPage : ContentPage
             RegistroDeFalhas.Gravar("Atualização", ex);
             _lblTitulo.Text = "Falha ao baixar";
             _lblDesc.Text = ex.Message;
-            _btnAcao.Text = "Tentar baixar de novo";
+            _icoBtnAcao.IsVisible = false;
+            _lblBtnAcao.Text = "Tentar baixar de novo";
             _btnAcao.BackgroundColor = TemaNexus.Prim;
             _btnAcao.IsVisible = true;
-            _btnFechar.Text = "Fechar";
         }
         finally
         {

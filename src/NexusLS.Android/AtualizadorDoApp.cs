@@ -5,7 +5,7 @@ using NexusLS.Core.Atualizacao;
 namespace NexusLS.Android;
 
 /// <summary>Uma versão nova do Nexus Mobile publicada no GitHub.</summary>
-public sealed record VersaoNova(VersaoPrograma Versao, Uri Url, long Tamanho, string? Sha256);
+public sealed record VersaoNova(VersaoPrograma Versao, Uri Url, long Tamanho, string? Sha256, string? Novidades = null);
 
 /// <summary>
 /// Atualização do app pelo mesmo caminho do Nexus do computador: o repositório público de releases do GitHub.
@@ -31,6 +31,9 @@ public static class AtualizadorDoApp
         if (!raiz.TryGetProperty("tag_name", out var tag) || !VersaoPrograma.TryParse(tag.GetString(), out var versao)) return null;
         if (versao <= atual) return null;
         if (!raiz.TryGetProperty("assets", out var assets)) return null;
+        var novidades = raiz.TryGetProperty("body", out var bodyEl) && bodyEl.ValueKind == JsonValueKind.String
+            ? bodyEl.GetString()
+            : null;
         foreach (var a in assets.EnumerateArray())
         {
             if (!string.Equals(a.GetProperty("name").GetString(), NomeDoApk, StringComparison.OrdinalIgnoreCase)) continue;
@@ -41,7 +44,7 @@ public static class AtualizadorDoApp
             string? sha = null;
             if (a.TryGetProperty("digest", out var d) && d.ValueKind == JsonValueKind.String && d.GetString()!.StartsWith("sha256:", StringComparison.OrdinalIgnoreCase))
                 sha = d.GetString()![7..].ToLowerInvariant();
-            return new VersaoNova(versao, url, a.TryGetProperty("size", out var t) ? t.GetInt64() : 0, sha);
+            return new VersaoNova(versao, url, a.TryGetProperty("size", out var t) ? t.GetInt64() : 0, sha, novidades);
         }
         return null;
     }
