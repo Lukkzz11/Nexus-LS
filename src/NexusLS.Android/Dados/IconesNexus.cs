@@ -60,6 +60,7 @@ public static class IconesNexus
     public const string Digital = "M12 10A2 2 0 0 0 10 12C10 13.02 9.9 14.51 9.74 16M14 13.12C14 15.5 14 19.5 13 22M2 12A10 10 0 0 1 20 6M5 19.5C5.5 18 6 15 6 12A6 6 0 0 1 6.34 10M9 6.8A6 6 0 0 1 18 12V14";
     public const string Cadeado = "M5 11H19A2 2 0 0 1 21 13V20A2 2 0 0 1 19 22H5A2 2 0 0 1 3 20V13A2 2 0 0 1 5 11ZM7 11V7A5 5 0 0 1 17 7V11";
     public const string Sino = "M18 8A6 6 0 0 0 6 8C6 15 3 17 3 17H21S18 15 18 8ZM13.73 21A2 2 0 0 1 10.27 21";
+    public const string Lua = "M21 12.79A9 9 0 1 1 11.21 3A7 7 0 0 0 21 12.79Z";
     public const string Carrinho = "M1 1H5L7.68 14.39A2 2 0 0 0 9.68 16H19.4A2 2 0 0 0 21.4 14.39L23 6H6";
 
     // Formas de pagamento

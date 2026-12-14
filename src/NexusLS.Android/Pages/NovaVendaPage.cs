@@ -28,9 +28,10 @@ public sealed class NovaVendaPage : ContentPage
     private List<ProdutoMobile> _produtosFiltrados = [];
     private string _forma1 = "Pix";
     private int _parcelasCredito = 1;
+    private int _parcelasPrazo = 1;
     private bool _descontoPercentual;
     private bool _dividido;
-    private string _forma2 = "Dinheiro";
+    private readonly List<(string Forma, decimal Valor)> _partesExtras = [("Dinheiro", 0m)];
 
     // Controles dinâmicos
     private readonly Entry _entryCliente;
@@ -48,18 +49,22 @@ public sealed class NovaVendaPage : ContentPage
     private readonly List<Button> _formaBtns = [];
     private readonly VerticalStackLayout _blocoCredito;
     private readonly List<Button> _parcelasBtns = [];
+    private readonly VerticalStackLayout _blocoPrazo;
+    private readonly Picker _pickerParcelasPrazo;
+    private readonly Label _lblInfoPrazo;
     private readonly VerticalStackLayout _blocoDinheiro;
     private readonly Entry _entryRecebido;
     private readonly Label _lblTroco;
     private readonly Switch _swDividido;
     private readonly VerticalStackLayout _blocoDividido;
     private readonly Entry _entryValorParte1;
-    private readonly Picker _pickerForma2;
-    private readonly Label _lblParte2Resumo;
+    private readonly VerticalStackLayout _partesExtrasStack;
+    private readonly Button _btnAddParte;
     private readonly Label _lblResumoValores;
     private readonly Button _btnFinalizar;
 
-    private static readonly string[] FormasUnicas = ["Pix", "Cartão crédito", "Cartão débito", "Dinheiro"];
+    private static readonly string[] FormasUnicas = ["Pix", "Cartão crédito", "Cartão débito", "Dinheiro", "A prazo", "Cheque", "Vale-troca"];
+    private static readonly string[] FormasDivididas = ["Pix", "Cartão crédito", "Cartão débito", "Dinheiro", "A prazo"];
 
     public NovaVendaPage()
     {
@@ -79,8 +84,9 @@ public sealed class NovaVendaPage : ContentPage
         tabelaGrid.Add(_btnVarejo, 0, 0);
         tabelaGrid.Add(_btnAtacado, 1, 0);
 
-        // 2. Cliente (real do Firebase ou digitado)
+        // 2. Cliente (real do Firebase, cadastro rápido ou digitado)
         _entryCliente = CriarEntry("Consumidor Final", "Nome do cliente");
+        _entryCliente.TextChanged += (_, _) => SalvarRascunhoAtual();
         var btnEscolherCliente = new Button
         {
             Text = DadosLocais.Clientes.Count > 0 ? $"Clientes ({DadosLocais.Clientes.Count})" : "Clientes",
@@ -92,17 +98,38 @@ public sealed class NovaVendaPage : ContentPage
             FontSize = 12,
             FontAttributes = FontAttributes.Bold,
             HeightRequest = 44,
-            Padding = new Thickness(10, 0)
+            Padding = new Thickness(9, 0)
         };
         btnEscolherCliente.Clicked += async (_, _) => await EscolherClienteAsync();
 
+        var btnNovoCliente = new Button
+        {
+            Text = "+ Novo",
+            BackgroundColor = TemaNexus.Painel,
+            TextColor = TemaNexus.Texto,
+            BorderColor = TemaNexus.BordaCampo,
+            BorderWidth = 1,
+            CornerRadius = 8,
+            FontSize = 12,
+            FontAttributes = FontAttributes.Bold,
+            HeightRequest = 44,
+            Padding = new Thickness(9, 0)
+        };
+        btnNovoCliente.Clicked += async (_, _) => await CadastrarClienteRapidoAsync();
+
         var clienteGrid = new Grid
         {
-            ColumnSpacing = 8,
-            ColumnDefinitions = { new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto) }
+            ColumnSpacing = 6,
+            ColumnDefinitions =
+            {
+                new ColumnDefinition(GridLength.Star),
+                new ColumnDefinition(GridLength.Auto),
+                new ColumnDefinition(GridLength.Auto)
+            }
         };
         clienteGrid.Add(Caixa(_entryCliente), 0, 0);
         clienteGrid.Add(btnEscolherCliente, 1, 0);
+        clienteGrid.Add(btnNovoCliente, 2, 0);
 
         // 3. Buscar produto + Leitor de código de barras pela câmera
         _entryBuscaProd = CriarEntry("", "Buscar por nome, ref. ou código...");
@@ -190,22 +217,51 @@ public sealed class NovaVendaPage : ContentPage
         descGrid.Add(_btnDescReais, 1, 0);
         descGrid.Add(_btnDescPct, 2, 0);
 
-        // 6. Formas de pagamento (4 opções: Pix, Crédito, Débito, Dinheiro)
-        var formasGrid = new Grid
+        // 6. Formas de pagamento (Pix, Crédito, Débito, Dinheiro, A prazo, Cheque, Vale-troca)
+        var formasGrid = new FlexLayout
         {
-            ColumnSpacing = 6,
-            RowSpacing = 6,
-            ColumnDefinitions = { new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Star) },
-            RowDefinitions = { new RowDefinition(GridLength.Auto), new RowDefinition(GridLength.Auto) }
+            Wrap = Microsoft.Maui.Layouts.FlexWrap.Wrap,
+            Direction = Microsoft.Maui.Layouts.FlexDirection.Row
         };
         for (int i = 0; i < FormasUnicas.Length; i++)
         {
             var f = FormasUnicas[i];
-            var b = CriarBotaoToggle(f == "Cartão crédito" ? "Crédito" : f == "Cartão débito" ? "Débito" : f, f == _forma1);
+            var rot = f == "Cartão crédito" ? "Crédito" : f == "Cartão débito" ? "Débito" : f;
+            var b = CriarBotaoToggle(rot, f == _forma1);
+            b.HeightRequest = 36;
+            b.Padding = new Thickness(12, 0);
+            b.Margin = new Thickness(0, 0, 6, 6);
             b.Clicked += (_, _) => { _forma1 = f; AtualizarBotoesForma(); RecalcularResumo(); };
             _formaBtns.Add(b);
-            formasGrid.Add(b, i % 2, i / 2);
+            formasGrid.Children.Add(b);
         }
+
+        // Parcelas do crediário a prazo (1x a 12x)
+        _pickerParcelasPrazo = new Picker
+        {
+            Title = "Parcelas no crediário",
+            BackgroundColor = TemaNexus.Painel,
+            TextColor = TemaNexus.Texto,
+            ItemsSource = Enumerable.Range(1, 12).Select(n => $"{n}x (venc. a cada 30 dias)").ToList(),
+            SelectedIndex = 0
+        };
+        _pickerParcelasPrazo.SelectedIndexChanged += (_, _) =>
+        {
+            _parcelasPrazo = Math.Max(1, _pickerParcelasPrazo.SelectedIndex + 1);
+            RecalcularResumo();
+        };
+        _lblInfoPrazo = new Label { FontSize = 12, TextColor = TemaNexus.Suave };
+        _blocoPrazo = new VerticalStackLayout
+        {
+            IsVisible = false,
+            Spacing = 6,
+            Children =
+            {
+                Rotulo("Parcelas no crediário a prazo (1x a 12x)"),
+                Caixa(_pickerParcelasPrazo),
+                _lblInfoPrazo
+            }
+        };
 
         // Parcelas do crédito (1x 5%, 2x 7%, 3x 9%, 4x 10%)
         var parcGrid = new Grid
@@ -254,31 +310,42 @@ public sealed class NovaVendaPage : ContentPage
             }
         };
 
-        // Pagamento dividido (2 partes)
+        // Pagamento dividido (2 a 4 partes)
         _swDividido = new Switch { IsToggled = false, OnColor = TemaNexus.Prim };
         _swDividido.Toggled += (_, e) =>
         {
             _dividido = e.Value;
             _blocoDividido.IsVisible = _dividido;
+            if (_dividido) RenderizarPartesExtras();
             RecalcularResumo();
         };
 
         _entryValorParte1 = CriarEntry("", "Valor na 1ª forma (R$)", Keyboard.Numeric);
         _entryValorParte1.TextChanged += (_, _) => RecalcularResumo();
-        _pickerForma2 = new Picker
+
+        _partesExtrasStack = new VerticalStackLayout { Spacing = 8 };
+        _btnAddParte = new Button
         {
-            Title = "2ª forma de pagamento",
-            BackgroundColor = TemaNexus.Painel,
-            TextColor = TemaNexus.Texto,
-            ItemsSource = FormasUnicas.ToList(),
-            SelectedIndex = 3 // Dinheiro
+            Text = "+ Adicionar forma (até 4)",
+            BackgroundColor = TemaNexus.SelSuave,
+            TextColor = TemaNexus.Prim,
+            BorderColor = TemaNexus.Prim,
+            BorderWidth = 1,
+            CornerRadius = 8,
+            FontSize = 12,
+            FontAttributes = FontAttributes.Bold,
+            HeightRequest = 36
         };
-        _pickerForma2.SelectedIndexChanged += (_, _) =>
+        _btnAddParte.Clicked += (_, _) =>
         {
-            if (_pickerForma2.SelectedItem is string s) _forma2 = s;
+            if (_partesExtras.Count >= 3) return; // 1ª + até 3 extras = 4 formas
+            var usadas = new HashSet<string> { _forma1 };
+            foreach (var p in _partesExtras) usadas.Add(p.Forma);
+            var proxima = FormasDivididas.FirstOrDefault(f => !usadas.Contains(f)) ?? "Dinheiro";
+            _partesExtras.Add((proxima, 0m));
+            RenderizarPartesExtras();
             RecalcularResumo();
         };
-        _lblParte2Resumo = new Label { FontSize = 12.5, TextColor = TemaNexus.Suave };
 
         _blocoDividido = new VerticalStackLayout
         {
@@ -286,16 +353,15 @@ public sealed class NovaVendaPage : ContentPage
             Spacing = 8,
             Children =
             {
-                Rotulo("Valor na 1ª forma (o restante vai para a 2ª forma)"),
+                Rotulo("Valor na 1ª forma (a última parte recebe o restante automaticamente)"),
                 Caixa(_entryValorParte1),
-                Rotulo("2ª forma de pagamento"),
-                Caixa(_pickerForma2),
-                _lblParte2Resumo
+                _partesExtrasStack,
+                _btnAddParte
             }
         };
 
         var divRow = new Grid { ColumnDefinitions = { new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto) } };
-        divRow.Add(new Label { Text = "Dividir pagamento (2 formas)", FontSize = 13, FontAttributes = FontAttributes.Bold, TextColor = TemaNexus.Texto, VerticalOptions = LayoutOptions.Center }, 0, 0);
+        divRow.Add(new Label { Text = "Dividir pagamento (2 a 4 formas)", FontSize = 13, FontAttributes = FontAttributes.Bold, TextColor = TemaNexus.Texto, VerticalOptions = LayoutOptions.Center }, 0, 0);
         divRow.Add(_swDividido, 1, 0);
 
         // Resumo final
@@ -332,7 +398,11 @@ public sealed class NovaVendaPage : ContentPage
             CornerRadius = 8,
             HeightRequest = 44
         };
-        btnCancelar.Clicked += (_, _) => _tcs.TrySetResult(null);
+        btnCancelar.Clicked += (_, _) =>
+        {
+            FilaVendasOffline.LimparRascunho();
+            _tcs.TrySetResult(null);
+        };
 
         Content = new ScrollView
         {
@@ -361,6 +431,7 @@ public sealed class NovaVendaPage : ContentPage
                     divRow,
                     _blocoDividido,
                     _blocoCredito,
+                    _blocoPrazo,
                     _blocoDinheiro,
                     boxResumo,
                     _btnFinalizar,
@@ -370,6 +441,7 @@ public sealed class NovaVendaPage : ContentPage
         };
 
         FiltrarProdutos();
+        RestaurarRascunho();
         RenderizarCarrinho();
         RecalcularResumo();
     }
@@ -426,6 +498,150 @@ public sealed class NovaVendaPage : ContentPage
             _entryCliente.Text = _clienteSelecionado.Nome;
             if (_clienteSelecionado.AtacadoPadrao && !_atacado)
                 DefinirAtacado(true);
+            RecalcularResumo();
+            SalvarRascunhoAtual();
+        }
+    }
+
+    private async Task CadastrarClienteRapidoAsync()
+    {
+        var nome = await DisplayPromptAsync("Novo cliente rápido", "Nome do cliente:", "Próximo", "Cancelar", placeholder: "Ex.: Maria Souza");
+        if (string.IsNullOrWhiteSpace(nome)) return;
+
+        var tel = await DisplayPromptAsync("Telefone / WhatsApp", $"WhatsApp de {nome.Trim()} (opcional):", "Salvar", "Pular", keyboard: Keyboard.Telephone, placeholder: "Ex.: 81999998888");
+        var (ok, msg, cli) = await EnviadorDeVenda.CadastrarClienteRapidoAsync(nome, tel ?? "");
+        if (!ok || cli is null)
+        {
+            await DisplayAlertAsync("Cadastro de cliente", msg, "OK");
+            return;
+        }
+
+        _clienteSelecionado = cli;
+        _entryCliente.Text = cli.Nome;
+        RecalcularResumo();
+        SalvarRascunhoAtual();
+    }
+
+    private void SalvarRascunhoAtual()
+    {
+        FilaVendasOffline.SalvarRascunho(new FilaVendasOffline.RascunhoSalvo(
+            _entryCliente.Text ?? "",
+            _clienteSelecionado?.Id,
+            _atacado,
+            _entryDesconto.Text ?? "",
+            _descontoPercentual,
+            _carrinho.Select(i => new FilaVendasOffline.ItemSalvo(i.Produto.Id, i.Tamanho, i.Quantidade, i.PrecoUnitario, i.TotalEditado)).ToList()));
+    }
+
+    private void RestaurarRascunho()
+    {
+        var rasc = FilaVendasOffline.LerRascunho();
+        if (rasc is null || rasc.Itens.Count == 0) return;
+
+        _atacado = rasc.Atacado;
+        AtualizarToggle(_btnVarejo, !_atacado);
+        AtualizarToggle(_btnAtacado, _atacado);
+        if (!string.IsNullOrWhiteSpace(rasc.ClienteNome)) _entryCliente.Text = rasc.ClienteNome;
+        if (!string.IsNullOrWhiteSpace(rasc.ClienteId))
+            _clienteSelecionado = DadosLocais.Clientes.FirstOrDefault(c => c.Id == rasc.ClienteId);
+        _descontoPercentual = rasc.DescontoPercentual;
+        _entryDesconto.Text = rasc.DescontoTexto;
+        AtualizarBotoesDesconto();
+
+        foreach (var it in rasc.Itens)
+        {
+            var prod = DadosLocais.Produtos.FirstOrDefault(p => p.Id == it.ProdutoId);
+            if (prod is not null)
+                _carrinho.Add(new ItemCarrinho(prod, it.Tamanho, it.Quantidade, it.PrecoUnitario, it.TotalEditado));
+        }
+    }
+
+    private void RenderizarPartesExtras()
+    {
+        _partesExtrasStack.Children.Clear();
+        _btnAddParte.IsVisible = _partesExtras.Count < 3;
+
+        for (int idx = 0; idx < _partesExtras.Count; idx++)
+        {
+            var i = idx;
+            var numeroParte = i + 2;
+            var ehUltima = i == _partesExtras.Count - 1;
+            var atual = _partesExtras[i];
+
+            var picker = new Picker
+            {
+                Title = $"{numeroParte}ª forma",
+                BackgroundColor = TemaNexus.Painel,
+                TextColor = TemaNexus.Texto,
+                ItemsSource = FormasDivididas.ToList(),
+                SelectedIndex = Math.Max(0, Array.IndexOf(FormasDivididas, atual.Forma))
+            };
+            picker.SelectedIndexChanged += (_, _) =>
+            {
+                if (picker.SelectedItem is string f)
+                {
+                    _partesExtras[i] = (f, _partesExtras[i].Valor);
+                    RecalcularResumo();
+                }
+            };
+
+            var linha = new Grid
+            {
+                ColumnSpacing = 6,
+                ColumnDefinitions =
+                {
+                    new ColumnDefinition(GridLength.Star),
+                    new ColumnDefinition(ehUltima ? GridLength.Auto : new GridLength(105)),
+                    new ColumnDefinition(GridLength.Auto)
+                }
+            };
+            linha.Add(Caixa(picker), 0, 0);
+
+            if (ehUltima)
+            {
+                linha.Add(new Label
+                {
+                    Text = "Restante",
+                    FontSize = 12,
+                    FontAttributes = FontAttributes.Bold,
+                    TextColor = TemaNexus.Prim,
+                    VerticalOptions = LayoutOptions.Center,
+                    Padding = new Thickness(4, 0)
+                }, 1, 0);
+            }
+            else
+            {
+                var entryVal = CriarEntry(atual.Valor > 0 ? atual.Valor.ToString("0.00", DadosLocais.CulturaBr) : "", "R$", Keyboard.Numeric);
+                entryVal.TextChanged += (_, _) =>
+                {
+                    _partesExtras[i] = (_partesExtras[i].Forma, LerDecimal(entryVal.Text));
+                    RecalcularResumo();
+                };
+                linha.Add(Caixa(entryVal), 1, 0);
+            }
+
+            if (_partesExtras.Count > 1)
+            {
+                var btnRem = new Button
+                {
+                    Text = "×",
+                    WidthRequest = 34,
+                    HeightRequest = 44,
+                    Padding = 0,
+                    CornerRadius = 8,
+                    BackgroundColor = TemaNexus.PerigoSuave,
+                    TextColor = TemaNexus.Perigo
+                };
+                btnRem.Clicked += (_, _) =>
+                {
+                    _partesExtras.RemoveAt(i);
+                    RenderizarPartesExtras();
+                    RecalcularResumo();
+                };
+                linha.Add(btnRem, 2, 0);
+            }
+
+            _partesExtrasStack.Children.Add(linha);
         }
     }
 
@@ -526,7 +742,7 @@ public sealed class NovaVendaPage : ContentPage
         }
 
         var preco = prod.PrecoPara(_atacado);
-        var existenteIdx = _carrinho.FindIndex(c => c.Produto.Id == prod.Id && c.Tamanho == tamanho && c.PrecoUnitario == preco);
+        var existenteIdx = _carrinho.FindIndex(c => c.Produto.Id == prod.Id && c.Tamanho == tamanho && c.PrecoUnitario == preco && !c.TotalEditado.HasValue);
         if (existenteIdx >= 0)
             _carrinho[existenteIdx] = _carrinho[existenteIdx] with { Quantidade = _carrinho[existenteIdx].Quantidade + qtd };
         else
@@ -535,6 +751,34 @@ public sealed class NovaVendaPage : ContentPage
         _entryQtd.Text = "1";
         RenderizarCarrinho();
         RecalcularResumo();
+        SalvarRascunhoAtual();
+    }
+
+    private async Task EditarPrecoItemAsync(int idx)
+    {
+        if (idx < 0 || idx >= _carrinho.Count) return;
+        var item = _carrinho[idx];
+        var modo = await DisplayActionSheetAsync($"Alterar preço · {item.NomeExibicao}", "Cancelar", null,
+            "Alterar preço unitário (R$)",
+            "Alterar total da linha (R$)");
+        if (string.IsNullOrEmpty(modo) || modo == "Cancelar") return;
+
+        var inicial = modo.Contains("unitário")
+            ? item.PrecoUnitario.ToString("0.00", DadosLocais.CulturaBr)
+            : item.Subtotal.ToString("0.00", DadosLocais.CulturaBr);
+        var txt = await DisplayPromptAsync(modo, "Digite o novo valor:", "Aplicar", "Cancelar", initialValue: inicial, keyboard: Keyboard.Numeric);
+        if (string.IsNullOrWhiteSpace(txt)) return;
+
+        var val = LerDecimal(txt);
+        if (val <= 0m) { await DisplayAlertAsync("Preço inválido", "Informe um valor maior que zero.", "OK"); return; }
+
+        _carrinho[idx] = modo.Contains("unitário")
+            ? item with { PrecoUnitario = Math.Round(val, 2, MidpointRounding.AwayFromZero), TotalEditado = null }
+            : item with { TotalEditado = Math.Round(val, 2, MidpointRounding.AwayFromZero) };
+
+        RenderizarCarrinho();
+        RecalcularResumo();
+        SalvarRascunhoAtual();
     }
 
     private void RenderizarCarrinho()
@@ -582,12 +826,16 @@ public sealed class NovaVendaPage : ContentPage
                 RecalcularResumo();
             };
 
+            var btnPreco = new Button { Text = "R$", WidthRequest = 34, HeightRequest = 32, Padding = 0, CornerRadius = 6, FontSize = 11.5, FontAttributes = FontAttributes.Bold, BackgroundColor = TemaNexus.SelSuave, TextColor = TemaNexus.Prim };
+            btnPreco.Clicked += async (_, _) => await EditarPrecoItemAsync(i);
+
             var btnRemover = new Button { Text = "×", WidthRequest = 32, HeightRequest = 32, Padding = 0, CornerRadius = 6, BackgroundColor = TemaNexus.PerigoSuave, TextColor = TemaNexus.Perigo };
             btnRemover.Clicked += (_, _) =>
             {
                 _carrinho.RemoveAt(i);
                 RenderizarCarrinho();
                 RecalcularResumo();
+                SalvarRascunhoAtual();
             };
 
             var row = new Grid
@@ -595,16 +843,19 @@ public sealed class NovaVendaPage : ContentPage
                 ColumnDefinitions = { new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto) },
                 ColumnSpacing = 8
             };
+            var descPreco = it.TotalEditado.HasValue
+                ? $"{it.Quantidade} un. · Total editado = {DadosLocais.FormatarMoeda(it.Subtotal)}"
+                : $"{it.Quantidade} × {DadosLocais.FormatarMoeda(it.PrecoUnitario)} = {DadosLocais.FormatarMoeda(it.Subtotal)}";
             row.Add(new VerticalStackLayout
             {
                 Spacing = 2,
                 Children =
                 {
                     new Label { Text = it.NomeExibicao, FontSize = 13.5, FontAttributes = FontAttributes.Bold, TextColor = TemaNexus.Texto },
-                    new Label { Text = $"{it.Quantidade} × {DadosLocais.FormatarMoeda(it.PrecoUnitario)} = {DadosLocais.FormatarMoeda(it.Subtotal)}", FontSize = 12, TextColor = TemaNexus.Suave }
+                    new Label { Text = descPreco, FontSize = 12, TextColor = it.TotalEditado.HasValue ? TemaNexus.Prim : TemaNexus.Suave }
                 }
             }, 0, 0);
-            row.Add(new HorizontalStackLayout { Spacing = 4, VerticalOptions = LayoutOptions.Center, Children = { btnMenos, btnMais, btnRemover } }, 1, 0);
+            row.Add(new HorizontalStackLayout { Spacing = 4, VerticalOptions = LayoutOptions.Center, Children = { btnPreco, btnMenos, btnMais, btnRemover } }, 1, 0);
 
             _carrinhoStack.Children.Add(new Border
             {
@@ -633,33 +884,68 @@ public sealed class NovaVendaPage : ContentPage
         var recebido = LerDecimal(_entryRecebido.Text);
 
         if (!_dividido)
-            return CalculadoraVenda.CalcularUnica(_carrinho, desc, _descontoPercentual, _forma1, _parcelasCredito, recebido);
+            return CalculadoraVenda.CalcularUnica(_carrinho, desc, _descontoPercentual, _forma1, _parcelasCredito, recebido, _parcelasPrazo, _clienteSelecionado);
 
         var subtotal = _carrinho.Sum(i => i.Subtotal);
         var descVal = CalculadoraVenda.CalcularDesconto(subtotal, desc, _descontoPercentual);
         var baseVal = Math.Max(0m, subtotal - descVal);
-        var v1 = LerDecimal(_entryValorParte1.Text);
-        var v2 = Math.Max(0m, Math.Round(baseVal - v1, 2, MidpointRounding.AwayFromZero));
 
-        var p1 = new PartePagamento(_forma1, v1, _forma1 == "Cartão crédito" ? _parcelasCredito : 1, _forma1 == "Dinheiro" ? recebido : 0m);
-        var p2 = new PartePagamento(_forma2, v2, _forma2 == "Cartão crédito" ? _parcelasCredito : 1, _forma2 == "Dinheiro" ? recebido : 0m);
-        return CalculadoraVenda.CalcularDividida(_carrinho, desc, _descontoPercentual, [p1, p2]);
+        var v1 = LerDecimal(_entryValorParte1.Text);
+        var partes = new List<PartePagamento>
+        {
+            new(_forma1, v1, _forma1 == "Cartão crédito" ? _parcelasCredito : _forma1 == "A prazo" ? _parcelasPrazo : 1, _forma1 == "Dinheiro" ? recebido : 0m)
+        };
+
+        decimal acumulado = v1;
+        for (int i = 0; i < _partesExtras.Count; i++)
+        {
+            var (forma, val) = _partesExtras[i];
+            var ehUltima = i == _partesExtras.Count - 1;
+            var valorParte = ehUltima
+                ? Math.Max(0m, Math.Round(baseVal - acumulado, 2, MidpointRounding.AwayFromZero))
+                : val;
+            acumulado += valorParte;
+            partes.Add(new PartePagamento(
+                forma,
+                valorParte,
+                forma == "Cartão crédito" ? _parcelasCredito : forma == "A prazo" ? _parcelasPrazo : 1,
+                forma == "Dinheiro" ? recebido : 0m));
+        }
+
+        return CalculadoraVenda.CalcularDividida(_carrinho, desc, _descontoPercentual, partes, _clienteSelecionado);
     }
 
     private void RecalcularResumo()
     {
-        var usaCredito = _forma1 == "Cartão crédito" || (_dividido && _forma2 == "Cartão crédito");
-        var usaDinheiro = _forma1 == "Dinheiro" || (_dividido && _forma2 == "Dinheiro");
+        var formasAtivas = _dividido ? _partesExtras.Select(p => p.Forma).Append(_forma1).ToList() : [_forma1];
+        var usaCredito = formasAtivas.Contains("Cartão crédito");
+        var usaDinheiro = formasAtivas.Contains("Dinheiro");
+        var usaPrazo = formasAtivas.Contains("A prazo");
+
         _blocoCredito.IsVisible = usaCredito;
         _blocoDinheiro.IsVisible = usaDinheiro;
+        _blocoPrazo.IsVisible = usaPrazo;
 
         var calc = CalcularAtual();
 
-        if (_dividido)
+        if (usaPrazo)
         {
-            var v1 = LerDecimal(_entryValorParte1.Text);
-            var v2 = Math.Max(0m, Math.Round(calc.BaseAposDesconto - v1, 2, MidpointRounding.AwayFromZero));
-            _lblParte2Resumo.Text = $"2ª parte ({_forma2}): {DadosLocais.FormatarMoeda(v2)}";
+            if (_clienteSelecionado is null)
+            {
+                _lblInfoPrazo.TextColor = TemaNexus.Aviso;
+                _lblInfoPrazo.Text = "Escolha ou cadastre um cliente acima para vender a prazo.";
+            }
+            else if (_clienteSelecionado.LimiteCredito > 0m)
+            {
+                var disp = Math.Max(0m, _clienteSelecionado.LimiteCredito - _clienteSelecionado.SaldoDevedor);
+                _lblInfoPrazo.TextColor = TemaNexus.Suave;
+                _lblInfoPrazo.Text = $"Cliente: {_clienteSelecionado.Nome} · Limite disponível: {DadosLocais.FormatarMoeda(disp)}";
+            }
+            else
+            {
+                _lblInfoPrazo.TextColor = TemaNexus.Ok;
+                _lblInfoPrazo.Text = $"Cliente: {_clienteSelecionado.Nome} · Sem limite travado";
+            }
         }
 
         if (usaDinheiro)
@@ -671,6 +957,8 @@ public sealed class NovaVendaPage : ContentPage
         var linhas = new List<string> { $"Subtotal: {DadosLocais.FormatarMoeda(calc.Subtotal)}" };
         if (calc.Desconto > 0m) linhas.Add($"Desconto: - {DadosLocais.FormatarMoeda(calc.Desconto)}");
         if (calc.Acrescimo > 0m) linhas.Add($"Acréscimo crédito ({calc.Parcelas}x · {calc.TaxaPercentual:0}%): + {DadosLocais.FormatarMoeda(calc.Acrescimo)}");
+        if (calc.EhDividida)
+            linhas.Add("Partes: " + string.Join(" + ", calc.Partes.Select(p => $"{p.Forma} {DadosLocais.FormatarMoeda(p.ValorBase)}")));
         linhas.Add($"TOTAL A COBRAR: {DadosLocais.FormatarMoeda(calc.Total)}");
         if (calc.Troco > 0m) linhas.Add($"Troco: {DadosLocais.FormatarMoeda(calc.Troco)}");
         _lblResumoValores.Text = string.Join("\n", linhas);
@@ -720,9 +1008,22 @@ public sealed class NovaVendaPage : ContentPage
         {
             _btnFinalizar.IsEnabled = true;
             _btnFinalizar.Text = "Finalizar venda";
-            await DisplayAlertAsync("Venda não enviada", envio.Mensagem, "OK");
+            var salvarFila = await DisplayAlertAsync(
+                "Venda não enviada",
+                envio.Mensagem + "\n\nDeseja guardar esta venda na fila offline para reenviar assim que a internet voltar? (Nunca duplica!)",
+                "Guardar na fila",
+                "Ficar aqui");
+            if (salvarFila)
+            {
+                FilaVendasOffline.GuardarPendente(pedido, envio.Mensagem);
+                FilaVendasOffline.LimparRascunho();
+                _tcs.TrySetResult(null);
+            }
             return;
         }
+
+        FilaVendasOffline.RemoverPendente(_vendaGuid);
+        FilaVendasOffline.LimparRascunho();
 
         if (!string.IsNullOrEmpty(envio.DocId))
             LeitorErpFirebase.MarcarVendaPropria(envio.DocId);
@@ -731,7 +1032,7 @@ public sealed class NovaVendaPage : ContentPage
             ? "Dividido: " + string.Join(" + ", calc.Partes.Select(p => p.Forma))
             : calc.FormaPrincipal;
 
-        var itensVenda = _carrinho.Select(c => new ItemVendaMobile(c.NomeExibicao, c.Quantidade, c.PrecoUnitario)).ToList();
+        var itensVenda = _carrinho.Select(c => new ItemVendaMobile(c.NomeExibicao, c.Quantidade, c.TotalEditado.HasValue ? Math.Round(c.Subtotal / c.Quantidade, 2) : c.PrecoUnitario)).ToList();
         var venda = DadosLocais.RegistrarVendaCompleta(
             _clienteSelecionado?.Nome ?? _entryCliente.Text ?? "Consumidor Final",
             itensVenda,
@@ -740,7 +1041,8 @@ public sealed class NovaVendaPage : ContentPage
             calc.Acrescimo,
             calc.Parcelas,
             _clienteSelecionado?.Telefone,
-            agora);
+            agora,
+            envio.DocId);
 
         _btnFinalizar.BackgroundColor = TemaNexus.Ok;
         _btnFinalizar.Text = "✓ Venda enviada para a loja!";

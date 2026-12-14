@@ -19,7 +19,8 @@ public sealed record VendaMobile(
     decimal Desconto = 0m,
     decimal Acrescimo = 0m,
     int Parcelas = 1,
-    string? TelefoneCliente = null)
+    string? TelefoneCliente = null,
+    string? DocId = null)
 {
     public decimal Subtotal => Itens.Sum(i => i.Subtotal);
     public decimal Total => Math.Max(0m, Subtotal - Desconto + Acrescimo);
@@ -127,40 +128,132 @@ public static class DadosLocais
 
     public static List<RelatorioMobile> Relatorios { get; } =
     [
-        new("vendas-dia", "Resumo de vendas do dia", "Totais por forma de pagamento e ticket médio",
+        new("resumo-do-dia", "Resumo do dia", "Vendas de hoje por forma de pagamento, peças e ticket médio",
             () =>
             {
                 var hoje = Vendas.Where(v => v.DataHora.Date == DateTime.Today).ToList();
-                if (hoje.Count == 0) return [("Nenhuma venda hoje", "R$ 0,00")];
-                return hoje
-                    .GroupBy(v => v.FormaPagamento)
-                    .Select(g => (g.Key, FormatarMoeda(g.Sum(x => x.Total))))
-                    .ToList();
+                var linhas = new List<(string, string)>
+                {
+                    ("Vendas hoje", $"{Periodos["hoje"].QuantidadeVendas} venda(s)"),
+                    ("Peças vendidas", $"{Periodos["hoje"].Pecas} un."),
+                    ("Ticket médio", Periodos["hoje"].QuantidadeVendas > 0 ? FormatarMoeda(Periodos["hoje"].Faturamento / Periodos["hoje"].QuantidadeVendas) : "R$ 0,00")
+                };
+                if (hoje.Count == 0) linhas.Add(("Nenhuma venda hoje", "R$ 0,00"));
+                else linhas.AddRange(hoje.GroupBy(v => v.FormaPagamento).Select(g => ($"Forma · {g.Key}", FormatarMoeda(g.Sum(x => x.Total)))));
+                return linhas;
             },
             () => FormatarMoeda(Periodos["hoje"].Faturamento)),
-        new("caixa", "Fechamento de caixa", "Entradas do dia por vendas registradas",
+
+        new("vendas-do-periodo", "Vendas do período (30 dias)", "Extrato das vendas recentes com totais por forma",
             () =>
-            [
-                ("Vendas hoje", $"{Periodos["hoje"].QuantidadeVendas} venda(s)"),
-                ("Peças vendidas", $"{Periodos["hoje"].Pecas} un."),
-                ("Entradas de vendas", FormatarMoeda(Periodos["hoje"].Faturamento))
-            ],
-            () => FormatarMoeda(Periodos["hoje"].SaldoCaixa)),
-        new("estoque", "Posição de estoque da loja", "Quantidade de peças, valor a custo e alertas",
+            {
+                var mes = Vendas.Where(v => v.DataHora.Date >= DateTime.Today.AddDays(-29)).Take(25).ToList();
+                if (mes.Count == 0) return [("Nenhuma venda nos últimos 30 dias", "R$ 0,00")];
+                return mes.Select(v => ($"#{v.Id} · {v.DataHora:dd/MM} · {v.Cliente} ({v.FormaPagamento})", FormatarMoeda(v.Total))).ToList();
+            },
+            () => FormatarMoeda(Periodos["mes"].Faturamento)),
+
+        new("posicao-de-estoque", "Posição de estoque", "Peças ativas, valor a custo, valor de venda e alertas",
             () =>
             {
                 var pecas = Produtos.Sum(p => p.EstoqueTotal);
                 var custo = Produtos.Sum(p => p.EstoqueTotal * p.PrecoCusto);
+                var venda = Produtos.Sum(p => p.EstoqueTotal * p.PrecoVenda);
                 var esg = Produtos.Count(p => p.EstoqueTotal <= 0);
+                var baixo = Produtos.Count(p => p.EstoqueTotal > 0 && p.EstoqueTotal < p.EstoqueMinimo);
                 return
                 [
                     ("Produtos ativos", $"{Produtos.Count} itens"),
                     ("Total de peças", $"{pecas} un."),
                     ("Produtos esgotados", $"{esg} item(ns)"),
-                    ("Valor em estoque (a custo)", FormatarMoeda(custo))
+                    ("Produtos acabando", $"{baixo} item(ns)"),
+                    ("Valor em estoque (a custo)", FormatarMoeda(custo)),
+                    ("Potencial de venda (varejo)", FormatarMoeda(venda))
                 ];
             },
-            () => $"{Produtos.Sum(p => p.EstoqueTotal)} peças")
+            () => $"{Produtos.Sum(p => p.EstoqueTotal)} peças"),
+
+        new("lista-de-reposicao", "Lista de reposição", "Itens esgotados ou abaixo do mínimo para repor na loja",
+            () =>
+            {
+                var repor = Produtos.Where(p => p.EstoqueTotal < Math.Max(1, p.EstoqueMinimo)).OrderBy(p => p.EstoqueTotal).Take(30).ToList();
+                if (repor.Count == 0) return [("Estoque em dia — nenhum item abaixo do mínimo", "OK")];
+                return repor.Select(p => ($"{p.Referencia} · {p.Nome}", $"{p.EstoqueTotal} / mín. {p.EstoqueMinimo}")).ToList();
+            },
+            () => $"{Produtos.Count(p => p.EstoqueTotal < Math.Max(1, p.EstoqueMinimo))} itens"),
+
+        new("folha-de-inventario", "Folha de inventário", "Lista de produtos e grade para conferência física",
+            () =>
+            {
+                if (Produtos.Count == 0) return [("Nenhum produto carregado", "0 un.")];
+                return Produtos.OrderBy(p => p.Nome).Take(35).Select(p =>
+                    ($"{p.Referencia} · {p.Nome}", $"Sistema: {p.EstoqueTotal} un. | Contado: ____")).ToList();
+            },
+            () => $"{Produtos.Count} produtos"),
+
+        new("cliente-ficha", "Ficha de clientes", "Cadastro de clientes sincronizados com telefone e limite",
+            () =>
+            {
+                if (Clientes.Count == 0) return [("Nenhum cliente carregado do Firebase", "0")];
+                return Clientes.OrderBy(c => c.Nome).Take(30).Select(c =>
+                    ($"{c.Nome}{(string.IsNullOrWhiteSpace(c.Telefone) ? "" : $" · {c.Telefone}")}",
+                     c.LimiteCredito > 0 ? $"Lim. {FormatarMoeda(c.LimiteCredito)}" : "Sem limite")).ToList();
+            },
+            () => $"{Clientes.Count} clientes"),
+
+        new("cliente-extrato", "Extrato de clientes a prazo", "Clientes com saldo devedor aberto no crediário",
+            () =>
+            {
+                var devedores = Clientes.Where(c => c.SaldoDevedor > 0m).OrderByDescending(c => c.SaldoDevedor).ToList();
+                if (devedores.Count == 0) return [("Nenhum cliente com saldo em aberto", "R$ 0,00")];
+                return devedores.Select(c => ($"{c.Nome}{(string.IsNullOrWhiteSpace(c.Telefone) ? "" : $" · {c.Telefone}")}", FormatarMoeda(c.SaldoDevedor))).ToList();
+            },
+            () => FormatarMoeda(Clientes.Sum(c => c.SaldoDevedor))),
+
+        new("cliente-lembrete", "Lembrete de pagamento (com Pix)", "Resumo de cobrança com chave Pix da loja para enviar ao cliente",
+            () =>
+            {
+                var devedores = Clientes.Where(c => c.SaldoDevedor > 0m).OrderByDescending(c => c.SaldoDevedor).Take(15).ToList();
+                var linhas = new List<(string, string)>
+                {
+                    ("Chave Pix da loja", string.IsNullOrWhiteSpace(AjustesApp.ChavePix) ? "Não cadastrada" : AjustesApp.ChavePix),
+                    ("Favorecido", NomeLoja)
+                };
+                if (devedores.Count == 0) linhas.Add(("Nenhuma pendência em aberto", "R$ 0,00"));
+                else linhas.AddRange(devedores.Select(c => ($"Lembrete · {c.Nome}", FormatarMoeda(c.SaldoDevedor))));
+                return linhas;
+            },
+            () => FormatarMoeda(Clientes.Sum(c => c.SaldoDevedor))),
+
+        new("funcionario-ficha", "Ficha do operador", "Identificação do operador ativo neste aparelho",
+            () =>
+            [
+                ("Operador ativo", AjustesApp.Operador),
+                ("Loja / Unidade", $"{NomeLoja} · Matriz"),
+                ("Conta ERP", NuvemDaLoja.Email ?? "Não conectado"),
+                ("Última sincronização", UltimaSincronizacao?.ToString("dd/MM/yyyy HH:mm") ?? "—")
+            ],
+            () => AjustesApp.Operador),
+
+        new("funcionario-recibo", "Recibo simples (operador)", "Modelo pronto de recibo de pagamento/adiantamento",
+            () =>
+            [
+                ("Beneficiário", AjustesApp.Operador),
+                ("Empresa pagadora", NomeLoja),
+                ("Data de emissão", DateTime.Now.ToString("dd/MM/yyyy")),
+                ("Referente a", "Comissão / Pagamento / Adiantamento"),
+                ("Assinatura", "________________________________")
+            ],
+            () => DateTime.Now.ToString("dd/MM/yyyy")),
+
+        new("funcionario-desempenho", "Desempenho de vendas (Celular x PC)", "Comparativo de vendas registradas pelo celular e pelo PC",
+            () =>
+            {
+                var porOrigem = Vendas.GroupBy(v => v.Origem).OrderByDescending(g => g.Sum(x => x.Total)).ToList();
+                if (porOrigem.Count == 0) return [("Nenhuma venda registrada no período", "R$ 0,00")];
+                return porOrigem.Select(g => ($"{g.Key} · {g.Count()} venda(s)", FormatarMoeda(g.Sum(x => x.Total)))).ToList();
+            },
+            () => FormatarMoeda(Vendas.Sum(v => v.Total)))
     ];
 
     public static string FormatarMoeda(decimal valor) => "R$ " + valor.ToString("N2", CulturaBr);
@@ -218,6 +311,7 @@ public static class DadosLocais
         int parcelas,
         string? telefoneCliente,
         DateTime agora,
+        string? docId = null,
         string origem = "Celular")
     {
         var novoId = Vendas.Count > 0 ? Vendas.Max(v => v.Id) + 1 : 1001;
@@ -232,12 +326,22 @@ public static class DadosLocais
             desconto,
             acrescimo,
             parcelas,
-            telefoneCliente);
+            telefoneCliente,
+            docId);
 
         Vendas.Insert(0, venda);
         RecalcularPeriodos();
         DadosAlterados?.Invoke();
         return venda;
+    }
+
+    public static void RemoverVendaLocal(VendaMobile venda)
+    {
+        if (Vendas.Remove(venda))
+        {
+            RecalcularPeriodos();
+            DadosAlterados?.Invoke();
+        }
     }
 
     /// <summary>Zera todos os dados em memória (usado ao desconectar).</summary>

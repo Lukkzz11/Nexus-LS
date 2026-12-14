@@ -326,6 +326,8 @@ public static class LeitorErpFirebase
             itens.Add(new ItemVendaMobile("Venda na loja", 1, tot));
         }
 
+        var desconto = (decimal)Numero(c["desconto"]);
+        var telCli = (c["cliente"] as JsonObject) is { } cliTel ? Texto(cliTel, "telefone") : null;
         var idNum = c["nexusVendaId"] is JsonValue nv && (int)Numero(nv) > 0 ? (int)Numero(nv) : ExtrairIdNumerico(docId);
         return new VendaMobile(
             idNum,
@@ -334,7 +336,10 @@ public static class LeitorErpFirebase
             data.ToString("HH:mm"),
             origem,
             data,
-            itens);
+            itens,
+            Desconto: desconto,
+            TelefoneCliente: telCli,
+            DocId: docId);
     }
 
     private static int ExtrairIdNumerico(string docId)

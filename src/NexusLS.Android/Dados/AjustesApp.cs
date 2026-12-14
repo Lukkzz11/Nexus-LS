@@ -5,9 +5,16 @@ public static class AjustesApp
 {
     private const string ChaveDigital = "ajustes.exigir_digital";
     private const string ChaveNotif = "ajustes.notificar_vendas";
+    private const string ChaveTemaEscuro = "ajustes.tema_escuro";
     private const string ChavePixPref = "ajustes.chave_pix";
     private const string ChaveCidadePref = "ajustes.cidade_loja";
     private const string ChaveOperadorPref = "ajustes.operador";
+
+    public static bool TemaEscuro
+    {
+        get => Preferences.Default.Get(ChaveTemaEscuro, false);
+        set => Preferences.Default.Set(ChaveTemaEscuro, value);
+    }
 
     public static bool ExigirDigital
     {

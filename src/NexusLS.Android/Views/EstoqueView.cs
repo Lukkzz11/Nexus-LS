@@ -25,6 +25,7 @@ public sealed class EstoqueView : ContentView
 
     private readonly Func<ProdutoMobile, Task> _aoTocarProduto;
     private readonly Func<Task<string?>>? _aoLerCodigoBarras;
+    private readonly Action? _aoAbrirContagem;
     private string _filtro = "todos";
     private CancellationTokenSource? _buscaCts;
 
@@ -52,10 +53,11 @@ public sealed class EstoqueView : ContentView
         ("semtam", "Tam. zerado")
     ];
 
-    public EstoqueView(Func<ProdutoMobile, Task> aoTocarProduto, Func<Task<string?>>? aoLerCodigoBarras = null)
+    public EstoqueView(Func<ProdutoMobile, Task> aoTocarProduto, Func<Task<string?>>? aoLerCodigoBarras = null, Action? aoAbrirContagem = null)
     {
         _aoTocarProduto = aoTocarProduto;
         _aoLerCodigoBarras = aoLerCodigoBarras;
+        _aoAbrirContagem = aoAbrirContagem;
 
         _lblSub = new Label { FontSize = 12, TextColor = TemaNexus.Leve };
 
@@ -77,10 +79,26 @@ public sealed class EstoqueView : ContentView
             Content = _lblContador
         };
 
+        var btnContagem = new Button
+        {
+            Text = "Contagem",
+            BackgroundColor = TemaNexus.Painel,
+            TextColor = TemaNexus.Texto,
+            BorderColor = TemaNexus.BordaCampo,
+            BorderWidth = 1,
+            CornerRadius = 8,
+            FontSize = 11.5,
+            FontAttributes = FontAttributes.Bold,
+            HeightRequest = 30,
+            Padding = new Thickness(9, 0),
+            VerticalOptions = LayoutOptions.Center
+        };
+        btnContagem.Clicked += (_, _) => _aoAbrirContagem?.Invoke();
+
         var cabLinha = new Grid
         {
-            ColumnDefinitions = { new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto) },
-            ColumnSpacing = 8
+            ColumnDefinitions = { new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto), new ColumnDefinition(GridLength.Auto) },
+            ColumnSpacing = 6
         };
         cabLinha.Add(new VerticalStackLayout
         {
@@ -91,7 +109,8 @@ public sealed class EstoqueView : ContentView
                 _lblSub
             }
         }, 0, 0);
-        cabLinha.Add(_badgeContador, 1, 0);
+        cabLinha.Add(btnContagem, 1, 0);
+        cabLinha.Add(_badgeContador, 2, 0);
 
         // Barra de busca animada no padrão Nexus
         _icoLupa = IconesNexus.Criar(IconesNexus.Lupa, TemaNexus.Leve, 18, 2.0);

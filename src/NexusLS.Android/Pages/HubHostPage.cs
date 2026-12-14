@@ -152,7 +152,10 @@ public sealed class HubHostPage : ContentPage
         // 5 telas principais (Estoque e Vendas 100% virtualizadas!)
         _inicioView = new InicioView(_ => { }, IrParaAba, AbrirNovaVenda, AbrirDetalhesVendaAsync, () => _ = AbrirTelaAtualizacaoAsync());
         _vendasView = new VendasView(AbrirNovaVenda, AbrirDetalhesVendaAsync) { IsVisible = false };
-        _estoqueView = new EstoqueView(AbrirDetalhesProdutoAsync, LerCodigoBarrasParaEstoqueAsync) { IsVisible = false };
+        _estoqueView = new EstoqueView(
+            AbrirDetalhesProdutoAsync,
+            LerCodigoBarrasParaEstoqueAsync,
+            () => _ = Navigation.PushModalAsync(new ContagemEstoquePage())) { IsVisible = false };
         _docsView = new DocsView(EnviarRelatorioAsync, MostrarToast) { IsVisible = false };
         _ajustesView = new AjustesView(
             AbrirConectarErpAsync,
@@ -385,7 +388,12 @@ public sealed class HubHostPage : ContentPage
         base.OnAppearing();
         AtualizarCabecalhoSync();
 
-        if (AjustesApp.ExigirDigital && !_bloqueado && !_travaInicialFeita)
+        if (App.PularTravaProximaAbertura)
+        {
+            App.PularTravaProximaAbertura = false;
+            _travaInicialFeita = true;
+        }
+        else if (AjustesApp.ExigirDigital && !_bloqueado && !_travaInicialFeita)
         {
             _travaInicialFeita = true;
             BloquearEPedirDigital();
@@ -524,8 +532,14 @@ public sealed class HubHostPage : ContentPage
         _ = AnimarSincronizacaoTopoAsync();
         try
         {
+            var (reenviadas, restantes) = await FilaVendasOffline.ReenviarPendentesAsync();
             var res = await LeitorErpFirebase.SincronizarAgoraAsync(notificarNovas: false);
-            MostrarToast(res.Sucesso ? res.Mensagem : $"Falha: {res.Mensagem}");
+            if (reenviadas > 0)
+                MostrarToast($"{reenviadas} venda(s) offline enviada(s)!");
+            else if (restantes > 0)
+                MostrarToast($"{restantes} venda(s) na fila offline aguardando envio.");
+            else
+                MostrarToast(res.Sucesso ? res.Mensagem : $"Falha: {res.Mensagem}");
         }
         finally
         {
@@ -537,6 +551,9 @@ public sealed class HubHostPage : ContentPage
     private async Task SincronizarEmSegundoPlanoAsync()
     {
         if (!NuvemDaLoja.Entrou) return;
+        var (reenviadas, _) = await FilaVendasOffline.ReenviarPendentesAsync();
+        if (reenviadas > 0)
+            MostrarToast($"{reenviadas} venda(s) offline enviada(s) automaticamente!");
         var res = await LeitorErpFirebase.SincronizarAgoraAsync(notificarNovas: true);
         if (res.Sucesso && res.NovasVendas.Count > 0)
         {
@@ -577,7 +594,8 @@ public sealed class HubHostPage : ContentPage
             null,
             "Enviar comprovante (PDF + mensagem)",
             "Comprovante de presente (sem preços)",
-            "Ver mensagem do comprovante");
+            "Ver mensagem do comprovante",
+            "Cancelar venda");
 
         if (acao == "Enviar comprovante (PDF + mensagem)")
             await EnviarComprovanteVendaAsync(venda);
@@ -585,6 +603,40 @@ public sealed class HubHostPage : ContentPage
             await EnviarComprovantePresenteAsync(venda);
         else if (acao == "Ver mensagem do comprovante")
             await DisplayAlertAsync($"Mensagem · Venda #{venda.Id}", msg, "OK");
+        else if (acao == "Cancelar venda")
+            await CancelarVendaFluxoAsync(venda);
+    }
+
+    private async Task CancelarVendaFluxoAsync(VendaMobile venda)
+    {
+        var motivo = await DisplayPromptAsync(
+            $"Cancelar venda #{venda.Id}",
+            "Informe o motivo do cancelamento (mínimo 3 letras):",
+            "Continuar",
+            "Voltar",
+            placeholder: "Ex.: Cliente desistiu / erro de lançamento");
+        if (string.IsNullOrWhiteSpace(motivo)) return;
+        if (motivo.Trim().Length < 3)
+        {
+            await DisplayAlertAsync("Motivo muito curto", "Digite pelo menos 3 letras no motivo.", "OK");
+            return;
+        }
+
+        var devolver = await DisplayAlertAsync(
+            "Devolver ao estoque?",
+            $"Deseja devolver as peças da venda #{venda.Id} ({DadosLocais.FormatarMoeda(venda.Total)}) para o estoque da loja?",
+            "Sim, devolver peças",
+            "Não devolver");
+
+        var res = await EnviadorDeVenda.CancelarVendaAsync(venda, motivo.Trim(), devolver);
+        if (!res.Sucesso)
+        {
+            await DisplayAlertAsync("Não foi possível cancelar", res.Mensagem, "OK");
+            return;
+        }
+
+        DadosLocais.RemoverVendaLocal(venda);
+        MostrarToast($"Venda #{venda.Id} cancelada!");
     }
 
     private async Task EnviarComprovantePresenteAsync(VendaMobile venda)
@@ -602,15 +654,52 @@ public sealed class HubHostPage : ContentPage
 
     private async Task AbrirDetalhesProdutoAsync(ProdutoMobile p)
     {
-        var grade = string.Join("\n", p.Grade.Select(kv => $"• Tamanho {kv.Key}: {kv.Value} un."));
-        var texto = $"Referência: {p.Referencia}\n" +
-                    $"Categoria: {p.Categoria}\n" +
-                    $"Preço: {DadosLocais.FormatarMoeda(p.PrecoVenda)} (Custo: {DadosLocais.FormatarMoeda(p.PrecoCusto)} · Margem: {p.MargemPercentual:0}%)\n" +
-                    $"Estoque total: {p.EstoqueTotal} un. (Mínimo: {p.EstoqueMinimo})\n" +
-                    (string.IsNullOrWhiteSpace(p.CodigoBarras) ? "" : $"Cód. barras: {p.CodigoBarras}\n") +
-                    $"\nGrade de tamanhos:\n{grade}";
+        var acao = await DisplayActionSheetAsync(
+            $"{p.Nome} · {DadosLocais.FormatarMoeda(p.PrecoVenda)}",
+            "Fechar",
+            null,
+            "Ver ficha e grade de tamanhos",
+            "Imprimir etiqueta 50×75 mm (com preço)",
+            "Imprimir etiqueta 50×75 mm (sem preço)");
 
-        await DisplayAlertAsync(p.Nome, texto, "Fechar");
+        if (acao == "Ver ficha e grade de tamanhos")
+        {
+            var grade = string.Join("\n", p.Grade.Select(kv => $"• Tamanho {kv.Key}: {kv.Value} un."));
+            var texto = $"Referência: {p.Referencia}\n" +
+                        $"Categoria: {p.Categoria}\n" +
+                        $"Varejo: {DadosLocais.FormatarMoeda(p.PrecoVenda)}" +
+                        (p.PrecoAtacado > 0 ? $" · Atacado: {DadosLocais.FormatarMoeda(p.PrecoAtacado)}" : "") +
+                        $"\nCusto: {DadosLocais.FormatarMoeda(p.PrecoCusto)} · Margem: {p.MargemPercentual:0}%\n" +
+                        $"Estoque total: {p.EstoqueTotal} un. (Mínimo: {p.EstoqueMinimo})\n" +
+                        (string.IsNullOrWhiteSpace(p.CodigoBarras) ? "" : $"Cód. barras: {p.CodigoBarras}\n") +
+                        $"\nGrade de tamanhos:\n{grade}";
+
+            await DisplayAlertAsync(p.Nome, texto, "Fechar");
+        }
+        else if (acao is "Imprimir etiqueta 50×75 mm (com preço)" or "Imprimir etiqueta 50×75 mm (sem preço)")
+        {
+            var comPreco = acao.Contains("com preço");
+            var tam = "ÚN";
+            if (p.Grade.Count > 0)
+            {
+                var tams = p.Grade.Keys.ToArray();
+                var esc = tams.Length == 1 ? tams[0] : await DisplayActionSheetAsync("Escolha o tamanho da etiqueta", "Cancelar", null, tams);
+                if (string.IsNullOrEmpty(esc) || esc == "Cancelar") return;
+                tam = esc;
+            }
+            var qtdTxt = await DisplayPromptAsync("Quantas etiquetas?", "Quantidade de cópias (1 a 30):", "Gerar PDF", "Cancelar", initialValue: "1", keyboard: Keyboard.Numeric);
+            if (string.IsNullOrWhiteSpace(qtdTxt)) return;
+            var copias = int.TryParse(qtdTxt.Trim(), out var n) ? Math.Clamp(n, 1, 30) : 1;
+            try
+            {
+                await GeradorPdfAndroid.CompartilharEtiquetaAsync(p, tam, copias, comPreco);
+                MostrarToast($"Etiqueta de {p.Nome} pronta!");
+            }
+            catch (Exception ex)
+            {
+                await DisplayAlertAsync("Erro ao gerar etiqueta", ex.Message, "OK");
+            }
+        }
     }
 
     private async Task EnviarComprovanteVendaAsync(VendaMobile venda)

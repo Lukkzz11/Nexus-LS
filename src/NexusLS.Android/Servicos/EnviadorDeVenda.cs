@@ -195,6 +195,52 @@ public static class EnviadorDeVenda
             idxKardex++;
         }
 
+        // A prazo: gera título em contas_receber + incrementa saldoDevedor/totalGasto/qtdCompras no cliente
+        var partePrazo = calc.Partes.FirstOrDefault(p => p.Forma == "A prazo");
+        if (partePrazo is not null && partePrazo.ValorBase > 0m)
+        {
+            var valorPrazo = partePrazo.ValorBase;
+            var nParc = Math.Clamp(partePrazo.Parcelas > 0 ? partePrazo.Parcelas : calc.Parcelas, 1, 12);
+            var vencimento = pedido.Agora.Date.AddDays(30);
+            var titulo = new JsonObject
+            {
+                ["descricao"] = Texto($"Venda {numero} ({nParc}x)"),
+                ["vendaId"] = Texto(docId),
+                ["numeroVenda"] = Texto(numero),
+                ["clienteId"] = Texto(pedido.Cliente?.Id ?? ""),
+                ["clienteNome"] = Texto(nomeCliente),
+                ["valorTotal"] = Numero((double)valorPrazo),
+                ["valorAberto"] = Numero((double)valorPrazo),
+                ["parcelas"] = Inteiro(nParc),
+                ["vencimento"] = Texto(vencimento.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)),
+                ["status"] = Texto("aberto"),
+                ["origem"] = Texto("nexus-mobile"),
+                ["empresaId"] = Texto(empresa),
+                ["criadoEm"] = new JsonObject { ["timestampValue"] = Iso(utc) }
+            };
+            escritas.Add(Criar($"{@base}/empresas/{empresa}/contas_receber/nx-tit-{docId}", titulo));
+
+            if (pedido.Cliente is { } cliPrazo && !string.IsNullOrWhiteSpace(cliPrazo.Id))
+            {
+                escritas.Add(new JsonObject
+                {
+                    ["update"] = new JsonObject
+                    {
+                        ["name"] = $"{@base}/empresas/{empresa}/clientes/{cliPrazo.Id}",
+                        ["fields"] = new JsonObject { ["atualizadoEm"] = new JsonObject { ["timestampValue"] = Iso(utc) } }
+                    },
+                    ["updateMask"] = new JsonObject { ["fieldPaths"] = new JsonArray((JsonNode?)JsonValue.Create("atualizadoEm")) },
+                    ["updateTransforms"] = new JsonArray
+                    {
+                        TransformacaoDecimal("saldoDevedor", valorPrazo),
+                        TransformacaoDecimal("totalGasto", calc.Total),
+                        Transformacao("qtdCompras", 1)
+                    },
+                    ["currentDocument"] = new JsonObject { ["exists"] = true }
+                });
+            }
+        }
+
         var corpo = new JsonObject { ["writes"] = escritas }.ToJsonString();
         var url = $"https://firestore.googleapis.com/v1/{@base}:commit";
 
@@ -224,6 +270,166 @@ public static class EnviadorDeVenda
         catch (TaskCanceledException) { return new(false, "O Firebase demorou para responder. Toque em Finalizar de novo — se já entrou, o sistema avisa sem duplicar."); }
     }
 
+    public static async Task<(bool Ok, string Mensagem, ClienteMobile? Cliente)> CadastrarClienteRapidoAsync(
+        string nome, string telefone, CancellationToken ct = default)
+    {
+        nome = (nome ?? "").Trim();
+        telefone = (telefone ?? "").Trim();
+        if (nome.Length < 2) return (false, "Digite pelo menos 2 letras para o nome do cliente.", null);
+
+        var id = "mb-cli-" + Guid.NewGuid().ToString("N")[..12];
+        var cliente = new ClienteMobile(id, nome, telefone, "", false, 0m, 0m);
+
+        if (!NuvemDaLoja.Entrou || NuvemDaLoja.Pareamento is not { } cfg)
+        {
+            DadosLocais.Clientes.Insert(0, cliente);
+            return (true, "Cliente salvo localmente para esta venda.", cliente);
+        }
+
+        var utc = DateTime.UtcNow;
+        var @base = $"projects/{cfg.ProjectId}/databases/(default)/documents";
+        var doc = new JsonObject
+        {
+            ["nome"] = Texto(nome),
+            ["telefone"] = Texto(telefone),
+            ["whatsapp"] = Texto(telefone),
+            ["documento"] = Texto(""),
+            ["atacadoPadrao"] = new JsonObject { ["booleanValue"] = false },
+            ["limiteCredito"] = Numero(0),
+            ["saldoDevedor"] = Numero(0),
+            ["totalGasto"] = Numero(0),
+            ["qtdCompras"] = Inteiro(0),
+            ["ativo"] = new JsonObject { ["booleanValue"] = true },
+            ["origem"] = Texto("nexus-mobile"),
+            ["empresaId"] = Texto(cfg.LojaId),
+            ["criadoEm"] = new JsonObject { ["timestampValue"] = Iso(utc) }
+        };
+
+        var escritas = new JsonArray { Criar($"{@base}/empresas/{cfg.LojaId}/clientes/{id}", doc) };
+        var res = await ExecutarCommitAsync(@base, escritas, ct);
+        if (!res.Sucesso)
+            return (false, res.Mensagem, null);
+
+        DadosLocais.Clientes.Insert(0, cliente);
+        return (true, $"Cliente \"{nome}\" cadastrado!", cliente);
+    }
+
+    public static async Task<Resultado> CancelarVendaAsync(
+        VendaMobile venda, string motivo, bool devolverEstoque, CancellationToken ct = default)
+    {
+        motivo = (motivo ?? "").Trim();
+        if (motivo.Length < 3) return new(false, "Informe um motivo com pelo menos 3 letras.");
+        if (!NuvemDaLoja.Entrou || NuvemDaLoja.Pareamento is not { } cfg)
+            return new(false, "Conecte ao Firebase primeiro.");
+        if (string.IsNullOrWhiteSpace(venda.DocId))
+            return new(false, "Esta venda não tem identificador na nuvem para cancelar.");
+
+        var utc = DateTime.UtcNow;
+        var empresa = cfg.LojaId;
+        var @base = $"projects/{cfg.ProjectId}/databases/(default)/documents";
+        var operador = AjustesApp.Operador;
+
+        var escritas = new JsonArray
+        {
+            new JsonObject
+            {
+                ["update"] = new JsonObject
+                {
+                    ["name"] = $"{@base}/empresas/{empresa}/vendas/{venda.DocId}",
+                    ["fields"] = new JsonObject
+                    {
+                        ["status"] = Texto("cancelada"),
+                        ["motivoCancelamento"] = Texto(motivo),
+                        ["canceladaPor"] = Texto(operador),
+                        ["canceladaEm"] = new JsonObject { ["timestampValue"] = Iso(utc) }
+                    }
+                },
+                ["updateMask"] = new JsonObject
+                {
+                    ["fieldPaths"] = new JsonArray(
+                        (JsonNode?)JsonValue.Create("status"),
+                        (JsonNode?)JsonValue.Create("motivoCancelamento"),
+                        (JsonNode?)JsonValue.Create("canceladaPor"),
+                        (JsonNode?)JsonValue.Create("canceladaEm"))
+                },
+                ["currentDocument"] = new JsonObject { ["exists"] = true }
+            }
+        };
+
+        if (devolverEstoque)
+        {
+            int idx = 0;
+            foreach (var it in venda.Itens)
+            {
+                var prod = DadosLocais.Produtos.FirstOrDefault(p =>
+                    it.Nome.StartsWith(p.Nome, StringComparison.OrdinalIgnoreCase));
+                if (prod is null || string.IsNullOrWhiteSpace(prod.Id) || prod.VenderSemBaixa) continue;
+
+                var estornos = new JsonArray { Transformacao("estoqueTotal", it.Quantidade) };
+                var partes = it.Nome.Split(" · ", StringSplitOptions.TrimEntries);
+                var tam = partes.Length > 1 ? partes[^1] : "";
+                if (!string.IsNullOrWhiteSpace(tam) && prod.Grade.ContainsKey(tam))
+                    estornos.Add(Transformacao($"gradeTamanhos.{tam}", it.Quantidade));
+
+                escritas.Add(new JsonObject
+                {
+                    ["update"] = new JsonObject
+                    {
+                        ["name"] = $"{@base}/empresas/{empresa}/produtos/{prod.Id}",
+                        ["fields"] = new JsonObject { ["atualizadoEm"] = new JsonObject { ["timestampValue"] = Iso(utc) } }
+                    },
+                    ["updateMask"] = new JsonObject { ["fieldPaths"] = new JsonArray((JsonNode?)JsonValue.Create("atualizadoEm")) },
+                    ["updateTransforms"] = estornos,
+                    ["currentDocument"] = new JsonObject { ["exists"] = true }
+                });
+
+                var kardex = new JsonObject
+                {
+                    ["tipo"] = Texto("ENTRADA_CANCELAMENTO"),
+                    ["produtoId"] = Texto(prod.Id),
+                    ["produtoNome"] = Texto(prod.Nome),
+                    ["referencia"] = Texto(prod.Referencia),
+                    ["quantidade"] = Inteiro(it.Quantidade),
+                    ["origem"] = Texto($"Cancelamento Venda #{venda.Id}"),
+                    ["destino"] = Texto("Estoque Loja (Celular)"),
+                    ["motivo"] = Texto(motivo),
+                    ["vendaId"] = Texto(venda.DocId),
+                    ["responsavel"] = Mapa(new() { ["nome"] = Texto(operador) }),
+                    ["empresaId"] = Texto(empresa),
+                    ["criadoEm"] = new JsonObject { ["timestampValue"] = Iso(utc) }
+                };
+                escritas.Add(Criar($"{@base}/empresas/{empresa}/movimentacoes_estoque/mb-canc-{venda.DocId}-{idx++}", kardex));
+            }
+        }
+
+        return await ExecutarCommitAsync(@base, escritas, ct);
+    }
+
+    private static async Task<Resultado> ExecutarCommitAsync(string @base, JsonArray escritas, CancellationToken ct)
+    {
+        var corpo = new JsonObject { ["writes"] = escritas }.ToJsonString();
+        var url = $"https://firestore.googleapis.com/v1/{@base}:commit";
+        try
+        {
+            for (var tentativa = 1; ; tentativa++)
+            {
+                var token = await NuvemDaLoja.ObterIdTokenAsync(tentativa > 1, ct);
+                if (string.IsNullOrEmpty(token)) return new(false, "Sessão expirada. Entre novamente na conta do ERP.");
+                using var req = new HttpRequestMessage(HttpMethod.Post, url) { Content = new StringContent(corpo, Encoding.UTF8, "application/json") };
+                req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+                using var resp = await Http.SendAsync(req, ct);
+                var texto = await resp.Content.ReadAsStringAsync(ct);
+                if (resp.StatusCode == HttpStatusCode.Unauthorized && tentativa == 1) continue;
+                if (resp.IsSuccessStatusCode) return new(true, "Operação registrada na nuvem.");
+                if (resp.StatusCode == HttpStatusCode.Forbidden || texto.Contains("PERMISSION_DENIED", StringComparison.Ordinal))
+                    return new(false, "O Firebase não deixou gravar com este usuário (regras de permissão).");
+                return new(false, $"O Firebase recusou ({(int)resp.StatusCode}).");
+            }
+        }
+        catch (HttpRequestException) { return new(false, "Sem internet no momento."); }
+        catch (TaskCanceledException) { return new(false, "Tempo esgotado ao falar com o Firebase."); }
+    }
+
     private static JsonObject Criar(string nome, JsonObject campos) => new()
     {
         ["update"] = new JsonObject { ["name"] = nome, ["fields"] = campos },
@@ -235,6 +441,12 @@ public static class EnviadorDeVenda
     {
         ["fieldPath"] = Caminho(campo),
         ["increment"] = Inteiro(delta)
+    };
+
+    private static JsonObject TransformacaoDecimal(string campo, decimal delta) => new()
+    {
+        ["fieldPath"] = Caminho(campo),
+        ["increment"] = Numero((double)delta)
     };
 
     private static string Caminho(string campo) =>

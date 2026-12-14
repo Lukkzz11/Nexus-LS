@@ -166,7 +166,15 @@ public sealed class AjustesView : ContentView
         var swNotif = new Switch { IsToggled = AjustesApp.NotificarVendas, OnColor = TemaNexus.Prim, VerticalOptions = LayoutOptions.Center };
         swNotif.Toggled += (_, e) => AjustesApp.NotificarVendas = e.Value;
 
-        var grupoSeguranca = CriarGrupo("SEGURANÇA E AVISOS",
+        var swTemaEscuro = new Switch { IsToggled = AjustesApp.TemaEscuro, OnColor = TemaNexus.Prim, VerticalOptions = LayoutOptions.Center };
+        swTemaEscuro.Toggled += (_, e) =>
+        {
+            if (AjustesApp.TemaEscuro == e.Value) return;
+            AjustesApp.TemaEscuro = e.Value;
+            App.AplicarTemaERecarregar();
+        };
+
+        var grupoSeguranca = CriarGrupo("SEGURANÇA E APARÊNCIA",
             CriarLinhaSwitch(
                 IconesNexus.CriarEmblema(IconesNexus.Digital, TemaNexus.Prim, TemaNexus.SelSuave, TemaNexus.Sel),
                 "Pedir digital ao abrir",
@@ -182,7 +190,12 @@ public sealed class AjustesView : ContentView
                 IconesNexus.CriarEmblema(IconesNexus.Sino, TemaNexus.Suave, TemaNexus.Cab, TemaNexus.Borda),
                 "Avisar nova venda",
                 "Notifica quando sair venda no Nexus PC",
-                swNotif));
+                swNotif),
+            CriarLinhaSwitch(
+                IconesNexus.CriarEmblema(IconesNexus.Lua, TemaNexus.Suave, TemaNexus.Cab, TemaNexus.Borda),
+                "Tema escuro",
+                "Visual sóbrio do Nexus Hub à noite",
+                swTemaEscuro));
 
         // ==================== 3. PIX E VENDA NO CELULAR ====================
         _lblValorPix = CriarLabelValor();

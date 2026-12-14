@@ -39,6 +39,84 @@ public static class GeradorPdfAndroid
         await CompartilharArquivoComMensagemAsync(caminho, relatorio.Titulo, mensagem);
     }
 
+    /// <summary>Bônus M4: Gera etiqueta de roupa 50×75 mm em PDF (com ou sem preço) pronta para impressora térmica Bluetooth/Wi-Fi.</summary>
+    public static async Task CompartilharEtiquetaAsync(ProdutoMobile produto, string tamanho, int copias, bool comPreco)
+    {
+        var caminho = await Task.Run(() => GerarEtiquetaPdf(produto, tamanho, Math.Clamp(copias, 1, 30), comPreco));
+        await CompartilharArquivoComMensagemAsync(caminho, $"Etiqueta {produto.Nome}", $"Etiqueta 50×75mm — {produto.Nome} ({tamanho})");
+    }
+
+    private static string GerarEtiquetaPdf(ProdutoMobile produto, string tamanho, int copias, bool comPreco)
+    {
+        var pasta = Path.Combine(FileSystem.CacheDirectory, "comprovantes");
+        Directory.CreateDirectory(pasta);
+        var caminho = Path.Combine(pasta, $"etiqueta-{produto.Referencia}-{DateTime.Now:HHmmss}.pdf");
+
+#if ANDROID
+        using var doc = new global::Android.Graphics.Pdf.PdfDocument();
+        const int W = 142;
+        const int H = 213;
+
+        var navy = global::Android.Graphics.Color.ParseColor("#0D1526");
+        var azul = global::Android.Graphics.Color.ParseColor("#0067B8");
+        var cinza = global::Android.Graphics.Color.ParseColor("#475569");
+
+        using var pBranco = new global::Android.Graphics.Paint { Color = global::Android.Graphics.Color.White };
+        using var pNavy = new global::Android.Graphics.Paint { Color = navy, AntiAlias = true };
+        using var pAzul = new global::Android.Graphics.Paint { Color = azul, AntiAlias = true };
+        using var pMarca = new global::Android.Graphics.Paint { Color = global::Android.Graphics.Color.White, TextSize = 9.5f, FakeBoldText = true, AntiAlias = true, TextAlign = global::Android.Graphics.Paint.Align.Center };
+        using var pNome = new global::Android.Graphics.Paint { Color = navy, TextSize = 9.5f, FakeBoldText = true, AntiAlias = true, TextAlign = global::Android.Graphics.Paint.Align.Center };
+        using var pRef = new global::Android.Graphics.Paint { Color = cinza, TextSize = 8f, AntiAlias = true, TextAlign = global::Android.Graphics.Paint.Align.Center };
+        using var pPreco = new global::Android.Graphics.Paint { Color = azul, TextSize = 15f, FakeBoldText = true, AntiAlias = true, TextAlign = global::Android.Graphics.Paint.Align.Center };
+        using var pCod = new global::Android.Graphics.Paint { Color = navy, TextSize = 7.5f, AntiAlias = true, TextAlign = global::Android.Graphics.Paint.Align.Center };
+        using var pBarra = new global::Android.Graphics.Paint { Color = global::Android.Graphics.Color.Black };
+
+        var codigo = !string.IsNullOrWhiteSpace(produto.CodigoBarras) ? produto.CodigoBarras : produto.Referencia;
+        var nomeCurto = produto.Nome.Length > 22 ? produto.Nome[..22] + "…" : produto.Nome;
+
+        for (int n = 1; n <= copias; n++)
+        {
+            var pageInfo = new global::Android.Graphics.Pdf.PdfDocument.PageInfo.Builder(W, H, n).Create();
+            var page = doc.StartPage(pageInfo);
+            var c = page.Canvas!;
+            c.DrawRect(0, 0, W, H, pBranco);
+
+            c.DrawRect(0, 0, W, 28, pNavy);
+            c.DrawText(DadosLocais.NomeLoja.ToUpperInvariant(), W / 2f, 18, pMarca);
+
+            c.DrawText(nomeCurto, W / 2f, 48, pNome);
+            c.DrawText($"Ref. {produto.Referencia}", W / 2f, 62, pRef);
+
+            c.DrawRoundRect(new global::Android.Graphics.RectF(42, 72, 100, 100), 6, 6, pAzul);
+            c.DrawText(string.IsNullOrWhiteSpace(tamanho) ? "ÚN" : tamanho, W / 2f, 91, pMarca);
+
+            if (comPreco)
+                c.DrawText(DadosLocais.FormatarMoeda(produto.PrecoVenda), W / 2f, 128, pPreco);
+
+            float x = 16;
+            float yTop = comPreco ? 142 : 124;
+            float barH = 38;
+            foreach (var ch in codigo)
+            {
+                var bits = (ch * 31 + 7) & 0x1F;
+                for (int b = 0; b < 5 && x < W - 16; b++)
+                {
+                    if (((bits >> b) & 1) == 1)
+                        c.DrawRect(x, yTop, x + 1.5f, yTop + barH, pBarra);
+                    x += 2.2f;
+                }
+            }
+            c.DrawText(codigo, W / 2f, yTop + barH + 12, pCod);
+
+            doc.FinishPage(page);
+        }
+
+        using var fs = File.Create(caminho);
+        doc.WriteTo(fs);
+#endif
+        return caminho;
+    }
+
     private static string GerarComprovanteOficial(VendaMobile venda, bool presente)
     {
         var pasta = Path.Combine(FileSystem.CacheDirectory, "comprovantes");
@@ -256,13 +334,28 @@ public static class GeradorPdfAndroid
         c.DrawLine(40, 88, 555, 88, pLinhaAzul);
 
         float y = 122;
+        int numPagina = 1;
         foreach (var (rotulo, valor) in relatorio.GerarLinhas())
         {
-            c.DrawText(rotulo, 40, y, pTxt);
+            if (y > 760)
+            {
+                c.DrawText($"Nexus LS · Página {numPagina} · Documento sem valor fiscal", 40, 810, pSub);
+                doc.FinishPage(page);
+                numPagina++;
+                pageInfo = new global::Android.Graphics.Pdf.PdfDocument.PageInfo.Builder(595, 842, numPagina).Create();
+                page = doc.StartPage(pageInfo);
+                c = page.Canvas!;
+                c.DrawRect(0, 0, 595, 842, pBranco);
+                c.DrawText($"{relatorio.Titulo} (cont.)", 40, 52, pCab);
+                c.DrawLine(40, 66, 555, 66, pLinhaAzul);
+                y = 96;
+            }
+            var rotCurto = rotulo.Length > 52 ? rotulo[..52] + "…" : rotulo;
+            c.DrawText(rotCurto, 40, y, pTxt);
             c.DrawText(valor, 555, y, pVal);
             y += 10;
             c.DrawLine(40, y, 555, y, pLinha);
-            y += 20;
+            y += 18;
         }
 
         y += 10;

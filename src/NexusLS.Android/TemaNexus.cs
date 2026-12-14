@@ -8,27 +8,29 @@ namespace NexusLS.Android;
 /// </summary>
 public static class TemaNexus
 {
-    public static readonly Color Fundo = Color.FromArgb("#F4F6F9");
-    public static readonly Color Painel = Color.FromArgb("#FFFFFF");
-    public static readonly Color Cab = Color.FromArgb("#F8FAFC");
-    public static readonly Color Hover = Color.FromArgb("#F1F5F9");
-    public static readonly Color Borda = Color.FromArgb("#E3E7ED");
-    public static readonly Color BordaCampo = Color.FromArgb("#C9D1DB");
-    public static readonly Color Texto = Color.FromArgb("#0F172A");
-    public static readonly Color Suave = Color.FromArgb("#475569");
-    public static readonly Color Leve = Color.FromArgb("#64748B");
+    private static bool Escuro => Dados.AjustesApp.TemaEscuro;
 
-    public static readonly Color Prim = Color.FromArgb("#0067B8");
-    public static readonly Color Sel = Color.FromArgb("#E0EDF8");
-    public static readonly Color SelSuave = Color.FromArgb("#F0F6FC");
-    public static readonly Color Navy = Color.FromArgb("#0D1526");
+    public static Color Fundo => Escuro ? Color.FromArgb("#10151D") : Color.FromArgb("#F4F6F9");
+    public static Color Painel => Escuro ? Color.FromArgb("#161C25") : Color.FromArgb("#FFFFFF");
+    public static Color Cab => Escuro ? Color.FromArgb("#1A2029") : Color.FromArgb("#F8FAFC");
+    public static Color Hover => Escuro ? Color.FromArgb("#1E2530") : Color.FromArgb("#F1F5F9");
+    public static Color Borda => Escuro ? Color.FromArgb("#262E3A") : Color.FromArgb("#E3E7ED");
+    public static Color BordaCampo => Escuro ? Color.FromArgb("#353F4D") : Color.FromArgb("#C9D1DB");
+    public static Color Texto => Escuro ? Color.FromArgb("#DDE3EA") : Color.FromArgb("#0F172A");
+    public static Color Suave => Escuro ? Color.FromArgb("#A9B2BF") : Color.FromArgb("#475569");
+    public static Color Leve => Escuro ? Color.FromArgb("#8791A0") : Color.FromArgb("#64748B");
 
-    public static readonly Color Ok = Color.FromArgb("#15803D");
-    public static readonly Color OkSuave = Color.FromArgb("#ECFDF3");
-    public static readonly Color Aviso = Color.FromArgb("#B45309");
-    public static readonly Color AvisoSuave = Color.FromArgb("#FEF3C7");
-    public static readonly Color Perigo = Color.FromArgb("#DC2626");
-    public static readonly Color PerigoSuave = Color.FromArgb("#FEE2E2");
+    public static Color Prim => Escuro ? Color.FromArgb("#2F7FC8") : Color.FromArgb("#0067B8");
+    public static Color Sel => Escuro ? Color.FromArgb("#1D3349") : Color.FromArgb("#E0EDF8");
+    public static Color SelSuave => Escuro ? Color.FromArgb("#18232F") : Color.FromArgb("#F0F6FC");
+    public static Color Navy => Color.FromArgb("#0D1526");
+
+    public static Color Ok => Escuro ? Color.FromArgb("#6DBE8A") : Color.FromArgb("#15803D");
+    public static Color OkSuave => Escuro ? Color.FromArgb("#16281F") : Color.FromArgb("#ECFDF3");
+    public static Color Aviso => Escuro ? Color.FromArgb("#D9A55A") : Color.FromArgb("#B45309");
+    public static Color AvisoSuave => Escuro ? Color.FromArgb("#2B2317") : Color.FromArgb("#FEF3C7");
+    public static Color Perigo => Escuro ? Color.FromArgb("#E07A74") : Color.FromArgb("#DC2626");
+    public static Color PerigoSuave => Escuro ? Color.FromArgb("#2D1A1B") : Color.FromArgb("#FEE2E2");
 
     public static Border CriarSelo(string texto, string tipoCor)
     {

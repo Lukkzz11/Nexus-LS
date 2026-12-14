@@ -4,9 +4,12 @@ public sealed record ItemCarrinho(
     ProdutoMobile Produto,
     string Tamanho,
     int Quantidade,
-    decimal PrecoUnitario)
+    decimal PrecoUnitario,
+    decimal? TotalEditado = null)
 {
-    public decimal Subtotal => Math.Round(PrecoUnitario * Quantidade, 2, MidpointRounding.AwayFromZero);
+    public decimal Subtotal => TotalEditado.HasValue
+        ? Math.Round(TotalEditado.Value, 2, MidpointRounding.AwayFromZero)
+        : Math.Round(PrecoUnitario * Quantidade, 2, MidpointRounding.AwayFromZero);
 
     public string NomeExibicao =>
         string.IsNullOrWhiteSpace(Tamanho) || Tamanho == "U"
@@ -72,7 +75,9 @@ public static class CalculadoraVenda
         bool descontoPercentual,
         string forma,
         int parcelasCredito,
-        decimal valorRecebidoDinheiro)
+        decimal valorRecebidoDinheiro,
+        int parcelasPrazo = 1,
+        ClienteMobile? cliente = null)
     {
         var subtotal = itens.Sum(i => i.Subtotal);
         if (subtotal <= 0m)
@@ -93,6 +98,7 @@ public static class CalculadoraVenda
         decimal acrescimo = 0m;
         decimal taxa = 0m;
         int parcelas = 1;
+        string? erro = null;
 
         if (forma == "Cartão crédito")
         {
@@ -102,12 +108,21 @@ public static class CalculadoraVenda
             taxa = TaxaCredito(parcelas);
             acrescimo = CalcularAcrescimoCredito(baseValor, parcelas);
         }
+        else if (forma == "A prazo")
+        {
+            if (parcelasPrazo < 1 || parcelasPrazo > 12)
+                erro = "Crediário a prazo aceita de 1x a 12x.";
+            else if (cliente is null || string.IsNullOrWhiteSpace(cliente.Id))
+                erro = "Venda a prazo exige escolher ou cadastrar um cliente.";
+            else if (cliente.LimiteCredito > 0m && cliente.SaldoDevedor + baseValor > cliente.LimiteCredito)
+                erro = $"Limite de crédito excedido! Disponível: {DadosLocais.FormatarMoeda(Math.Max(0m, cliente.LimiteCredito - cliente.SaldoDevedor))}.";
+            parcelas = Math.Clamp(parcelasPrazo, 1, 12);
+        }
 
         var total = Math.Round(baseValor + acrescimo, 2, MidpointRounding.AwayFromZero);
 
         decimal entregue = total;
         decimal troco = 0m;
-        string? erro = null;
 
         if (forma == "Dinheiro")
         {
@@ -136,7 +151,8 @@ public static class CalculadoraVenda
         IReadOnlyList<ItemCarrinho> itens,
         decimal valorDesconto,
         bool descontoPercentual,
-        List<PartePagamento> partes)
+        List<PartePagamento> partes,
+        ClienteMobile? cliente = null)
     {
         var subtotal = itens.Sum(i => i.Subtotal);
         if (subtotal <= 0m)
@@ -147,6 +163,9 @@ public static class CalculadoraVenda
 
         if (partes.Count < 2 || partes.Count > 4)
             return new(subtotal, desconto, baseValor, 0, baseValor, 0, 1, 0, 0, "Pix", true, partes, "Pagamento dividido precisa de 2 a 4 formas.");
+
+        if (partes.Any(p => p.Forma is "Cheque" or "Vale-troca"))
+            return new(subtotal, desconto, baseValor, 0, baseValor, 0, 1, 0, 0, partes[0].Forma, true, partes, "Cheque e Vale-troca não podem ser misturados no pagamento dividido.");
 
         if (partes.Select(p => p.Forma).Distinct().Count() != partes.Count)
             return new(subtotal, desconto, baseValor, 0, baseValor, 0, 1, 0, 0, partes[0].Forma, true, partes, "Use formas de pagamento diferentes em cada parte.");
@@ -180,6 +199,13 @@ public static class CalculadoraVenda
                     taxa = TaxaCredito(parcelas);
                     acrescimo = CalcularAcrescimoCredito(p.ValorBase, parcelas);
                 }
+            }
+            else if (p.Forma == "A prazo")
+            {
+                if (cliente is null || string.IsNullOrWhiteSpace(cliente.Id))
+                    erro = "Parte a prazo exige escolher ou cadastrar um cliente.";
+                else if (cliente.LimiteCredito > 0m && cliente.SaldoDevedor + p.ValorBase > cliente.LimiteCredito)
+                    erro = $"Limite de crédito excedido! Disponível: {DadosLocais.FormatarMoeda(Math.Max(0m, cliente.LimiteCredito - cliente.SaldoDevedor))}.";
             }
             else if (p.Forma == "Dinheiro")
             {
