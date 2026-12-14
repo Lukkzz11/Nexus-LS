@@ -341,6 +341,25 @@ public sealed class FluxoPdvTeclado : IDisposable
     }
 
     [Fact]
+    public async Task Venda_a_prazo_muda_o_numero_de_parcelas_pelos_comandos_do_teclado()
+    {
+        await PrepararAsync();
+        await AdicionarAsync("Boné", 0, 1);
+        Tecla(ComandoTecla.Enter, ComandoTecla.Enter);
+        await AteAsync(() => _vm.Etapa == EtapaPdv.Pagamento, "pagamento");
+        for (var i = 0; i < 10 && !_vm.EmAPrazo; i++) Tecla(ComandoTecla.Direita);
+        Assert.True(_vm.EmAPrazo);
+        Assert.StartsWith("Uma parcela", _vm.ParcelasPrazoTexto);
+
+        // o que Ctrl+↑ / Ctrl+↓ da tela executam
+        _vm.MaisParcelasPrazoCommand.Execute(null);
+        _vm.MaisParcelasPrazoCommand.Execute(null);
+        Assert.StartsWith("3 parcelas", _vm.ParcelasPrazoTexto);
+        _vm.MenosParcelasPrazoCommand.Execute(null);
+        Assert.StartsWith("2 parcelas", _vm.ParcelasPrazoTexto);
+    }
+
+    [Fact]
     public async Task Baixo_desce_para_whatsapp_e_presente_e_cima_volta()
     {
         await PrepararAsync();

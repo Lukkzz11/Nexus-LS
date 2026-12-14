@@ -196,6 +196,16 @@ public partial class PdvView : UserControl
             case Key.Add or Key.OemPlus when vm.Etapa == EtapaPdv.Pagamento && !vm.EmAPrazo:
                 e.Handled = vm.ProcessarTecla(ComandoTecla.Mais);
                 return;
+            // Venda a prazo (crediário): Ctrl+↑ / Ctrl+↓ mudam o número de parcelas sem tirar a mão do teclado
+            // (as setas puras escolhem o cliente na lista).
+            case Key.Up when vm.Etapa == EtapaPdv.Pagamento && vm.EmAPrazo && (Keyboard.Modifiers & ModifierKeys.Control) != 0:
+                vm.MaisParcelasPrazoCommand.Execute(null);
+                e.Handled = true;
+                return;
+            case Key.Down when vm.Etapa == EtapaPdv.Pagamento && vm.EmAPrazo && (Keyboard.Modifiers & ModifierKeys.Control) != 0:
+                vm.MenosParcelasPrazoCommand.Execute(null);
+                e.Handled = true;
+                return;
             case Key.F7 when vm.Etapa == EtapaPdv.Sucesso:
                 e.Handled = vm.ProcessarTecla(ComandoTecla.F7);
                 return;

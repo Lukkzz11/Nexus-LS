@@ -893,6 +893,8 @@
                                     AutomationProperties.Name="Menos uma parcela do crediário" />
                             <TextBlock Text="{Binding ParcelasPrazoTexto}" FontSize="16" VerticalAlignment="Center" />
                         </DockPanel>
+                        <TextBlock Text="Ctrl + ↑ / ↓ mudam o número de parcelas" FontSize="12" Margin="0,4,0,0"
+                                   Foreground="{DynamicResource CorTextoSuave}" />
                     </StackPanel>
 
                     <!-- Vale-troca (F6): quanto ele paga e quanto falta -->
