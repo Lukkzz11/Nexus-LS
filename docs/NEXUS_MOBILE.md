@@ -376,3 +376,12 @@ Valores em dólar; conferir antes de contratar. Fontes: páginas oficiais do Fir
 - **Android na Play Store:** taxa única de **~US$ 25** (valor conhecido, não reconfirmado nesta pesquisa). Conta pessoal criada depois de 13/11/2023 precisa de **teste fechado com 12 testadores por 14 dias seguidos** antes de liberar para produção; conta de organização parece isenta (exige D-U-N-S; não confirmado na página oficial). Instalar por fora (APK) continua permitido e grátis.
 - **Comissão:** as lojas só cobram sobre venda de conteúdo digital; o Nexus não vende, então 0%.
 - **Total dentro das duas lojas:** inicial ~**US$ 124** (25 + 99; + Mac para compilar iOS, se alugar); mensal ~US$ 10 a 40 (Apple diluída ~US$ 8 + Firebase US$ 0 a 5 + Mac US$ 0 a 25). Vantagem: atualização automática e sem "fontes desconhecidas".
+
+### 15.2 Os mesmos custos em REAIS (14/12/2026; dólar a ~R$ 5,75, fechamento de 11/12)
+O dono quer ver tudo em reais. Google, Firebase, Mac na nuvem e Codemagic cobram em dólar no cartão (somar ~3,5% de IOF); a Apple mostra o valor em R$ com imposto na inscrição (o abaixo é estimativa).
+- **Android por fora (APK):** R$ 0 inicial, R$ 0 por mês.
+- **Play Store:** ~R$ 145 (US$ 25, uma vez).
+- **App Store / TestFlight:** ~R$ 570 por ano (US$ 99; o valor exato em R$ aparece na inscrição) = ~R$ 47 por mês.
+- **Firebase:** R$ 0 a ~R$ 30 por mês (por celular aberto o dia inteiro, ~R$ 6 a 17).
+- **Mac para compilar o iPhone:** R$ 0 (Codemagic, 500 min grátis/mês; depois ~R$ 0,55/min) a ~R$ 145/mês (MacinCloud) ou ~R$ 625/mês (Mac mini no MacStadium).
+- **Total nas duas lojas:** inicial ~R$ 715 (145 + 570), mais o Mac se alugar; mensal ~R$ 50 a 230.
