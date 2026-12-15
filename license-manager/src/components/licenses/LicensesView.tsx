@@ -10,6 +10,7 @@ import {
   Monitor,
   XCircle,
   Share2,
+  Cloud,
 } from "lucide-react";
 import { Licenca, StatusLicenca, PlanoLicenca } from "../../types";
 import { StatusBadge } from "../common/StatusBadge";
@@ -19,6 +20,7 @@ interface LicensesViewProps {
   licencas: Licenca[];
   onOpenNovaLicenca: () => void;
   onRenovar: (licenca: Licenca) => void;
+  onConexaoLoja?: (licenca: Licenca) => void;
   onBloquear: (licenca: Licenca) => void;
   onDesbloquear: (licencaId: string) => Promise<void>;
   onCancelar: (licencaId: string) => Promise<void>;
@@ -30,6 +32,7 @@ export const LicensesView: React.FC<LicensesViewProps> = ({
   licencas,
   onOpenNovaLicenca,
   onRenovar,
+  onConexaoLoja,
   onBloquear,
   onDesbloquear,
   onCancelar,
@@ -409,6 +412,18 @@ export const LicensesView: React.FC<LicensesViewProps> = ({
                       </td>
                       <td className="py-3 px-4 text-right">
                         <div className="flex items-center justify-end gap-1">
+                          {/* Firebase da loja guardado na licença */}
+                          {onConexaoLoja && (
+                            <button
+                              onClick={() => onConexaoLoja(lic)}
+                              disabled={lic.status === "CANCELADA"}
+                              className="p-1.5 text-sky-600 hover:bg-sky-50 rounded-lg transition disabled:opacity-30"
+                              title="Firebase da loja (guardar na licença)"
+                            >
+                              <Cloud className="w-4 h-4" />
+                            </button>
+                          )}
+
                           {/* Renovar */}
                           <button
                             onClick={() => onRenovar(lic)}

@@ -1098,3 +1098,71 @@ export async function simularValidacaoAtualizador(params: {
         : `Licença válida até ${licData.dataVencimento}.`,
   };
 }
+
+// ===== Conexão do Firebase da loja guardada na licença (8.24) =====
+// O documento da licença pode ser lido por quem souber a chave; por isso os dados vão CIFRADOS
+// (AES-256-GCM, chave derivada da chave da licença por PBKDF2). O Nexus (C#) abre do mesmo jeito.
+export interface ConexaoLoja {
+  projectId: string;
+  apiKey: string;
+  email: string;
+  senha: string;
+  bucket?: string;
+}
+
+function paraBase64(bytes: Uint8Array): string {
+  let s = "";
+  bytes.forEach((b) => (s += String.fromCharCode(b)));
+  return btoa(s);
+}
+
+export async function cifrarConexaoLoja(chaveLicenca: string, c: ConexaoLoja): Promise<string> {
+  const enc = new TextEncoder();
+  const sal = crypto.getRandomValues(new Uint8Array(16));
+  const nonce = crypto.getRandomValues(new Uint8Array(12));
+  const material = await crypto.subtle.importKey("raw", enc.encode(chaveLicenca.trim().toUpperCase()), "PBKDF2", false, ["deriveKey"]);
+  const chave = await crypto.subtle.deriveKey(
+    { name: "PBKDF2", salt: sal, iterations: 200000, hash: "SHA-256" },
+    material,
+    { name: "AES-GCM", length: 256 },
+    false,
+    ["encrypt"]
+  );
+  const claro = enc.encode(JSON.stringify({ projectId: c.projectId, apiKey: c.apiKey, email: c.email, senha: c.senha, bucket: c.bucket || null }));
+  const saida = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv: nonce, tagLength: 128 }, chave, claro));
+  // WebCrypto devolve texto cifrado + tag(16) no fim; o Nexus espera sal + nonce + tag + texto cifrado.
+  const cifrado = saida.slice(0, saida.length - 16);
+  const tag = saida.slice(saida.length - 16);
+  const tudo = new Uint8Array(16 + 12 + 16 + cifrado.length);
+  tudo.set(sal, 0); tudo.set(nonce, 16); tudo.set(tag, 28); tudo.set(cifrado, 44);
+  return "v1." + paraBase64(tudo);
+}
+
+/** Diz se a licença já tem conexão guardada (sem abrir os dados). */
+export async function licencaTemConexaoLoja(licencaId: string): Promise<boolean> {
+  const snap = await getDoc(doc(db, "licencas", licencaId));
+  return snap.exists() && !!snap.data().conexaoLoja;
+}
+
+export async function salvarConexaoLoja(licencaId: string, chave: string, c: ConexaoLoja): Promise<void> {
+  const dados: ConexaoLoja = {
+    projectId: c.projectId.trim(),
+    apiKey: c.apiKey.trim(),
+    email: c.email.trim(),
+    senha: c.senha,
+    bucket: c.bucket?.trim() || undefined,
+  };
+  const texto = await cifrarConexaoLoja(chave, dados);
+  await updateDoc(doc(db, "licencas", licencaId), { conexaoLoja: texto, atualizadoEm: serverTimestamp() });
+  await registrarAuditoriaLocal({
+    tipoAcao: "CONEXAO_LOJA_GRAVADA",
+    licencaId,
+    codigoLicenca: chave,
+    responsavel: auth.currentUser?.email || "Admin",
+    detalhes: { projectId: dados.projectId, email: dados.email }, // a senha nunca vai para a auditoria
+  } as any);
+}
+
+export async function removerConexaoLoja(licencaId: string): Promise<void> {
+  await updateDoc(doc(db, "licencas", licencaId), { conexaoLoja: null, atualizadoEm: serverTimestamp() });
+}

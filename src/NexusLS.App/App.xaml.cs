@@ -203,6 +203,32 @@ public partial class App : Application
         if (EmSimulacao) return; // simulação: sem backup automático nem limpeza do banco
         IniciarBackupAutomatico();
         IniciarRetencao();
+        IniciarConexaoPelaLicenca();
+    }
+
+    /// <summary>
+    /// 8.24: o Firebase da loja vem guardado na licença (cifrado). Ao abrir, e depois a cada 30 minutos, o Nexus confere se este
+    /// computador está conectado e, se não estiver, se conecta sozinho com o que o License Manager gravou na licença.
+    /// </summary>
+    private void IniciarConexaoPelaLicenca()
+    {
+        var http = new System.Net.Http.HttpClient { Timeout = TimeSpan.FromSeconds(20) };
+        async Task Conferir()
+        {
+            try
+            {
+                var arquivo = System.IO.Path.Combine(NexusLS.Core.Data.PastasDoUsuario.LocalAppData, "NexusLS", "licenca-nuvem.json");
+                if (!System.IO.File.Exists(arquivo)) return;
+                var licenca = System.Text.Json.JsonSerializer.Deserialize<NexusLS.Core.Licenciamento.LicencaNuvemSalva>(System.IO.File.ReadAllText(arquivo));
+                if (string.IsNullOrWhiteSpace(licenca?.Chave)) return;
+                await NexusLS.Core.Licenciamento.ConexaoDaLicenca.AplicarAsync(http, licenca.Chave, Servicos.Firebase);
+            }
+            catch (Exception ex) { NexusLS.Core.Diagnostico.RegistroDeLog.Falha("conferir o Firebase pela licença", ex); }
+        }
+        _ = Task.Run(Conferir);
+        var timer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMinutes(30) };
+        timer.Tick += (_, _) => _ = Task.Run(Conferir);
+        timer.Start();
     }
 
     protected override void OnExit(ExitEventArgs e)

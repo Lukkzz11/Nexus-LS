@@ -21,6 +21,7 @@ import { SettingsView } from "./components/config/SettingsView";
 
 import { GenerateLicenseModal } from "./components/licenses/GenerateLicenseModal";
 import { RenewLicenseModal } from "./components/licenses/RenewLicenseModal";
+import { ConexaoLojaModal } from "./components/licenses/ConexaoLojaModal";
 import { BlockLicenseModal } from "./components/licenses/BlockLicenseModal";
 import { DeviceListModal } from "./components/licenses/DeviceListModal";
 import { ClientModal } from "./components/clients/ClientModal";
@@ -55,6 +56,8 @@ export function App() {
   const [modalCliente, setModalCliente] = useState(false);
   const [clienteParaEditar, setClienteParaEditar] = useState<Cliente | null>(null);
 
+  const [modalConexao, setModalConexao] = useState(false);
+  const [licencaConexao, setLicencaConexao] = useState<Licenca | null>(null);
   const [modalRenovar, setModalRenovar] = useState(false);
   const [licencaParaRenovar, setLicencaParaRenovar] = useState<Licenca | null>(null);
 
@@ -224,6 +227,7 @@ export function App() {
               licencas={licencas}
               onOpenNovaLicenca={() => handleAbrirNovaLicenca()}
               onRenovar={handleAbrirRenovar}
+              onConexaoLoja={(lic) => { setLicencaConexao(lic); setModalConexao(true); }}
               onBloquear={handleAbrirBloquear}
               onDesbloquear={handleDesbloquear}
               onCancelar={handleCancelar}
@@ -330,6 +334,8 @@ export function App() {
         clienteParaEditar={clienteParaEditar}
         onSave={handleSalvarClienteSubmit}
       />
+
+      <ConexaoLojaModal isOpen={modalConexao} onClose={() => setModalConexao(false)} licenca={licencaConexao} />
 
       <RenewLicenseModal
         isOpen={modalRenovar}
