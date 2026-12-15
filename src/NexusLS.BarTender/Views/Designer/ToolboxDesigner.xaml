@@ -95,7 +95,7 @@
                         </Button>
                         <Button Command="{Binding AdicionarRetanguloCommand}" Style="{StaticResource BotaoToolbox}">
                             <StackPanel Orientation="Horizontal">
-                                <ui:SymbolIcon Symbol="Square24" FontSize="16" Margin="0,0,8,0" VerticalAlignment="Center" />
+                                <ui:SymbolIcon Symbol="RectangleLandscape24" FontSize="16" Margin="0,0,8,0" VerticalAlignment="Center" />
                                 <TextBlock Text="Moldura" VerticalAlignment="Center" />
                             </StackPanel>
                         </Button>

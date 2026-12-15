@@ -656,7 +656,7 @@
                                                 <ColumnDefinition Width="*" />
                                                 <ColumnDefinition Width="Auto" />
                                             </Grid.ColumnDefinitions>
-                                            <ui:SymbolIcon Grid.Column="0" Symbol="Square24" FontSize="16" Foreground="{DynamicResource CorTextoSuave}" Margin="0,0,8,0" VerticalAlignment="Center" />
+                                            <ui:SymbolIcon Grid.Column="0" Symbol="RectangleLandscape24" FontSize="16" Foreground="{DynamicResource CorTextoSuave}" Margin="0,0,8,0" VerticalAlignment="Center" />
                                             <StackPanel Grid.Column="1" VerticalAlignment="Center">
                                                 <TextBlock Text="Em Branco (Personalizado)" FontWeight="Bold" FontSize="12" Foreground="{DynamicResource CorTexto}" />
                                                 <TextBlock Text="Folha limpa sem elementos para desenhar do zero" FontSize="10" Foreground="{DynamicResource CorTextoSuave}" />
@@ -889,7 +889,7 @@
                                 <!-- Botão Gerar EAN-13 Interno Nexus -->
                                 <Button Command="{Binding GerarEan13NexusCommand}" Style="{StaticResource BotaoSecundario}" Padding="10,6" Margin="0,0,0,12" HorizontalAlignment="Stretch" ToolTip="Gera o próximo código de barras livre oficial do Nexus (EAN-13 com prefixo 2 e checksum)">
                                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
-                                        <ui:SymbolIcon Symbol="Sparkle24" FontSize="14" Foreground="{DynamicResource CorPrimaria}" Margin="0,0,6,0" VerticalAlignment="Center" />
+                                        <ui:SymbolIcon Symbol="Wand24" FontSize="14" Foreground="{DynamicResource CorPrimaria}" Margin="0,0,6,0" VerticalAlignment="Center" />
                                         <TextBlock Text="Gerar Próximo EAN-13 Interno Nexus (Prefixo 2)" FontWeight="SemiBold" FontSize="11" Foreground="{DynamicResource CorPrimaria}" VerticalAlignment="Center" />
                                     </StackPanel>
                                 </Button>

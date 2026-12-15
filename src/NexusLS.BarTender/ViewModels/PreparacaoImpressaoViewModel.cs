@@ -7,6 +7,7 @@ using CommunityToolkit.Mvvm.Input;
 using NexusLS.BarTender.Models;
 using NexusLS.BarTender.Models.Designer;
 using NexusLS.BarTender.Services;
+using NexusLS.BarTender.Views;
 using NexusLS.Core.Etiquetas;
 using NexusLS.Core.Models;
 using NexusLS.Core.Services;
@@ -855,6 +856,45 @@ public partial class PreparacaoImpressaoViewModel : ObservableObject
     [RelayCommand]
     public void Imprimir() => EnviarParaImpressora();
 
+    // ----- 8.5, "Imprimindo": as etiquetas saem uma a uma, "Imprimindo 12 de 48", a barra enche e no fim "✓ 48 etiquetas impressas" -----
+
+    /// <summary>O painel "Imprimindo" está aparecendo (do envio até uns segundos depois do fim).</summary>
+    [ObservableProperty] private bool _saidaVisivel;
+    [ObservableProperty] private double _saidaProgresso;
+    [ObservableProperty] private string _saidaTexto = "";
+    [ObservableProperty] private bool _saidaPronta;
+    private int _saidaVersao;
+
+    /// <summary>
+    /// A impressora recebe tudo de uma vez; aqui o painel só mostra a saída das etiquetas (curta, nunca segura o trabalho).
+    /// No modo leve (ou com as animações do Windows desligadas) mostra só o resultado final.
+    /// </summary>
+    internal async Task AnimarSaidaAsync(int total)
+    {
+        var minha = ++_saidaVersao;
+        var texto = total == 1 ? "1 etiqueta impressa" : $"{total} etiquetas impressas";
+        SaidaPronta = false;
+        SaidaVisivel = true;
+        if (total > 1 && EfeitosEtiquetas.Ligados)
+        {
+            var passos = Math.Min(total, 24);
+            for (var i = 1; i <= passos; i++)
+            {
+                if (minha != _saidaVersao) return;
+                var feitas = (int)Math.Round((double)total * i / passos);
+                SaidaProgresso = (double)feitas / total;
+                SaidaTexto = $"Imprimindo {feitas} de {total}";
+                await Task.Delay(Math.Max(30, 900 / passos));
+            }
+        }
+        if (minha != _saidaVersao) return;
+        SaidaProgresso = 1;
+        SaidaTexto = "✓ " + texto;
+        SaidaPronta = true;
+        await Task.Delay(6000);
+        if (minha == _saidaVersao) SaidaVisivel = false;
+    }
+
     /// <summary>Envia de verdade (ou para a impressora de teste). Devolve false se cancelou ou falhou.</summary>
     public bool EnviarParaImpressora()
     {
@@ -904,6 +944,7 @@ public partial class PreparacaoImpressaoViewModel : ObservableObject
             EnvioConcluido = true;
             MensagemStatus = $"Envio concluído: {Selecao.Total} etiqueta(s) para {ImpressoraSelecionada ?? "a impressora padrão"} · {MidiaAtual.Nome}.";
             _dialogo.Sucesso(MensagemStatus);
+            _ = AnimarSaidaAsync(Selecao.Total);
             return true;
         }
         catch (Exception ex)

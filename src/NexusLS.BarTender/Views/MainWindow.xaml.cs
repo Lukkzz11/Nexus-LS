@@ -22,6 +22,10 @@ public partial class MainWindow : FluentWindow
 
         Loaded += (s, e) => App.Log("MainWindow LOADED event fired!");
         PrepararPulsoDaFila();
+        if (DataContext is ViewModels.MainViewModel puxador)
+            puxador.EstoquePuxado += () => Dispatcher.BeginInvoke(() => { EfeitosEtiquetas.Girar(IconePuxarEstoque); EfeitosEtiquetas.CascataNasLinhas(GradeFila); }, System.Windows.Threading.DispatcherPriority.Loaded);
+        if (DataContext is ViewModels.MainViewModel principal)
+            principal.EtiquetasPadronizadas += () => Dispatcher.BeginInvoke(() => EfeitosEtiquetas.OndaNasLinhas(GradeFila), System.Windows.Threading.DispatcherPriority.Loaded);
         PrepararAbertura();
         (DataContext as ViewModels.MainViewModel)?.PreparacaoVM.UsarPreferencias(Services.PreferenciasBarTender.CaminhoPadrao());
         Activated += (s, e) => (DataContext as ViewModels.MainViewModel)?.AtualizarImpressoras();
@@ -73,6 +77,20 @@ public partial class MainWindow : FluentWindow
         };
         escala.BeginAnimation(System.Windows.Media.ScaleTransform.ScaleXProperty, pulso);
         escala.BeginAnimation(System.Windows.Media.ScaleTransform.ScaleYProperty, pulso);
+    }
+
+    /// <summary>8.5, "Mandar para a fila": uma etiqueta pequena voa do produto até o item Fila do menu (o contador pula em seguida).</summary>
+    private void AdicionarFila_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is FrameworkElement origem && Content is System.Windows.Controls.Grid raiz && BadgeMenuFila is not null)
+            EfeitosEtiquetas.VoarEtiqueta(raiz, origem, BadgeMenuFila);
+    }
+
+    /// <summary>8.5, "Gerar EAN-13": as barras se desenham da esquerda para a direita e um ✓ fecha o gesto.</summary>
+    private void GerarCodigo_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is FrameworkElement origem && Content is System.Windows.Controls.Grid raiz)
+            EfeitosEtiquetas.DesenharBarras(raiz, origem);
     }
 
     private AberturaEtiquetas? _abertura;

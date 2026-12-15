@@ -70,7 +70,7 @@
                     <Border Grid.Column="0" Width="46" Height="46" CornerRadius="{StaticResource RaioMedio}"
                             Background="{DynamicResource CorTagExclusivaFundo}" BorderBrush="{DynamicResource CorTagExclusivaBorda}"
                             BorderThickness="1" Margin="0,0,14,0" VerticalAlignment="Center">
-                        <ui:SymbolIcon Symbol="Sparkle24" FontSize="22" Foreground="{DynamicResource CorTagExclusivaTexto}"
+                        <ui:SymbolIcon Symbol="Wand24" FontSize="22" Foreground="{DynamicResource CorTagExclusivaTexto}"
                                        HorizontalAlignment="Center" VerticalAlignment="Center" />
                     </Border>
 
@@ -302,7 +302,7 @@
                                 Click="ConfirmarPadronizacao_Click"
                                 ToolTip="Aplicar este modelo padrão às etiquetas respeitando Tamanho, Referência e Código de Barras">
                             <StackPanel Orientation="Horizontal">
-                                <ui:SymbolIcon Symbol="Sparkle24" FontSize="16" Margin="0,0,8,0" VerticalAlignment="Center" />
+                                <ui:SymbolIcon Symbol="Wand24" FontSize="16" Margin="0,0,8,0" VerticalAlignment="Center" />
                                 <TextBlock Text="Padronizar Etiquetas" FontWeight="Bold" VerticalAlignment="Center" />
                             </StackPanel>
                         </Button>

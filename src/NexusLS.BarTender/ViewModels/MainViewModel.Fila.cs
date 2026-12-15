@@ -38,6 +38,9 @@ public partial class MainViewModel
         AtualizarTotaisFila();
     }
 
+    /// <summary>Avisa a tela que a fila acabou de ser preenchida pelo estoque: o ícone gira e as linhas entram em cascata.</summary>
+    public event Action? EstoquePuxado;
+
     [RelayCommand]
     public void PuxarEstoqueAtual()
     {
@@ -84,6 +87,7 @@ public partial class MainViewModel
         }
 
         AtualizarTotaisFila();
+        EstoquePuxado?.Invoke();
 
         _dialogo.Sucesso($"Fila atualizada com base no estoque: {linhas} linha(s), totalizando {TotalEtiquetasFila} etiquetas.");
     }

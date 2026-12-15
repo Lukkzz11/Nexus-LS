@@ -69,6 +69,9 @@ public partial class MainViewModel
     /// Aplica o modelo escolhido a todas as etiquetas (ou às filtradas), garantindo que o Tamanho,
     /// a Referência cadastrada e o Código de Barras (Referência + número interno do tamanho) sejam respeitados.
     /// </summary>
+    /// <summary>Avisa a tela (na thread dela) que a fila acabou de ser padronizada: as etiquetas viram em onda.</summary>
+    public event Action? EtiquetasPadronizadas;
+
     public int PadronizarEtiquetasComModelo(ModeloEtiquetaDesign modeloOrigem, bool apenasFiltrados = false)
     {
         if (modeloOrigem is null) return 0;
@@ -102,6 +105,7 @@ public partial class MainViewModel
 
         AtualizarMiniaturasFila();
         ProdutosView.Refresh();
+        EtiquetasPadronizadas?.Invoke();
 
         _dialogo.Sucesso(
             $"Padronização concluída em {totalPadronizados} produto(s) com o modelo \"{modeloPadronizado.Nome}\"! " +

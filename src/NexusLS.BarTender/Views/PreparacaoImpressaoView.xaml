@@ -417,6 +417,21 @@
                                 </StackPanel>
                             </Button>
 
+                            <!-- Saída das etiquetas: "Imprimindo 12 de 48", a barra enche e no fim "✓ 48 etiquetas impressas" -->
+                            <StackPanel Margin="0,10,0,0" Visibility="{Binding SaidaVisivel, Converter={StaticResource BoolParaVisibilidadeConverter}}">
+                                <TextBlock Text="{Binding SaidaTexto}" FontSize="12" FontWeight="SemiBold" Margin="0,0,0,5">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="Foreground" Value="{DynamicResource CorTexto}" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding SaidaPronta}" Value="True"><Setter Property="Foreground" Value="{DynamicResource CorPositivo}" /></DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                                <ProgressBar Minimum="0" Maximum="1" Value="{Binding SaidaProgresso}" Height="6" />
+                            </StackPanel>
+
                             <TextBlock Text="{Binding MensagemStatus}" FontSize="11" TextWrapping="Wrap" Margin="0,10,0,0">
                                 <TextBlock.Style>
                                     <Style TargetType="TextBlock">

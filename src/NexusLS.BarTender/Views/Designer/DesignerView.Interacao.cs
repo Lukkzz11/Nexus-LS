@@ -153,6 +153,25 @@ public partial class DesignerView
                         novoY = Math.Round(centroYFolha - (el.Altura / 2.0), 1);
                         snapGuiaYMm = centroYFolha;
                     }
+
+                    // 8.5, "Guias que encaixam": também alinha com as bordas e o centro dos outros itens da etiqueta.
+                    if (VM?.Modelo is { } modeloAtual)
+                    {
+                        foreach (var outro in modeloAtual.Elementos)
+                        {
+                            if (ReferenceEquals(outro, el)) continue;
+                            if (snapGuiaXMm is null)
+                            {
+                                var alvo = AlinharComOutro(novoX, el.Largura, outro.X, outro.Largura);
+                                if (alvo is { } a) { novoX = Math.Round(novoX + a.Ajuste, 1); snapGuiaXMm = a.Guia; }
+                            }
+                            if (snapGuiaYMm is null)
+                            {
+                                var alvo = AlinharComOutro(novoY, el.Altura, outro.Y, outro.Altura);
+                                if (alvo is { } a) { novoY = Math.Round(novoY + a.Ajuste, 1); snapGuiaYMm = a.Guia; }
+                            }
+                        }
+                    }
                 }
 
                 AtualizarGuiasMagneticas(snapGuiaXMm, snapGuiaYMm, largFolha, altFolha);
@@ -224,6 +243,23 @@ public partial class DesignerView
 
         _camadaAdorner?.Update();
         DesenharReguas();
+    }
+
+    /// <summary>
+    /// Compara começo, meio e fim do item arrastado com os do outro item (num eixo só). Se algum está a menos de 0,8 mm,
+    /// devolve quanto mover e onde fica a guia.
+    /// </summary>
+    private static (double Ajuste, double Guia)? AlinharComOutro(double inicio, double tamanho, double inicioOutro, double tamanhoOutro)
+    {
+        (double Ajuste, double Guia)? melhor = null;
+        foreach (var meu in new[] { 0.0, tamanho / 2.0, tamanho })
+            foreach (var dele in new[] { 0.0, tamanhoOutro / 2.0, tamanhoOutro })
+            {
+                var dif = (inicioOutro + dele) - (inicio + meu);
+                if (Math.Abs(dif) <= 0.8 && (melhor is null || Math.Abs(dif) < Math.Abs(melhor.Value.Ajuste)))
+                    melhor = (dif, inicioOutro + dele);
+            }
+        return melhor;
     }
 
     private void AtualizarGuiasMagneticas(double? xMm, double? yMm, double largFolhaMm, double altFolhaMm)
