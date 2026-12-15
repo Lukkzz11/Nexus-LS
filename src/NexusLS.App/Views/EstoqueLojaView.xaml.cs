@@ -8,6 +8,41 @@ namespace NexusLS.App.Views;
 
 public partial class EstoqueLojaView : UserControl
 {
+    /// <summary>Confere a grade de cada referência com a tabela do Lucas; mostra o que mudaria e só aplica se a pessoa confirmar.</summary>
+    private async void CorrigirTamanhos_Click(object sender, RoutedEventArgs e)
+    {
+        var dono = Window.GetWindow(this);
+        try
+        {
+            var plano = await NexusLS.Core.Services.CorrecaoDeTamanhos.PlanejarAsync(App.Servicos.FabricaBanco);
+            var linhas = new List<string>();
+            foreach (var a in plano.Ajustes.Take(25))
+            {
+                var partes = new List<string>();
+                if (a.Adicionar.Count > 0) partes.Add("entra " + string.Join(", ", a.Adicionar));
+                if (a.Remover.Count > 0) partes.Add("sai " + string.Join(", ", a.Remover));
+                if (a.Presos.Count > 0) partes.Add("fica (tem estoque) " + string.Join(", ", a.Presos));
+                linhas.Add($"• {a.Referencia} {a.Nome}: " + string.Join("; ", partes));
+            }
+            if (plano.Ajustes.Count > 25) linhas.Add($"… e mais {plano.Ajustes.Count - 25}.");
+            var texto = plano.Ajustes.Count == 0 ? "Todas as referências da tabela já estão com os tamanhos certos." : string.Join("\n", linhas);
+            texto += $"\n\nJá certos: {plano.JaCertos}.";
+            if (plano.SemProduto.Count > 0) texto += "\nSem produto cadastrado: " + string.Join(", ", plano.SemProduto) + ".";
+            texto += "\nPara criar (preço depois): " + string.Join("; ", NexusLS.Core.Services.CorrecaoDeTamanhos.ParaCriar) + ".";
+            var temMudanca = plano.Ajustes.Any(x => x.Adicionar.Count > 0 || x.Remover.Count > 0);
+            if (!temMudanca) { CaixaDeMensagem.Mostrar(dono, texto, "Corrigir tamanhos", MessageBoxButton.OK, MessageBoxImage.Information); return; }
+            if (CaixaDeMensagem.Mostrar(dono, texto + "\n\nCorrigir agora?", "Corrigir tamanhos", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
+            var (add, rem) = await NexusLS.Core.Services.CorrecaoDeTamanhos.AplicarAsync(App.Servicos.FabricaBanco, App.Servicos.Produtos, plano);
+            Avisos.Mostrar(TipoAviso.Sucesso, $"Tamanhos corrigidos: {add} entraram, {rem} saíram.", dono);
+            if (DataContext is EstoqueLojaViewModel vm) await vm.AtualizarListaAsync();
+        }
+        catch (Exception erro) when (erro is not OutOfMemoryException)
+        {
+            NexusLS.Core.Diagnostico.RegistroDeLog.Falha("corrigir tamanhos pela tabela", erro);
+            Avisos.Mostrar(TipoAviso.Erro, "Não consegui corrigir os tamanhos: " + erro.Message, dono);
+        }
+    }
+
     private async void MesclarDuplicados_Click(object sender, RoutedEventArgs e)
     {
         await new MesclarDuplicadosWindow(App.Servicos.Mescla) { Owner = Window.GetWindow(this) }.MostrarAsync();

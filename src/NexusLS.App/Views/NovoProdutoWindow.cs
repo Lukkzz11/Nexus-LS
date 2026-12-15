@@ -55,6 +55,9 @@ public sealed class NovoProdutoWindow : Window
         foreach (var t in new[] { _nome, _custo, _varejo, _atacado, _margem, _minimo, _barras, _referencia, _base, _cores, _ncm, _cfop })
             t.Padding = new Thickness(6);
         _categoria.Padding = new Thickness(6);
+        // 8.37: ao escolher a categoria, a Referência já vem com o início certo do modelo e o próximo número livre (só se estiver vazia).
+        _categoria.SelectionChanged += async (_, _) => await SugerirReferenciaDaCategoriaAsync();
+        _categoria.LostKeyboardFocus += async (_, _) => await SugerirReferenciaDaCategoriaAsync();
 
         var raiz = new Grid { Margin = new Thickness(18) };
         raiz.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
@@ -279,6 +282,21 @@ public sealed class NovoProdutoWindow : Window
             _custo.Text = Dinheiro.FormatarParaEdicao(c);
             Avisar("Custo por unidade preenchido pela calculadora.", false);
         }
+    }
+
+    private async Task SugerirReferenciaDaCategoriaAsync()
+    {
+        try
+        {
+            if (_referencia.Text.Trim().Length > 0 || _categoria.Text.Trim().Length == 0) return;
+            await Task.Yield();                                  // deixa a escolha da lista valer (Text é atualizado depois do evento)
+            var categoria = _categoria.Text;
+            var codigo = await _produtos.SugerirReferenciaAsync(categoria);
+            if (codigo.Length >= 13 || _referencia.Text.Trim().Length > 0) return;   // sem modelo: não inventa (o botão Gerar faz o código interno)
+            _referencia.Text = codigo;
+            Avisar($"Referência sugerida pela categoria: {codigo} (a próxima livre). Pode trocar.", false);
+        }
+        catch (RegraDeNegocioException) { /* só sugestão: sem sugestão, o campo fica vazio */ }
     }
 
     private async Task GerarCodigoAsync()
