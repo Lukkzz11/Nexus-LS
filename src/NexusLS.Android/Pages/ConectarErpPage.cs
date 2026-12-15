@@ -364,6 +364,19 @@ public sealed class ConectarErpPage : ContentPage
         _entProjeto.Text = lido.ProjectId;
         _entEmpresa.Text = lido.LojaId;
         _entChave.Text = lido.ApiKey;
+        var login = DadosDePareamento.LerLogin(texto);
+        if (login is { } l)
+        {
+            // QR gerado com login: entra sozinho, sem digitar nada.
+            _entEmail.Text = l.Email;
+            _entSenha.Text = l.Senha;
+            _lblStatus.TextColor = TemaNexus.Ok;
+            _lblStatus.Text = "QR Code lido! Entrando...";
+            await EntrarEquipeAsync();
+            _entSenha.Text = "";
+            return;
+        }
+
         _lblStatus.TextColor = TemaNexus.Ok;
         _lblStatus.Text = "QR Code lido! Agora digite e-mail e senha e toque em Entrar.";
     }

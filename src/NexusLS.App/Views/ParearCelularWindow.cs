@@ -8,7 +8,7 @@ using NexusLS.Core.Sincronizacao.Operacional;
 
 namespace NexusLS.App.Views;
 
-/// <summary>Mostra o QR que o Nexus Mobile lê para achar a nuvem da loja (sem digitar endereço). Não leva senha.</summary>
+/// <summary>Mostra o QR que o Nexus Mobile lê para achar a nuvem da loja (sem digitar endereço). Só leva o login se o dono gerar o QR com e-mail e senha.</summary>
 public sealed class ParearCelularWindow : Window
 {
     public ParearCelularWindow(string codigo)
@@ -20,14 +20,33 @@ public sealed class ParearCelularWindow : Window
 
         var qr = new Image { Width = 300, Height = 300, Margin = new Thickness(0, 12, 0, 12), Source = Gerar(codigo, 300) };
         RenderOptions.SetBitmapScalingMode(qr, BitmapScalingMode.NearestNeighbor);
+
+        var email = new TextBox { Margin = new Thickness(0, 2, 0, 8), Padding = new Thickness(6, 4, 6, 4) };
+        var senha = new PasswordBox { Margin = new Thickness(0, 2, 0, 8), Padding = new Thickness(6, 4, 6, 4) };
+        var aviso = new TextBlock { TextWrapping = TextWrapping.Wrap, MaxWidth = 320, Foreground = Brushes.DimGray, Margin = new Thickness(0, 6, 0, 0) };
+        var botao = new Button { Content = "Gerar QR que entra sozinho", Padding = new Thickness(14, 7, 14, 7), HorizontalAlignment = HorizontalAlignment.Left };
+        botao.Click += (_, _) =>
+        {
+            if (string.IsNullOrWhiteSpace(email.Text) || string.IsNullOrEmpty(senha.Password))
+            {
+                aviso.Text = "Digite o e-mail e a senha do usuário do ERP.";
+                return;
+            }
+            qr.Source = Gerar(DadosDePareamento.AcrescentarLogin(codigo, email.Text, senha.Password), 300);
+            aviso.Text = "Pronto: este QR leva o login. No celular, toque em \"Ler QR\" e ele entra sozinho. Não mostre este QR para ninguém e feche esta janela depois.";
+        };
+
         Content = new StackPanel
         {
             Margin = new Thickness(28),
             Children =
             {
                 new TextBlock { Text = "Parear o Nexus Mobile", FontSize = 20, FontWeight = FontWeights.SemiBold },
-                new TextBlock { Text = "No celular, abra o Nexus Mobile e toque em \"Ler QR do Nexus\". Depois digite o e-mail e a senha do seu usuário.\nO código leva só o endereço do Firebase da loja, nunca a senha. O celular só consulta (não grava nada).",
-                                TextWrapping = TextWrapping.Wrap, MaxWidth = 320, Margin = new Thickness(0, 8, 0, 0) },
+                new TextBlock { Text = "No celular, abra o Nexus Mobile e toque em \"Ler QR do Nexus\". Este QR leva só o endereço do Firebase da loja; o celular só consulta.\nPara o celular entrar sozinho, sem digitar nada, preencha o login abaixo uma vez e gere o QR.",
+                                TextWrapping = TextWrapping.Wrap, MaxWidth = 320, Margin = new Thickness(0, 8, 0, 8) },
+                new TextBlock { Text = "E-mail do usuário", FontWeight = FontWeights.SemiBold }, email,
+                new TextBlock { Text = "Senha", FontWeight = FontWeights.SemiBold }, senha,
+                botao, aviso,
                 qr
             }
         };
