@@ -33,6 +33,22 @@ public partial class JanelaDialogoFluent : Window
 
         ConfigurarAparencia(tipo);
 
+        // Pergunta que apaga ou desfaz algo: o botão principal fica vermelho (8.9). Pelo verbo: "Sim, Limpar", "Restaurar"...
+        if (tipo == TipoDialogoFluent.Confirmacao && EhVerboDestrutivo(textoConfirmar))
+            BtnConfirmar.SetResourceReference(StyleProperty, "BotaoPerigo");
+
+        Loaded += (_, _) =>
+        {
+            BtnConfirmar.Focus();
+            if (Aparencia.DesempenhoEtiquetas.Leve) return;
+            var dur = TimeSpan.FromMilliseconds(180);
+            Moldura.BeginAnimation(OpacityProperty, new System.Windows.Media.Animation.DoubleAnimation(0, 1, dur));
+            var pulo = new System.Windows.Media.Animation.DoubleAnimation(0.94, 1, dur)
+            { EasingFunction = new System.Windows.Media.Animation.CubicEase { EasingMode = System.Windows.Media.Animation.EasingMode.EaseOut } };
+            Escala.BeginAnimation(System.Windows.Media.ScaleTransform.ScaleXProperty, pulo);
+            Escala.BeginAnimation(System.Windows.Media.ScaleTransform.ScaleYProperty, pulo);
+        };
+
         // Define o Owner para centralizar sobre a janela ativa
         try
         {
@@ -61,6 +77,12 @@ public partial class JanelaDialogoFluent : Window
                 Close();
             }
         };
+    }
+
+    private static bool EhVerboDestrutivo(string texto)
+    {
+        var t = texto.ToLowerInvariant();
+        return t.Contains("limpar") || t.Contains("remover") || t.Contains("excluir") || t.Contains("apagar") || t.Contains("restaurar") || t.Contains("desfazer");
     }
 
     private void ConfigurarAparencia(TipoDialogoFluent tipo)

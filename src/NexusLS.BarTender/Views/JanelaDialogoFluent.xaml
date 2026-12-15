@@ -16,7 +16,9 @@
             Background="{DynamicResource CorPainel}"
             BorderBrush="{DynamicResource CorBorda}"
             BorderThickness="1"
-            CornerRadius="{StaticResource RaioGrande}">
+            CornerRadius="14"
+            RenderTransformOrigin="0.5,0.5" x:Name="Moldura">
+        <Border.RenderTransform><ScaleTransform x:Name="Escala" ScaleX="1" ScaleY="1" /></Border.RenderTransform>
         <Border.Effect>
             <DropShadowEffect Color="#0F172A" BlurRadius="28" ShadowDepth="8" Opacity="0.22" />
         </Border.Effect>
@@ -35,8 +37,8 @@
                     <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
 
-                <Border x:Name="BordaIcone" Grid.Column="0" Width="40" Height="40"
-                        CornerRadius="{StaticResource RaioMedio}" Margin="0,0,14,0"
+                <Border x:Name="BordaIcone" Grid.Column="0" Width="44" Height="44"
+                        CornerRadius="22" Margin="0,0,14,0"
                         Background="{DynamicResource CorSelecaoSuave}"
                         VerticalAlignment="Top">
                     <ui:SymbolIcon x:Name="IconeTipo" Symbol="Info24" FontSize="22"
