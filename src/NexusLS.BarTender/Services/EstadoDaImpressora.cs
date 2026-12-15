@@ -14,7 +14,7 @@ public static class EstadoDaImpressora
         {
             var fila = ImpressaoService.LocalizarFila(nome);
             fila.Refresh();
-            return fila.IsOffline || fila.IsNotAvailable;
+            return fila.IsOffline || fila.IsNotAvailable || !NexusLS.Core.Impressao.PortaUsb.Conectada(fila.QueuePort?.Name);
         }
         catch (Exception) { return false; }
     }

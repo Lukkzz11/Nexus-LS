@@ -46,7 +46,7 @@ public class ImpressoraWindows : IImpressoraCupom
             var fila = LocalizarFila(nome);
             fila.Refresh();
             var problema =
-                fila.IsOffline ? "está desligada ou desconectada"
+                fila.IsOffline || !NexusLS.Core.Impressao.PortaUsb.Conectada(fila.QueuePort?.Name) ? "está desligada ou desconectada"
                 : fila.IsOutOfPaper ? "está sem papel"
                 : fila.IsPaperJammed ? "está com papel preso"
                 : fila.IsDoorOpened ? "está com a tampa aberta"
