@@ -16,7 +16,7 @@ public static class Novidades
         new PaginaDeNovidade("", "Meta do dia", "Uma barra que enche a cada venda, no PDV e no Início. Ao bater a meta, uma chuva de confete. Dá para ajustar em Configurações."),
         new PaginaDeNovidade("", "Pulso da loja", "No Início, um gráfico hora a hora compara hoje com os mesmos dias das semanas passadas e avisa quando a venda para."),
         new PaginaDeNovidade("", "Resumo do dia", "Ao fechar o caixa, quatro telas curtas: quanto vendeu, o produto campeão, a hora de pico e a comparação com a semana passada."),
-        new PaginaDeNovidade("", "Busca para tudo (Ctrl+K)", "Uma busca só para produtos, clientes, vendas, telas e configurações. Digite e Enter."),
+        new PaginaDeNovidade("", "Busca para tudo (Ctrl+F)", "Uma busca só para produtos, clientes, vendas, telas e configurações. Digite e Enter."),
         new PaginaDeNovidade("", "PDFs novos", "Ficha e extrato do cliente, ficha e recibo do funcionário, posição de estoque, lista de reposição, vendas do período e comprovante estreito para o WhatsApp."),
         new PaginaDeNovidade("", "Detalhes que dão gosto", "Botões que respondem ao toque, abas com linha deslizante, \"✓ Salvo\" nos botões, impressora com luzinha e menu que recolhe suave.")
     };
