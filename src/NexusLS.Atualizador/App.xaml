@@ -30,9 +30,9 @@
 
             <!-- Caixa de Texto com bordas arredondadas e foco azul do Nexus -->
             <Style TargetType="TextBox">
-                <Setter Property="Background" Value="White" />
-                <Setter Property="Foreground" Value="{StaticResource CorTexto}" />
-                <Setter Property="BorderBrush" Value="{StaticResource CorBordaCampo}" />
+                <Setter Property="Background" Value="{DynamicResource CorPainel}" />
+                <Setter Property="Foreground" Value="{DynamicResource CorTexto}" />
+                <Setter Property="BorderBrush" Value="{DynamicResource CorBordaCampo}" />
                 <Setter Property="BorderThickness" Value="1" />
                 <Setter Property="Padding" Value="10,7" />
                 <Setter Property="FontSize" Value="13" />
@@ -52,10 +52,10 @@
                             </Border>
                             <ControlTemplate.Triggers>
                                 <Trigger Property="IsMouseOver" Value="True">
-                                    <Setter TargetName="border" Property="BorderBrush" Value="{StaticResource CorBordaForte}" />
+                                    <Setter TargetName="border" Property="BorderBrush" Value="{DynamicResource CorBordaForte}" />
                                 </Trigger>
                                 <Trigger Property="IsKeyboardFocused" Value="True">
-                                    <Setter TargetName="border" Property="BorderBrush" Value="{StaticResource CorPrimaria}" />
+                                    <Setter TargetName="border" Property="BorderBrush" Value="{DynamicResource CorPrimaria}" />
                                     <Setter TargetName="border" Property="BorderThickness" Value="1.5" />
                                 </Trigger>
                             </ControlTemplate.Triggers>

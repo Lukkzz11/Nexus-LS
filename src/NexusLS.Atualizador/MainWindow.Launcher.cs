@@ -66,6 +66,9 @@ public partial class MainWindow
 
     // ==================== SELOS DOS CARTÕES (texto escuro + pontinho de cor) ====================
 
+    /// <summary>Pincel do tema atual (claro, escuro ou cores da empresa).</summary>
+    private Brush Tema(string chave) => (Brush)FindResource(chave);
+
     private static readonly SolidColorBrush TextoSelo = Congelado("#1E293B");
 
     private static SolidColorBrush Congelado(string hex)
@@ -742,27 +745,27 @@ public partial class MainWindow
             TxtResumoAtualizacoes.Text = "Não deu para conferir agora";
             TxtResumoDetalhe.Text = _motivoFalha
                 ?? "O Hub não conseguiu falar com a nuvem. Confira a internet e clique em Verificar agora.";
-            BrdResumoIcone.Background = new SolidColorBrush(Cor("#F1F5F9"));
+            BrdResumoIcone.Background = Tema("CorHover");
             IcoResumoAtualizacoes.Data = (Geometry)FindResource("IconeNuvem");
-            IcoResumoAtualizacoes.Fill = new SolidColorBrush(Cor("#64748B"));
+            IcoResumoAtualizacoes.Fill = Tema("CorTextoSuave");
             BtnAtualizarTudo.Visibility = Visibility.Collapsed;
         }
         else if (pendentes.Count == 0)
         {
             TxtResumoAtualizacoes.Text = _ultimaVerificacao is null ? "Verificando atualizações…" : "Tudo em dia";
             TxtResumoDetalhe.Text = quando + "As atualizações guardam um backup da versão anterior.";
-            BrdResumoIcone.Background = new SolidColorBrush(Cor("#DCFCE7"));
+            BrdResumoIcone.Background = Tema("CorSucessoFundo");
             IcoResumoAtualizacoes.Data = (Geometry)FindResource("IconeCheck");
-            IcoResumoAtualizacoes.Fill = new SolidColorBrush(Cor("#15803D"));
+            IcoResumoAtualizacoes.Fill = Tema("CorPositivo");
             BtnAtualizarTudo.Visibility = Visibility.Collapsed;
         }
         else
         {
             TxtResumoAtualizacoes.Text = pendentes.Count == 1 ? "1 atualização disponível" : $"{pendentes.Count} atualizações disponíveis";
             TxtResumoDetalhe.Text = quando + string.Join(", ", pendentes) + ".";
-            BrdResumoIcone.Background = new SolidColorBrush(Cor("#FEF3C7"));
+            BrdResumoIcone.Background = Tema("CorAvisoFundo");
             IcoResumoAtualizacoes.Data = (Geometry)FindResource("IconeDownload");
-            IcoResumoAtualizacoes.Fill = new SolidColorBrush(Cor("#B45309"));
+            IcoResumoAtualizacoes.Fill = Tema("CorAtencaoTexto");
             BtnAtualizarTudo.Visibility = Visibility.Visible;
         }
     }
@@ -862,15 +865,15 @@ public partial class MainWindow
     /// <summary>Pinta o selo de versão de uma linha da tela de Atualizações: verde em dia, âmbar com novidade.</summary>
     private void PintarSelo(Border selo, TextBlock texto, bool temNovidade)
     {
-        selo.Background = new SolidColorBrush(Cor(temNovidade ? "#FFFBEB" : "#F0FDF4"));
-        selo.BorderBrush = new SolidColorBrush(Cor(temNovidade ? "#FDE68A" : "#BBF7D0"));
-        texto.Foreground = new SolidColorBrush(Cor(temNovidade ? "#B45309" : "#15803D"));
+        selo.Background = Tema(temNovidade ? "CorAvisoFundo" : "CorSucessoFundo");
+        selo.BorderBrush = Tema(temNovidade ? "CorAvisoBorda" : "CorSucessoBorda");
+        texto.Foreground = Tema(temNovidade ? "CorAtencaoTexto" : "CorPositivo");
     }
 
     private void PintarSeloNeutro(Border selo, TextBlock texto)
     {
-        selo.Background = new SolidColorBrush(Cor("#F1F5F9"));
-        selo.BorderBrush = new SolidColorBrush(Cor("#E2E8F0"));
-        texto.Foreground = new SolidColorBrush(Cor("#475569"));
+        selo.Background = Tema("CorHover");
+        selo.BorderBrush = Tema("CorBorda");
+        texto.Foreground = Tema("CorTextoMedio");
     }
 }

@@ -53,7 +53,7 @@ public sealed class PainelInstalacoes : Border
         HorizontalAlignment = HorizontalAlignment.Right;
         VerticalAlignment = VerticalAlignment.Bottom;
         Margin = new Thickness(0, 0, 24, 24);
-        Background = Brushes.White;
+        Background = Painel();
         BorderBrush = Pincel("#E2E8F0");
         BorderThickness = new Thickness(1);
         CornerRadius = new CornerRadius(14);
@@ -145,7 +145,20 @@ public sealed class PainelInstalacoes : Border
         _desloc.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(24, Rapido) { EasingFunction = Suave });
     }
 
-    internal static SolidColorBrush Pincel(string hex) => new((Color)ColorConverter.ConvertFromString(hex));
+    /// <summary>Cores do tema (claro, escuro ou da empresa) para os tons de cinza e verde que o painel usa; as demais ficam como estão.</summary>
+    private static readonly Dictionary<string, string> DoTema = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["#E2E8F0"] = "CorBorda", ["#CBD5E1"] = "CorBordaCampo", ["#64748B"] = "CorTextoSuave", ["#0F172A"] = "CorTexto",
+        ["#334155"] = "CorTextoMedio", ["#15803D"] = "CorPositivo",
+    };
+
+    internal static SolidColorBrush Pincel(string hex) =>
+        DoTema.TryGetValue(hex, out var chave) && Application.Current?.TryFindResource(chave) is SolidColorBrush doTema
+            ? doTema
+            : new((Color)ColorConverter.ConvertFromString(hex));
+
+    /// <summary>Fundo de cartão do tema.</summary>
+    internal static Brush Painel() => Application.Current?.TryFindResource("CorPainel") as Brush ?? Brushes.White;
 }
 
 /// <summary>Uma linha do painel. Use com <c>using</c>: se o fluxo sair no meio (cancelado), a linha some.</summary>
@@ -233,7 +246,7 @@ public sealed class TarefaInstalacao : IDisposable
             var bola = new Border
             {
                 Width = 13, Height = 13, CornerRadius = new CornerRadius(6.5), BorderThickness = new Thickness(1.5),
-                BorderBrush = PainelInstalacoes.Pincel("#CBD5E1"), Background = Brushes.White, VerticalAlignment = VerticalAlignment.Center,
+                BorderBrush = PainelInstalacoes.Pincel("#CBD5E1"), Background = PainelInstalacoes.Painel(), VerticalAlignment = VerticalAlignment.Center,
                 RenderTransformOrigin = new Point(0.5, 0.5),
                 RenderTransform = new TransformGroup { Children = { new ScaleTransform(1, 1), new RotateTransform() } },
             };

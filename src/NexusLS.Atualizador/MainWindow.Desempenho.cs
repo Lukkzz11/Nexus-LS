@@ -107,7 +107,7 @@ public partial class MainWindow
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            TxtDesempenhoSalvo.Foreground = new SolidColorBrush(Color.FromRgb(0xB9, 0x1C, 0x1C));
+            TxtDesempenhoSalvo.Foreground = (Brush)FindResource("CorNegativo");
             TxtDesempenhoSalvo.Text = "Não consegui salvar: " + ex.Message;
         }
     }

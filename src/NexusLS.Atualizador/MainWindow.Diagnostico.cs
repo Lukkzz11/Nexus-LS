@@ -125,20 +125,20 @@ public partial class MainWindow
     {
         if (status == true)
         {
-            brd.Background = new SolidColorBrush(Color.FromRgb(0xDC, 0xFC, 0xE7)); // Verde
-            txt.Foreground = new SolidColorBrush(Color.FromRgb(0x16, 0x65, 0x34));
+            brd.Background = (Brush)Application.Current.FindResource("CorSucessoFundo"); // Verde
+            txt.Foreground = (Brush)Application.Current.FindResource("CorPositivo");
             txt.Text = okTexto;
         }
         else if (status == false)
         {
-            brd.Background = new SolidColorBrush(Color.FromRgb(0xFE, 0xE2, 0xE2)); // Vermelho
-            txt.Foreground = new SolidColorBrush(Color.FromRgb(0x99, 0x1B, 0x1B));
+            brd.Background = (Brush)Application.Current.FindResource("CorPerigoFundo"); // Vermelho
+            txt.Foreground = (Brush)Application.Current.FindResource("CorNegativo");
             txt.Text = erroTexto;
         }
         else
         {
-            brd.Background = new SolidColorBrush(Color.FromRgb(0xFE, 0xF3, 0xC7)); // Amarelo
-            txt.Foreground = new SolidColorBrush(Color.FromRgb(0x92, 0x40, 0x0E));
+            brd.Background = (Brush)Application.Current.FindResource("CorAvisoFundo"); // Amarelo
+            txt.Foreground = (Brush)Application.Current.FindResource("CorAtencaoTexto");
             txt.Text = neutroTexto ?? "Opcional";
         }
     }
@@ -317,6 +317,16 @@ public partial class MainWindow
         }
     }
 
+    /// <summary>Deixa a janela desenhar (e as animações andarem) por um tempo, sem travar a thread da tela.</summary>
+    private static void EsperarAnimacoes(int milissegundos)
+    {
+        var quadro = new System.Windows.Threading.DispatcherFrame();
+        var relogio = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(milissegundos) };
+        relogio.Tick += (_, _) => { relogio.Stop(); quadro.Continue = false; };
+        relogio.Start();
+        System.Windows.Threading.Dispatcher.PushFrame(quadro);
+    }
+
     public void CapturarPrintsHub(string pastaDestino)
     {
         try
@@ -325,7 +335,14 @@ public partial class MainWindow
 
             Width = 1340;
             Height = 760;
+            // Fora da tela, sem foco e sem ícone na barra: gerar prints não pode aparecer para quem está usando o computador.
+            WindowStartupLocation = WindowStartupLocation.Manual;
+            Left = -20000;
+            Top = -20000;
+            ShowInTaskbar = false;
+            ShowActivated = false;
             Show();
+            if (Environment.GetCommandLineArgs().Contains("--escuro")) GerenciadorDeTema.Aplicar(true);
             UpdateLayout();
 
             var telas = new (string rota, string arquivo)[]
@@ -354,7 +371,7 @@ public partial class MainWindow
                 }
 
                 UpdateLayout();
-                Dispatcher.Invoke(() => { }, System.Windows.Threading.DispatcherPriority.Render);
+                EsperarAnimacoes(700);   // a página entra com um fade: o print só sai depois dele
 
                 int w = (int)RootGrid.ActualWidth;
                 int h = (int)RootGrid.ActualHeight;

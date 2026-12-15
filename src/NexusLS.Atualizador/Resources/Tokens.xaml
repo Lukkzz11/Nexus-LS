@@ -47,6 +47,16 @@
     <SolidColorBrush x:Key="CorAtencaoTexto" Color="#9A3412" />
     <SolidColorBrush x:Key="CorSobreposicao" Color="#B30F172A" /> <!-- véu atrás dos modais -->
     <SolidColorBrush x:Key="CorColunaFundo" Color="#F8FAFC" />
+    <SolidColorBrush x:Key="CorTextoMedio" Color="#334155" />     <!-- texto um pouco mais forte que o suave -->
+    <SolidColorBrush x:Key="CorDestaqueFundo" Color="#EFF6FF" />  <!-- faixa azul clara (aviso de versão, selo) -->
+    <SolidColorBrush x:Key="CorDestaqueBorda" Color="#BFDBFE" />
+    <SolidColorBrush x:Key="CorDestaqueTexto" Color="#1E40AF" />
+    <SolidColorBrush x:Key="CorSucessoFundo" Color="#F0FDF4" />
+    <SolidColorBrush x:Key="CorSucessoBorda" Color="#BBF7D0" />
+    <SolidColorBrush x:Key="CorPerigoFundo" Color="#FEF2F2" />
+    <SolidColorBrush x:Key="CorAvisoBorda" Color="#FDE68A" />
+    <SolidColorBrush x:Key="CorMenuLateral" Color="#0D1526" />  <!-- menu lateral do Hub (escuro nos dois temas) -->
+    <SolidColorBrush x:Key="CorBarraTitulo" Color="#FFFFFF" />
 
     <!-- Paleta categórica dos gráficos (pizzas): cores bem distintas entre si, na ordem de uso. "Outros" é sempre cinza. -->
     <SolidColorBrush x:Key="CorSerie1" Color="#2563EB" />

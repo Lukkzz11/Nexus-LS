@@ -4,7 +4,7 @@
         Title="Nexus Hub — Central de Aplicativos e Atualizações"
         Height="780" Width="1340" MinHeight="680" MinWidth="1120"
         WindowStartupLocation="CenterScreen"
-        Background="#F3F6FB" Foreground="#0F172A"
+        Background="{DynamicResource CorFundo}" Foreground="{DynamicResource CorTexto}"
         FontFamily="Segoe UI, Inter, Arial">
 
     <Window.Resources>
@@ -64,8 +64,8 @@
 
         <!-- Estilo de Card Padrão Nexus -->
         <Style x:Key="CardBranco" TargetType="Border">
-            <Setter Property="Background" Value="#FFFFFF" />
-            <Setter Property="BorderBrush" Value="#E2E8F0" />
+            <Setter Property="Background" Value="{DynamicResource CorPainel}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource CorBorda}" />
             <Setter Property="BorderThickness" Value="1" />
             <Setter Property="CornerRadius" Value="14" />
         </Style>
@@ -75,9 +75,9 @@
             <Setter Property="Padding" Value="14,6" />
             <Setter Property="FontSize" Value="12" />
             <Setter Property="FontWeight" Value="Bold" />
-            <Setter Property="Foreground" Value="#475569" />
-            <Setter Property="Background" Value="#FFFFFF" />
-            <Setter Property="BorderBrush" Value="#E2E8F0" />
+            <Setter Property="Foreground" Value="{DynamicResource CorTextoMedio}" />
+            <Setter Property="Background" Value="{DynamicResource CorPainel}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource CorBorda}" />
             <Setter Property="BorderThickness" Value="1" />
             <Setter Property="Cursor" Value="Hand" />
             <Setter Property="Template">
@@ -91,11 +91,11 @@
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="b" Property="BorderBrush" Value="#94A3B8" />
+                                <Setter TargetName="b" Property="BorderBrush" Value="{DynamicResource CorBordaForte}" />
                             </Trigger>
                             <Trigger Property="Tag" Value="Ativo">
-                                <Setter TargetName="b" Property="Background" Value="#2563EB" />
-                                <Setter TargetName="b" Property="BorderBrush" Value="#2563EB" />
+                                <Setter TargetName="b" Property="Background" Value="{DynamicResource CorPrimaria}" />
+                                <Setter TargetName="b" Property="BorderBrush" Value="{DynamicResource CorPrimaria}" />
                                 <Setter Property="Foreground" Value="#FFFFFF" />
                             </Trigger>
                         </ControlTemplate.Triggers>
@@ -261,7 +261,7 @@
             </Setter>
             <Style.Triggers>
                 <Trigger Property="IsMouseOver" Value="True">
-                    <Setter Property="BorderBrush" Value="#93C5FD" />
+                    <Setter Property="BorderBrush" Value="{DynamicResource CorDestaqueBorda}" />
                     <Trigger.EnterActions>
                         <BeginStoryboard><Storyboard>
                             <DoubleAnimation Storyboard.TargetProperty="Effect.Opacity" To="0.14" Duration="0:0:0.18" />
@@ -298,7 +298,7 @@
             </Setter>
             <Style.Triggers>
                 <Trigger Property="IsMouseOver" Value="True">
-                    <Setter Property="BorderBrush" Value="#CBD5E1" />
+                    <Setter Property="BorderBrush" Value="{DynamicResource CorBordaCampo}" />
                     <Trigger.EnterActions>
                         <BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetProperty="Effect.Opacity" To="0.10" Duration="0:0:0.18" /></Storyboard></BeginStoryboard>
                     </Trigger.EnterActions>
@@ -344,7 +344,7 @@
         </LinearGradientBrush>
     </Window.Resources>
 
-    <Grid x:Name="RootGrid" Background="#F3F6FB">
+    <Grid x:Name="RootGrid" Background="{DynamicResource CorFundo}">
         <Grid.ColumnDefinitions>
             <!-- 0: MENU LATERAL MINIMIZÁVEL (228px ⇄ 74px) -->
             <ColumnDefinition x:Name="ColSidebar" Width="74" />
@@ -354,7 +354,7 @@
 
         <!-- ==================== 0. MENU LATERAL ESCURO MINIMIZÁVEL ==================== -->
         <Border x:Name="BrdSidebar" Grid.Column="0" Grid.ColumnSpan="2" HorizontalAlignment="Left" Width="74" Panel.ZIndex="20"
-                Background="#0D1526" BorderBrush="#1E293B" BorderThickness="0,0,1,0"
+                Background="{DynamicResource CorMenuLateral}" BorderBrush="#1E293B" BorderThickness="0,0,1,0"
                 MouseEnter="Sidebar_MouseEnter" MouseLeave="Sidebar_MouseLeave">
             <Border.Effect>
                 <DropShadowEffect x:Name="SombraSidebar" BlurRadius="28" ShadowDepth="0" Color="#0F172A" Opacity="0" />
@@ -387,13 +387,13 @@
                             </Border>
                             <StackPanel x:Name="PnlTextoMarca" VerticalAlignment="Center">
                                 <TextBlock Text="NEXUS HUB" FontWeight="ExtraBold" FontSize="13" Foreground="#FFFFFF" />
-                                <TextBlock x:Name="TxtHubVersaoRodape" Text="Nexus Hub" FontSize="10.5" Foreground="#94A3B8" Margin="0,1,0,0" />
+                                <TextBlock x:Name="TxtHubVersaoRodape" Text="Nexus Hub" FontSize="10.5" Foreground="{DynamicResource CorTextoSuave}" Margin="0,1,0,0" />
                             </StackPanel>
                         </StackPanel>
 
                         <Button x:Name="BtnAlternarSidebar" Grid.Column="1" Width="28" Height="28"
                                 Style="{x:Null}" FocusVisualStyle="{x:Null}" Background="Transparent" BorderThickness="0"
-                                Foreground="#94A3B8" Cursor="Hand" VerticalAlignment="Center"
+                                Foreground="{DynamicResource CorTextoSuave}" Cursor="Hand" VerticalAlignment="Center"
                                 ToolTip="Abrir ou fechar o menu" Click="BtnAlternarSidebar_Click">
                             <Button.Template>
                                 <ControlTemplate TargetType="Button">
@@ -440,7 +440,7 @@
                         </Button>
 
                         <!-- Separador Meus Apps -->
-                        <TextBlock x:Name="LblSecaoApps" Text="MEUS APPS" FontSize="10" FontWeight="Bold" Foreground="#64748B" Margin="20,14,12,6" />
+                        <TextBlock x:Name="LblSecaoApps" Text="MEUS APPS" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource CorTextoSuave}" Margin="20,14,12,6" />
                         <Border x:Name="SepSecaoApps" Height="1" Background="#1FFFFFFF" Margin="18,14,18,8" Visibility="Collapsed" />
 
                         <Button x:Name="BtnRailNexus" Style="{StaticResource ItemMenuLateral}" ToolTip="Nexus LS (PDV)" Click="BtnRailNexus_Click">
@@ -494,7 +494,7 @@
                                 </StackPanel>
                                 <Border x:Name="BadgeMenuUpdate" Visibility="Collapsed" Background="#F59E0B" CornerRadius="8"
                                         Padding="6,1" HorizontalAlignment="Right" VerticalAlignment="Center">
-                                    <TextBlock x:Name="LblBadgeNovo" Text="Novo" FontSize="10" FontWeight="Bold" Foreground="#0F172A" />
+                                    <TextBlock x:Name="LblBadgeNovo" Text="Novo" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource CorTexto}" />
                                 </Border>
                             </Grid>
                         </Button>
@@ -527,7 +527,7 @@
                                     <TextBlock x:Name="TxtSidebarConexao" Text="Conectado" FontSize="11" FontWeight="SemiBold" Foreground="#86EFAC" VerticalAlignment="Center" />
                                 </StackPanel>
                                 <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
-                                    <TextBlock Text="HWID: " FontSize="9.5" Foreground="#64748B" />
+                                    <TextBlock Text="HWID: " FontSize="9.5" Foreground="{DynamicResource CorTextoSuave}" />
                                     <TextBlock x:Name="TxtSidebarHwid" Text="Carregando..." FontFamily="Consolas" FontSize="9.5" FontWeight="Bold" Foreground="#CBD5E1" TextTrimming="CharacterEllipsis" />
                                 </StackPanel>
                             </StackPanel>
@@ -538,7 +538,7 @@
         </Border>
 
         <!-- ==================== 1. ÁREA DE CONTEÚDO PRINCIPAL ==================== -->
-        <Grid Grid.Column="1" Background="#F3F6FB">
+        <Grid Grid.Column="1" Background="{DynamicResource CorFundo}">
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="*" />
@@ -546,7 +546,7 @@
             </Grid.RowDefinitions>
 
             <!-- BARRA SUPERIOR LIMPA -->
-            <Border Grid.Row="0" Background="#FFFFFF" BorderBrush="#E2E8F0" BorderThickness="0,0,0,1" Padding="28,13">
+            <Border Grid.Row="0" Background="{DynamicResource CorPainel}" BorderBrush="{DynamicResource CorBorda}" BorderThickness="0,0,0,1" Padding="28,13">
                 <Grid VerticalAlignment="Center">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
@@ -554,8 +554,8 @@
                     </Grid.ColumnDefinitions>
 
                     <StackPanel VerticalAlignment="Center">
-                        <TextBlock x:Name="TxtTituloPagina" Text="Início" FontSize="20" FontWeight="ExtraBold" Foreground="#0F172A" />
-                        <TextBlock x:Name="TxtSubtituloPagina" Text="Central de aplicativos e atualizações da suíte Nexus" FontSize="12" Foreground="#64748B" Margin="0,1,0,0" />
+                        <TextBlock x:Name="TxtTituloPagina" Text="Início" FontSize="20" FontWeight="ExtraBold" Foreground="{DynamicResource CorTexto}" />
+                        <TextBlock x:Name="TxtSubtituloPagina" Text="Central de aplicativos e atualizações da suíte Nexus" FontSize="12" Foreground="{DynamicResource CorTextoSuave}" Margin="0,1,0,0" />
                     </StackPanel>
 
                     <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
@@ -563,19 +563,19 @@
                                 Padding="13,7" Margin="0,0,10,0" VerticalAlignment="Center"
                                 Click="BtnSincronizarTudo_Click" ToolTip="Verifica se os programas estão sincronizados com a versão mais recente na nuvem">
                             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                <Path Data="{StaticResource IconeAtualizar}" Width="12" Height="12" Fill="#334155" Stretch="Uniform" Margin="0,0,6,0" VerticalAlignment="Center" />
+                                <Path Data="{StaticResource IconeAtualizar}" Width="12" Height="12" Fill="{DynamicResource CorTextoMedio}" Stretch="Uniform" Margin="0,0,6,0" VerticalAlignment="Center" />
                                 <TextBlock x:Name="TxtRotuloSincronizarGit" Text="Sincronizar Nuvem" FontWeight="SemiBold" FontSize="11.5" VerticalAlignment="Center" />
                             </StackPanel>
                         </Button>
 
-                        <Border x:Name="BrdTopoEmpresa" Background="#EFF6FF" BorderBrush="#BFDBFE" BorderThickness="1"
+                        <Border x:Name="BrdTopoEmpresa" Background="{DynamicResource CorDestaqueFundo}" BorderBrush="{DynamicResource CorDestaqueBorda}" BorderThickness="1"
                                 CornerRadius="20" Padding="14,6" VerticalAlignment="Center" Cursor="Hand" MouseDown="TopoEmpresa_MouseDown">
                             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                                 <Path Data="{StaticResource IconeEmpresa}" Width="13" Height="13" Fill="#1E40AF" Stretch="Uniform" Margin="0,0,8,0" VerticalAlignment="Center" />
-                                <TextBlock x:Name="TxtTopoEmpresa" Text="Life Surf" FontWeight="Bold" FontSize="12" Foreground="#1E40AF" VerticalAlignment="Center" />
+                                <TextBlock x:Name="TxtTopoEmpresa" Text="Life Surf" FontWeight="Bold" FontSize="12" Foreground="{DynamicResource CorDestaqueTexto}" VerticalAlignment="Center" />
                                 <Border Width="1" Height="14" Background="#BFDBFE" Margin="10,0,10,0" VerticalAlignment="Center" />
                                 <Ellipse x:Name="DotTopoLicenca" Width="8" Height="8" Fill="#22C55E" Margin="0,0,6,0" VerticalAlignment="Center" />
-                                <TextBlock x:Name="TxtTopoLicencaBadge" Text="Licença ativa" FontWeight="SemiBold" FontSize="11.5" Foreground="#1E293B" VerticalAlignment="Center" />
+                                <TextBlock x:Name="TxtTopoLicencaBadge" Text="Licença ativa" FontWeight="SemiBold" FontSize="11.5" Foreground="{DynamicResource CorTexto}" VerticalAlignment="Center" />
                             </StackPanel>
                         </Border>
                     </StackPanel>
@@ -640,7 +640,7 @@
 
                                 <!-- Indicadores do carrossel Hero -->
                                 <StackPanel Orientation="Horizontal">
-                                    <Button x:Name="BtnSlide0" Style="{StaticResource PontoSlide}" Width="34" Margin="0,0,6,0" Background="#FFFFFF" Click="BtnHeroSlide_Click" Tag="0" />
+                                    <Button x:Name="BtnSlide0" Style="{StaticResource PontoSlide}" Width="34" Margin="0,0,6,0" Background="{DynamicResource CorPainel}" Click="BtnHeroSlide_Click" Tag="0" />
                                     <Button x:Name="BtnSlide1" Style="{StaticResource PontoSlide}" Width="22" Margin="0,0,6,0" Background="#4DFFFFFF" Click="BtnHeroSlide_Click" Tag="1" />
                                     <Button x:Name="BtnSlide2" Style="{StaticResource PontoSlide}" Width="22" Background="#4DFFFFFF" Click="BtnHeroSlide_Click" Tag="2" />
                                 </StackPanel>
@@ -685,12 +685,12 @@
                     <StackPanel x:Name="PnlNotasInicio" Visibility="Collapsed">
                         <Grid Margin="0,0,0,14">
                             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                <TextBlock Text="O que há de novo" FontSize="17" FontWeight="ExtraBold" Foreground="#0F172A" VerticalAlignment="Center" />
-                                <Border Background="#EFF6FF" CornerRadius="10" Padding="9,2" Margin="10,0,0,0" VerticalAlignment="Center">
-                                    <TextBlock x:Name="TxtNotasVersao" Text="" FontSize="11" FontWeight="Bold" Foreground="#1E40AF" />
+                                <TextBlock Text="O que há de novo" FontSize="17" FontWeight="ExtraBold" Foreground="{DynamicResource CorTexto}" VerticalAlignment="Center" />
+                                <Border Background="{DynamicResource CorDestaqueFundo}" CornerRadius="10" Padding="9,2" Margin="10,0,0,0" VerticalAlignment="Center">
+                                    <TextBlock x:Name="TxtNotasVersao" Text="" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource CorDestaqueTexto}" />
                                 </Border>
                             </StackPanel>
-                            <Button HorizontalAlignment="Right" Background="Transparent" BorderThickness="0" Foreground="#2563EB" FontSize="12.5" FontWeight="Bold" Cursor="Hand"
+                            <Button HorizontalAlignment="Right" Background="Transparent" BorderThickness="0" Foreground="{DynamicResource CorPrimaria}" FontSize="12.5" FontWeight="Bold" Cursor="Hand"
                                     Content="Central de Atualizações →" Click="BtnMenuAtualizacoes_Click" />
                         </Grid>
                         <ItemsControl x:Name="ListaNotas" Margin="0,0,-14,10">
@@ -710,7 +710,7 @@
                                                     <Path Data="{Binding Icone}" Width="13" Height="13" Fill="{Binding Cor}" Stretch="Uniform" Margin="0,0,6,0" />
                                                     <TextBlock Text="{Binding App}" FontSize="11.5" FontWeight="Bold" Foreground="{Binding Cor}" />
                                                 </StackPanel>
-                                                <TextBlock Text="{Binding Texto}" FontSize="13" FontWeight="SemiBold" Foreground="#0F172A" TextWrapping="Wrap"
+                                                <TextBlock Text="{Binding Texto}" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource CorTexto}" TextWrapping="Wrap"
                                                            LineHeight="18" MaxHeight="74" TextTrimming="WordEllipsis" />
                                             </StackPanel>
                                             <Border Grid.Column="1" Background="{Binding Fundo}" CornerRadius="0,13,13,0">
@@ -734,20 +734,20 @@
                             </Grid.ColumnDefinitions>
 
                             <StackPanel Grid.Column="0">
-                                <TextBlock Text="CLIENTE RESPONSÁVEL" FontSize="10" FontWeight="Bold" Foreground="#64748B" />
-                                <TextBlock x:Name="TxtHomeCliente" Text="Carregando..." FontSize="13.5" FontWeight="Bold" Foreground="#0F172A" Margin="0,4,0,0" />
+                                <TextBlock Text="CLIENTE RESPONSÁVEL" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource CorTextoSuave}" />
+                                <TextBlock x:Name="TxtHomeCliente" Text="Carregando..." FontSize="13.5" FontWeight="Bold" Foreground="{DynamicResource CorTexto}" Margin="0,4,0,0" />
                             </StackPanel>
                             <StackPanel Grid.Column="1">
-                                <TextBlock Text="PLANO CONTRATADO" FontSize="10" FontWeight="Bold" Foreground="#64748B" />
-                                <TextBlock x:Name="TxtHomePlano" Text="COMERCIAL" FontSize="13.5" FontWeight="Bold" Foreground="#0F172A" Margin="0,4,0,0" />
+                                <TextBlock Text="PLANO CONTRATADO" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource CorTextoSuave}" />
+                                <TextBlock x:Name="TxtHomePlano" Text="COMERCIAL" FontSize="13.5" FontWeight="Bold" Foreground="{DynamicResource CorTexto}" Margin="0,4,0,0" />
                             </StackPanel>
                             <StackPanel Grid.Column="2">
-                                <TextBlock Text="DIAS RESTANTES" FontSize="10" FontWeight="Bold" Foreground="#64748B" />
-                                <TextBlock x:Name="TxtHomeDiasRestantes" Text="—" FontSize="13.5" FontWeight="Bold" Foreground="#0F172A" Margin="0,4,0,0" />
+                                <TextBlock Text="DIAS RESTANTES" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource CorTextoSuave}" />
+                                <TextBlock x:Name="TxtHomeDiasRestantes" Text="—" FontSize="13.5" FontWeight="Bold" Foreground="{DynamicResource CorTexto}" Margin="0,4,0,0" />
                             </StackPanel>
                             <StackPanel Grid.Column="3">
-                                <TextBlock Text="ÚLTIMA ATUALIZAÇÃO" FontSize="10" FontWeight="Bold" Foreground="#64748B" />
-                                <TextBlock x:Name="TxtHomeUltimaAtualizacao" Text="—" FontSize="13.5" FontWeight="Bold" Foreground="#64748B" Margin="0,4,0,0" />
+                                <TextBlock Text="ÚLTIMA ATUALIZAÇÃO" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource CorTextoSuave}" />
+                                <TextBlock x:Name="TxtHomeUltimaAtualizacao" Text="—" FontSize="13.5" FontWeight="Bold" Foreground="{DynamicResource CorTextoSuave}" Margin="0,4,0,0" />
                             </StackPanel>
                         </Grid>
                     </Border>
@@ -759,7 +759,7 @@
                 <StackPanel Margin="28,22,28,30">
                     <!-- Cabeçalho + Filtros -->
                     <Grid Margin="0,0,0,18">
-                        <TextBlock Text="Todos os aplicativos" FontSize="18" FontWeight="ExtraBold" Foreground="#0F172A" VerticalAlignment="Center" />
+                        <TextBlock Text="Todos os aplicativos" FontSize="18" FontWeight="ExtraBold" Foreground="{DynamicResource CorTexto}" VerticalAlignment="Center" />
                         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
                             <Button x:Name="BtnFiltroTodos" Style="{StaticResource FiltroPill}" Tag="Ativo" Content="Todos" Margin="0,0,8,0" Click="BtnFiltroApps_Click" />
                             <Button x:Name="BtnFiltroInstalados" Style="{StaticResource FiltroPill}" Content="Instalados" Margin="0,0,8,0" Click="BtnFiltroApps_Click" />
@@ -794,16 +794,16 @@
                                         <Grid>
                                             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                                                 <Ellipse x:Name="DotBadgeNexus" Width="8" Height="8" Fill="#22C55E" Margin="0,0,7,0" VerticalAlignment="Center" />
-                                            <TextBlock x:Name="TxtBadgeNexusLS" Text="● Instalado" FontSize="11.5" FontWeight="Bold" Foreground="#1E293B" VerticalAlignment="Center" />
+                                            <TextBlock x:Name="TxtBadgeNexusLS" Text="● Instalado" FontSize="11.5" FontWeight="Bold" Foreground="{DynamicResource CorTexto}" VerticalAlignment="Center" />
                                             </StackPanel>
-                                            <TextBlock x:Name="TxtVersaoDetalheNexus" Text="v1.2.128" FontSize="11.5" FontWeight="SemiBold" Foreground="#334155" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                                            <TextBlock x:Name="TxtVersaoDetalheNexus" Text="v1.2.128" FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource CorTextoMedio}" HorizontalAlignment="Right" VerticalAlignment="Center" />
                                         </Grid>
                                     </Border>
                                 </Grid>
                             </Border>
                             <StackPanel Orientation="Horizontal" Margin="2,10,0,0" Cursor="Hand" MouseDown="AbrirDetalheNexus_MouseDown">
                                 <Border Width="24" Height="24" Margin="0,0,9,0"><Image Source="pack://application:,,,/Assets/app-pdv.png" Width="24" Height="24" RenderOptions.BitmapScalingMode="HighQuality" /></Border>
-                                <TextBlock Text="Nexus LS" FontSize="14" FontWeight="Bold" Foreground="#0F172A" VerticalAlignment="Center" />
+                                <TextBlock Text="Nexus LS" FontSize="14" FontWeight="Bold" Foreground="{DynamicResource CorTexto}" VerticalAlignment="Center" />
                             </StackPanel>
                         </StackPanel>
 
@@ -829,16 +829,16 @@
                                         <Grid>
                                             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                                                 <Ellipse Width="8" Height="8" Fill="{Binding Fill, ElementName=DotBadgeNexus}" Margin="0,0,7,0" VerticalAlignment="Center" />
-                                            <TextBlock x:Name="TxtBadgeGestao" Text="{Binding Text, ElementName=TxtBadgeNexusLS}" Foreground="#1E293B" FontSize="11.5" FontWeight="Bold" VerticalAlignment="Center" />
+                                            <TextBlock x:Name="TxtBadgeGestao" Text="{Binding Text, ElementName=TxtBadgeNexusLS}" Foreground="{DynamicResource CorTexto}" FontSize="11.5" FontWeight="Bold" VerticalAlignment="Center" />
                                             </StackPanel>
-                                            <TextBlock x:Name="TxtVersaoDetalheGestao" Text="{Binding Text, ElementName=TxtVersaoDetalheNexus}" FontSize="11.5" FontWeight="SemiBold" Foreground="#334155" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                                            <TextBlock x:Name="TxtVersaoDetalheGestao" Text="{Binding Text, ElementName=TxtVersaoDetalheNexus}" FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource CorTextoMedio}" HorizontalAlignment="Right" VerticalAlignment="Center" />
                                         </Grid>
                                     </Border>
                                 </Grid>
                             </Border>
                             <StackPanel Orientation="Horizontal" Margin="2,10,0,0" Cursor="Hand" MouseDown="AbrirDetalheGestao_MouseDown">
                                 <Border Width="24" Height="24" Margin="0,0,9,0"><Image Source="pack://application:,,,/Assets/app-gestao.png" Width="24" Height="24" RenderOptions.BitmapScalingMode="HighQuality" /></Border>
-                                <TextBlock Text="Nexus Gestão" FontSize="14" FontWeight="Bold" Foreground="#0F172A" VerticalAlignment="Center" />
+                                <TextBlock Text="Nexus Gestão" FontSize="14" FontWeight="Bold" Foreground="{DynamicResource CorTexto}" VerticalAlignment="Center" />
                             </StackPanel>
                         </StackPanel>
 
@@ -864,16 +864,16 @@
                                         <Grid>
                                             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                                                 <Ellipse x:Name="DotBadgeBarTender" Width="8" Height="8" Fill="#22C55E" Margin="0,0,7,0" VerticalAlignment="Center" />
-                                            <TextBlock x:Name="TxtBadgeBarTender" Text="● Instalado" FontSize="11.5" FontWeight="Bold" Foreground="#1E293B" VerticalAlignment="Center" />
+                                            <TextBlock x:Name="TxtBadgeBarTender" Text="● Instalado" FontSize="11.5" FontWeight="Bold" Foreground="{DynamicResource CorTexto}" VerticalAlignment="Center" />
                                             </StackPanel>
-                                            <TextBlock x:Name="TxtVersaoDetalheBarTender" Text="v1.2.128" FontSize="11.5" FontWeight="SemiBold" Foreground="#334155" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                                            <TextBlock x:Name="TxtVersaoDetalheBarTender" Text="v1.2.128" FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource CorTextoMedio}" HorizontalAlignment="Right" VerticalAlignment="Center" />
                                         </Grid>
                                     </Border>
                                 </Grid>
                             </Border>
                             <StackPanel Orientation="Horizontal" Margin="2,10,0,0" Cursor="Hand" MouseDown="AbrirDetalheBarTender_MouseDown">
                                 <Border Width="24" Height="24" Margin="0,0,9,0"><Image Source="pack://application:,,,/Assets/app-etiquetas.png" Width="24" Height="24" RenderOptions.BitmapScalingMode="HighQuality" /></Border>
-                                <TextBlock Text="Nexus Etiquetas" FontSize="14" FontWeight="Bold" Foreground="#0F172A" VerticalAlignment="Center" />
+                                <TextBlock Text="Nexus Etiquetas" FontSize="14" FontWeight="Bold" Foreground="{DynamicResource CorTexto}" VerticalAlignment="Center" />
                             </StackPanel>
                         </StackPanel>
 
@@ -899,19 +899,19 @@
                                         <Grid>
                                             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                                                 <Ellipse x:Name="DotBadgeCatalogo" Width="8" Height="8" Fill="#22C55E" Margin="0,0,7,0" VerticalAlignment="Center" />
-                                            <TextBlock x:Name="TxtBadgeCatalogo" Text="○ Não instalado" FontSize="11.5" FontWeight="Bold" Foreground="#1E293B" VerticalAlignment="Center" />
+                                            <TextBlock x:Name="TxtBadgeCatalogo" Text="○ Não instalado" FontSize="11.5" FontWeight="Bold" Foreground="{DynamicResource CorTexto}" VerticalAlignment="Center" />
                                             </StackPanel>
-                                            <TextBlock x:Name="TxtVersaoDetalheCatalogo" Text="Não instalado" FontSize="11.5" FontWeight="SemiBold" Foreground="#334155" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                                            <TextBlock x:Name="TxtVersaoDetalheCatalogo" Text="Não instalado" FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource CorTextoMedio}" HorizontalAlignment="Right" VerticalAlignment="Center" />
                                         </Grid>
                                     </Border>
-                                    <ProgressBar x:Name="PrgCatalogo" Height="4" Visibility="Collapsed" VerticalAlignment="Bottom" Foreground="#059669" Background="#E2E8F0" BorderThickness="0" />
+                                    <ProgressBar x:Name="PrgCatalogo" Height="4" Visibility="Collapsed" VerticalAlignment="Bottom" Foreground="#059669" Background="{DynamicResource CorBorda}" BorderThickness="0" />
                                 </Grid>
                             </Border>
                             <StackPanel Orientation="Horizontal" Margin="2,10,0,0" Cursor="Hand" MouseDown="AbrirDetalheCatalogo_MouseDown">
-                                <Border Width="24" Height="24" CornerRadius="6" Background="#FFFFFF" BorderBrush="#E2E8F0" BorderThickness="1" Margin="0,0,9,0">
+                                <Border Width="24" Height="24" CornerRadius="6" Background="{DynamicResource CorPainel}" BorderBrush="{DynamicResource CorBorda}" BorderThickness="1" Margin="0,0,9,0">
                                     <Path Data="{StaticResource IconeCatalogo}" Width="14" Height="14" Fill="#059669" Stretch="Uniform" HorizontalAlignment="Center" VerticalAlignment="Center" />
                                 </Border>
-                                <TextBlock Text="Nexus Catálogo" FontSize="14" FontWeight="Bold" Foreground="#0F172A" VerticalAlignment="Center" />
+                                <TextBlock Text="Nexus Catálogo" FontSize="14" FontWeight="Bold" Foreground="{DynamicResource CorTexto}" VerticalAlignment="Center" />
                             </StackPanel>
                         </StackPanel>
 
@@ -937,24 +937,24 @@
                                         <Grid>
                                             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                                                 <Ellipse x:Name="DotBadgeAlinhavo" Width="8" Height="8" Fill="#22C55E" Margin="0,0,7,0" VerticalAlignment="Center" />
-                                            <TextBlock x:Name="TxtBadgeAlinhavo" Text="● Instalado" FontSize="11.5" FontWeight="Bold" Foreground="#1E293B" VerticalAlignment="Center" />
+                                            <TextBlock x:Name="TxtBadgeAlinhavo" Text="● Instalado" FontSize="11.5" FontWeight="Bold" Foreground="{DynamicResource CorTexto}" VerticalAlignment="Center" />
                                             </StackPanel>
-                                            <TextBlock x:Name="TxtVersaoDetalheAlinhavo" Text="v0.1.0" FontSize="11.5" FontWeight="SemiBold" Foreground="#334155" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                                            <TextBlock x:Name="TxtVersaoDetalheAlinhavo" Text="v0.1.0" FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource CorTextoMedio}" HorizontalAlignment="Right" VerticalAlignment="Center" />
                                         </Grid>
                                     </Border>
-                                    <ProgressBar x:Name="PrgAlinhavo" Height="4" Visibility="Collapsed" VerticalAlignment="Bottom" Foreground="#7C3AED" Background="#E2E8F0" BorderThickness="0" />
+                                    <ProgressBar x:Name="PrgAlinhavo" Height="4" Visibility="Collapsed" VerticalAlignment="Bottom" Foreground="#7C3AED" Background="{DynamicResource CorBorda}" BorderThickness="0" />
                                 </Grid>
                             </Border>
                             <StackPanel Orientation="Horizontal" Margin="2,10,0,0" Cursor="Hand" MouseDown="AbrirDetalheAlinhavo_MouseDown">
-                                <Border Width="24" Height="24" CornerRadius="6" Background="#FFFFFF" BorderBrush="#E2E8F0" BorderThickness="1" Margin="0,0,9,0">
+                                <Border Width="24" Height="24" CornerRadius="6" Background="{DynamicResource CorPainel}" BorderBrush="{DynamicResource CorBorda}" BorderThickness="1" Margin="0,0,9,0">
                                     <Path Data="{StaticResource IconeAlinhavo}" Width="14" Height="14" Fill="#7C3AED" Stretch="Uniform" HorizontalAlignment="Center" VerticalAlignment="Center" />
                                 </Border>
-                                <TextBlock Text="Alinhavo" FontSize="14" FontWeight="Bold" Foreground="#0F172A" VerticalAlignment="Center" />
+                                <TextBlock Text="Alinhavo" FontSize="14" FontWeight="Bold" Foreground="{DynamicResource CorTexto}" VerticalAlignment="Center" />
                             </StackPanel>
                         </StackPanel>
                     </UniformGrid>
                     <Image x:Name="ImgFiltroVazio" Visibility="Collapsed" Width="96" Height="96" Margin="0,30,0,0" HorizontalAlignment="Center" RenderOptions.BitmapScalingMode="HighQuality" />
-                    <TextBlock x:Name="TxtFiltroVazio" Visibility="Collapsed" Text="" FontSize="13" Foreground="#64748B" Margin="2,10,0,0" HorizontalAlignment="Center" />
+                    <TextBlock x:Name="TxtFiltroVazio" Visibility="Collapsed" Text="" FontSize="13" Foreground="{DynamicResource CorTextoSuave}" Margin="2,10,0,0" HorizontalAlignment="Center" />
                 </StackPanel>
             </ScrollViewer>
 
@@ -986,27 +986,27 @@
                     <UniformGrid Columns="3" Margin="0,0,-16,20">
                         <Border Style="{StaticResource CardBranco}" Padding="18,16" Margin="0,0,16,0">
                             <StackPanel>
-                                <TextBlock Text="SITUAÇÃO" FontSize="10.5" FontWeight="Bold" Foreground="#64748B" />
-                                <TextBlock x:Name="TxtDetalheSituacao" Text="Instalado e pronto" FontSize="15" FontWeight="Bold" Foreground="#0F172A" Margin="0,6,0,0" />
+                                <TextBlock Text="SITUAÇÃO" FontSize="10.5" FontWeight="Bold" Foreground="{DynamicResource CorTextoSuave}" />
+                                <TextBlock x:Name="TxtDetalheSituacao" Text="Instalado e pronto" FontSize="15" FontWeight="Bold" Foreground="{DynamicResource CorTexto}" Margin="0,6,0,0" />
                             </StackPanel>
                         </Border>
                         <Border Style="{StaticResource CardBranco}" Padding="18,16" Margin="0,0,16,0">
                             <StackPanel>
-                                <TextBlock Text="VERSÃO" FontSize="10.5" FontWeight="Bold" Foreground="#64748B" />
-                                <TextBlock x:Name="TxtDetalheVersao" Text="v1.2.128" FontSize="15" FontWeight="Bold" Foreground="#0F172A" Margin="0,6,0,0" />
+                                <TextBlock Text="VERSÃO" FontSize="10.5" FontWeight="Bold" Foreground="{DynamicResource CorTextoSuave}" />
+                                <TextBlock x:Name="TxtDetalheVersao" Text="v1.2.128" FontSize="15" FontWeight="Bold" Foreground="{DynamicResource CorTexto}" Margin="0,6,0,0" />
                             </StackPanel>
                         </Border>
                         <Border Style="{StaticResource CardBranco}" Padding="18,16" Margin="0,0,16,0">
                             <StackPanel>
-                                <TextBlock Text="ATUALIZADO EM" FontSize="10.5" FontWeight="Bold" Foreground="#64748B" />
-                                <TextBlock x:Name="TxtDetalheModulo" Text="—" FontSize="15" FontWeight="Bold" Foreground="#0F172A" Margin="0,6,0,0" />
+                                <TextBlock Text="ATUALIZADO EM" FontSize="10.5" FontWeight="Bold" Foreground="{DynamicResource CorTextoSuave}" />
+                                <TextBlock x:Name="TxtDetalheModulo" Text="—" FontSize="15" FontWeight="Bold" Foreground="{DynamicResource CorTexto}" Margin="0,6,0,0" />
                             </StackPanel>
                         </Border>
                     </UniformGrid>
 
                     <Border Style="{StaticResource CardBranco}" Padding="22,18" Margin="0,0,0,20">
                         <StackPanel>
-                            <TextBlock x:Name="TxtDetalheNovidadesTitulo" Text="O que há de novo" FontSize="14.5" FontWeight="Bold" Foreground="#0F172A" Margin="0,0,0,10" />
+                            <TextBlock x:Name="TxtDetalheNovidadesTitulo" Text="O que há de novo" FontSize="14.5" FontWeight="Bold" Foreground="{DynamicResource CorTexto}" Margin="0,0,0,10" />
                             <ItemsControl x:Name="ListaDetalheNovidades">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
@@ -1016,20 +1016,20 @@
                                                 <ColumnDefinition Width="*" />
                                             </Grid.ColumnDefinitions>
                                             <Ellipse Width="6" Height="6" Fill="#2563EB" VerticalAlignment="Top" Margin="0,7,0,0" HorizontalAlignment="Left" />
-                                            <TextBlock Grid.Column="1" Text="{Binding}" FontSize="13" Foreground="#334155" TextWrapping="Wrap" LineHeight="19" />
+                                            <TextBlock Grid.Column="1" Text="{Binding}" FontSize="13" Foreground="{DynamicResource CorTextoMedio}" TextWrapping="Wrap" LineHeight="19" />
                                         </Grid>
                                     </DataTemplate>
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>
-                            <TextBlock x:Name="TxtDetalheSemNovidades" Text="Nenhuma novidade deste app na última versão." FontSize="12.5" Foreground="#64748B" Visibility="Collapsed" />
+                            <TextBlock x:Name="TxtDetalheSemNovidades" Text="Nenhuma novidade deste app na última versão." FontSize="12.5" Foreground="{DynamicResource CorTextoSuave}" Visibility="Collapsed" />
                         </StackPanel>
                     </Border>
 
                     <Border Style="{StaticResource CardBranco}" Padding="22,18">
                         <Grid>
                             <StackPanel VerticalAlignment="Center">
-                                <TextBlock Text="Opções do aplicativo" FontSize="14.5" FontWeight="Bold" Foreground="#0F172A" />
-                                <TextBlock x:Name="TxtDetalheObs" Text="Os arquivos do aplicativo são gerenciados automaticamente pelo Nexus Hub." FontSize="12.5" Foreground="#64748B" Margin="0,3,0,0" />
+                                <TextBlock Text="Opções do aplicativo" FontSize="14.5" FontWeight="Bold" Foreground="{DynamicResource CorTexto}" />
+                                <TextBlock x:Name="TxtDetalheObs" Text="Os arquivos do aplicativo são gerenciados automaticamente pelo Nexus Hub." FontSize="12.5" Foreground="{DynamicResource CorTextoSuave}" Margin="0,3,0,0" />
                             </StackPanel>
                             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
                                 <Button Style="{StaticResource BotaoSecundario}" Padding="14,7" Margin="0,0,10,0" Click="BtnDetalheAbrirPasta_Click" Content="Abrir pasta de instalação" />
@@ -1043,11 +1043,11 @@
             <!-- ==================== PÁGINA: PLUGINS (CATÁLOGO DA NUVEM) ==================== -->
             <ScrollViewer x:Name="PageCatalogo" Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Visibility="Collapsed">
                 <StackPanel Margin="28,22,28,30">
-                    <TextBlock Text="Ferramentas extras" FontSize="17" FontWeight="ExtraBold" Foreground="#0F172A" />
-                    <TextBlock Text="Plugins que a sua empresa pode instalar quando precisar. Eles aparecem aqui sozinhos quando são publicados." FontSize="12.5" Foreground="#64748B" Margin="0,3,0,16" TextWrapping="Wrap" />
+                    <TextBlock Text="Ferramentas extras" FontSize="17" FontWeight="ExtraBold" Foreground="{DynamicResource CorTexto}" />
+                    <TextBlock Text="Plugins que a sua empresa pode instalar quando precisar. Eles aparecem aqui sozinhos quando são publicados." FontSize="12.5" Foreground="{DynamicResource CorTextoSuave}" Margin="0,3,0,16" TextWrapping="Wrap" />
                     <Image x:Name="ImgCatalogoVazio" Source="pack://application:,,,/Assets/Ilustracoes/plugins.png" Visibility="Collapsed"
                            Width="96" Height="96" Margin="0,16,0,10" HorizontalAlignment="Center" RenderOptions.BitmapScalingMode="HighQuality" />
-                    <TextBlock x:Name="TxtCatalogoAviso" FontSize="13" Foreground="#64748B" TextWrapping="Wrap" Margin="0,0,0,14" />
+                    <TextBlock x:Name="TxtCatalogoAviso" FontSize="13" Foreground="{DynamicResource CorTextoSuave}" TextWrapping="Wrap" Margin="0,0,0,14" />
                     <ItemsControl x:Name="ListaCatalogo">
                         <ItemsControl.ItemsPanel>
                             <ItemsPanelTemplate>
@@ -1059,12 +1059,12 @@
                                 <Border Style="{StaticResource CardClicavel}" Cursor="Arrow" Width="330" Height="250" Padding="20" Margin="0,0,18,18">
                                     <DockPanel>
                                         <Border DockPanel.Dock="Top" Height="3" Background="{Binding Cor}" Margin="-20,-20,-20,16" CornerRadius="8,8,0,0" />
-                                        <TextBlock DockPanel.Dock="Top" Text="{Binding Nome}" FontSize="16" FontWeight="Bold" Foreground="#0F172A" TextTrimming="CharacterEllipsis" />
-                                        <TextBlock DockPanel.Dock="Top" Text="{Binding Subtitulo}" FontSize="12" Foreground="#64748B" TextTrimming="CharacterEllipsis" Margin="0,2,0,0" />
+                                        <TextBlock DockPanel.Dock="Top" Text="{Binding Nome}" FontSize="16" FontWeight="Bold" Foreground="{DynamicResource CorTexto}" TextTrimming="CharacterEllipsis" />
+                                        <TextBlock DockPanel.Dock="Top" Text="{Binding Subtitulo}" FontSize="12" Foreground="{DynamicResource CorTextoSuave}" TextTrimming="CharacterEllipsis" Margin="0,2,0,0" />
                                         <Button DockPanel.Dock="Bottom" Content="{Binding TextoBotao}" IsEnabled="{Binding Livre}" Height="40"
                                                 Style="{StaticResource BotaoHeroPrimario}" Click="BtnAppCatalogo_Click" />
-                                        <TextBlock DockPanel.Dock="Bottom" Text="{Binding Situacao}" FontSize="12" FontWeight="SemiBold" Foreground="#334155" TextTrimming="CharacterEllipsis" Margin="0,0,0,8" />
-                                        <TextBlock Text="{Binding Descricao}" FontSize="12" Foreground="#475569" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" Margin="0,10,0,8" />
+                                        <TextBlock DockPanel.Dock="Bottom" Text="{Binding Situacao}" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource CorTextoMedio}" TextTrimming="CharacterEllipsis" Margin="0,0,0,8" />
+                                        <TextBlock Text="{Binding Descricao}" FontSize="12" Foreground="{DynamicResource CorTextoMedio}" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" Margin="0,10,0,8" />
                                     </DockPanel>
                                 </Border>
                             </DataTemplate>
@@ -1111,8 +1111,8 @@
                     </Border>
 
                     <Grid Margin="0,0,0,12">
-                        <TextBlock Text="Seus aplicativos" FontSize="17" FontWeight="ExtraBold" Foreground="#0F172A" VerticalAlignment="Center" />
-                        <TextBlock Text="Verde: em dia  •  Âmbar: tem atualização  •  Cinza: não instalado" FontSize="11.5" Foreground="#64748B" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                        <TextBlock Text="Seus aplicativos" FontSize="17" FontWeight="ExtraBold" Foreground="{DynamicResource CorTexto}" VerticalAlignment="Center" />
+                        <TextBlock Text="Verde: em dia  •  Âmbar: tem atualização  •  Cinza: não instalado" FontSize="11.5" Foreground="{DynamicResource CorTextoSuave}" HorizontalAlignment="Right" VerticalAlignment="Center" />
                     </Grid>
 
                     <!-- Nexus LS -->
@@ -1127,12 +1127,12 @@
                                 </Grid.ColumnDefinitions>
                                 <Border Width="46" Height="46" Margin="0,0,14,0"><Image Source="pack://application:,,,/Assets/app-pdv.png" Width="46" Height="46" RenderOptions.BitmapScalingMode="HighQuality" /></Border>
                                 <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                                    <TextBlock Text="Nexus LS" FontSize="15" FontWeight="Bold" Foreground="#0F172A" />
-                                    <TextBlock x:Name="TxtVersaoArquivo" Text="Conferindo…" FontSize="12" Foreground="#64748B" Margin="0,2,0,0" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Text="Nexus LS" FontSize="15" FontWeight="Bold" Foreground="{DynamicResource CorTexto}" />
+                                    <TextBlock x:Name="TxtVersaoArquivo" Text="Conferindo…" FontSize="12" Foreground="{DynamicResource CorTextoSuave}" Margin="0,2,0,0" TextTrimming="CharacterEllipsis" />
                                 </StackPanel>
-                                <Border Grid.Column="2" x:Name="BrdBadgeStatusNexus" Background="#F0FDF4" BorderBrush="#BBF7D0" BorderThickness="1"
+                                <Border Grid.Column="2" x:Name="BrdBadgeStatusNexus" Background="{DynamicResource CorSucessoFundo}" BorderBrush="{DynamicResource CorSucessoBorda}" BorderThickness="1"
                                         CornerRadius="14" Padding="11,3" VerticalAlignment="Center" Margin="12,0">
-                                    <TextBlock x:Name="TxtVersaoStatus" Text="—" FontSize="12" FontWeight="Bold" Foreground="#15803D" />
+                                    <TextBlock x:Name="TxtVersaoStatus" Text="—" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource CorPositivo}" />
                                 </Border>
                                 <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center">
                                     <Button x:Name="BtnVerificarAtualizacao" Style="{StaticResource BotaoSecundario}" Padding="13,7" Content="Verificar" Click="BtnVerificarAtualizacao_Click" />
@@ -1149,21 +1149,21 @@
                                 </StackPanel>
                             </Grid>
                             <TextBox x:Name="TxtCaminhoExe" Visibility="Collapsed" />
-                            <Border x:Name="BrdNovidade" Visibility="Collapsed" Background="#EFF6FF" BorderBrush="#BFDBFE" BorderThickness="1" CornerRadius="10" Padding="16,14" Margin="60,14,0,0">
+                            <Border x:Name="BrdNovidade" Visibility="Collapsed" Background="{DynamicResource CorDestaqueFundo}" BorderBrush="{DynamicResource CorDestaqueBorda}" BorderThickness="1" CornerRadius="10" Padding="16,14" Margin="60,14,0,0">
                                 <Grid>
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="*" />
                                         <ColumnDefinition Width="Auto" />
                                     </Grid.ColumnDefinitions>
                                     <StackPanel>
-                                        <TextBlock x:Name="TxtNovidadeTitulo" Text="Nova versão disponível" FontWeight="Bold" FontSize="14" Foreground="#1E40AF" />
-                                        <TextBlock x:Name="TxtNovidadeNotas" Text="" FontSize="12.5" Margin="0,6,0,0" TextWrapping="Wrap" Foreground="#334155" LineHeight="18" />
+                                        <TextBlock x:Name="TxtNovidadeTitulo" Text="Nova versão disponível" FontWeight="Bold" FontSize="14" Foreground="{DynamicResource CorDestaqueTexto}" />
+                                        <TextBlock x:Name="TxtNovidadeNotas" Text="" FontSize="12.5" Margin="0,6,0,0" TextWrapping="Wrap" Foreground="{DynamicResource CorTextoMedio}" LineHeight="18" />
                                     </StackPanel>
                                     <Button x:Name="BtnBaixarEInstalar" Grid.Column="1" Style="{StaticResource BotaoHeroPrimario}" Padding="18,9" Margin="16,0,0,0"
                                             VerticalAlignment="Top" Click="BtnBaixarEInstalar_Click" Content="Atualizar agora" />
                                 </Grid>
                             </Border>
-                            <ProgressBar x:Name="PrgAtualizacao" Height="6" Visibility="Collapsed" Margin="60,12,0,0" Foreground="#2563EB" Background="#E2E8F0" BorderThickness="0" />
+                            <ProgressBar x:Name="PrgAtualizacao" Height="6" Visibility="Collapsed" Margin="60,12,0,0" Foreground="{DynamicResource CorPrimaria}" Background="{DynamicResource CorBorda}" BorderThickness="0" />
                         </StackPanel>
                     </Border>
 
@@ -1178,8 +1178,8 @@
                             </Grid.ColumnDefinitions>
                             <Border Width="46" Height="46" Margin="0,0,14,0"><Image Source="pack://application:,,,/Assets/app-gestao.png" Width="46" Height="46" RenderOptions.BitmapScalingMode="HighQuality" /></Border>
                             <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                                <TextBlock Text="Nexus Gestão" FontSize="15" FontWeight="Bold" Foreground="#0F172A" />
-                                <TextBlock Text="Vem junto com o Nexus LS: atualizando um, o outro já fica em dia." FontSize="12" Foreground="#64748B" Margin="0,2,0,0" TextTrimming="CharacterEllipsis" />
+                                <TextBlock Text="Nexus Gestão" FontSize="15" FontWeight="Bold" Foreground="{DynamicResource CorTexto}" />
+                                <TextBlock Text="Vem junto com o Nexus LS: atualizando um, o outro já fica em dia." FontSize="12" Foreground="{DynamicResource CorTextoSuave}" Margin="0,2,0,0" TextTrimming="CharacterEllipsis" />
                             </StackPanel>
                             <Border Grid.Column="2" Background="{Binding Background, ElementName=BrdBadgeStatusNexus}" BorderBrush="{Binding BorderBrush, ElementName=BrdBadgeStatusNexus}" BorderThickness="1"
                                     CornerRadius="14" Padding="11,3" VerticalAlignment="Center" Margin="12,0">
@@ -1211,12 +1211,12 @@
                                 </Grid.ColumnDefinitions>
                                 <Border Width="46" Height="46" Margin="0,0,14,0"><Image Source="pack://application:,,,/Assets/app-etiquetas.png" Width="46" Height="46" RenderOptions.BitmapScalingMode="HighQuality" /></Border>
                                 <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                                    <TextBlock Text="Nexus Etiquetas" FontSize="15" FontWeight="Bold" Foreground="#0F172A" />
-                                    <TextBlock x:Name="TxtVersaoBarTenderInstalada" Text="Conferindo…" FontSize="12" Foreground="#64748B" Margin="0,2,0,0" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Text="Nexus Etiquetas" FontSize="15" FontWeight="Bold" Foreground="{DynamicResource CorTexto}" />
+                                    <TextBlock x:Name="TxtVersaoBarTenderInstalada" Text="Conferindo…" FontSize="12" Foreground="{DynamicResource CorTextoSuave}" Margin="0,2,0,0" TextTrimming="CharacterEllipsis" />
                                 </StackPanel>
-                                <Border Grid.Column="2" x:Name="BrdBadgeStatusBarTender" Background="#F0FDF4" BorderBrush="#BBF7D0" BorderThickness="1"
+                                <Border Grid.Column="2" x:Name="BrdBadgeStatusBarTender" Background="{DynamicResource CorSucessoFundo}" BorderBrush="{DynamicResource CorSucessoBorda}" BorderThickness="1"
                                         CornerRadius="14" Padding="11,3" VerticalAlignment="Center" Margin="12,0">
-                                    <TextBlock x:Name="TxtStatusModuloBarTender" Text="—" FontSize="12" FontWeight="Bold" Foreground="#15803D" />
+                                    <TextBlock x:Name="TxtStatusModuloBarTender" Text="—" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource CorPositivo}" />
                                 </Border>
                                 <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center">
                                     <Button x:Name="BtnVerificarAtualizacaoBarTender" Style="{StaticResource BotaoSecundario}" Padding="13,7" Content="Verificar" Click="BtnVerificarAtualizacaoBarTender_Click" />
@@ -1233,21 +1233,21 @@
                                 </StackPanel>
                             </Grid>
                             <TextBox x:Name="TxtCaminhoBarTenderExe" Visibility="Collapsed" />
-                            <Border x:Name="BrdNovidadeBarTender" Visibility="Collapsed" Background="#FFFBEB" BorderBrush="#FDE68A" BorderThickness="1" CornerRadius="10" Padding="16,14" Margin="60,14,0,0">
+                            <Border x:Name="BrdNovidadeBarTender" Visibility="Collapsed" Background="{DynamicResource CorAvisoFundo}" BorderBrush="#FDE68A" BorderThickness="1" CornerRadius="10" Padding="16,14" Margin="60,14,0,0">
                                 <Grid>
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="*" />
                                         <ColumnDefinition Width="Auto" />
                                     </Grid.ColumnDefinitions>
                                     <StackPanel>
-                                        <TextBlock x:Name="TxtNovidadeTituloBarTender" Text="Nova versão disponível" FontWeight="Bold" FontSize="14" Foreground="#92400E" />
-                                        <TextBlock x:Name="TxtNovidadeNotasBarTender" Text="" FontSize="12.5" Margin="0,6,0,0" TextWrapping="Wrap" Foreground="#334155" LineHeight="18" />
+                                        <TextBlock x:Name="TxtNovidadeTituloBarTender" Text="Nova versão disponível" FontWeight="Bold" FontSize="14" Foreground="{DynamicResource CorAtencaoTexto}" />
+                                        <TextBlock x:Name="TxtNovidadeNotasBarTender" Text="" FontSize="12.5" Margin="0,6,0,0" TextWrapping="Wrap" Foreground="{DynamicResource CorTextoMedio}" LineHeight="18" />
                                     </StackPanel>
                                     <Button x:Name="BtnBaixarEInstalarBarTender" Grid.Column="1" Style="{StaticResource BotaoHeroPrimario}" Padding="18,9" Margin="16,0,0,0"
                                             VerticalAlignment="Top" Click="BtnBaixarEInstalarBarTender_Click" Content="Atualizar agora" />
                                 </Grid>
                             </Border>
-                            <ProgressBar x:Name="PrgAtualizacaoBarTender" Height="6" Visibility="Collapsed" Margin="60,12,0,0" Foreground="#D97706" Background="#E2E8F0" BorderThickness="0" />
+                            <ProgressBar x:Name="PrgAtualizacaoBarTender" Height="6" Visibility="Collapsed" Margin="60,12,0,0" Foreground="{DynamicResource CorAviso}" Background="{DynamicResource CorBorda}" BorderThickness="0" />
                         </StackPanel>
                     </Border>
 
@@ -1264,12 +1264,12 @@
                                 <Path Data="{StaticResource IconeCatalogo}" Width="18" Height="18" Fill="#FFFFFF" Stretch="Uniform" />
                             </Border>
                             <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                                <TextBlock Text="Nexus Catálogo" FontSize="15" FontWeight="Bold" Foreground="#0F172A" />
-                                <TextBlock x:Name="TxtAtuCatalogoSub" Text="Conferindo…" FontSize="12" Foreground="#64748B" Margin="0,2,0,0" TextTrimming="CharacterEllipsis" />
+                                <TextBlock Text="Nexus Catálogo" FontSize="15" FontWeight="Bold" Foreground="{DynamicResource CorTexto}" />
+                                <TextBlock x:Name="TxtAtuCatalogoSub" Text="Conferindo…" FontSize="12" Foreground="{DynamicResource CorTextoSuave}" Margin="0,2,0,0" TextTrimming="CharacterEllipsis" />
                             </StackPanel>
-                            <Border Grid.Column="2" x:Name="BrdSeloCatalogo" Background="#F0FDF4" BorderBrush="#BBF7D0" BorderThickness="1"
+                            <Border Grid.Column="2" x:Name="BrdSeloCatalogo" Background="{DynamicResource CorSucessoFundo}" BorderBrush="{DynamicResource CorSucessoBorda}" BorderThickness="1"
                                     CornerRadius="14" Padding="11,3" VerticalAlignment="Center" Margin="12,0">
-                                <TextBlock x:Name="TxtSeloCatalogo" Text="—" FontSize="12" FontWeight="Bold" Foreground="#15803D" />
+                                <TextBlock x:Name="TxtSeloCatalogo" Text="—" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource CorPositivo}" />
                             </Border>
                             <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center">
                                 <Button x:Name="BtnAtuCatalogoAcao" Style="{StaticResource BotaoHeroPrimario}" Padding="14,7" FontSize="12.5" Margin="0,0,8,0" Visibility="Collapsed" Content="Atualizar" Click="BtnIniciarCatalogo_Click" />
@@ -1298,12 +1298,12 @@
                                 <Path Data="{StaticResource IconeAlinhavo}" Width="18" Height="18" Fill="#FFFFFF" Stretch="Uniform" />
                             </Border>
                             <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                                <TextBlock Text="Alinhavo" FontSize="15" FontWeight="Bold" Foreground="#0F172A" />
-                                <TextBlock x:Name="TxtVersaoAlinhavoInstalada" Text="Conferindo…" FontSize="12" Foreground="#64748B" Margin="0,2,0,0" TextTrimming="CharacterEllipsis" />
+                                <TextBlock Text="Alinhavo" FontSize="15" FontWeight="Bold" Foreground="{DynamicResource CorTexto}" />
+                                <TextBlock x:Name="TxtVersaoAlinhavoInstalada" Text="Conferindo…" FontSize="12" Foreground="{DynamicResource CorTextoSuave}" Margin="0,2,0,0" TextTrimming="CharacterEllipsis" />
                             </StackPanel>
-                            <Border Grid.Column="2" x:Name="BrdSeloAlinhavo" Background="#F0FDF4" BorderBrush="#BBF7D0" BorderThickness="1"
+                            <Border Grid.Column="2" x:Name="BrdSeloAlinhavo" Background="{DynamicResource CorSucessoFundo}" BorderBrush="{DynamicResource CorSucessoBorda}" BorderThickness="1"
                                     CornerRadius="14" Padding="11,3" VerticalAlignment="Center" Margin="12,0">
-                                <TextBlock x:Name="TxtStatusModuloAlinhavo" Text="—" FontSize="12" FontWeight="Bold" Foreground="#15803D" />
+                                <TextBlock x:Name="TxtStatusModuloAlinhavo" Text="—" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource CorPositivo}" />
                             </Border>
                             <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center">
                                 <Button x:Name="BtnAtuAlinhavoAcao" Style="{StaticResource BotaoHeroPrimario}" Padding="14,7" FontSize="12.5" Margin="0,0,8,0" Visibility="Collapsed" Content="Atualizar" Click="BtnIniciarAlinhavo_Click" />
@@ -1329,11 +1329,11 @@
                             </Grid.ColumnDefinitions>
                             <Border Width="46" Height="46" Margin="0,0,14,0"><Image Source="pack://application:,,,/Assets/app-hub.png" Width="46" Height="46" RenderOptions.BitmapScalingMode="HighQuality" /></Border>
                             <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                                <TextBlock Text="Nexus Hub" FontSize="15" FontWeight="Bold" Foreground="#0F172A" />
-                                <TextBlock Text="Este aplicativo. Ele se atualiza sozinho sempre que é aberto." FontSize="12" Foreground="#64748B" Margin="0,2,0,0" TextTrimming="CharacterEllipsis" />
+                                <TextBlock Text="Nexus Hub" FontSize="15" FontWeight="Bold" Foreground="{DynamicResource CorTexto}" />
+                                <TextBlock Text="Este aplicativo. Ele se atualiza sozinho sempre que é aberto." FontSize="12" Foreground="{DynamicResource CorTextoSuave}" Margin="0,2,0,0" TextTrimming="CharacterEllipsis" />
                             </StackPanel>
-                            <Border Grid.Column="2" Background="#F1F5F9" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="14" Padding="11,3" VerticalAlignment="Center" Margin="12,0,0,0">
-                                <TextBlock x:Name="TxtSeloHub" Text="—" FontSize="12" FontWeight="Bold" Foreground="#334155" />
+                            <Border Grid.Column="2" Background="{DynamicResource CorHover}" BorderBrush="{DynamicResource CorBorda}" BorderThickness="1" CornerRadius="14" Padding="11,3" VerticalAlignment="Center" Margin="12,0,0,0">
+                                <TextBlock x:Name="TxtSeloHub" Text="—" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource CorTextoMedio}" />
                             </Border>
                         </Grid>
                     </Border>
@@ -1341,9 +1341,9 @@
                     <!-- Novidades da última versão publicada -->
                     <StackPanel x:Name="PnlNotasAtualizacoes" Visibility="Collapsed" Margin="0,14,0,0">
                         <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
-                            <TextBlock Text="O que veio na última versão" FontSize="17" FontWeight="ExtraBold" Foreground="#0F172A" VerticalAlignment="Center" />
-                            <Border Background="#EFF6FF" CornerRadius="10" Padding="9,2" Margin="10,0,0,0" VerticalAlignment="Center">
-                                <TextBlock Text="{Binding Text, ElementName=TxtNotasVersao}" FontSize="11" FontWeight="Bold" Foreground="#1E40AF" />
+                            <TextBlock Text="O que veio na última versão" FontSize="17" FontWeight="ExtraBold" Foreground="{DynamicResource CorTexto}" VerticalAlignment="Center" />
+                            <Border Background="{DynamicResource CorDestaqueFundo}" CornerRadius="10" Padding="9,2" Margin="10,0,0,0" VerticalAlignment="Center">
+                                <TextBlock Text="{Binding Text, ElementName=TxtNotasVersao}" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource CorDestaqueTexto}" />
                             </Border>
                         </StackPanel>
                         <Border Style="{StaticResource CardBranco}" Padding="20,8">
@@ -1359,8 +1359,8 @@
                                             <Border Width="30" Height="30" CornerRadius="8" Background="{Binding Fundo}" Margin="0,0,12,0" VerticalAlignment="Top">
                                                 <Path Data="{Binding Icone}" Width="13" Height="13" Fill="#FFFFFF" Stretch="Uniform" />
                                             </Border>
-                                            <TextBlock Grid.Column="1" Text="{Binding App}" FontSize="13" FontWeight="Bold" Foreground="#0F172A" VerticalAlignment="Top" Margin="0,6,0,0" />
-                                            <TextBlock Grid.Column="2" Text="{Binding Texto}" FontSize="13" Foreground="#334155" TextWrapping="Wrap" LineHeight="19" Margin="0,5,0,0" />
+                                            <TextBlock Grid.Column="1" Text="{Binding App}" FontSize="13" FontWeight="Bold" Foreground="{DynamicResource CorTexto}" VerticalAlignment="Top" Margin="0,6,0,0" />
+                                            <TextBlock Grid.Column="2" Text="{Binding Texto}" FontSize="13" Foreground="{DynamicResource CorTextoMedio}" TextWrapping="Wrap" LineHeight="19" Margin="0,5,0,0" />
                                         </Grid>
                                     </DataTemplate>
                                 </ItemsControl.ItemTemplate>
@@ -1383,10 +1383,10 @@
                                 <ColumnDefinition Width="300" />
                             </Grid.ColumnDefinitions>
                             <StackPanel VerticalAlignment="Center" Margin="0,0,24,0">
-                                <Border Background="#FFFFFF" CornerRadius="14" Padding="12,5" HorizontalAlignment="Left" Margin="0,0,0,14">
+                                <Border Background="{DynamicResource CorPainel}" CornerRadius="14" Padding="12,5" HorizontalAlignment="Left" Margin="0,0,0,14">
                                     <StackPanel Orientation="Horizontal">
                                         <Ellipse x:Name="DotLicencaStatus" Width="9" Height="9" Fill="#22C55E" Margin="0,0,8,0" VerticalAlignment="Center" />
-                                        <TextBlock x:Name="TxtLicencaStatus" Text="Conferindo…" FontSize="12.5" FontWeight="Bold" Foreground="#0F172A" VerticalAlignment="Center" />
+                                        <TextBlock x:Name="TxtLicencaStatus" Text="Conferindo…" FontSize="12.5" FontWeight="Bold" Foreground="{DynamicResource CorTexto}" VerticalAlignment="Center" />
                                     </StackPanel>
                                 </Border>
                                 <TextBlock Text="{Binding Text, ElementName=TxtLicencaEmpresa}" FontSize="28" FontWeight="ExtraBold" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" />
@@ -1407,59 +1407,59 @@
                     </Border>
 
                     <!-- Dados da licença -->
-                    <TextBlock Text="Dados da licença" FontSize="17" FontWeight="ExtraBold" Foreground="#0F172A" Margin="0,0,0,12" />
+                    <TextBlock Text="Dados da licença" FontSize="17" FontWeight="ExtraBold" Foreground="{DynamicResource CorTexto}" Margin="0,0,0,12" />
                     <UniformGrid Columns="3" Margin="0,0,-14,8">
                         <Border Style="{StaticResource CardBranco}" Padding="16,14" Margin="0,0,14,14">
                             <StackPanel Orientation="Horizontal">
-                                <Border Width="38" Height="38" CornerRadius="10" Background="#EFF6FF" Margin="0,0,12,0"><Path Data="{StaticResource IconeEmpresa}" Width="16" Height="16" Fill="#2563EB" Stretch="Uniform" /></Border>
+                                <Border Width="38" Height="38" CornerRadius="10" Background="{DynamicResource CorDestaqueFundo}" Margin="0,0,12,0"><Path Data="{StaticResource IconeEmpresa}" Width="16" Height="16" Fill="#2563EB" Stretch="Uniform" /></Border>
                                 <StackPanel VerticalAlignment="Center">
-                                    <TextBlock Text="EMPRESA" FontSize="10.5" FontWeight="Bold" Foreground="#64748B" />
-                                    <TextBlock x:Name="TxtLicencaEmpresa" Text="—" FontSize="14" FontWeight="Bold" Foreground="#0F172A" Margin="0,3,0,0" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Text="EMPRESA" FontSize="10.5" FontWeight="Bold" Foreground="{DynamicResource CorTextoSuave}" />
+                                    <TextBlock x:Name="TxtLicencaEmpresa" Text="—" FontSize="14" FontWeight="Bold" Foreground="{DynamicResource CorTexto}" Margin="0,3,0,0" TextTrimming="CharacterEllipsis" />
                                 </StackPanel>
                             </StackPanel>
                         </Border>
                         <Border Style="{StaticResource CardBranco}" Padding="16,14" Margin="0,0,14,14">
                             <StackPanel Orientation="Horizontal">
-                                <Border Width="38" Height="38" CornerRadius="10" Background="#EFF6FF" Margin="0,0,12,0"><Path Data="{StaticResource IconeInfo}" Width="16" Height="16" Fill="#2563EB" Stretch="Uniform" /></Border>
+                                <Border Width="38" Height="38" CornerRadius="10" Background="{DynamicResource CorDestaqueFundo}" Margin="0,0,12,0"><Path Data="{StaticResource IconeInfo}" Width="16" Height="16" Fill="#2563EB" Stretch="Uniform" /></Border>
                                 <StackPanel VerticalAlignment="Center">
-                                    <TextBlock Text="CLIENTE RESPONSÁVEL" FontSize="10.5" FontWeight="Bold" Foreground="#64748B" />
-                                    <TextBlock x:Name="TxtLicencaCliente" Text="—" FontSize="14" FontWeight="Bold" Foreground="#0F172A" Margin="0,3,0,0" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Text="CLIENTE RESPONSÁVEL" FontSize="10.5" FontWeight="Bold" Foreground="{DynamicResource CorTextoSuave}" />
+                                    <TextBlock x:Name="TxtLicencaCliente" Text="—" FontSize="14" FontWeight="Bold" Foreground="{DynamicResource CorTexto}" Margin="0,3,0,0" TextTrimming="CharacterEllipsis" />
                                 </StackPanel>
                             </StackPanel>
                         </Border>
                         <Border Style="{StaticResource CardBranco}" Padding="16,14" Margin="0,0,14,14">
                             <StackPanel Orientation="Horizontal">
-                                <Border Width="38" Height="38" CornerRadius="10" Background="#EFF6FF" Margin="0,0,12,0"><Path Data="{StaticResource IconeCertificado}" Width="16" Height="16" Fill="#2563EB" Stretch="Uniform" /></Border>
+                                <Border Width="38" Height="38" CornerRadius="10" Background="{DynamicResource CorDestaqueFundo}" Margin="0,0,12,0"><Path Data="{StaticResource IconeCertificado}" Width="16" Height="16" Fill="#2563EB" Stretch="Uniform" /></Border>
                                 <StackPanel VerticalAlignment="Center">
-                                    <TextBlock Text="PLANO" FontSize="10.5" FontWeight="Bold" Foreground="#64748B" />
-                                    <TextBlock x:Name="TxtLicencaPlano" Text="—" FontSize="14" FontWeight="Bold" Foreground="#0F172A" Margin="0,3,0,0" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Text="PLANO" FontSize="10.5" FontWeight="Bold" Foreground="{DynamicResource CorTextoSuave}" />
+                                    <TextBlock x:Name="TxtLicencaPlano" Text="—" FontSize="14" FontWeight="Bold" Foreground="{DynamicResource CorTexto}" Margin="0,3,0,0" TextTrimming="CharacterEllipsis" />
                                 </StackPanel>
                             </StackPanel>
                         </Border>
                         <Border Style="{StaticResource CardBranco}" Padding="16,14" Margin="0,0,14,14">
                             <StackPanel Orientation="Horizontal">
-                                <Border Width="38" Height="38" CornerRadius="10" Background="#EFF6FF" Margin="0,0,12,0"><Path Data="{StaticResource IconeCheck}" Width="16" Height="16" Fill="#2563EB" Stretch="Uniform" /></Border>
+                                <Border Width="38" Height="38" CornerRadius="10" Background="{DynamicResource CorDestaqueFundo}" Margin="0,0,12,0"><Path Data="{StaticResource IconeCheck}" Width="16" Height="16" Fill="#2563EB" Stretch="Uniform" /></Border>
                                 <StackPanel VerticalAlignment="Center">
-                                    <TextBlock Text="VALIDADE" FontSize="10.5" FontWeight="Bold" Foreground="#64748B" />
-                                    <TextBlock x:Name="TxtLicencaValidade" Text="—" FontSize="14" FontWeight="Bold" Foreground="#0F172A" Margin="0,3,0,0" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Text="VALIDADE" FontSize="10.5" FontWeight="Bold" Foreground="{DynamicResource CorTextoSuave}" />
+                                    <TextBlock x:Name="TxtLicencaValidade" Text="—" FontSize="14" FontWeight="Bold" Foreground="{DynamicResource CorTexto}" Margin="0,3,0,0" TextTrimming="CharacterEllipsis" />
                                 </StackPanel>
                             </StackPanel>
                         </Border>
                         <Border Style="{StaticResource CardBranco}" Padding="16,14" Margin="0,0,14,14">
                             <StackPanel Orientation="Horizontal">
-                                <Border Width="38" Height="38" CornerRadius="10" Background="#EFF6FF" Margin="0,0,12,0"><Path Data="{StaticResource IconeTerminal}" Width="16" Height="16" Fill="#2563EB" Stretch="Uniform" /></Border>
+                                <Border Width="38" Height="38" CornerRadius="10" Background="{DynamicResource CorDestaqueFundo}" Margin="0,0,12,0"><Path Data="{StaticResource IconeTerminal}" Width="16" Height="16" Fill="#2563EB" Stretch="Uniform" /></Border>
                                 <StackPanel VerticalAlignment="Center">
-                                    <TextBlock Text="COMPUTADORES" FontSize="10.5" FontWeight="Bold" Foreground="#64748B" />
-                                    <TextBlock x:Name="TxtLicencaDispositivos" Text="—" FontSize="14" FontWeight="Bold" Foreground="#0F172A" Margin="0,3,0,0" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Text="COMPUTADORES" FontSize="10.5" FontWeight="Bold" Foreground="{DynamicResource CorTextoSuave}" />
+                                    <TextBlock x:Name="TxtLicencaDispositivos" Text="—" FontSize="14" FontWeight="Bold" Foreground="{DynamicResource CorTexto}" Margin="0,3,0,0" TextTrimming="CharacterEllipsis" />
                                 </StackPanel>
                             </StackPanel>
                         </Border>
                         <Border Style="{StaticResource CardBranco}" Padding="16,14" Margin="0,0,14,14">
                             <StackPanel Orientation="Horizontal">
-                                <Border Width="38" Height="38" CornerRadius="10" Background="#EFF6FF" Margin="0,0,12,0"><Path Data="{StaticResource IconeNuvem}" Width="16" Height="16" Fill="#2563EB" Stretch="Uniform" /></Border>
+                                <Border Width="38" Height="38" CornerRadius="10" Background="{DynamicResource CorDestaqueFundo}" Margin="0,0,12,0"><Path Data="{StaticResource IconeNuvem}" Width="16" Height="16" Fill="#2563EB" Stretch="Uniform" /></Border>
                                 <StackPanel VerticalAlignment="Center">
-                                    <TextBlock Text="ÚLTIMA VERIFICAÇÃO" FontSize="10.5" FontWeight="Bold" Foreground="#64748B" />
-                                    <TextBlock x:Name="TxtLicencaVerificacao" Text="—" FontSize="14" FontWeight="Bold" Foreground="#0F172A" Margin="0,3,0,0" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Text="ÚLTIMA VERIFICAÇÃO" FontSize="10.5" FontWeight="Bold" Foreground="{DynamicResource CorTextoSuave}" />
+                                    <TextBlock x:Name="TxtLicencaVerificacao" Text="—" FontSize="14" FontWeight="Bold" Foreground="{DynamicResource CorTexto}" Margin="0,3,0,0" TextTrimming="CharacterEllipsis" />
                                 </StackPanel>
                             </StackPanel>
                         </Border>
@@ -1473,26 +1473,26 @@
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
-                            <Border Width="44" Height="44" CornerRadius="12" Background="#0D1526" Margin="0,0,14,0">
+                            <Border Width="44" Height="44" CornerRadius="12" Background="{DynamicResource CorMenuLateral}" Margin="0,0,14,0">
                                 <Path Data="{StaticResource IconeEscudo}" Width="18" Height="18" Fill="#FFFFFF" Stretch="Uniform" />
                             </Border>
                             <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                                <TextBlock Text="Código deste computador (HWID)" FontSize="12" FontWeight="SemiBold" Foreground="#64748B" />
+                                <TextBlock Text="Código deste computador (HWID)" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource CorTextoSuave}" />
                                 <StackPanel Orientation="Horizontal" Margin="0,3,0,0">
-                                    <TextBlock x:Name="TxtCodigoMaquina" Text="Carregando..." FontFamily="Consolas" FontSize="17" FontWeight="Bold" Foreground="#0F172A" />
-                                    <TextBlock x:Name="TxtNomeComputador" Text=" • Terminal" FontSize="12" Foreground="#64748B" VerticalAlignment="Center" Margin="8,0,0,0" />
+                                    <TextBlock x:Name="TxtCodigoMaquina" Text="Carregando..." FontFamily="Consolas" FontSize="17" FontWeight="Bold" Foreground="{DynamicResource CorTexto}" />
+                                    <TextBlock x:Name="TxtNomeComputador" Text=" • Terminal" FontSize="12" Foreground="{DynamicResource CorTextoSuave}" VerticalAlignment="Center" Margin="8,0,0,0" />
                                 </StackPanel>
                             </StackPanel>
                             <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
                                 <Button x:Name="BtnCopiarHwid" Style="{StaticResource BotaoSecundario}" Padding="14,8" Margin="0,0,8,0" Click="BtnCopiarHwid_Click">
                                     <StackPanel Orientation="Horizontal">
-                                        <Path Data="{StaticResource IconeCopiar}" Width="13" Height="13" Fill="#334155" Stretch="Uniform" Margin="0,0,6,0" VerticalAlignment="Center" />
+                                        <Path Data="{StaticResource IconeCopiar}" Width="13" Height="13" Fill="{DynamicResource CorTextoMedio}" Stretch="Uniform" Margin="0,0,6,0" VerticalAlignment="Center" />
                                         <TextBlock Text="Copiar código" VerticalAlignment="Center" />
                                     </StackPanel>
                                 </Button>
                                 <Button x:Name="BtnCopiarDadosLicenca" Style="{StaticResource BotaoSecundario}" Padding="14,8" Click="BtnCopiarDadosLicenca_Click">
                                     <StackPanel Orientation="Horizontal">
-                                        <Path Data="{StaticResource IconeChave}" Width="13" Height="13" Fill="#334155" Stretch="Uniform" Margin="0,0,6,0" VerticalAlignment="Center" />
+                                        <Path Data="{StaticResource IconeChave}" Width="13" Height="13" Fill="{DynamicResource CorTextoMedio}" Stretch="Uniform" Margin="0,0,6,0" VerticalAlignment="Center" />
                                         <TextBlock Text="Copiar dados da licença" VerticalAlignment="Center" />
                                     </StackPanel>
                                 </Button>
@@ -1503,8 +1503,8 @@
                     <!-- Chave e ações -->
                     <Border Style="{StaticResource CardBranco}" Padding="22,20">
                         <StackPanel>
-                            <TextBlock Text="Chave da licença" FontSize="15" FontWeight="Bold" Foreground="#0F172A" />
-                            <TextBlock Text="Cole a chave recebida (ex.: NEXUS-XXXX-XXXX-XXXX) para ativar ou trocar a licença deste computador." FontSize="12.5" Foreground="#64748B" Margin="0,3,0,14" TextWrapping="Wrap" />
+                            <TextBlock Text="Chave da licença" FontSize="15" FontWeight="Bold" Foreground="{DynamicResource CorTexto}" />
+                            <TextBlock Text="Cole a chave recebida (ex.: NEXUS-XXXX-XXXX-XXXX) para ativar ou trocar a licença deste computador." FontSize="12.5" Foreground="{DynamicResource CorTextoSuave}" Margin="0,3,0,14" TextWrapping="Wrap" />
                             <Grid Margin="0,0,0,14">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*" />
@@ -1512,10 +1512,10 @@
                                     <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
                                 <TextBox x:Name="TxtChaveLicenca" FontFamily="Consolas" FontSize="15" FontWeight="Bold"
-                                         CharacterCasing="Upper" MaxLength="64" VerticalContentAlignment="Center" Padding="12,9" Background="#F8FAFC" BorderBrush="#CBD5E1" />
+                                         CharacterCasing="Upper" MaxLength="64" VerticalContentAlignment="Center" Padding="12,9" Background="{DynamicResource CorFundo}" BorderBrush="{DynamicResource CorBordaCampo}" />
                                 <Button Grid.Column="1" Style="{StaticResource BotaoSecundario}" Padding="14,9" Margin="10,0,0,0" Click="BtnColarChave_Click">
                                     <StackPanel Orientation="Horizontal">
-                                        <Path Data="{StaticResource IconeColar}" Width="13" Height="13" Fill="#334155" Stretch="Uniform" Margin="0,0,6,0" VerticalAlignment="Center" />
+                                        <Path Data="{StaticResource IconeColar}" Width="13" Height="13" Fill="{DynamicResource CorTextoMedio}" Stretch="Uniform" Margin="0,0,6,0" VerticalAlignment="Center" />
                                         <TextBlock Text="Colar" VerticalAlignment="Center" />
                                     </StackPanel>
                                 </Button>
@@ -1527,29 +1527,29 @@
                                 </Button>
                             </Grid>
                             <TextBlock x:Name="TxtResultadoLicenca" Text="" TextWrapping="Wrap" FontWeight="SemiBold" Margin="0,0,0,12" />
-                            <Border Height="1" Background="#E2E8F0" Margin="0,0,0,14" />
+                            <Border Height="1" Background="{DynamicResource CorBorda}" Margin="0,0,0,14" />
                             <Grid>
                                 <WrapPanel>
                                     <Button x:Name="BtnConsultarChave" Style="{StaticResource BotaoSecundario}" Margin="0,0,8,0" Padding="14,8" Click="BtnConsultarChave_Click">
                                         <StackPanel Orientation="Horizontal">
-                                            <Path Data="{StaticResource IconeInfo}" Width="13" Height="13" Fill="#334155" Stretch="Uniform" Margin="0,0,6,0" VerticalAlignment="Center" />
+                                            <Path Data="{StaticResource IconeInfo}" Width="13" Height="13" Fill="{DynamicResource CorTextoMedio}" Stretch="Uniform" Margin="0,0,6,0" VerticalAlignment="Center" />
                                             <TextBlock Text="Consultar chave" VerticalAlignment="Center" />
                                         </StackPanel>
                                     </Button>
                                     <Button x:Name="BtnTestarConexao" Style="{StaticResource BotaoSecundario}" Margin="0,0,8,0" Padding="14,8" Click="BtnTestarConexao_Click">
                                         <StackPanel Orientation="Horizontal">
-                                            <Path Data="{StaticResource IconeNuvem}" Width="13" Height="13" Fill="#334155" Stretch="Uniform" Margin="0,0,6,0" VerticalAlignment="Center" />
+                                            <Path Data="{StaticResource IconeNuvem}" Width="13" Height="13" Fill="{DynamicResource CorTextoMedio}" Stretch="Uniform" Margin="0,0,6,0" VerticalAlignment="Center" />
                                             <TextBlock Text="Testar conexão" VerticalAlignment="Center" />
                                         </StackPanel>
                                     </Button>
                                     <Button x:Name="BtnRevalidarLicenca" Style="{StaticResource BotaoSecundario}" Margin="0,0,8,0" Padding="14,8" Click="BtnRevalidarLicenca_Click">
                                         <StackPanel Orientation="Horizontal">
-                                            <Path Data="{StaticResource IconeAtualizar}" Width="13" Height="13" Fill="#334155" Stretch="Uniform" Margin="0,0,6,0" VerticalAlignment="Center" />
+                                            <Path Data="{StaticResource IconeAtualizar}" Width="13" Height="13" Fill="{DynamicResource CorTextoMedio}" Stretch="Uniform" Margin="0,0,6,0" VerticalAlignment="Center" />
                                             <TextBlock Text="Sincronizar situação" VerticalAlignment="Center" />
                                         </StackPanel>
                                     </Button>
                                 </WrapPanel>
-                                <Button x:Name="BtnRemoverLicenca" Style="{StaticResource BotaoSecundario}" Foreground="#B91C1C" HorizontalAlignment="Right" Padding="14,8" Click="BtnRemoverLicenca_Click">
+                                <Button x:Name="BtnRemoverLicenca" Style="{StaticResource BotaoSecundario}" Foreground="{DynamicResource CorNegativo}" HorizontalAlignment="Right" Padding="14,8" Click="BtnRemoverLicenca_Click">
                                     <StackPanel Orientation="Horizontal">
                                         <Path Data="{StaticResource IconeErro}" Width="13" Height="13" Fill="#B91C1C" Stretch="Uniform" Margin="0,0,6,0" VerticalAlignment="Center" />
                                         <TextBlock Text="Desvincular deste computador" VerticalAlignment="Center" />
@@ -1609,7 +1609,7 @@
                         </Grid>
                     </Border>
 
-                    <TextBlock Text="Conexão e licença" FontSize="17" FontWeight="ExtraBold" Foreground="#0F172A" Margin="0,0,0,12" />
+                    <TextBlock Text="Conexão e licença" FontSize="17" FontWeight="ExtraBold" Foreground="{DynamicResource CorTexto}" Margin="0,0,0,12" />
                     <UniformGrid Columns="2" Margin="0,0,-14,8">
                         <Border Style="{StaticResource CardBranco}" Padding="16,14" Margin="0,0,14,14">
                             <Grid>
@@ -1618,15 +1618,15 @@
                                     <ColumnDefinition Width="*" />
                                     <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
-                                <Border Width="40" Height="40" CornerRadius="10" Background="#EFF6FF" Margin="0,0,12,0">
+                                <Border Width="40" Height="40" CornerRadius="10" Background="{DynamicResource CorDestaqueFundo}" Margin="0,0,12,0">
                                     <Path Data="{StaticResource IconeNuvem}" Width="17" Height="17" Fill="#2563EB" Stretch="Uniform" />
                                 </Border>
                                 <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                                    <TextBlock Text="Conexão com a internet" FontSize="13.5" FontWeight="Bold" Foreground="#0F172A" TextTrimming="CharacterEllipsis" />
-                                    <TextBlock x:Name="TxtDiagInternetDesc" Text="Acesso à rede e resolução de nomes (DNS)" FontSize="11.5" Foreground="#64748B" Margin="0,2,0,0" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Text="Conexão com a internet" FontSize="13.5" FontWeight="Bold" Foreground="{DynamicResource CorTexto}" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock x:Name="TxtDiagInternetDesc" Text="Acesso à rede e resolução de nomes (DNS)" FontSize="11.5" Foreground="{DynamicResource CorTextoSuave}" Margin="0,2,0,0" TextTrimming="CharacterEllipsis" />
                                 </StackPanel>
-                                <Border Grid.Column="2" x:Name="BrdDiagInternet" Background="#F1F5F9" BorderThickness="0" CornerRadius="12" Padding="10,3" VerticalAlignment="Center" Margin="10,0,0,0">
-                                    <TextBlock x:Name="TxtDiagInternetStatus" Text="Não verificado" FontSize="11.5" FontWeight="Bold" Foreground="#475569" />
+                                <Border Grid.Column="2" x:Name="BrdDiagInternet" Background="{DynamicResource CorHover}" BorderThickness="0" CornerRadius="12" Padding="10,3" VerticalAlignment="Center" Margin="10,0,0,0">
+                                    <TextBlock x:Name="TxtDiagInternetStatus" Text="Não verificado" FontSize="11.5" FontWeight="Bold" Foreground="{DynamicResource CorTextoMedio}" />
                                 </Border>
                             </Grid>
                         </Border>
@@ -1637,15 +1637,15 @@
                                     <ColumnDefinition Width="*" />
                                     <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
-                                <Border Width="40" Height="40" CornerRadius="10" Background="#FFFBEB" Margin="0,0,12,0">
+                                <Border Width="40" Height="40" CornerRadius="10" Background="{DynamicResource CorAvisoFundo}" Margin="0,0,12,0">
                                     <Path Data="{StaticResource IconeTerminal}" Width="17" Height="17" Fill="#D97706" Stretch="Uniform" />
                                 </Border>
                                 <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                                    <TextBlock Text="Servidor central (Firebase)" FontSize="13.5" FontWeight="Bold" Foreground="#0F172A" TextTrimming="CharacterEllipsis" />
-                                    <TextBlock x:Name="TxtDiagFirebaseDesc" Text="Banco na nuvem e funções do projeto nexus-ls" FontSize="11.5" Foreground="#64748B" Margin="0,2,0,0" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Text="Servidor central (Firebase)" FontSize="13.5" FontWeight="Bold" Foreground="{DynamicResource CorTexto}" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock x:Name="TxtDiagFirebaseDesc" Text="Banco na nuvem e funções do projeto nexus-ls" FontSize="11.5" Foreground="{DynamicResource CorTextoSuave}" Margin="0,2,0,0" TextTrimming="CharacterEllipsis" />
                                 </StackPanel>
-                                <Border Grid.Column="2" x:Name="BrdDiagFirebase" Background="#F1F5F9" BorderThickness="0" CornerRadius="12" Padding="10,3" VerticalAlignment="Center" Margin="10,0,0,0">
-                                    <TextBlock x:Name="TxtDiagFirebaseStatus" Text="Não verificado" FontSize="11.5" FontWeight="Bold" Foreground="#475569" />
+                                <Border Grid.Column="2" x:Name="BrdDiagFirebase" Background="{DynamicResource CorHover}" BorderThickness="0" CornerRadius="12" Padding="10,3" VerticalAlignment="Center" Margin="10,0,0,0">
+                                    <TextBlock x:Name="TxtDiagFirebaseStatus" Text="Não verificado" FontSize="11.5" FontWeight="Bold" Foreground="{DynamicResource CorTextoMedio}" />
                                 </Border>
                             </Grid>
                         </Border>
@@ -1656,15 +1656,15 @@
                                     <ColumnDefinition Width="*" />
                                     <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
-                                <Border Width="40" Height="40" CornerRadius="10" Background="#F0FDF4" Margin="0,0,12,0">
+                                <Border Width="40" Height="40" CornerRadius="10" Background="{DynamicResource CorSucessoFundo}" Margin="0,0,12,0">
                                     <Path Data="{StaticResource IconeChave}" Width="17" Height="17" Fill="#16A34A" Stretch="Uniform" />
                                 </Border>
                                 <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                                    <TextBlock Text="Licença comercial" FontSize="13.5" FontWeight="Bold" Foreground="#0F172A" TextTrimming="CharacterEllipsis" />
-                                    <TextBlock x:Name="TxtDiagLicencaDesc" Text="Assinatura local e código deste computador" FontSize="11.5" Foreground="#64748B" Margin="0,2,0,0" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Text="Licença comercial" FontSize="13.5" FontWeight="Bold" Foreground="{DynamicResource CorTexto}" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock x:Name="TxtDiagLicencaDesc" Text="Assinatura local e código deste computador" FontSize="11.5" Foreground="{DynamicResource CorTextoSuave}" Margin="0,2,0,0" TextTrimming="CharacterEllipsis" />
                                 </StackPanel>
-                                <Border Grid.Column="2" x:Name="BrdDiagLicenca" Background="#F1F5F9" BorderThickness="0" CornerRadius="12" Padding="10,3" VerticalAlignment="Center" Margin="10,0,0,0">
-                                    <TextBlock x:Name="TxtDiagLicencaStatus" Text="Não verificado" FontSize="11.5" FontWeight="Bold" Foreground="#475569" />
+                                <Border Grid.Column="2" x:Name="BrdDiagLicenca" Background="{DynamicResource CorHover}" BorderThickness="0" CornerRadius="12" Padding="10,3" VerticalAlignment="Center" Margin="10,0,0,0">
+                                    <TextBlock x:Name="TxtDiagLicencaStatus" Text="Não verificado" FontSize="11.5" FontWeight="Bold" Foreground="{DynamicResource CorTextoMedio}" />
                                 </Border>
                             </Grid>
                         </Border>
@@ -1679,17 +1679,17 @@
                                     <Path Data="{StaticResource IconeAtualizar}" Width="17" Height="17" Fill="#0284C7" Stretch="Uniform" />
                                 </Border>
                                 <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                                    <TextBlock Text="Servidor de atualizações" FontSize="13.5" FontWeight="Bold" Foreground="#0F172A" TextTrimming="CharacterEllipsis" />
-                                    <TextBlock x:Name="TxtDiagUpdatesDesc" Text="Comunicação com a distribuição de versões" FontSize="11.5" Foreground="#64748B" Margin="0,2,0,0" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Text="Servidor de atualizações" FontSize="13.5" FontWeight="Bold" Foreground="{DynamicResource CorTexto}" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock x:Name="TxtDiagUpdatesDesc" Text="Comunicação com a distribuição de versões" FontSize="11.5" Foreground="{DynamicResource CorTextoSuave}" Margin="0,2,0,0" TextTrimming="CharacterEllipsis" />
                                 </StackPanel>
-                                <Border Grid.Column="2" x:Name="BrdDiagUpdates" Background="#F1F5F9" BorderThickness="0" CornerRadius="12" Padding="10,3" VerticalAlignment="Center" Margin="10,0,0,0">
-                                    <TextBlock x:Name="TxtDiagUpdatesStatus" Text="Não verificado" FontSize="11.5" FontWeight="Bold" Foreground="#475569" />
+                                <Border Grid.Column="2" x:Name="BrdDiagUpdates" Background="{DynamicResource CorHover}" BorderThickness="0" CornerRadius="12" Padding="10,3" VerticalAlignment="Center" Margin="10,0,0,0">
+                                    <TextBlock x:Name="TxtDiagUpdatesStatus" Text="Não verificado" FontSize="11.5" FontWeight="Bold" Foreground="{DynamicResource CorTextoMedio}" />
                                 </Border>
                             </Grid>
                         </Border>
                     </UniformGrid>
 
-                    <TextBlock Text="Aplicativos" FontSize="17" FontWeight="ExtraBold" Foreground="#0F172A" Margin="0,0,0,12" />
+                    <TextBlock Text="Aplicativos" FontSize="17" FontWeight="ExtraBold" Foreground="{DynamicResource CorTexto}" Margin="0,0,0,12" />
                     <UniformGrid Columns="2" Margin="0,0,-14,8">
                         <Border Style="{StaticResource CardBranco}" Padding="16,14" Margin="0,0,14,14">
                             <Grid>
@@ -1700,11 +1700,11 @@
                                 </Grid.ColumnDefinitions>
                                 <Border Width="40" Height="40" Margin="0,0,12,0"><Image Source="pack://application:,,,/Assets/app-pdv.png" Width="40" Height="40" RenderOptions.BitmapScalingMode="HighQuality" /></Border>
                                 <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                                    <TextBlock Text="Nexus LS e Nexus Gestão" FontSize="13.5" FontWeight="Bold" Foreground="#0F172A" TextTrimming="CharacterEllipsis" />
-                                    <TextBlock x:Name="TxtDiagNexusDesc" Text="Executável NexusLS.exe localizado" FontSize="11.5" Foreground="#64748B" Margin="0,2,0,0" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Text="Nexus LS e Nexus Gestão" FontSize="13.5" FontWeight="Bold" Foreground="{DynamicResource CorTexto}" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock x:Name="TxtDiagNexusDesc" Text="Executável NexusLS.exe localizado" FontSize="11.5" Foreground="{DynamicResource CorTextoSuave}" Margin="0,2,0,0" TextTrimming="CharacterEllipsis" />
                                 </StackPanel>
-                                <Border Grid.Column="2" x:Name="BrdDiagNexus" Background="#F1F5F9" BorderThickness="0" CornerRadius="12" Padding="10,3" VerticalAlignment="Center" Margin="10,0,0,0">
-                                    <TextBlock x:Name="TxtDiagNexusStatus" Text="Não verificado" FontSize="11.5" FontWeight="Bold" Foreground="#475569" />
+                                <Border Grid.Column="2" x:Name="BrdDiagNexus" Background="{DynamicResource CorHover}" BorderThickness="0" CornerRadius="12" Padding="10,3" VerticalAlignment="Center" Margin="10,0,0,0">
+                                    <TextBlock x:Name="TxtDiagNexusStatus" Text="Não verificado" FontSize="11.5" FontWeight="Bold" Foreground="{DynamicResource CorTextoMedio}" />
                                 </Border>
                             </Grid>
                         </Border>
@@ -1717,11 +1717,11 @@
                                 </Grid.ColumnDefinitions>
                                 <Border Width="40" Height="40" Margin="0,0,12,0"><Image Source="pack://application:,,,/Assets/app-etiquetas.png" Width="40" Height="40" RenderOptions.BitmapScalingMode="HighQuality" /></Border>
                                 <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                                    <TextBlock Text="Nexus Etiquetas" FontSize="13.5" FontWeight="Bold" Foreground="#0F172A" TextTrimming="CharacterEllipsis" />
-                                    <TextBlock x:Name="TxtDiagBarTenderDesc" Text="Executável NexusBarTender.exe localizado" FontSize="11.5" Foreground="#64748B" Margin="0,2,0,0" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Text="Nexus Etiquetas" FontSize="13.5" FontWeight="Bold" Foreground="{DynamicResource CorTexto}" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock x:Name="TxtDiagBarTenderDesc" Text="Executável NexusBarTender.exe localizado" FontSize="11.5" Foreground="{DynamicResource CorTextoSuave}" Margin="0,2,0,0" TextTrimming="CharacterEllipsis" />
                                 </StackPanel>
-                                <Border Grid.Column="2" x:Name="BrdDiagBarTender" Background="#F1F5F9" BorderThickness="0" CornerRadius="12" Padding="10,3" VerticalAlignment="Center" Margin="10,0,0,0">
-                                    <TextBlock x:Name="TxtDiagBarTenderStatus" Text="Não verificado" FontSize="11.5" FontWeight="Bold" Foreground="#475569" />
+                                <Border Grid.Column="2" x:Name="BrdDiagBarTender" Background="{DynamicResource CorHover}" BorderThickness="0" CornerRadius="12" Padding="10,3" VerticalAlignment="Center" Margin="10,0,0,0">
+                                    <TextBlock x:Name="TxtDiagBarTenderStatus" Text="Não verificado" FontSize="11.5" FontWeight="Bold" Foreground="{DynamicResource CorTextoMedio}" />
                                 </Border>
                             </Grid>
                         </Border>
@@ -1736,11 +1736,11 @@
                                     <Path Data="{StaticResource IconeAlinhavo}" Width="17" Height="17" Fill="#7C3AED" Stretch="Uniform" />
                                 </Border>
                                 <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                                    <TextBlock Text="Alinhavo" FontSize="13.5" FontWeight="Bold" Foreground="#0F172A" TextTrimming="CharacterEllipsis" />
-                                    <TextBlock x:Name="TxtDiagAlinhavoDesc" Text="Executável e manequim 3D localizados" FontSize="11.5" Foreground="#64748B" Margin="0,2,0,0" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Text="Alinhavo" FontSize="13.5" FontWeight="Bold" Foreground="{DynamicResource CorTexto}" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock x:Name="TxtDiagAlinhavoDesc" Text="Executável e manequim 3D localizados" FontSize="11.5" Foreground="{DynamicResource CorTextoSuave}" Margin="0,2,0,0" TextTrimming="CharacterEllipsis" />
                                 </StackPanel>
-                                <Border Grid.Column="2" x:Name="BrdDiagAlinhavo" Background="#F1F5F9" BorderThickness="0" CornerRadius="12" Padding="10,3" VerticalAlignment="Center" Margin="10,0,0,0">
-                                    <TextBlock x:Name="TxtDiagAlinhavoStatus" Text="Não verificado" FontSize="11.5" FontWeight="Bold" Foreground="#475569" />
+                                <Border Grid.Column="2" x:Name="BrdDiagAlinhavo" Background="{DynamicResource CorHover}" BorderThickness="0" CornerRadius="12" Padding="10,3" VerticalAlignment="Center" Margin="10,0,0,0">
+                                    <TextBlock x:Name="TxtDiagAlinhavoStatus" Text="Não verificado" FontSize="11.5" FontWeight="Bold" Foreground="{DynamicResource CorTextoMedio}" />
                                 </Border>
                             </Grid>
                         </Border>
@@ -1751,57 +1751,57 @@
                                     <ColumnDefinition Width="*" />
                                     <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
-                                <Border Width="40" Height="40" CornerRadius="10" Background="#F1F5F9" Margin="0,0,12,0">
-                                    <Path Data="{StaticResource IconeEscudo}" Width="17" Height="17" Fill="#475569" Stretch="Uniform" />
+                                <Border Width="40" Height="40" CornerRadius="10" Background="{DynamicResource CorHover}" Margin="0,0,12,0">
+                                    <Path Data="{StaticResource IconeEscudo}" Width="17" Height="17" Fill="{DynamicResource CorTextoMedio}" Stretch="Uniform" />
                                 </Border>
                                 <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                                    <TextBlock Text="Integridade dos arquivos" FontSize="13.5" FontWeight="Bold" Foreground="#0F172A" TextTrimming="CharacterEllipsis" />
-                                    <TextBlock x:Name="TxtDiagArquivosDesc" Text="Programas íntegros e legíveis" FontSize="11.5" Foreground="#64748B" Margin="0,2,0,0" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Text="Integridade dos arquivos" FontSize="13.5" FontWeight="Bold" Foreground="{DynamicResource CorTexto}" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock x:Name="TxtDiagArquivosDesc" Text="Programas íntegros e legíveis" FontSize="11.5" Foreground="{DynamicResource CorTextoSuave}" Margin="0,2,0,0" TextTrimming="CharacterEllipsis" />
                                 </StackPanel>
-                                <Border Grid.Column="2" x:Name="BrdDiagArquivos" Background="#F1F5F9" BorderThickness="0" CornerRadius="12" Padding="10,3" VerticalAlignment="Center" Margin="10,0,0,0">
-                                    <TextBlock x:Name="TxtDiagArquivosStatus" Text="Não verificado" FontSize="11.5" FontWeight="Bold" Foreground="#475569" />
+                                <Border Grid.Column="2" x:Name="BrdDiagArquivos" Background="{DynamicResource CorHover}" BorderThickness="0" CornerRadius="12" Padding="10,3" VerticalAlignment="Center" Margin="10,0,0,0">
+                                    <TextBlock x:Name="TxtDiagArquivosStatus" Text="Não verificado" FontSize="11.5" FontWeight="Bold" Foreground="{DynamicResource CorTextoMedio}" />
                                 </Border>
                             </Grid>
                         </Border>
                     </UniformGrid>
 
-                    <TextBlock Text="Este computador" FontSize="17" FontWeight="ExtraBold" Foreground="#0F172A" Margin="0,0,0,12" />
+                    <TextBlock Text="Este computador" FontSize="17" FontWeight="ExtraBold" Foreground="{DynamicResource CorTexto}" Margin="0,0,0,12" />
                     <Border Style="{StaticResource CardBranco}" Padding="20,16">
                         <UniformGrid Columns="4">
                             <StackPanel Orientation="Horizontal" Margin="0,0,14,0">
-                                <Border Width="36" Height="36" CornerRadius="10" Background="#F1F5F9" Margin="0,0,10,0">
-                                    <Path Data="{StaticResource IconeInicio}" Width="15" Height="15" Fill="#475569" Stretch="Uniform" />
+                                <Border Width="36" Height="36" CornerRadius="10" Background="{DynamicResource CorHover}" Margin="0,0,10,0">
+                                    <Path Data="{StaticResource IconeInicio}" Width="15" Height="15" Fill="{DynamicResource CorTextoMedio}" Stretch="Uniform" />
                                 </Border>
                                 <StackPanel VerticalAlignment="Center">
-                                    <TextBlock Text="SISTEMA" FontSize="10.5" FontWeight="Bold" Foreground="#64748B" />
-                                    <TextBlock x:Name="TxtDiagSO" Text="Windows 11 (x64)" FontSize="12.5" FontWeight="SemiBold" Foreground="#0F172A" Margin="0,2,0,0" TextTrimming="CharacterEllipsis" MaxWidth="210" />
+                                    <TextBlock Text="SISTEMA" FontSize="10.5" FontWeight="Bold" Foreground="{DynamicResource CorTextoSuave}" />
+                                    <TextBlock x:Name="TxtDiagSO" Text="Windows 11 (x64)" FontSize="12.5" FontWeight="SemiBold" Foreground="{DynamicResource CorTexto}" Margin="0,2,0,0" TextTrimming="CharacterEllipsis" MaxWidth="210" />
                                 </StackPanel>
                             </StackPanel>
                             <StackPanel Orientation="Horizontal" Margin="0,0,14,0">
-                                <Border Width="36" Height="36" CornerRadius="10" Background="#F1F5F9" Margin="0,0,10,0">
-                                    <Path Data="{StaticResource IconeTerminal}" Width="15" Height="15" Fill="#475569" Stretch="Uniform" />
+                                <Border Width="36" Height="36" CornerRadius="10" Background="{DynamicResource CorHover}" Margin="0,0,10,0">
+                                    <Path Data="{StaticResource IconeTerminal}" Width="15" Height="15" Fill="{DynamicResource CorTextoMedio}" Stretch="Uniform" />
                                 </Border>
                                 <StackPanel VerticalAlignment="Center">
-                                    <TextBlock Text="COMPUTADOR" FontSize="10.5" FontWeight="Bold" Foreground="#64748B" />
-                                    <TextBlock x:Name="TxtDiagComputador" Text="PC-DESKTOP" FontSize="12.5" FontWeight="SemiBold" Foreground="#0F172A" Margin="0,2,0,0" TextTrimming="CharacterEllipsis" MaxWidth="210" />
+                                    <TextBlock Text="COMPUTADOR" FontSize="10.5" FontWeight="Bold" Foreground="{DynamicResource CorTextoSuave}" />
+                                    <TextBlock x:Name="TxtDiagComputador" Text="PC-DESKTOP" FontSize="12.5" FontWeight="SemiBold" Foreground="{DynamicResource CorTexto}" Margin="0,2,0,0" TextTrimming="CharacterEllipsis" MaxWidth="210" />
                                 </StackPanel>
                             </StackPanel>
                             <StackPanel Orientation="Horizontal" Margin="0,0,14,0">
-                                <Border Width="36" Height="36" CornerRadius="10" Background="#F1F5F9" Margin="0,0,10,0">
-                                    <Path Data="{StaticResource IconeInfo}" Width="15" Height="15" Fill="#475569" Stretch="Uniform" />
+                                <Border Width="36" Height="36" CornerRadius="10" Background="{DynamicResource CorHover}" Margin="0,0,10,0">
+                                    <Path Data="{StaticResource IconeInfo}" Width="15" Height="15" Fill="{DynamicResource CorTextoMedio}" Stretch="Uniform" />
                                 </Border>
                                 <StackPanel VerticalAlignment="Center">
-                                    <TextBlock Text="PLATAFORMA" FontSize="10.5" FontWeight="Bold" Foreground="#64748B" />
-                                    <TextBlock x:Name="TxtDiagDotNet" Text=".NET 10.0 Windows (WPF)" FontSize="12.5" FontWeight="SemiBold" Foreground="#0F172A" Margin="0,2,0,0" TextTrimming="CharacterEllipsis" MaxWidth="210" />
+                                    <TextBlock Text="PLATAFORMA" FontSize="10.5" FontWeight="Bold" Foreground="{DynamicResource CorTextoSuave}" />
+                                    <TextBlock x:Name="TxtDiagDotNet" Text=".NET 10.0 Windows (WPF)" FontSize="12.5" FontWeight="SemiBold" Foreground="{DynamicResource CorTexto}" Margin="0,2,0,0" TextTrimming="CharacterEllipsis" MaxWidth="210" />
                                 </StackPanel>
                             </StackPanel>
                             <StackPanel Orientation="Horizontal" Margin="0,0,14,0">
-                                <Border Width="36" Height="36" CornerRadius="10" Background="#F1F5F9" Margin="0,0,10,0">
-                                    <Path Data="{StaticResource IconePasta}" Width="15" Height="15" Fill="#475569" Stretch="Uniform" />
+                                <Border Width="36" Height="36" CornerRadius="10" Background="{DynamicResource CorHover}" Margin="0,0,10,0">
+                                    <Path Data="{StaticResource IconePasta}" Width="15" Height="15" Fill="{DynamicResource CorTextoMedio}" Stretch="Uniform" />
                                 </Border>
                                 <StackPanel VerticalAlignment="Center">
-                                    <TextBlock Text="PASTA DO HUB" FontSize="10.5" FontWeight="Bold" Foreground="#64748B" />
-                                    <TextBlock x:Name="TxtDiagPastaExec" Text="C:\NexusLS" FontSize="12.5" FontWeight="SemiBold" Foreground="#0F172A" Margin="0,2,0,0" TextTrimming="CharacterEllipsis" MaxWidth="210" />
+                                    <TextBlock Text="PASTA DO HUB" FontSize="10.5" FontWeight="Bold" Foreground="{DynamicResource CorTextoSuave}" />
+                                    <TextBlock x:Name="TxtDiagPastaExec" Text="C:\NexusLS" FontSize="12.5" FontWeight="SemiBold" Foreground="{DynamicResource CorTexto}" Margin="0,2,0,0" TextTrimming="CharacterEllipsis" MaxWidth="210" />
                                 </StackPanel>
                             </StackPanel>
                         </UniformGrid>
@@ -1810,16 +1810,16 @@
                     <!-- Desempenho deste computador (o mesmo arquivo de preferências do Nexus LS) -->
                     <Border Style="{StaticResource CardBranco}" Padding="22,18" Margin="0,18,0,0">
                         <StackPanel>
-                            <TextBlock Text="DESEMPENHO DESTE COMPUTADOR" FontSize="10.5" FontWeight="Bold" Foreground="#64748B" />
-                            <TextBlock Text="Computador fraco? Escolha um modo mais leve" FontSize="16" FontWeight="ExtraBold" Foreground="#0F172A" Margin="0,4,0,0" />
-                            <TextBlock x:Name="TxtDesempenhoPc" Text="" FontSize="12.5" Foreground="#475569" Margin="0,6,0,0" TextWrapping="Wrap" />
-                            <TextBlock x:Name="TxtDesempenhoRecomendacao" Text="" FontSize="12.5" FontWeight="SemiBold" Foreground="#0067B8" Margin="0,2,0,0" TextWrapping="Wrap" />
+                            <TextBlock Text="DESEMPENHO DESTE COMPUTADOR" FontSize="10.5" FontWeight="Bold" Foreground="{DynamicResource CorTextoSuave}" />
+                            <TextBlock Text="Computador fraco? Escolha um modo mais leve" FontSize="16" FontWeight="ExtraBold" Foreground="{DynamicResource CorTexto}" Margin="0,4,0,0" />
+                            <TextBlock x:Name="TxtDesempenhoPc" Text="" FontSize="12.5" Foreground="{DynamicResource CorTextoMedio}" Margin="0,6,0,0" TextWrapping="Wrap" />
+                            <TextBlock x:Name="TxtDesempenhoRecomendacao" Text="" FontSize="12.5" FontWeight="SemiBold" Foreground="{DynamicResource CorPrimaria}" Margin="0,2,0,0" TextWrapping="Wrap" />
                             <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
                                 <ComboBox x:Name="CmbDesempenho" Width="300" FontSize="13" SelectionChanged="CmbDesempenho_SelectionChanged" />
                                 <Button x:Name="BtnSalvarDesempenho" Content="Salvar" Style="{StaticResource BotaoHeroGhost}" Margin="12,0,0,0" Padding="18,6" Click="BtnSalvarDesempenho_Click" Background="#0067B8" />
                             </StackPanel>
-                            <TextBlock x:Name="TxtDesempenhoDescricao" Text="" FontSize="12" Foreground="#64748B" Margin="0,8,0,0" TextWrapping="Wrap" />
-                            <TextBlock x:Name="TxtDesempenhoSalvo" Text="" FontSize="12" FontWeight="SemiBold" Foreground="#15803D" Margin="0,6,0,0" TextWrapping="Wrap" />
+                            <TextBlock x:Name="TxtDesempenhoDescricao" Text="" FontSize="12" Foreground="{DynamicResource CorTextoSuave}" Margin="0,8,0,0" TextWrapping="Wrap" />
+                            <TextBlock x:Name="TxtDesempenhoSalvo" Text="" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource CorPositivo}" Margin="0,6,0,0" TextWrapping="Wrap" />
                         </StackPanel>
                     </Border>
                 </StackPanel>
@@ -1839,8 +1839,8 @@
                             <StackPanel Grid.Column="1" VerticalAlignment="Center">
                                 <StackPanel Orientation="Horizontal">
                                     <TextBlock Text="Nexus Hub" FontSize="28" FontWeight="ExtraBold" Foreground="#FFFFFF" VerticalAlignment="Center" />
-                                    <Border Background="#FFFFFF" CornerRadius="12" Padding="10,3" Margin="12,0,0,0" VerticalAlignment="Center">
-                                        <TextBlock x:Name="TxtHubVersaoSobre" Text="Oficial" FontSize="12" FontWeight="Bold" Foreground="#0F172A" />
+                                    <Border Background="{DynamicResource CorPainel}" CornerRadius="12" Padding="10,3" Margin="12,0,0,0" VerticalAlignment="Center">
+                                        <TextBlock x:Name="TxtHubVersaoSobre" Text="Oficial" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource CorTexto}" />
                                     </Border>
                                 </StackPanel>
                                 <TextBlock Text="Abre, instala e atualiza os apps Nexus da loja, e cuida da licença deste computador."
@@ -1849,14 +1849,14 @@
                         </Grid>
                     </Border>
 
-                    <TextBlock Text="Versões instaladas" FontSize="17" FontWeight="ExtraBold" Foreground="#0F172A" Margin="0,0,0,12" />
+                    <TextBlock Text="Versões instaladas" FontSize="17" FontWeight="ExtraBold" Foreground="{DynamicResource CorTexto}" Margin="0,0,0,12" />
                     <UniformGrid Columns="3" Margin="0,0,-14,22">
                             <Border Style="{StaticResource CardBranco}" Padding="16,14" Margin="0,0,14,0">
                                 <StackPanel Orientation="Horizontal">
                                     <Border Width="42" Height="42" Margin="0,0,12,0"><Image Source="pack://application:,,,/Assets/app-pdv.png" Width="42" Height="42" RenderOptions.BitmapScalingMode="HighQuality" /></Border>
                                     <StackPanel VerticalAlignment="Center">
-                                        <TextBlock Text="Nexus LS e Gestão" FontSize="12" FontWeight="SemiBold" Foreground="#64748B" />
-                                        <TextBlock x:Name="TxtSobreVersaoNexus" Text="—" FontSize="15" FontWeight="Bold" Foreground="#0F172A" Margin="0,2,0,0" />
+                                        <TextBlock Text="Nexus LS e Gestão" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource CorTextoSuave}" />
+                                        <TextBlock x:Name="TxtSobreVersaoNexus" Text="—" FontSize="15" FontWeight="Bold" Foreground="{DynamicResource CorTexto}" Margin="0,2,0,0" />
                                     </StackPanel>
                                 </StackPanel>
                             </Border>
@@ -1864,8 +1864,8 @@
                                 <StackPanel Orientation="Horizontal">
                                     <Border Width="42" Height="42" Margin="0,0,12,0"><Image Source="pack://application:,,,/Assets/app-etiquetas.png" Width="42" Height="42" RenderOptions.BitmapScalingMode="HighQuality" /></Border>
                                     <StackPanel VerticalAlignment="Center">
-                                        <TextBlock Text="Nexus Etiquetas" FontSize="12" FontWeight="SemiBold" Foreground="#64748B" />
-                                        <TextBlock x:Name="TxtSobreVersaoBarTender" Text="—" FontSize="15" FontWeight="Bold" Foreground="#0F172A" Margin="0,2,0,0" />
+                                        <TextBlock Text="Nexus Etiquetas" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource CorTextoSuave}" />
+                                        <TextBlock x:Name="TxtSobreVersaoBarTender" Text="—" FontSize="15" FontWeight="Bold" Foreground="{DynamicResource CorTexto}" Margin="0,2,0,0" />
                                     </StackPanel>
                                 </StackPanel>
                             </Border>
@@ -1875,8 +1875,8 @@
                                         <Path Data="{StaticResource IconeAlinhavo}" Width="18" Height="18" Fill="#FFFFFF" Stretch="Uniform" />
                                     </Border>
                                     <StackPanel VerticalAlignment="Center">
-                                        <TextBlock Text="Alinhavo" FontSize="12" FontWeight="SemiBold" Foreground="#64748B" />
-                                        <TextBlock x:Name="TxtSobreVersaoAlinhavo" Text="—" FontSize="15" FontWeight="Bold" Foreground="#0F172A" Margin="0,2,0,0" />
+                                        <TextBlock Text="Alinhavo" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource CorTextoSuave}" />
+                                        <TextBlock x:Name="TxtSobreVersaoAlinhavo" Text="—" FontSize="15" FontWeight="Bold" Foreground="{DynamicResource CorTexto}" Margin="0,2,0,0" />
                                     </StackPanel>
                                 </StackPanel>
                             </Border>
@@ -1887,8 +1887,8 @@
                             <StackPanel>
                                 <Grid>
                                     <StackPanel Margin="0,0,80,0">
-                                        <TextBlock Text="Suporte" FontSize="15" FontWeight="Bold" Foreground="#0F172A" />
-                                        <TextBlock Text="Dúvida ou problema? Fale direto com o suporte." FontSize="12.5" Foreground="#64748B" Margin="0,3,0,14" TextWrapping="Wrap" />
+                                        <TextBlock Text="Suporte" FontSize="15" FontWeight="Bold" Foreground="{DynamicResource CorTexto}" />
+                                        <TextBlock Text="Dúvida ou problema? Fale direto com o suporte." FontSize="12.5" Foreground="{DynamicResource CorTextoSuave}" Margin="0,3,0,14" TextWrapping="Wrap" />
                                     </StackPanel>
                                     <Image Source="pack://application:,,,/Assets/Ilustracoes/suporte.png" Width="72" Height="72" HorizontalAlignment="Right" VerticalAlignment="Top"
                                            Margin="0,-6,0,0" RenderOptions.BitmapScalingMode="HighQuality" />
@@ -1899,8 +1899,8 @@
                                             <Path Data="M6.6,10.8C8,13.6 10.4,16 13.2,17.4L15.4,15.2C15.7,14.9 16.1,14.8 16.4,15C17.5,15.4 18.7,15.6 20,15.6C20.6,15.6 21,16 21,16.6V20C21,20.6 20.6,21 20,21C10.6,21 3,13.4 3,4C3,3.4 3.4,3 4,3H7.5C8.1,3 8.5,3.4 8.5,4C8.5,5.3 8.7,6.5 9.1,7.6C9.2,7.9 9.1,8.3 8.9,8.6L6.6,10.8Z" Width="13" Height="13" Fill="#FFFFFF" Stretch="Uniform" />
                                         </Border>
                                         <StackPanel VerticalAlignment="Center">
-                                            <TextBlock Text="WhatsApp" FontSize="11" Foreground="#64748B" />
-                                            <TextBlock Text="+55 (81) 99880-5031" FontWeight="Bold" Foreground="#0F172A" />
+                                            <TextBlock Text="WhatsApp" FontSize="11" Foreground="{DynamicResource CorTextoSuave}" />
+                                            <TextBlock Text="+55 (81) 99880-5031" FontWeight="Bold" Foreground="{DynamicResource CorTexto}" />
                                         </StackPanel>
                                     </StackPanel>
                                 </Button>
@@ -1910,8 +1910,8 @@
                                             <Path Data="M20,4H4C2.9,4 2,4.9 2,6V18C2,19.1 2.9,20 4,20H20C21.1,20 22,19.1 22,18V6C22,4.9 21.1,4 20,4M20,8L12,13L4,8V6L12,11L20,6V8Z" Width="13" Height="13" Fill="#FFFFFF" Stretch="Uniform" />
                                         </Border>
                                         <StackPanel VerticalAlignment="Center">
-                                            <TextBlock Text="E-mail" FontSize="11" Foreground="#64748B" />
-                                            <TextBlock Text="lucasesilva438@gmail.com" FontWeight="Bold" Foreground="#0F172A" />
+                                            <TextBlock Text="E-mail" FontSize="11" Foreground="{DynamicResource CorTextoSuave}" />
+                                            <TextBlock Text="lucasesilva438@gmail.com" FontWeight="Bold" Foreground="{DynamicResource CorTexto}" />
                                         </StackPanel>
                                     </StackPanel>
                                 </Button>
@@ -1919,11 +1919,11 @@
                         </Border>
                         <Border Style="{StaticResource CardBranco}" Padding="22,20" Margin="0,0,14,0">
                             <StackPanel>
-                                <TextBlock Text="Sobre o Nexus" FontSize="15" FontWeight="Bold" Foreground="#0F172A" />
+                                <TextBlock Text="Sobre o Nexus" FontSize="15" FontWeight="Bold" Foreground="{DynamicResource CorTexto}" />
                                 <TextBlock Text="O Nexus Hub reúne num lugar só o Nexus LS (frente de caixa), o Nexus Gestão, o Nexus Etiquetas (etiquetas e códigos de barras), o Nexus Catálogo (vitrine online) e o Alinhavo (moldes e costura 3D)."
-                                           FontSize="12.5" Foreground="#334155" TextWrapping="Wrap" LineHeight="19" Margin="0,8,0,10" />
+                                           FontSize="12.5" Foreground="{DynamicResource CorTextoMedio}" TextWrapping="Wrap" LineHeight="19" Margin="0,8,0,10" />
                                 <TextBlock Text="Desenvolvido por Nexus LS Sistemas para a Life Surf. Todos os direitos reservados. Licença validada na nuvem, com dados tratados conforme a LGPD."
-                                           FontSize="12" Foreground="#64748B" TextWrapping="Wrap" LineHeight="18" />
+                                           FontSize="12" Foreground="{DynamicResource CorTextoSuave}" TextWrapping="Wrap" LineHeight="18" />
                             </StackPanel>
                         </Border>
                     </UniformGrid>
@@ -1932,7 +1932,7 @@
 
 
             <!-- ==================== BARRA DE STATUS INFERIOR DISCRETA ==================== -->
-            <Border Grid.Row="2" Background="#FFFFFF" BorderBrush="#E2E8F0" BorderThickness="0,1,0,0" Padding="28,10">
+            <Border Grid.Row="2" Background="{DynamicResource CorPainel}" BorderBrush="{DynamicResource CorBorda}" BorderThickness="0,1,0,0" Padding="28,10">
                 <Grid>
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
@@ -1941,13 +1941,13 @@
 
                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                         <Ellipse Width="7" Height="7" Fill="#22C55E" Margin="0,0,8,0" VerticalAlignment="Center" />
-                        <TextBlock x:Name="TxtStatusGeral" Text="Pronto" FontSize="11" Foreground="#334155" VerticalAlignment="Center" />
+                        <TextBlock x:Name="TxtStatusGeral" Text="Pronto" FontSize="11" Foreground="{DynamicResource CorTextoMedio}" VerticalAlignment="Center" />
                     </StackPanel>
 
                     <Button Grid.Column="1" x:Name="BtnCriarAtalhoDesktop" Style="{StaticResource BotaoSecundario}"
                             Padding="12,5" FontSize="11" Click="BtnCriarAtalhoDesktop_Click" VerticalAlignment="Center">
                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                            <Path Data="{StaticResource IconeAtalho}" Width="12" Height="12" Fill="#334155" Stretch="Uniform" Margin="0,0,6,0" VerticalAlignment="Center" />
+                            <Path Data="{StaticResource IconeAtalho}" Width="12" Height="12" Fill="{DynamicResource CorTextoMedio}" Stretch="Uniform" Margin="0,0,6,0" VerticalAlignment="Center" />
                             <TextBlock Text="Criar Atalho na Área de Trabalho" VerticalAlignment="Center" />
                         </StackPanel>
                     </Button>
