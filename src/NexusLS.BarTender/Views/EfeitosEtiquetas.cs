@@ -89,6 +89,17 @@ public static class EfeitosEtiquetas
             });
     }
 
+    /// <summary>O elemento treme uma vez para os lados (aviso de que algo não está certo).</summary>
+    public static void Tremer(FrameworkElement? alvo)
+    {
+        if (!Ligados || alvo is null || alvo.RenderTransform is not TranslateTransform mover) return;
+        var tremor = new DoubleAnimationUsingKeyFrames { Duration = TimeSpan.FromMilliseconds(380) };
+        double[] passos = { -6, 6, -4, 4, -2, 0 };
+        for (var i = 0; i < passos.Length; i++)
+            tremor.KeyFrames.Add(new LinearDoubleKeyFrame(passos[i], KeyTime.FromPercent((i + 1) / (double)passos.Length)));
+        mover.BeginAnimation(TranslateTransform.XProperty, tremor);
+    }
+
     /// <summary>O texto da caixa aparece linha por linha (a ligação com os dados continua: o texto final é sempre o completo).</summary>
     public static void RevelarLinhas(TextBox? caixa)
     {

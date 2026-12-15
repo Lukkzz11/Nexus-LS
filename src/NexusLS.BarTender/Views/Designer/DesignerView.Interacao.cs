@@ -262,9 +262,35 @@ public partial class DesignerView
         return melhor;
     }
 
+    private TextBlock? _rotuloGuiaV, _rotuloGuiaH;
+
+    /// <summary>Medida da guia em mm, ao lado dela (o tamanho do texto acompanha o zoom para ficar sempre legível).</summary>
+    private void MostrarRotuloDaGuia(ref TextBlock? rotulo, double? mm, double x, double y)
+    {
+        if (EditorCanvas == null) return;
+        if (mm is null)
+        {
+            if (rotulo != null) EditorCanvas.Children.Remove(rotulo);
+            return;
+        }
+        var zoom = Math.Max(VM?.ZoomNivel ?? 1.0, 0.01);
+        rotulo ??= new TextBlock
+        {
+            Foreground = Brushes.White, Background = new SolidColorBrush(Color.FromRgb(0xEC, 0x48, 0x99)),
+            Padding = new Thickness(4, 1, 4, 1), FontWeight = FontWeights.SemiBold, IsHitTestVisible = false,
+        };
+        rotulo.FontSize = 10 / zoom;
+        rotulo.Text = $"{mm.Value:0.#} mm";
+        Canvas.SetLeft(rotulo, x);
+        Canvas.SetTop(rotulo, y);
+        if (!EditorCanvas.Children.Contains(rotulo)) EditorCanvas.Children.Add(rotulo);
+    }
+
     private void AtualizarGuiasMagneticas(double? xMm, double? yMm, double largFolhaMm, double altFolhaMm)
     {
         if (EditorCanvas == null) return;
+        MostrarRotuloDaGuia(ref _rotuloGuiaV, xMm, xMm.HasValue ? EditorDesenhoService.Dip(xMm.Value) + 2 : 0, 2);
+        MostrarRotuloDaGuia(ref _rotuloGuiaH, yMm, 2, yMm.HasValue ? EditorDesenhoService.Dip(yMm.Value) + 2 : 0);
 
         if (xMm.HasValue)
         {
@@ -318,6 +344,8 @@ public partial class DesignerView
             EditorCanvas.Children.Remove(_guiaMagneticaV);
         if (_guiaMagneticaH != null && EditorCanvas.Children.Contains(_guiaMagneticaH))
             EditorCanvas.Children.Remove(_guiaMagneticaH);
+        if (_rotuloGuiaV != null) EditorCanvas.Children.Remove(_rotuloGuiaV);
+        if (_rotuloGuiaH != null) EditorCanvas.Children.Remove(_rotuloGuiaH);
     }
 
     private void IniciarEdicaoTextoInline(Border? container, ElementoDesign el)

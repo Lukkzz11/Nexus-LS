@@ -289,6 +289,45 @@ public class FluxoPreparacaoImpressaoTests : IDisposable
     // ---------------------------------------------------------- mídia e páginas
 
     [Fact]
+    public async Task Impressora_desligada_avisa_e_tentar_de_novo_confere_outra_vez()
+    {
+        var vm = new PreparacaoImpressaoViewModel(_dialogos, _impressora);
+        var desligada = true;
+        vm.ConsultarImpressora = _ => desligada;
+        vm.DefinirImpressoras(new[] { "Zebra ZD220" }, "Zebra ZD220");
+        for (var i = 0; i < 300 && !vm.ImpressoraDesligada; i++) await Task.Delay(10);
+        Assert.True(vm.ImpressoraDesligada);
+
+        desligada = false;
+        await vm.ConferirImpressoraCommand.ExecuteAsync(null);
+        Assert.False(vm.ImpressoraDesligada);
+    }
+
+    [Fact]
+    public void Folha_a4_risca_as_posicoes_usadas_marca_as_que_saem_e_manda_a_primeira_posicao()
+    {
+        var vm = new PreparacaoImpressaoViewModel(_dialogos, _impressora);
+        vm.Carregar(SelecaoBermuda(qtd42: 3, qtd44: 2), Modelo50x30(), "NEXUS LS");
+        Assert.False(vm.EhFolha);                       // rolo: sem posição inicial
+        Assert.Empty(vm.PosicoesDaFolha);
+
+        vm.MidiaSelecionada = PerfisMidia.FolhaA4TresPorSete;
+        Assert.True(vm.EhFolha);
+        Assert.Equal(21, vm.PosicoesDaFolha.Count);
+        Assert.Equal(3, vm.ColunasDaFolha);
+        Assert.Equal(5, vm.PosicoesDaFolha.Count(p => p.VaiImprimir));   // 5 etiquetas, a partir da 1
+
+        vm.EscolherPosicaoCommand.Execute(vm.PosicoesDaFolha[6]);        // posição 7
+        Assert.Equal(7, vm.PrimeiraPosicao);
+        Assert.Equal(6, vm.PosicoesDaFolha.Count(p => p.Riscada));
+        Assert.Equal(new[] { 7, 8, 9, 10, 11 }, vm.PosicoesDaFolha.Where(p => p.VaiImprimir).Select(p => p.Numero).ToArray());
+        Assert.Contains("posição 7", vm.ResumoDaFolha);
+
+        vm.PrimeiraPosicao = 99;                                          // não passa do tamanho da folha
+        Assert.Equal(21, vm.PrimeiraPosicao);
+    }
+
+    [Fact]
     public void Preparacao_calcula_paginas_no_rolo_e_folhas_no_papel_a4()
     {
         var vm = new PreparacaoImpressaoViewModel(_dialogos, _impressora);

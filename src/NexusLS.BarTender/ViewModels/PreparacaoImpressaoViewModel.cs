@@ -281,6 +281,7 @@ public partial class PreparacaoImpressaoViewModel : ObservableObject
     partial void OnImpressoraSelecionadaChanged(string? value)
     {
         OnPropertyChanged(nameof(TemImpressora));
+        _ = ConferirImpressoraAsync();
         AjustarPapelAImpressora();
     }
 
@@ -533,6 +534,7 @@ public partial class PreparacaoImpressaoViewModel : ObservableObject
         OnPropertyChanged(nameof(PaginasNecessarias));
         OnPropertyChanged(nameof(PaginasTexto));
         OnPropertyChanged(nameof(ResumoMidia));
+        AtualizarPosicoesDaFolha();
         OnPropertyChanged(nameof(AvisosMidia));
         OnPropertyChanged(nameof(AvisoMidia));
         OnPropertyChanged(nameof(TemAvisoMidia));
@@ -595,6 +597,7 @@ public partial class PreparacaoImpressaoViewModel : ObservableObject
         OnPropertyChanged(nameof(PaginasNecessarias));
         OnPropertyChanged(nameof(PaginasTexto));
         OnPropertyChanged(nameof(PodeImprimir));
+        AtualizarPosicoesDaFolha();
         AtualizarConferencia();
         SincronizarPreviaSemPerderFoco();
     }
@@ -930,7 +933,7 @@ public partial class PreparacaoImpressaoViewModel : ObservableObject
                 NomeLoja,
                 midiaEnvio,
                 ImpressoraSelecionada,
-                primeiraPosicao: 1);
+                primeiraPosicao: EhFolha ? PrimeiraPosicao : 1);
 
             if (!enviou)
             {

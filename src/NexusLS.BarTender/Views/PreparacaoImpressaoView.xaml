@@ -329,6 +329,68 @@
                             <ComboBox ItemsSource="{Binding ImpressorasInstaladas}"
                                       SelectedItem="{Binding ImpressoraSelecionada, Mode=TwoWay}"
                                       Margin="0,3,0,10" ToolTip="Impressora que receberá o trabalho" />
+                            <!-- Impressora desligada: o aviso treme uma vez e tem "Tentar de novo" -->
+                            <Border x:Name="AvisoImpressoraDesligada" Margin="0,-4,0,10" Padding="10,8" CornerRadius="6" BorderThickness="1"
+                                    Background="{DynamicResource CorAtencaoFundo}" BorderBrush="{DynamicResource CorAtencaoBorda}"
+                                    Visibility="{Binding ImpressoraDesligada, Converter={StaticResource BoolParaVisibilidadeConverter}}">
+                                <Border.RenderTransform><TranslateTransform /></Border.RenderTransform>
+                                <StackPanel>
+                                    <TextBlock Text="A impressora parece desligada ou sem conexão." FontSize="12" FontWeight="SemiBold" TextWrapping="Wrap"
+                                               Foreground="{DynamicResource CorAtencaoTexto}" />
+                                    <Button Content="Tentar de novo" Command="{Binding ConferirImpressoraCommand}" Style="{StaticResource BotaoSecundario}"
+                                            Padding="10,4" Margin="0,6,0,0" HorizontalAlignment="Left" Focusable="False" />
+                                </StackPanel>
+                            </Border>
+
+                            <!-- Folha A4 adesiva: em qual posição começar (as anteriores já foram usadas e ficam riscadas) -->
+                            <StackPanel Margin="0,0,0,10" Visibility="{Binding EhFolha, Converter={StaticResource BoolParaVisibilidadeConverter}}">
+                                <TextBlock Text="Posição da primeira etiqueta na folha" Style="{StaticResource Rotulo}" TextWrapping="Wrap" />
+                                <ItemsControl x:Name="GradeDaFolha" ItemsSource="{Binding PosicoesDaFolha}" Margin="0,6,0,4" Focusable="False">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate><UniformGrid Columns="{Binding DataContext.ColunasDaFolha, RelativeSource={RelativeSource AncestorType=UserControl}}" /></ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Button Command="{Binding DataContext.EscolherPosicaoCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                    CommandParameter="{Binding}" Focusable="False" Height="26" Margin="2" Padding="0" FontSize="11"
+                                                    Content="{Binding Numero}"
+                                                    ToolTip="Começar a imprimir nesta posição">
+                                                <Button.Triggers>
+                                                    <EventTrigger RoutedEvent="Loaded">
+                                                        <BeginStoryboard>
+                                                            <Storyboard>
+                                                                <DoubleAnimation Storyboard.TargetProperty="Opacity" From="0.3" To="1" Duration="0:0:0.25" />
+                                                            </Storyboard>
+                                                        </BeginStoryboard>
+                                                    </EventTrigger>
+                                                </Button.Triggers>
+                                                <Button.Style>
+                                                    <Style TargetType="Button" BasedOn="{StaticResource BotaoSecundario}">
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding Riscada}" Value="True">
+                                                                <Setter Property="Opacity" Value="0.45" />
+                                                                <Setter Property="Foreground" Value="{DynamicResource CorTextoSuave}" />
+                                                                <Setter Property="ContentTemplate">
+                                                                    <Setter.Value>
+                                                                        <DataTemplate><TextBlock Text="{Binding}" TextDecorations="Strikethrough" /></DataTemplate>
+                                                                    </Setter.Value>
+                                                                </Setter>
+                                                            </DataTrigger>
+                                                            <DataTrigger Binding="{Binding VaiImprimir}" Value="True">
+                                                                <Setter Property="Background" Value="{DynamicResource CorSelecaoSuave}" />
+                                                                <Setter Property="BorderBrush" Value="{DynamicResource CorPrimaria}" />
+                                                                <Setter Property="Foreground" Value="{DynamicResource CorPrimaria}" />
+                                                                <Setter Property="FontWeight" Value="Bold" />
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </Button.Style>
+                                            </Button>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <TextBlock Text="{Binding ResumoDaFolha}" FontSize="11" Style="{StaticResource TextoApoio}" TextWrapping="Wrap" />
+                            </StackPanel>
 
                             <!-- Ajuste de posição (rolo) e memória da tela -->
                             <TextBlock Text="Descer a impressão (se estiver cortando em cima)" Style="{StaticResource Rotulo}" TextWrapping="Wrap" />
