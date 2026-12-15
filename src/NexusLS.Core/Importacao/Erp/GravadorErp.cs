@@ -332,6 +332,88 @@ public static class MontadorErp
     }
 
     /// <summary>
+    /// O cancelamento de uma venda que já está na nuvem, igual ao que o ERP faz (<c>cancelSale</c>): a venda fica no histórico com
+    /// status "cancelada", motivo, quem e quando; se o estoque foi devolvido, os itens voltam por INCREMENTO (nunca regrava o saldo) com
+    /// a linha no Kardex; e, numa venda a prazo do Nexus, o título é cancelado e a dívida do cliente volta ao que era.
+    /// Tudo na mesma operação: ou vai tudo, ou nada. Os outros PCs e o celular recebem pelo produto/venda alterados (<c>atualizadoEm</c>).
+    /// </summary>
+    public static IReadOnlyList<DocumentoGravacaoErp> CancelamentoDaVenda(string empresaId, Venda v, string idVendaNoErp,
+        IReadOnlyDictionary<int, Produto> produtos, string? clienteIdErp, bool tituloDoNexus, Func<Guid, string> idProduto, DateTime agoraUtc)
+    {
+        var docs = new List<DocumentoGravacaoErp>();
+        var numero = $"NX-{v.Id}";
+        var motivo = string.IsNullOrWhiteSpace(v.MotivoCancelamento) ? "Cancelada no Nexus" : v.MotivoCancelamento!;
+        var por = string.IsNullOrWhiteSpace(v.CanceladoPor) ? "Nexus" : v.CanceladoPor!;
+        var quando = Iso((v.DataCancelamento ?? agoraUtc).ToUniversalTime());
+
+        var venda = new Dictionary<string, object?>
+        {
+            ["status"] = "cancelada",
+            ["canceladoEm"] = quando,
+            ["canceladoPor"] = por,
+            ["motivoCancelamento"] = motivo,
+            ["estoqueRestaurado"] = v.EstoqueDevolvido,
+            ["atualizadoEm"] = agoraUtc
+        };
+        docs.Add(new DocumentoGravacaoErp($"empresas/{empresaId}/vendas/{idVendaNoErp}", venda, venda.Keys.ToList(), false));
+
+        if (v.EstoqueDevolvido)
+        {
+            var n = 0;
+            foreach (var g in v.Itens.Where(i => i.BaixouEstoque && produtos.ContainsKey(i.ProdutoId)).GroupBy(i => i.ProdutoId))
+            {
+                var produto = produtos[g.Key];
+                var id = idProduto(produto.Guid);
+                var voltam = new Dictionary<string, double> { ["estoqueTotal"] = g.Sum(i => i.Quantidade) };
+                var movimentada = new Dictionary<string, object?>();
+                foreach (var t in g.Where(i => i.Tamanho != Tamanhos.SemTamanho).GroupBy(i => i.Tamanho))
+                {
+                    var q = t.Sum(i => i.Quantidade);
+                    voltam[$"gradeTamanhos.{t.Key}"] = q;
+                    movimentada[t.Key] = q;
+                }
+                docs.Add(new DocumentoGravacaoErp($"empresas/{empresaId}/produtos/{id}", Atualizado(agoraUtc), new[] { "atualizadoEm" }, false, voltam));
+                docs.Add(new DocumentoGravacaoErp($"empresas/{empresaId}/movimentacoes_estoque/nx-canc-{v.Guid:N}-{++n}",
+                    new Dictionary<string, object?>
+                    {
+                        ["tipo"] = "ENTRADA_CANCELAMENTO_VENDA",
+                        ["produtoId"] = id,
+                        ["produtoNome"] = produto.Nome,
+                        ["referencia"] = produto.Referencia ?? "",
+                        ["quantidade"] = g.Sum(i => i.Quantidade),
+                        ["gradeMovimentada"] = movimentada,
+                        ["origem"] = $"Venda {numero}",
+                        ["destino"] = "Estoque Loja (Balcão)",
+                        ["motivo"] = $"Cancelamento da venda {numero}: {motivo}",
+                        ["justificativa"] = "Movimento gerado pelo Nexus",
+                        ["vendaId"] = idVendaNoErp,
+                        ["responsavel"] = new Dictionary<string, object?> { ["nome"] = por },
+                        ["empresaId"] = empresaId,
+                        ["criadoEm"] = agoraUtc
+                    }, new[] { "tipo" }, true));
+            }
+        }
+
+        if (tituloDoNexus && v.ValorAPrazoCentavos > 0 && clienteIdErp is not null && v.Cliente is not null)
+        {
+            var total = v.ValorAPrazoCentavos / 100.0;
+            var titulo = new Dictionary<string, object?>
+            {
+                ["status"] = "cancelado",
+                ["saldoRestante"] = 0,
+                ["motivoCancelamento"] = motivo,
+                ["canceladoPor"] = por,
+                ["canceladoEm"] = quando,
+                ["atualizadoEm"] = agoraUtc
+            };
+            docs.Add(new DocumentoGravacaoErp($"empresas/{empresaId}/contas_receber/nx-tit-{v.Guid:N}", titulo, titulo.Keys.ToList(), false));
+            docs.Add(new DocumentoGravacaoErp($"empresas/{empresaId}/clientes/{clienteIdErp}", Atualizado(agoraUtc), new[] { "atualizadoEm" }, false,
+                new Dictionary<string, double> { ["saldoDevedor"] = -total, ["totalGasto"] = -total, ["qtdCompras"] = -1 }));
+        }
+        return docs;
+    }
+
+    /// <summary>
     /// <c>empresas/{empresa}</c> campo <c>vitrine</c>: a vitrine do editor (o JSON do editor, que já segue o formato do
     /// <c>vitrineConfig.js</c> do ERP) vai como mapa no campo <c>vitrine</c>, mais o carimbo <c>atualizadoEm</c>. Só estes dois campos entram na máscara.
     /// </summary>

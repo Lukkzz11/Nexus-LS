@@ -201,6 +201,29 @@ public class ReferenciaTamanhoEEnvioAutomaticoTests
     }
 
     [Fact]
+    public async Task Envio_automatico_guarda_quando_foi_o_ultimo_envio_e_o_motivo_da_falha()
+    {
+        using var banco = new BancoDeTeste();
+        await new ProdutoService(banco.Fabrica).CadastrarAsync(new DadosProduto("Camisa", "111", 5000, 2000, 1, Referencia: "REF1"), 3);
+        var destino = new DestinoFalso();
+        long alteracoes = 1;
+        var comLogin = false;
+        var auto = new EnvioErpAutomatico(() => Config(true),
+            _ => Task.FromResult<EnviadorErp?>(comLogin ? new EnviadorErp(banco.Fabrica, Config(true), destino) : null), () => alteracoes);
+
+        Assert.Null(auto.UltimaEm);                              // antes de qualquer tentativa
+        await auto.TentarAsync();                                // login caiu
+        Assert.NotNull(auto.UltimaEm);
+        Assert.True(auto.UltimaFalhou);
+        Assert.Contains("login", auto.Ultima!);
+
+        comLogin = true;
+        await auto.TentarAsync();                                // voltou: envia
+        Assert.False(auto.UltimaFalhou);
+        Assert.Contains("1 produto", auto.Ultima!);
+    }
+
+    [Fact]
     public async Task Gravar_dados_do_negocio_sobe_o_contador_de_alteracoes()
     {
         using var banco = new BancoDeTeste();

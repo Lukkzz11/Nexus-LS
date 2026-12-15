@@ -68,6 +68,88 @@ public class DoisPcsViaFirebaseTests
     }
 
     [Fact]
+    public async Task Cancelar_a_venda_na_loja_cancela_na_casa_e_o_estoque_volta_uma_vez_so()
+    {
+        var nuvem = new FirestoreSimulado();
+        using var loja = new BancoDeTeste();
+        using var casa = new BancoDeTeste();
+        var p = await new ProdutoService(loja.Fabrica).CadastrarAsync(new DadosProduto("Camisa", "111", 5000, 2000, 1, Referencia: "REF1"), 10);
+        await VenderAsync(loja, p.Id, 2);
+        await new EnviadorErp(loja.Fabrica, Config(), nuvem).EnviarAsync();
+        await new ImportadorErp(casa.Fabrica, nuvem).ImportarAsync();   // a casa já tem a venda (estoque 8)
+        await new EnviadorErp(loja.Fabrica, Config(), nuvem).EnviarAsync();   // 1o envio depois da venda: só marca a base
+
+        var venda = await new VendaService(loja.Fabrica).CancelarAsync(1, "cliente desistiu", canceladoPor: "Ana");
+        var envio = await new EnviadorErp(loja.Fabrica, Config(), nuvem).EnviarAsync();
+        Assert.Equal(1, envio.Cancelamentos);
+        Assert.Empty(envio.Falhas);
+
+        // repetir o envio não cancela (nem devolve estoque) de novo
+        var docsAntes = nuvem.Docs.Count;
+        var outro = await new EnviadorErp(loja.Fabrica, Config(), nuvem).EnviarAsync();
+        Assert.Equal(0, outro.Cancelamentos);
+        Assert.Equal(docsAntes, nuvem.Docs.Count);
+        Assert.Equal(10, nuvem.Docs[$"empresas/{Empresa}/produtos/" + nuvem.Docs.Keys.First(k => k.Contains("/produtos/")).Split('/')[^1]]["estoqueTotal"]!.GetValue<double>());
+
+        await new ImportadorErp(casa.Fabrica, nuvem).ImportarAsync();
+        await using (var db = casa.CriarContexto())
+        {
+            var v = await db.Vendas.SingleAsync();
+            Assert.True(v.Cancelada);
+            Assert.Equal("cliente desistiu", v.MotivoCancelamento);
+            Assert.Equal("Ana", v.CanceladoPor);
+            Assert.Equal(10, (await db.Produtos.SingleAsync(x => x.Nome == "Camisa")).EstoqueAtual);
+        }
+        // a casa não devolve o cancelamento à nuvem (senão o estoque subiria duas vezes)
+        var casaEnvia = await new EnviadorErp(casa.Fabrica, Config(), nuvem).EnviarAsync();
+        Assert.Equal(0, casaEnvia.Cancelamentos);
+        Assert.Equal(docsAntes, nuvem.Docs.Count);
+    }
+
+    [Fact]
+    public async Task Cancelar_na_casa_uma_venda_que_veio_da_loja_cancela_na_loja_tambem()
+    {
+        var nuvem = new FirestoreSimulado();
+        using var loja = new BancoDeTeste();
+        using var casa = new BancoDeTeste();
+        var p = await new ProdutoService(loja.Fabrica).CadastrarAsync(new DadosProduto("Camisa", "111", 5000, 2000, 1, Referencia: "REF1"), 10);
+        await VenderAsync(loja, p.Id, 2);
+        await new EnviadorErp(loja.Fabrica, Config(), nuvem).EnviarAsync();
+        await new ImportadorErp(casa.Fabrica, nuvem).ImportarAsync();
+        await new EnviadorErp(casa.Fabrica, Config(), nuvem).EnviarAsync();   // base
+
+        await new VendaService(casa.Fabrica).CancelarAsync(1, "troquei de ideia");
+        var envio = await new EnviadorErp(casa.Fabrica, Config(), nuvem).EnviarAsync();
+        Assert.Equal(1, envio.Cancelamentos);
+
+        await new ImportadorErp(loja.Fabrica, nuvem).ImportarAsync();
+        await using (var db = loja.CriarContexto())
+        {
+            Assert.True((await db.Vendas.SingleAsync()).Cancelada);
+            Assert.Equal(10, (await db.Produtos.SingleAsync(x => x.Nome == "Camisa")).EstoqueAtual);
+        }
+        // a loja não manda de volta o cancelamento que acabou de receber
+        var docsAntes = nuvem.Docs.Count;
+        Assert.Equal(0, (await new EnviadorErp(loja.Fabrica, Config(), nuvem).EnviarAsync()).Cancelamentos);
+        Assert.Equal(docsAntes, nuvem.Docs.Count);
+    }
+
+    [Fact]
+    public async Task Venda_cancelada_antes_de_subir_nao_vai_para_a_nuvem()
+    {
+        var nuvem = new FirestoreSimulado();
+        using var loja = new BancoDeTeste();
+        var p = await new ProdutoService(loja.Fabrica).CadastrarAsync(new DadosProduto("Camisa", "111", 5000, 2000, 1, Referencia: "REF1"), 10);
+        await new EnviadorErp(loja.Fabrica, Config(), nuvem).EnviarAsync();   // produto sobe, base
+        await VenderAsync(loja, p.Id, 1);
+        await new VendaService(loja.Fabrica).CancelarAsync(1, "errei o produto");
+        var envio = await new EnviadorErp(loja.Fabrica, Config(), nuvem).EnviarAsync();
+        Assert.Equal(0, envio.Vendas);
+        Assert.Equal(0, envio.Cancelamentos);
+        Assert.DoesNotContain(nuvem.Docs.Keys, k => k.Contains("/vendas/"));
+    }
+
+    [Fact]
     public async Task Firebase_recusa_a_gravacao_nada_se_perde_e_depois_que_libera_sobe_uma_vez_so()
     {
         var nuvem = new FirestoreSimulado();

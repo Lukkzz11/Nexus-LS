@@ -28,6 +28,20 @@ public sealed class ImportacaoErpAutomatica
     /// <summary>A última mensagem da busca automática (para mostrar na tela de conexão). Nula antes da primeira.</summary>
     public string? Ultima { get; private set; }
 
+    /// <summary>Quando (hora deste computador) foi a última tentativa de busca.</summary>
+    public DateTime? UltimaEm { get; private set; }
+
+    /// <summary>A última busca falhou ou está parada (a tela mostra em vermelho e com o motivo).</summary>
+    public bool UltimaFalhou { get; private set; }
+
+    private void Registrar(string mensagem, bool falhou)
+    {
+        if (falhou && mensagem != Ultima) NexusLS.Core.Diagnostico.RegistroDeLog.Aviso("Busca no Firebase: " + mensagem); // uma vez por motivo
+        Ultima = mensagem;
+        UltimaEm = DateTime.Now;
+        UltimaFalhou = falhou;
+    }
+
     public ImportacaoErpAutomatica(Func<ConfiguracaoErp> config, Func<CancellationToken, Task<ImportadorErp?>> criarImportador,
         Func<CancellationToken, Task<bool>> temPontoDePartida, Func<DateTime>? agora = null)
     {
@@ -49,21 +63,21 @@ public sealed class ImportacaoErpAutomatica
             _ultimaTentativa = _agora();
             if (!await _temPontoDePartida(ct))
             {
-                Ultima = "Busca automática do ERP parada: faça uma vez \"Importar do ERP\" (ela guarda uma cópia de segurança) e depois fica sozinha.";
+                Registrar("Busca parada: clique uma vez em \"Trazer dados agora\" (ela guarda uma cópia de segurança) e depois fica sozinha.", falhou: true);
                 return null;
             }
             var importador = await _criarImportador(ct);
-            if (importador is null) { Ultima = "Busca automática do ERP parada: entre na conta do ERP na Conexão com a nuvem."; return null; }
+            if (importador is null) { Registrar("Busca parada: o login do Firebase caiu. Entre de novo (e-mail e senha ou Google).", falhou: true); return null; }
 
             var completa = _agora() - _ultimaCompleta >= CompletaACada;
             var r = await importador.ImportarAsync(ct, null, soEssenciais: !completa);
             if (completa) _ultimaCompleta = _agora();
-            Ultima = r.Novos + r.Atualizados == 0 ? "ERP em dia." : $"Do ERP: {r.Novos} novo(s), {r.Atualizados} atualizado(s).";
+            Registrar(r.Novos + r.Atualizados == 0 ? "Tudo em dia, nada de novo no Firebase." : $"Veio do Firebase: {r.Novos} novo(s), {r.Atualizados} atualizado(s).", falhou: false);
             return r;
         }
         catch (Exception ex) when (ex is RegraDeNegocioException or FalhaDestinoException or FalhaLoginException)
         {
-            Ultima = "Busca automática do ERP: " + ex.Message;
+            Registrar("Não consegui buscar: " + ex.Message, falhou: true);
             return null;
         }
         finally { ImportadorErp.TravaImportacao.Release(); }

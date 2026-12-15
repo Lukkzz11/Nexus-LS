@@ -143,10 +143,11 @@ public sealed class FirestoreErpDestino : IDestinoErp
 }
 
 /// <summary>O que um envio ao ERP fez.</summary>
-public sealed record ResultadoEnvioErp(int Vendas, int Clientes, int Produtos, int JaExistiam, IReadOnlyList<string> Falhas)
+public sealed record ResultadoEnvioErp(int Vendas, int Clientes, int Produtos, int JaExistiam, IReadOnlyList<string> Falhas, int Cancelamentos = 0)
 {
     public string Resumo =>
-        $"Enviado ao ERP: {Vendas} venda(s), {Clientes} cliente(s), {Produtos} produto(s)."
+        $"Enviado: {Vendas} venda(s), {Clientes} cliente(s), {Produtos} produto(s)."
+        + (Cancelamentos > 0 ? $" {Cancelamentos} cancelamento(s)." : (Vendas + Clientes + Produtos == 0 && Falhas.Count == 0 ? " Nada de novo para enviar." : ""))
         + (JaExistiam > 0 ? $" {JaExistiam} já estavam lá." : "")
         + (Falhas.Count > 0 ? $" {Falhas.Count} falha(s): {Falhas[0]}" : "");
 }
@@ -160,7 +161,7 @@ public sealed record ResultadoEnvioErp(int Vendas, int Clientes, int Produtos, i
 /// </summary>
 public sealed class EnviadorErp
 {
-    private const string EnvVendas = "enviado_vendas", EnvClientes = "enviado_clientes", EnvProdutos = "enviado_produtos", EnvMov = "enviado_movimentos";
+    private const string EnvVendas = "enviado_vendas", EnvClientes = "enviado_clientes", EnvProdutos = "enviado_produtos", EnvMov = "enviado_movimentos", EnvCancel = "enviado_cancelamentos";
 
     private static readonly HashSet<string> CamposDeCadastro =
         MontadorErp.CamposProduto.Concat(MontadorErp.CamposCliente).ToHashSet();
@@ -190,13 +191,13 @@ public sealed class EnviadorErp
         var empresa = _config.EmpresaId;
         var agora = _agora().ToUniversalTime();
         var falhas = new List<string>();
-        int vendas = 0, clientes = 0, produtos = 0, ja = 0;
+        int vendas = 0, clientes = 0, produtos = 0, ja = 0, cancelamentos = 0;
 
         var ligacoes = await db.ImportacaoErp.AsNoTracking()
             .Where(l => l.Colecao == "produtos" || l.Colecao == "clientes" || l.Colecao == "vendas")
             .ToListAsync(ct);
         var idErp = ligacoes.ToDictionary(l => (l.Colecao, l.EntidadeGuid), l => l.ErpId);
-        var enviados = await db.ImportacaoErp.Where(l => l.Colecao == EnvVendas || l.Colecao == EnvClientes || l.Colecao == EnvProdutos || l.Colecao == EnvMov).ToListAsync(ct);
+        var enviados = await db.ImportacaoErp.Where(l => l.Colecao == EnvVendas || l.Colecao == EnvClientes || l.Colecao == EnvProdutos || l.Colecao == EnvMov || l.Colecao == EnvCancel).ToListAsync(ct);
         var produtosNovosNoErp = new HashSet<Guid>();
         string IdDe(string colecao, Guid guid) => idErp.TryGetValue((colecao, guid), out var id) ? id : guid.ToString("D").ToLowerInvariant();
         bool ExisteNoErp(string colecao, Guid guid) =>
@@ -274,7 +275,50 @@ public sealed class EnviadorErp
             await db.SaveChangesAsync(ct); // anota venda a venda: se cair no meio, a próxima continua de onde parou
         }
         await db.SaveChangesAsync(ct);
-        return new ResultadoEnvioErp(vendas, clientes, produtos, ja, falhas);
+
+        // ---- 4) Cancelamentos: venda que já está na nuvem e foi cancelada aqui (o cancelamento vindo da nuvem já vem anotado) ----
+        cancelamentos = await EnviarCancelamentosAsync(db, enviados, idErp, produtosPorId, empresa, agora, IdDe, falhas, ct);
+        await db.SaveChangesAsync(ct);
+        return new ResultadoEnvioErp(vendas, clientes, produtos, ja, falhas, cancelamentos);
+    }
+
+    /// <summary>
+    /// Na primeira vez só anota as vendas que já estavam canceladas (o que foi cancelado há muito tempo já está certo na nuvem; reenviar
+    /// devolveria o estoque duas vezes). Daí em diante cada cancelamento novo vai uma única vez.
+    /// </summary>
+    private async Task<int> EnviarCancelamentosAsync(PdvDbContext db, List<ImportacaoErpItem> enviados, Dictionary<(string, Guid), string> idErp,
+        IReadOnlyDictionary<int, Produto> produtos, string empresa, DateTime agora, Func<string, Guid, string> idDe, List<string> falhas, CancellationToken ct)
+    {
+        var feitos = enviados.Where(e => e.Colecao == EnvCancel).Select(e => e.EntidadeGuid).ToHashSet();
+        var primeira = !feitos.Contains(Guid.Empty);
+        var daNuvem = enviados.Where(e => e.Colecao == EnvVendas).Select(e => e.EntidadeGuid).ToHashSet();
+        var canceladas = await db.Vendas.AsNoTracking().Include(v => v.Itens).Include(v => v.Cliente).Where(v => v.Cancelada).ToListAsync(ct);
+
+        if (primeira)
+        {
+            var limite = agora.AddMinutes(-10);
+            foreach (var v in canceladas.Where(v => (v.DataCancelamento ?? DateTime.MinValue).ToUniversalTime() < limite))
+            {
+                Anotar(db, enviados, EnvCancel, v.Guid, v.Guid.ToString("D"), "base", agora);
+                feitos.Add(v.Guid);
+            }
+            Anotar(db, enviados, EnvCancel, Guid.Empty, "base", "base", agora);
+        }
+
+        var enviadas = 0;
+        foreach (var v in canceladas.Where(v => !feitos.Contains(v.Guid)))
+        {
+            var doNexus = daNuvem.Contains(v.Guid);
+            string? idVenda = doNexus ? v.Guid.ToString("D") : idErp.TryGetValue(("vendas", v.Guid), out var importada) ? importada : null;
+            if (idVenda is null) continue; // essa venda nunca chegou à nuvem: nada a cancelar lá
+            var docs = MontadorErp.CancelamentoDaVenda(empresa, v, idVenda, produtos, v.Cliente is null ? null : idDe("clientes", v.Cliente.Guid),
+                doNexus, g => idDe("produtos", g), agora);
+            if (!await TentarAsync(docs, $"cancelamento da venda {v.Id}", falhas, ct)) continue;
+            Anotar(db, enviados, EnvCancel, v.Guid, v.Guid.ToString("D"), "enviado", agora);
+            await db.SaveChangesAsync(ct); // anota um a um: se cair no meio, a próxima continua de onde parou
+            enviadas++;
+        }
+        return enviadas;
     }
 
     /// <summary>

@@ -27,6 +27,20 @@ public sealed class EnvioErpAutomatico
     /// <summary>A última mensagem do envio automático (para mostrar na tela de conexão). Nula antes do primeiro envio.</summary>
     public string? Ultima { get; private set; }
 
+    /// <summary>Quando (hora deste computador) foi a última tentativa de envio.</summary>
+    public DateTime? UltimaEm { get; private set; }
+
+    /// <summary>A última tentativa falhou ou está parada (a tela mostra em vermelho e com o motivo).</summary>
+    public bool UltimaFalhou { get; private set; }
+
+    private void Registrar(string mensagem, bool falhou)
+    {
+        if (falhou && mensagem != Ultima) NexusLS.Core.Diagnostico.RegistroDeLog.Aviso("Envio ao Firebase: " + mensagem); // uma vez por motivo, sem lotar o log
+        Ultima = mensagem;
+        UltimaEm = DateTime.Now;
+        UltimaFalhou = falhou;
+    }
+
     /// <summary>Envia agora se houver o que enviar. Devolve o resultado, ou nulo se não havia nada a fazer ou não foi possível.</summary>
     public async Task<ResultadoEnvioErp?> TentarAsync(CancellationToken ct = default)
     {
@@ -37,19 +51,19 @@ public sealed class EnvioErpAutomatico
             if (marca == _enviadoAte) return null;
             var cfg = _config();
             if (!cfg.GravacaoAtivada || !cfg.EstaCompleta) return null;
-            if (cfg.ModoTeste) { Ultima = "Modo teste ligado: nada está sendo enviado ao ERP."; return null; }
+            if (cfg.ModoTeste) { Registrar("Modo teste ligado: nada está sendo enviado ao Firebase.", falhou: false); return null; }
 
             var enviador = await _criarEnviador(ct);
-            if (enviador is null) { Ultima = "Envio automático ao ERP parado: entre na conta do ERP na Conexão com a nuvem."; return null; }
+            if (enviador is null) { Registrar("Envio parado: o login do Firebase caiu. Entre de novo (e-mail e senha ou Google).", falhou: true); return null; }
 
             var r = await enviador.EnviarAsync(ct);
-            Ultima = r.Resumo;
+            Registrar(r.Resumo, falhou: r.Falhas.Count > 0);
             if (r.Falhas.Count == 0) _enviadoAte = marca; // com falhas, o próximo tick tenta de novo
             return r;
         }
         catch (Exception ex) when (ex is RegraDeNegocioException or FalhaDestinoException or Sincronizacao.Firebase.FalhaLoginException)
         {
-            Ultima = "Envio automático ao ERP: " + ex.Message;
+            Registrar("Não consegui enviar: " + ex.Message, falhou: true);
             return null;
         }
         finally { _trava.Release(); }

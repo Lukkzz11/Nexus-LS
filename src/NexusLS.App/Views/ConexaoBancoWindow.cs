@@ -47,6 +47,8 @@ public sealed class ConexaoBancoWindow : Window
     private readonly CheckBox _erpTeste = new() { Content = new TextBlock { Text = "Modo teste (nada vai para o Firebase)", TextWrapping = TextWrapping.Wrap }, Margin = new Thickness(0, 0, 0, 6) };
     private readonly TextBlock _erpGravarAviso = new() { TextWrapping = TextWrapping.Wrap, FontSize = 12, Opacity = 0.8, Margin = new Thickness(0, 0, 0, 8),
         Text = "Atenção: isto grava no banco REAL da loja. Para só testar neste PC, deixe desmarcado ou ligue o Modo teste. O Nexus só cria vendas novas (nunca sobrescreve), baixa o estoque e atualiza só o cadastro de clientes e produtos." };
+    private readonly TextBlock _estadoEnvio = new() { TextWrapping = TextWrapping.Wrap, FontSize = 12, Margin = new Thickness(0, 0, 0, 4) };
+    private readonly TextBlock _estadoBusca = new() { TextWrapping = TextWrapping.Wrap, FontSize = 12 };
     private readonly Button _enviarErp = new() { Content = "Enviar tudo agora", Padding = new Thickness(16, 8, 16, 8), MinWidth = 140, HorizontalAlignment = HorizontalAlignment.Left };
     private readonly Button _parear = new() { Content = "Parear o celular (QR)", Padding = new Thickness(14, 7, 14, 7), HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 4, 0, 0) };
     private readonly Button _parearMobile = new() { Content = "Mostrar o QR do celular", Padding = new Thickness(14, 7, 14, 7), HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 4, 0, 10) };
@@ -316,20 +318,12 @@ public sealed class ConexaoBancoWindow : Window
         return new Viewbox { Width = lado, Height = lado, Child = tela };
     }
 
-    private static UIElement LogoFirebase(double lado)
+    /// <summary>O ícone oficial do Firebase (a chama de três cores, fundo transparente).</summary>
+    private static UIElement LogoFirebase(double lado) => new Image
     {
-        System.Windows.Shapes.Path P(string dados, string cor) => new()
-        {
-            Data = System.Windows.Media.Geometry.Parse(dados),
-            Fill = (System.Windows.Media.Brush)new System.Windows.Media.BrushConverter().ConvertFromString(cor)!
-        };
-        var tela = new Canvas { Width = 24, Height = 24 };
-        tela.Children.Add(P("M4.2,18.6 L6.9,2.9 Q7.1,2.1 7.6,2.9 L9.9,7.2 Z", "#FFCA28"));
-        tela.Children.Add(P("M4.2,18.6 L9.9,7.2 L13.1,13.3 Z", "#FFA000"));
-        tela.Children.Add(P("M9.9,7.2 L12.3,2.7 Q12.8,1.9 13.1,2.8 L19.8,18.6 L13.1,13.3 Z", "#FFCA28"));
-        tela.Children.Add(P("M4.2,18.6 L12,22.6 L19.8,18.6 L13.1,13.3 Z", "#F57C00"));
-        return new Viewbox { Width = lado, Height = lado, Child = tela };
-    }
+        Width = lado, Height = lado, Stretch = System.Windows.Media.Stretch.Uniform,
+        Source = new System.Windows.Media.Imaging.BitmapImage(new Uri("pack://application:,,,/NexusLS;component/Assets/firebase.png", UriKind.Absolute))
+    };
 
     private (string Cor, string Texto) SeloDoFirebase()
     {
@@ -432,6 +426,16 @@ public sealed class ConexaoBancoWindow : Window
         Por(sync, _erpReceber, _erpGravar, _erpTeste, _erpHistorico);
         sync.Children.Add(botoes);
         sync.Children.Add(_importarAviso);
+        var automatica = new StackPanel { Margin = new Thickness(0, 14, 0, 0) };
+        automatica.Children.Add(Suave("Sincronização automática", 12, new Thickness(0, 0, 0, 4)));
+        automatica.Children.Add(_estadoEnvio);
+        automatica.Children.Add(_estadoBusca);
+        sync.Children.Add(automatica);
+        AtualizarEstadoDaSincronizacao();
+        var relogioEstado = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(2) };
+        relogioEstado.Tick += (_, _) => AtualizarEstadoDaSincronizacao();
+        relogioEstado.Start();
+        janela.Closed += (_, _) => relogioEstado.Stop();
         var caixaSync = Caixa(sync);
 
         // ---- Cartão 3: conexão ----
@@ -527,10 +531,12 @@ public sealed class ConexaoBancoWindow : Window
     private Border Escolha(int indice, string nome, string paraQue, string icone)
     {
         var ic = new Border { Width = 38, Height = 38, CornerRadius = new CornerRadius(8), HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 0, 0, 8),
-            Child = new System.Windows.Shapes.Path { Data = System.Windows.Media.Geometry.Parse(icone), StrokeThickness = 1.8, Width = 22, Height = 22, Stretch = System.Windows.Media.Stretch.Uniform,
-                StrokeLineJoin = System.Windows.Media.PenLineJoin.Round, StrokeStartLineCap = System.Windows.Media.PenLineCap.Round, StrokeEndLineCap = System.Windows.Media.PenLineCap.Round } };
+            Child = indice == 0
+                ? LogoFirebase(24) // o cartão do Firebase usa a chama do Firebase, igual à da janela
+                : new System.Windows.Shapes.Path { Data = System.Windows.Media.Geometry.Parse(icone), StrokeThickness = 1.8, Width = 22, Height = 22, Stretch = System.Windows.Media.Stretch.Uniform,
+                    StrokeLineJoin = System.Windows.Media.PenLineJoin.Round, StrokeStartLineCap = System.Windows.Media.PenLineCap.Round, StrokeEndLineCap = System.Windows.Media.PenLineCap.Round } };
         ic.SetResourceReference(Border.BackgroundProperty, "CorSelecaoSuave");
-        ((System.Windows.Shapes.Path)ic.Child).SetResourceReference(System.Windows.Shapes.Shape.StrokeProperty, "CorPrimaria");
+        if (ic.Child is System.Windows.Shapes.Path tracado) tracado.SetResourceReference(System.Windows.Shapes.Shape.StrokeProperty, "CorPrimaria");
         var ponto = new System.Windows.Shapes.Ellipse { Width = 7, Height = 7, Margin = new Thickness(0, 0, 6, 0), VerticalAlignment = VerticalAlignment.Center };
         var selo = new TextBlock { FontSize = 12, FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center };
         var botao = new Button { Padding = new Thickness(14, 5, 14, 5), HorizontalAlignment = HorizontalAlignment.Right };
@@ -778,6 +784,26 @@ public sealed class ConexaoBancoWindow : Window
         {
             Mensagem(_aviso, ex.Message, erro: true);
             return false;
+        }
+    }
+
+    /// <summary>Mostra o último envio e a última busca automáticos (hora, o que aconteceu e, se falhou, o motivo).</summary>
+    private void AtualizarEstadoDaSincronizacao()
+    {
+        var envio = PadraoDoPrograma(x => x.EnvioErpAuto);
+        var busca = PadraoDoPrograma(x => x.ImportacaoErpAuto);
+        Linha(_estadoEnvio, "Último envio", envio?.Ultima, envio?.UltimaEm, envio?.UltimaFalhou ?? false, "ainda não enviou nada desde que o Nexus abriu");
+        Linha(_estadoBusca, "Última busca", busca?.Ultima, busca?.UltimaEm, busca?.UltimaFalhou ?? false, "ainda não buscou nada desde que o Nexus abriu");
+
+        static void Linha(TextBlock alvo, string rotulo, string? mensagem, DateTime? quando, bool falhou, string vazio)
+        {
+            if (quando is null || string.IsNullOrWhiteSpace(mensagem))
+            {
+                alvo.SetResourceReference(TextBlock.ForegroundProperty, "CorTextoSuave");
+                alvo.Text = $"{rotulo}: {vazio}.";
+                return;
+            }
+            Mensagem(alvo, $"{rotulo} ({quando:HH:mm}): {mensagem}", erro: falhou);
         }
     }
 

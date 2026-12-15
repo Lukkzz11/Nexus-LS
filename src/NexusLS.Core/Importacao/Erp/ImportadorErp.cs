@@ -368,12 +368,25 @@ public sealed class ImportadorErp
             var existente = await db.Vendas.FirstOrDefaultAsync(v => v.Guid == ligacao.EntidadeGuid);
             if (existente is null) return null;
             AplicarCancelamento(existente, c, cancelada);
+            if (cancelada) await AnotarCancelamentoRecebidoAsync(db, existente.Guid);
             UltimoGuid = existente.Guid;
             return false;
         }
 
-        // Venda que o próprio Nexus enviou ao ERP já existe aqui: trazê-la de volta a duplicaria.
-        if (await GuidEnviadoAsync(db, "vendas", doc.Id) is not null) return null;
+        // Venda que o próprio Nexus enviou ao ERP já existe aqui: trazê-la de volta a duplicaria. Só o cancelamento feito em
+        // outro PC (ou no celular) precisa chegar: marca a venda daqui como cancelada (o estoque vem pelo produto).
+        if (await GuidEnviadoAsync(db, "vendas", doc.Id) is { } guidMinha)
+        {
+            if (!cancelada) return null;
+            var minha = await db.Vendas.FirstOrDefaultAsync(v => v.Guid == guidMinha);
+            if (minha is null) return null;
+            var jaEstava = minha.Cancelada;
+            AplicarCancelamento(minha, c, true);
+            await AnotarCancelamentoRecebidoAsync(db, minha.Guid);
+            if (jaEstava) return null;
+            UltimoGuid = minha.Guid;
+            return false;
+        }
 
         var forma = Forma(Texto(c, "formaPagamento"));
         if (forma is null)
@@ -439,10 +452,21 @@ public sealed class ImportadorErp
         return true;
     }
 
+    /// <summary>
+    /// Venda que a nuvem cancelou: fica anotada como "cancelamento já recebido", para o envio não devolver esse cancelamento à nuvem
+    /// (devolveria o estoque duas vezes).
+    /// </summary>
+    private async Task AnotarCancelamentoRecebidoAsync(PdvDbContext db, Guid guid)
+    {
+        var erpId = guid.ToString("D");
+        if (await db.ImportacaoErp.AnyAsync(x => x.Colecao == "enviado_cancelamentos" && x.ErpId == erpId)) return;
+        db.ImportacaoErp.Add(new ImportacaoErpItem { Colecao = "enviado_cancelamentos", ErpId = erpId, EntidadeGuid = guid, Hash = "recebido", ImportadoEm = _agora().ToUniversalTime() });
+    }
+
     private static void AplicarCancelamento(Venda v, JsonObject c, bool cancelada)
     {
-        v.Cancelada = cancelada;
-        if (!cancelada) return;
+        if (!cancelada) return; // a nuvem nunca "descancela": uma venda cancelada aqui (e ainda não enviada) continua cancelada
+        v.Cancelada = true;
         v.DataCancelamento = DataLocal(c, "canceladoEm") ?? v.DataCancelamento;
         v.MotivoCancelamento = Texto(c, "motivoCancelamento") ?? v.MotivoCancelamento ?? "Cancelada no ERP";
         v.CanceladoPor = Texto(c, "canceladoPor") ?? v.CanceladoPor;
