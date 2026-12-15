@@ -105,7 +105,14 @@ public partial class DesignerView : UserControl
             {
                 ReconstruirCanvas();
                 // 8.5, "Trocar de modelo": cada parte da etiqueta entra uma depois da outra, em vez de a etiqueta piscar.
-                if (trocouModelo) EfeitosEtiquetas.EntrarUmAUm(EditorCanvas);
+                if (trocouModelo)
+                {
+                    // Desfazer/refazer: cada parte desliza do lugar onde estava até o lugar novo. Trocar de modelo: entram uma a uma.
+                    var antes = VM?.PosicoesAntesDoDesfazer;
+                    if (VM is not null) VM.PosicoesAntesDoDesfazer = null;
+                    if (antes is not null) EfeitosEtiquetas.DeslizarParaOLugar(EditorCanvas, antes);
+                    else EfeitosEtiquetas.EntrarUmAUm(EditorCanvas);
+                }
             });
         }
         else if (e.PropertyName == nameof(DesignerViewModel.ElementoSelecionado))

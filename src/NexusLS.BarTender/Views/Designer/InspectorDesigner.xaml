@@ -645,7 +645,7 @@
                                 <ItemsControl ItemsSource="{Binding CamadasOrdenadas}">
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate DataType="{x:Type models:ElementoDesign}">
-                                            <Border BorderBrush="{DynamicResource CorBorda}" BorderThickness="0,0,0,1" Padding="8,6" Cursor="Hand">
+                                            <Border BorderBrush="{DynamicResource CorBorda}" BorderThickness="0,0,0,1" Padding="8,6" Cursor="Hand" Loaded="LinhaDaCamada_Loaded">
                                                 <Border.InputBindings>
                                                     <MouseBinding MouseAction="LeftClick"
                                                                   Command="{Binding DataContext.SelecionarElementoCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"

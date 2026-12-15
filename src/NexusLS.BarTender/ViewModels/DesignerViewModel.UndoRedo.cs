@@ -45,6 +45,14 @@ public partial class DesignerViewModel
         catch (Exception exLog) { NexusLS.BarTender.App.Log($"DesignerViewModel.UndoRedo #1: {exLog.Message}"); }
     }
 
+    /// <summary>Onde cada elemento estava (mm) logo antes de desfazer/refazer: a tela usa para deslizar até o lugar novo. Zera depois de usada.</summary>
+    public Dictionary<string, (double X, double Y)>? PosicoesAntesDoDesfazer { get; set; }
+
+    private void GuardarPosicoesAtuais()
+    {
+        PosicoesAntesDoDesfazer = Modelo?.Elementos.GroupBy(e => e.Id).ToDictionary(g => g.Key, g => (g.First().X, g.First().Y));
+    }
+
     [RelayCommand]
     public void Desfazer()
     {
@@ -54,6 +62,7 @@ public partial class DesignerViewModel
         {
             var estadoAtual = System.Text.Json.JsonSerializer.Serialize(Modelo, ModeloEtiquetaDesign.JsonOpts);
             _redoStack.Push(estadoAtual);
+            GuardarPosicoesAtuais();
 
             var estadoAnterior = _undoStack.Pop();
             RestaurarModelo(estadoAnterior);
@@ -73,6 +82,7 @@ public partial class DesignerViewModel
         {
             var estadoAtual = System.Text.Json.JsonSerializer.Serialize(Modelo, ModeloEtiquetaDesign.JsonOpts);
             _undoStack.Push(estadoAtual);
+            GuardarPosicoesAtuais();
 
             var proximoEstado = _redoStack.Pop();
             RestaurarModelo(proximoEstado);

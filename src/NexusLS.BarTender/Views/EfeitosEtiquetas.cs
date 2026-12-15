@@ -89,6 +89,31 @@ public static class EfeitosEtiquetas
             });
     }
 
+    /// <summary>Desfazer/refazer: quem mudou de lugar desliza da posição antiga (mm) até a nova; quem apareceu surge suave.</summary>
+    public static void DeslizarParaOLugar(Canvas? tela, IReadOnlyDictionary<string, (double X, double Y)> antes)
+    {
+        if (!Ligados || tela is null || !tela.IsVisible) return;
+        var curva = new CubicEase { EasingMode = EasingMode.EaseOut };
+        foreach (var f in tela.Children.OfType<FrameworkElement>())
+        {
+            if (f.Tag is not Models.Designer.ElementoDesign el) continue;
+            if (!antes.TryGetValue(el.Id, out var p))
+            {
+                f.BeginAnimation(UIElement.OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(260)) { FillBehavior = FillBehavior.Stop, EasingFunction = curva });
+                continue;
+            }
+            // Canvas.Left/Top ficam em unidades do desenho (o zoom é uma transformação do painel).
+            var dx = Services.EditorDesenhoService.Dip(p.X);
+            var dy = Services.EditorDesenhoService.Dip(p.Y);
+            var x = Canvas.GetLeft(f); var y = Canvas.GetTop(f);
+            var de = new Point(dx, dy);
+            if (Math.Abs(de.X - x) > 0.5)
+                f.BeginAnimation(Canvas.LeftProperty, new DoubleAnimation(de.X, x, TimeSpan.FromMilliseconds(320)) { FillBehavior = FillBehavior.Stop, EasingFunction = curva });
+            if (Math.Abs(de.Y - y) > 0.5)
+                f.BeginAnimation(Canvas.TopProperty, new DoubleAnimation(de.Y, y, TimeSpan.FromMilliseconds(320)) { FillBehavior = FillBehavior.Stop, EasingFunction = curva });
+        }
+    }
+
     /// <summary>O elemento treme uma vez para os lados (aviso de que algo não está certo).</summary>
     public static void Tremer(FrameworkElement? alvo)
     {
