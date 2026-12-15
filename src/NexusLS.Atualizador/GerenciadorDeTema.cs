@@ -45,11 +45,49 @@ public static class GerenciadorDeTema
         {
             var prefs = new PreferenciasStore(PreferenciasStore.CaminhoPadrao()).Carregar();
             Iniciar(RegrasDeTema.Ler(prefs.Tema), prefs.Cores);
+            Vigiar(PreferenciasStore.CaminhoPadrao());
         }
         catch (Exception e) when (e is System.IO.IOException or UnauthorizedAccessException or System.Text.Json.JsonException)
         {
             Iniciar(ModoTema.Automatico, null);
         }
+    }
+
+    private static System.IO.FileSystemWatcher? _vigia;
+    private static System.Windows.Threading.DispatcherTimer? _espera;
+
+    /// <summary>Quando o Nexus LS muda tema/cores, o Hub acompanha sem reabrir.</summary>
+    private static void Vigiar(string caminho)
+    {
+        try
+        {
+            var pasta = System.IO.Path.GetDirectoryName(caminho);
+            if (_vigia is not null || string.IsNullOrEmpty(pasta) || !System.IO.Directory.Exists(pasta)) return;
+            _vigia = new System.IO.FileSystemWatcher(pasta, System.IO.Path.GetFileName(caminho)) { NotifyFilter = System.IO.NotifyFilters.LastWrite | System.IO.NotifyFilters.FileName | System.IO.NotifyFilters.Size };
+            System.IO.FileSystemEventHandler aoMudar = (_, _) => Application.Current?.Dispatcher.BeginInvoke(new Action(() =>
+            {
+                // Espera o arquivo terminar de ser gravado (vários eventos seguidos viram um só).
+                _espera ??= new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(400) };
+                _espera.Tick -= Recarregar; _espera.Tick += Recarregar;
+                _espera.Stop(); _espera.Start();
+            }));
+            _vigia.Changed += aoMudar; _vigia.Created += aoMudar; _vigia.Renamed += (s, e) => aoMudar(s, e);
+            _vigia.EnableRaisingEvents = true;
+        }
+        catch (Exception e) when (e is ArgumentException or System.IO.IOException or UnauthorizedAccessException) { }
+    }
+
+    private static void Recarregar(object? sender, EventArgs e)
+    {
+        _espera?.Stop();
+        try
+        {
+            var prefs = new PreferenciasStore(PreferenciasStore.CaminhoPadrao()).Carregar();
+            _cores = prefs.Cores;
+            _modo = RegrasDeTema.Ler(prefs.Tema);
+            Reaplicar();
+        }
+        catch (Exception ex) when (ex is System.IO.IOException or UnauthorizedAccessException or System.Text.Json.JsonException) { }
     }
 
     public static void Iniciar(ModoTema modo, CoresDaEmpresa? cores = null)
