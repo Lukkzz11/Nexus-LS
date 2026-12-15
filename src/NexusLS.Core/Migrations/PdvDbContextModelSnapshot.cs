@@ -1109,6 +1109,9 @@ namespace NexusLS.Core.Migrations
                         .HasMaxLength(120)
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("EntradaPadrao")
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("Estado")
                         .HasMaxLength(2)
                         .HasColumnType("TEXT");
@@ -1153,6 +1156,9 @@ namespace NexusLS.Core.Migrations
 
                     b.Property<string>("Telefone")
                         .HasMaxLength(30)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("UltimoAcesso")
                         .HasColumnType("TEXT");
 
                     b.HasKey("Id");

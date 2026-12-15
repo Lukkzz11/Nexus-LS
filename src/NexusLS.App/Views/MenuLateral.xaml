@@ -445,8 +445,8 @@
                             </StackPanel>
                         </StackPanel>
                     </Button>
-                    <Button Style="{StaticResource InfoDoMenu}" Command="{Binding TrocarUsuarioCommand}" ToolTip="{Binding UsuarioTexto}"
-                            Visibility="{Binding TemUsuario, Converter={StaticResource BoolVis}}" AutomationProperties.Name="Trocar usuário">
+                    <Button Style="{StaticResource InfoDoMenu}" Command="{Binding AbrirMeuPerfilCommand}" ToolTip="{Binding UsuarioTexto}"
+                            Visibility="{Binding TemUsuario, Converter={StaticResource BoolVis}}" AutomationProperties.Name="Meu perfil">
                         <StackPanel Orientation="Horizontal">
                             <Border Width="24" Height="24" CornerRadius="12" Background="{DynamicResource CorPrimaria}" Margin="-4,0,0,0">
                                 <TextBlock Text="{Binding UsuarioIniciais}" FontSize="10.5" FontWeight="Bold" Foreground="White"
@@ -454,7 +454,7 @@
                             </Border>
                             <StackPanel Style="{StaticResource TextoInfoMenu}">
                                 <TextBlock Text="{Binding UsuarioNome}" Style="{StaticResource TituloInfoMenu}" AutomationProperties.Name="Usuário atual" />
-                                <TextBlock Text="Trocar usuário" Style="{StaticResource SubInfoMenu}" />
+                                <TextBlock Text="Meu perfil" Style="{StaticResource SubInfoMenu}" />
                             </StackPanel>
                         </StackPanel>
                     </Button>

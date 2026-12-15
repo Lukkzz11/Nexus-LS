@@ -49,7 +49,7 @@ public partial class MainViewModel : ObservableObject
         // Abre na tela Início (indicadores e atalhos). Quem preferir o PDV direto liga isso em Configurações.
         // Task.Run: lê a configuração fora da thread da tela, sem risco de travar a abertura.
         var abrirNoPdv = Task.Run(() => _servicos.Configuracao.ObterAsync()).GetAwaiter().GetResult().AbrirNoPdv;
-        if (abrirNoPdv && Sessao.Pode(Permissao.Vender)) IrParaPdv(); else IrParaInicio();
+        if (!IrParaEntradaDoFuncionario() && abrirNoPdv && Sessao.Pode(Permissao.Vender)) IrParaPdv(); else if (!_entrouPelaEntrada) IrParaInicio();
         _pdv.TrocarClienteSolicitado += IrParaVendaCliente;
         // "Vender para este cliente" na ficha do cliente (Gestão): fecha a Gestão e abre o PDV no modo cliente.
         GestaoViewModel.VenderParaCliente = async cliente =>
@@ -273,7 +273,7 @@ public partial class MainViewModel : ObservableObject
 
     // Os títulos de grupo do menu só aparecem se sobrou algum item dentro.
     /// <summary>O botão Gestão. Some quando ela é aberta pelo Hub, ou a preferência pede e quem está no balcão não tem acesso a nada da gestão.</summary>
-    public bool VerGestao => !(Sessao.LoginAtivo && !(Sessao.Atual?.PodeAlguma(Permissoes.Gestao) ?? false) && _servicos.Seguranca.Carregar().EsconderGestaoSemAcesso);
+    public bool VerGestao => !(Sessao.LoginAtivo && !(Sessao.Atual?.PodeAlguma(Permissoes.Gestao) ?? false));
 
     public bool VerSecaoVendas => VerPdv || VerCaixa || VerRelatorios;
     public bool VerSecaoEstoque => VerEstoque;
@@ -295,7 +295,30 @@ public partial class MainViewModel : ObservableObject
         if (f is null) return;
         Sessao.Entrar(f);
         _atacado = null; // o pedido em montagem é de quem estava no balcão: a próxima pessoa não herda
-        IrParaInicio(); // cada pessoa recomeça pelo Início
+        if (!IrParaEntradaDoFuncionario()) IrParaInicio(); // cada pessoa recomeça pela tela dela (ou pelo Início)
+    }
+
+    /// <summary>"Meu perfil" (a MainWindow preenche): abre a ficha de quem está logado.</summary>
+    public Action? AbrirPerfil { get; set; }
+
+    [RelayCommand] private void AbrirMeuPerfil() => AbrirPerfil?.Invoke();
+
+    private bool _entrouPelaEntrada;
+
+    /// <summary>Abre a tela escolhida em "Ao entrar, abrir" (se o perfil ainda deixar). Falso = nada a fazer, segue o normal.</summary>
+    private bool IrParaEntradaDoFuncionario()
+    {
+        _entrouPelaEntrada = false;
+        if (!Sessao.LoginAtivo || Sessao.Atual?.EntradaPadrao is not { } e) return false;
+        var item = e switch
+        {
+            "pdv" => ItemMenu.Pdv, "caixa" => ItemMenu.Caixa, "estoque" => ItemMenu.EstoqueDaLoja,
+            "fabrica" => ItemMenu.Fabrica, "etiquetas" => ItemMenu.Etiquetas, _ => ItemMenu.Inicio,
+        };
+        if (item == ItemMenu.Inicio || !Permitido(item)) return false;
+        Ir(item);
+        _entrouPelaEntrada = true;
+        return true;
     }
 
     private void AtualizarPermissoes()

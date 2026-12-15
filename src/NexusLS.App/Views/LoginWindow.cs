@@ -35,7 +35,7 @@ public sealed class LoginWindow : Window
     private readonly TextBox _codigo = new() { MinHeight = 42, FontSize = 15, Margin = new Thickness(0, 8, 0, 16), CharacterCasing = CharacterCasing.Upper, VerticalContentAlignment = VerticalAlignment.Center };
     private readonly PasswordBox _novoPin = new() { MinHeight = 42, FontSize = 18, MaxLength = 8, Margin = new Thickness(0, 8, 0, 0), VerticalContentAlignment = VerticalAlignment.Center };
     private readonly TextBlock _titulo = Texto("Entrar", 30, FontWeights.SemiBold, "CorTexto");
-    private readonly TextBlock _subtitulo = Texto("Escolha seu nome e digite o seu PIN.", 14, FontWeights.Normal, "CorTextoSuave");
+    private readonly TextBlock _subtitulo = Texto("Digite o seu PIN.", 14, FontWeights.Normal, "CorTextoSuave");
     private readonly AberturaPdv? _cena; // a Gestão usa uma ilustração parada em vez da cena do balcão
     private readonly Border _raiz;
     private Funcionario? _escolhido;
@@ -48,7 +48,7 @@ public sealed class LoginWindow : Window
 
     private readonly bool _gestao;
     private CenaGestao? _cenaGestao;
-    private string SubtituloEntrada => _gestao ? "Você está entrando na Gestão. Escolha seu nome e digite o seu PIN." : "Escolha seu nome e digite o seu PIN.";
+    private string SubtituloEntrada => _gestao ? "Você está entrando na Gestão. Digite o seu PIN." : "Digite o seu PIN.";
 
     private LoginWindow(FuncionarioService? servico, bool podeCancelar, IReadOnlyList<Funcionario>? amostra, bool gestao = false)
     {
@@ -79,7 +79,7 @@ public sealed class LoginWindow : Window
         var esqueci = Link("Esqueci o PIN");
 
         // ---- entrar ----
-        _painelEntrada.Children.Add(Rotulo("Quem está entrando?"));
+        _cartoes.Visibility = Visibility.Collapsed; // entra só com o PIN: cada um digita o seu, sem escolher o nome
         _painelEntrada.Children.Add(_cartoes);
         _painelEntrada.Children.Add(_lista);
         var rotuloPin = Rotulo("PIN");
@@ -100,7 +100,7 @@ public sealed class LoginWindow : Window
         {
             var pronto = _pin.IsKeyboardFocused;
             if (TryFindResource("CorPrimaria") is SolidColorBrush azul) brilho.Color = azul.Color;
-            rotuloPin.Text = pronto ? "PIN · pronto, pode digitar" : "PIN · clique na barra para digitar";
+            rotuloPin.Text = pronto ? "Seu PIN · pronto, pode digitar" : "Seu PIN · clique na barra para digitar";
             if (pronto) { rotuloPin.SetResourceReference(TextBlock.ForegroundProperty, "CorPrimaria"); _pin.BorderThickness = new Thickness(2); _pin.SetResourceReference(Control.BorderBrushProperty, "CorPrimaria"); }
             else { rotuloPin.SetResourceReference(TextBlock.ForegroundProperty, "CorTextoSuave"); _pin.BorderThickness = new Thickness(1); _pin.ClearValue(Control.BorderBrushProperty); }
             _pin.Opacity = pronto ? 1 : 0.75;
@@ -138,7 +138,7 @@ public sealed class LoginWindow : Window
         voltar.Margin = new Thickness(0, 14, 0, 0);
         _painelRecuperacao.Children.Add(Rotulo("Código de recuperação do administrador"));
         _painelRecuperacao.Children.Add(_codigo);
-        _painelRecuperacao.Children.Add(Rotulo("Novo PIN (4 a 8 números)"));
+        _painelRecuperacao.Children.Add(Rotulo("Novo PIN (3 a 8 números)"));
         _painelRecuperacao.Children.Add(_novoPin);
         _painelRecuperacao.Children.Add(recuperar);
         _painelRecuperacao.Children.Add(voltar);
@@ -223,8 +223,7 @@ public sealed class LoginWindow : Window
 
         Loaded += async (_, _) =>
         {
-            var lista = _amostra ?? (_servico is null ? new List<Funcionario>() : await _servico.ListarAsync());
-            MontarEscolha(lista);
+            if (_amostra is not null) MontarEscolha(_amostra);
             _pin.Focus();
             _cena?.Iniciar();
             if (_cenaGestao is not null) { if (NexusLS.App.Aparencia.GerenciadorDeDesempenho.AnimacoesAtivas) _cenaGestao.Iniciar(); else _cenaGestao.MostrarEstatica(); }
@@ -302,7 +301,6 @@ public sealed class LoginWindow : Window
             }
         }
         var primeiro = f.Nome.Split(' ', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault() ?? f.Nome;
-        _titulo.Text = $"Olá, {primeiro}";
         _erro.Text = "";
     }
 
@@ -321,23 +319,22 @@ public sealed class LoginWindow : Window
         }
         else
         {
-            _titulo.Text = _escolhido is null ? (_gestao ? "Entrar na Gestão" : "Entrar") : $"Olá, {_escolhido.Nome.Split(' ', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault()}";
+            _titulo.Text = _gestao ? "Entrar na Gestão" : "Entrar";
             _subtitulo.Text = SubtituloEntrada;
             _pin.Focus();
         }
         // a mensagem de erro fica no painel visível
         if (_erro.Parent is Panel dono) dono.Children.Remove(_erro);
-        (recuperacao ? _painelRecuperacao : _painelEntrada).Children.Insert(recuperacao ? 4 : 5, _erro);
+        (recuperacao ? _painelRecuperacao : _painelEntrada).Children.Insert(recuperacao ? 4 : 4, _erro);
     }
 
     private async Task EntrarAsync()
     {
         if (_servico is null) return;
-        if (_escolhido is not { } f) { _erro.Text = "Escolha quem está entrando."; return; }
         _entrar.IsEnabled = false;
         try
         {
-            Entrou = await _servico.AutenticarAsync(f.Id, _pin.Password);
+            Entrou = await _servico.AutenticarPinAsync(_pin.Password);
             if (NexusLS.App.Aparencia.GerenciadorDeDesempenho.AnimacoesAtivas)
             {
                 _pontos.Acertou(); // o PIN certo fica verde por um instante (8.3)

@@ -23,7 +23,8 @@ public record DadosFuncionario(
     Permissao PermissoesPersonalizadas = Permissao.Nenhuma,
     string? Cargo = null,
     string? Telefone = null,
-    FichaFuncionario? Ficha = null);
+    FichaFuncionario? Ficha = null,
+    string? Entrada = null);
 
 /// <summary>Quem está usando o programa agora. Os serviços gravam o nome nas vendas, no caixa e nos cancelamentos.</summary>
 public static class OperadorAtual
@@ -113,6 +114,7 @@ public class FuncionarioService
         ValidarFicha(dados.Ficha);
         await using var db = await _fabrica.CreateDbContextAsync();
         await GarantirNomeLivreAsync(db, dados.Nome, null);
+        await GarantirPinLivreAsync(db, pin, null);
 
         var f = new Funcionario { Ativo = true, DataCadastro = _agora(), PinHash = Hash(pin) };
         Preencher(f, dados);
@@ -146,6 +148,7 @@ public class FuncionarioService
         ValidarPin(novoPin);
         await using var db = await _fabrica.CreateDbContextAsync();
         var f = await ObterAsync(db, id);
+        await GarantirPinLivreAsync(db, novoPin, id);
         f.PinHash = Hash(novoPin);
         AtividadeService.Registrar(db, TipoAtividade.PinRedefinido,
             $"Redefiniu o PIN de {f.Nome}", $"Funcionário {f.Nome}", agora: _agora());
@@ -225,6 +228,42 @@ public class FuncionarioService
         return f;
     }
 
+    /// <summary>Entra só com o PIN: acha o funcionário ativo que tem esse PIN. Depois de 5 erros seguidos, todo mundo espera 30 segundos.</summary>
+    public async Task<Funcionario> AutenticarPinAsync(string pin)
+    {
+        const int Geral = 0; // o bloqueio vale para a tela de entrada inteira, já que ninguém escolhe o nome
+        var agora = _agora();
+        if (_tentativas.EstaBloqueado(Geral, agora, out var bloqueadoAte))
+            throw new RegraDeNegocioException($"Muitas tentativas erradas. Aguarde {(int)Math.Ceiling((bloqueadoAte - agora).TotalSeconds)} segundo(s).");
+
+        await using var db = await _fabrica.CreateDbContextAsync();
+        Funcionario? achado = null; var legado = false;
+        if (!string.IsNullOrEmpty(pin))
+            foreach (var x in await db.Funcionarios.Where(x => x.Ativo).ToListAsync())
+                if (Confere(pin, x.PinHash, out var leg)) { achado = x; legado = leg; break; }
+
+        if (achado is null)
+        {
+            _tentativas.RegistrarFalha(Geral, agora);
+            AtividadeService.Registrar(db, TipoAtividade.LoginFalhou, "PIN incorreto na tela de entrada.", agora: agora);
+            await db.SaveChangesAsync();
+            throw new RegraDeNegocioException("PIN não confere. Tente de novo.");
+        }
+
+        _tentativas.Limpar(Geral);
+        achado.UltimoAcesso = agora;
+        if (legado) achado.PinHash = Hash(pin);
+        AtividadeService.Registrar(db, TipoAtividade.LoginEfetuado, $"{achado.Nome} entrou no sistema.", operador: achado.Nome, agora: agora);
+        await db.SaveChangesAsync();
+        return achado;
+    }
+
+    private async Task GarantirPinLivreAsync(PdvDbContext db, string pin, int? ignorarId)
+    {
+        foreach (var x in await db.Funcionarios.AsNoTracking().Where(x => x.Ativo && x.Id != ignorarId).ToListAsync())
+            if (Confere(pin, x.PinHash, out _)) throw new RegraDeNegocioException("Esse PIN já é de outro funcionário. Escolha outro.");
+    }
+
     /// <summary>Redefine o PIN de um administrador com o código de recuperação. O código usado deixa de valer; devolve o novo.</summary>
     public async Task<(Funcionario Funcionario, string NovoCodigo)> RedefinirPinComCodigoAsync(string codigo, string novoPin)
     {
@@ -235,6 +274,7 @@ public class FuncionarioService
         var dono = admins.FirstOrDefault(a => Confere(normalizado, a.RecuperacaoHash!, out _))
             ?? throw new RegraDeNegocioException("Código de recuperação inválido.");
 
+        await GarantirPinLivreAsync(db, novoPin, dono.Id);
         var novo = NovoCodigoDeRecuperacao();
         dono.PinHash = Hash(novoPin);
         dono.RecuperacaoHash = Hash(NormalizarCodigo(novo)); // hash novo já nasce em v2
@@ -265,8 +305,8 @@ public class FuncionarioService
 
     public static void ValidarPin(string pin)
     {
-        if (string.IsNullOrEmpty(pin) || pin.Length is < 4 or > 8 || !pin.All(char.IsAsciiDigit))
-            throw new RegraDeNegocioException("O PIN deve ter de 4 a 8 números.");
+        if (string.IsNullOrEmpty(pin) || pin.Length is < 3 or > 8 || !pin.All(char.IsAsciiDigit))
+            throw new RegraDeNegocioException("O PIN deve ter de 3 a 8 números.");
     }
 
     private static void Preencher(Funcionario f, DadosFuncionario d)
@@ -276,6 +316,7 @@ public class FuncionarioService
         f.PermissoesPersonalizadas = d.Perfil == PerfilFuncionario.Personalizado ? d.PermissoesPersonalizadas & Permissoes.Todas : Permissao.Nenhuma;
         f.Cargo = string.IsNullOrWhiteSpace(d.Cargo) ? null : d.Cargo.Trim();
         f.Telefone = string.IsNullOrWhiteSpace(d.Telefone) ? null : d.Telefone.Trim();
+        if (d.Entrada is { } entrada) f.EntradaPadrao = entrada is "" or "inicio" ? null : entrada;
         if (d.Ficha is { } x)
         {
             static string? T(string? s) => string.IsNullOrWhiteSpace(s) ? null : s.Trim();

@@ -98,6 +98,7 @@ public partial class MainWindow : FluentWindow
         // DataContext = "de onde a tela tira os dados do binding". Aqui, o MainViewModel.
         var vm = new MainViewModel(App.Servicos);
         vm.PedirLogin = () => Views.LoginWindow.Pedir(App.Servicos.Funcionarios, this);
+        vm.AbrirPerfil = () => _ = Views.PerfilFuncionarioWindow.AbrirMeuAsync(this, App.Servicos, () => vm.TrocarUsuarioCommand.Execute(null));
         DataContext = vm;
         vm.EscolherArquivoDeLicenca = () =>
         {

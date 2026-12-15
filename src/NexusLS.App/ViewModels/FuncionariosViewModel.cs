@@ -169,6 +169,14 @@ public partial class FuncionariosViewModel : ViewModelBase
     public bool Editando => EditandoId is not null;
     public string TituloFormulario => LoginAtivo ? (Editando ? "Editar funcionário" : "Novo funcionário") : "Ativar o login com o primeiro administrador";
     public string TextoAtivar => EditandoAtivo ? "Desativar" : "Reativar";
+    public record OpcaoEntrada(string Chave, string Nome);
+    public static readonly OpcaoEntrada[] Entradas =
+    {
+        new("inicio", "Início"), new("pdv", "PDV (frente de caixa)"), new("caixa", "Caixa"),
+        new("estoque", "Estoque da loja"), new("fabrica", "Estoque fábrica"), new("etiquetas", "Nexus Etiquetas"),
+    };
+    [ObservableProperty] private OpcaoEntrada _entradaSelecionada = Entradas[0];
+
     public bool PerfilPersonalizado => PerfilSelecionado.Perfil == PerfilFuncionario.Personalizado;
     public bool EhAdministradorEditado => Editando && PerfilSelecionado.Perfil == PerfilFuncionario.Administrador;
 
@@ -195,6 +203,7 @@ public partial class FuncionariosViewModel : ViewModelBase
         Nome = value.Nome;
         Cargo = value.Cargo ?? "";
         Telefone = value.Telefone ?? "";
+        EntradaSelecionada = Entradas.FirstOrDefault(e => e.Chave == (value.EntradaPadrao ?? "inicio")) ?? Entradas[0];
         CarregarFicha(value);
         PinNovo = PinConfirmacao = "";
         PerfilSelecionado = Perfis.First(p => p.Perfil == value.Perfil);
@@ -210,6 +219,7 @@ public partial class FuncionariosViewModel : ViewModelBase
         EditandoId = null;
         EditandoAtivo = true;
         Nome = Cargo = Telefone = PinNovo = PinConfirmacao = "";
+        EntradaSelecionada = Entradas[0];
         LimparFicha();
         PerfilSelecionado = LoginAtivo ? Perfis[3] : Perfis[0]; // novo funcionário começa como Vendedor; o primeiro é administrador
         Mensagem = "";
@@ -339,7 +349,7 @@ public partial class FuncionariosViewModel : ViewModelBase
     {
         if (!LoginAtivo) { await AtivarLoginAsync(); return; }
 
-        var dados = new DadosFuncionario(Nome, PerfilSelecionado.Perfil, PermissoesMarcadas(), Cargo, Telefone, LoginAtivo ? MontarFicha() : null);
+        var dados = new DadosFuncionario(Nome, PerfilSelecionado.Perfil, PermissoesMarcadas(), Cargo, Telefone, LoginAtivo ? MontarFicha() : null, EntradaSelecionada.Chave);
         if (EditandoId is int id)
         {
             ConferirPin(obrigatorio: false);

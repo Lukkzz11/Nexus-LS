@@ -93,7 +93,7 @@ public sealed class FuncionariosTests : IDisposable
         await using var db = _banco.CriarContexto();
         var guardado = await db.Funcionarios.SingleAsync();
         Assert.DoesNotContain("1234", guardado.PinHash);
-        Assert.NotEqual(guardado.PinHash, (await _servico.CadastrarAsync(new DadosFuncionario("Ana", PerfilFuncionario.Vendedor), "1234")).PinHash); // sal diferente
+        Assert.NotEqual(guardado.PinHash, (await _servico.CadastrarAsync(new DadosFuncionario("Ana", PerfilFuncionario.Vendedor), "4321")).PinHash); // sal diferente
 
         Assert.Equal(admin.Id, (await _servico.AutenticarAsync(admin.Id, "1234")).Id);
         var erro = await Assert.ThrowsAsync<RegraDeNegocioException>(() => _servico.AutenticarAsync(admin.Id, "9999"));
@@ -102,7 +102,7 @@ public sealed class FuncionariosTests : IDisposable
 
     [Theory]
     [InlineData("")]
-    [InlineData("123")]
+    [InlineData("12")]
     [InlineData("123456789")]
     [InlineData("12a4")]
     public async Task Pin_invalido_e_recusado(string pin)

@@ -88,7 +88,7 @@ public sealed class FuncionariosViewModelTests : IDisposable
 
         vm.PinNovo = vm.PinConfirmacao = "12";
         await vm.SalvarCommand.ExecuteAsync(null);
-        Assert.Contains("4 a 8", vm.Mensagem);
+        Assert.Contains("3 a 8", vm.Mensagem);
         Assert.False(await _servico.ExigeLoginAsync());
     }
 

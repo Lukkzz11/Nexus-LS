@@ -122,6 +122,12 @@ public class Funcionario
     /// <summary>Foto já reduzida (JPEG). Fica no banco, então entra no backup.</summary>
     public byte[]? Foto { get; set; }
 
+    /// <summary>Tela em que o Nexus abre depois do PIN: inicio, pdv, caixa, estoque, fabrica ou etiquetas. Nulo = início.</summary>
+    public string? EntradaPadrao { get; set; }
+
+    /// <summary>Última vez que entrou no sistema.</summary>
+    public DateTime? UltimoAcesso { get; set; }
+
     public string CpfFormatado => ValidadorDocumento.Formatar(Cpf);
 
     public Permissao PermissoesEfetivas => Perfil == PerfilFuncionario.Personalizado ? PermissoesPersonalizadas : Permissoes.DoPerfil(Perfil);

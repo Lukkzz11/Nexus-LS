@@ -306,6 +306,8 @@ public partial class App : Application
             ShutdownMode = ShutdownMode.OnLastWindowClose;
             if (funcionario is null) return false;
             Seguranca.Sessao.Entrar(funcionario);
+            // "Ao entrar, abrir = Nexus Etiquetas": abre o aplicativo de etiquetas e nem mostra a janela principal.
+            if (Seguranca.EntradaDoFuncionario.AbrirEtiquetasDireto(funcionario)) return false;
             return true;
         }
         catch (Exception ex)
