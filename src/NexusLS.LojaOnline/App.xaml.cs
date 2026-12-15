@@ -29,6 +29,7 @@ public partial class App : Application
             janela.Activate();
             InstanciaUnica.TrazerParaFrente(new System.Windows.Interop.WindowInteropHelper(janela).Handle);
         }));
+        global::NexusLS.Aparencia.AjusteDeTela.Ligar(); // tela se ajusta ao monitor (8.32)
         base.OnStartup(e);
     }
 }

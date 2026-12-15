@@ -33,4 +33,7 @@
     <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
   </PropertyGroup>
 
+  <ItemGroup>
+    <Compile Include="..\NexusLS.App\Aparencia\AjusteDeTela.cs" Link="AjusteDeTela.cs" />
+  </ItemGroup>
 </Project>

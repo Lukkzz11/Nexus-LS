@@ -34,4 +34,7 @@
     <Compile Include="..\NexusLS.Tests\Infra\FirestoreNuvemFalso.cs" Link="Infra\FirestoreNuvemFalso.cs" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Compile Include="..\..\src\NexusLS.App\Aparencia\AjusteDeTela.cs" Link="AjusteDeTela.cs" />
+  </ItemGroup>
 </Project>

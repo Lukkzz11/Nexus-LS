@@ -31,4 +31,7 @@
     <SatelliteResourceLanguages>pt-BR</SatelliteResourceLanguages>
   </PropertyGroup>
 
+  <ItemGroup>
+    <Compile Include="..\NexusLS.App\Aparencia\AjusteDeTela.cs" Link="AjusteDeTela.cs" />
+  </ItemGroup>
 </Project>

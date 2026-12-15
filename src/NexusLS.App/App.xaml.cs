@@ -187,6 +187,7 @@ public partial class App : Application
         NexusLS.App.Aparencia.Detalhes.LigarConfirmacoes(); // "Salvar" vira "✓ Salvo" e "Copiar" vira "✓ Copiado" (8.7)
         NexusLS.App.Aparencia.Detalhes.LigarMenusEDicas(); // menus crescem do botão e as dicas entram com fade (8.7)
         NexusLS.App.Aparencia.Detalhes.LigarTabelas(); // sombra no cabeçalho ao rolar, seta que gira, fade ao filtrar (8.7)
+        global::NexusLS.Aparencia.AjusteDeTela.Ligar(); // tela se ajusta ao monitor (8.32)
         base.OnStartup(e);
         if (EhGestao)
         {

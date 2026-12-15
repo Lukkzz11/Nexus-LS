@@ -29,4 +29,7 @@
     <AssemblyTitle>Nexus Loja Online - Catálogo online e site da loja</AssemblyTitle>
   </PropertyGroup>
 
+  <ItemGroup>
+    <Compile Include="..\NexusLS.App\Aparencia\AjusteDeTela.cs" Link="AjusteDeTela.cs" />
+  </ItemGroup>
 </Project>

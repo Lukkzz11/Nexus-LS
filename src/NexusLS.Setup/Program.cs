@@ -40,6 +40,7 @@ public static class Program
             try
             {
                 _ = new Application();
+                global::NexusLS.Aparencia.AjusteDeTela.Ligar();
                 var pasta = idxConclusao < args.Length - 1 ? args[idxConclusao + 1] : Path.Combine(Path.GetTempPath(), "NexusSetupConclusao");
                 new JanelaSetup(op).CapturarConclusao(pasta);
                 return 0;
@@ -56,6 +57,7 @@ public static class Program
             try
             {
                 var appQuick = new Application();
+                global::NexusLS.Aparencia.AjusteDeTela.Ligar();
                 var idx = Array.FindIndex(args, a => a.Equals("--capturar-prints", StringComparison.OrdinalIgnoreCase));
                 var pastaDestino = (idx >= 0 && idx < args.Length - 1 && !args[idx + 1].StartsWith("-"))
                     ? args[idx + 1]
@@ -81,6 +83,8 @@ public static class Program
         };
 
         var app = new Application();
+
+        global::NexusLS.Aparencia.AjusteDeTela.Ligar();
         app.DispatcherUnhandledException += (s, e) =>
         {
             e.Handled = true;

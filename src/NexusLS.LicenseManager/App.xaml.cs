@@ -8,6 +8,7 @@ public partial class App : Application
 {
     public App()
     {
+        global::NexusLS.Aparencia.AjusteDeTela.Ligar(); // tela se ajusta ao monitor (8.32)
         AppDomain.CurrentDomain.UnhandledException += (s, e) =>
         {
             LogErro("AppDomain UnhandledException", e.ExceptionObject as Exception);

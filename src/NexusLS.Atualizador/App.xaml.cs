@@ -23,6 +23,7 @@ public partial class App : Application
     {
         // Guarda a última resposta do GitHub em disco: pergunta "mudou?" (não gasta o limite por hora) e usa a cópia se o limite estourar.
         NexusLS.Core.Atualizacao.FonteGitHub.PastaPadraoDoCache = Path.Combine(NexusLS.Core.Data.PastasDoUsuario.LocalAppData, "NexusLS", "cache-releases");
+        global::NexusLS.Aparencia.AjusteDeTela.Ligar(); // tela se ajusta ao monitor (8.32)
         base.OnStartup(e);
         GerenciadorDeTema.IniciarDasPreferencias();
 
