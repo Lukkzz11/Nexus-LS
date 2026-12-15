@@ -44,6 +44,14 @@ public sealed class ContaErp
         return _login;
     }
 
+    /// <summary>Entra pelo navegador com a conta Google (sem digitar senha). Precisa do ID de cliente em <see cref="ConfiguracaoErp.GoogleClientId"/>.</summary>
+    public async Task<SessaoUsuario> EntrarComGoogleAsync(Action<string>? abrirNavegador = null, CancellationToken ct = default)
+    {
+        var c = _config.Carregar();
+        var idToken = await new LoginGoogleDesktop(_http, abrirNavegador).ObterIdTokenAsync(c.GoogleClientId, c.GoogleClientSecret, ct);
+        return await Login().EntrarComGoogleAsync(idToken, ct);
+    }
+
     public Task<SessaoUsuario> EntrarAsync(string email, string senha, CancellationToken ct = default) => Login().EntrarAsync(email, senha, ct);
 
     /// <summary>Retoma a sessão salva (sem pedir senha). Falso = precisa entrar de novo.</summary>

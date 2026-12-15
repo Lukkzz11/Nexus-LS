@@ -33,6 +33,8 @@ public sealed class ConexaoBancoWindow : Window
     private readonly TextBox _erpProjeto = Campo(), _erpEmpresa = Campo(), _erpEmail = Campo();
     private readonly PasswordBox _erpChave = Senha(), _erpSenha = Senha();
     private readonly TextBlock _erpChaveEstado = new() { FontSize = 11, Opacity = 0.7, Margin = new Thickness(0, -6, 0, 10), TextWrapping = TextWrapping.Wrap };
+    private readonly TextBox _erpGoogleId = Campo(), _erpGoogleSegredo = Campo();
+    private readonly Button _erpGoogle = new() { Content = "Entrar com Google", Padding = new Thickness(16, 8, 16, 8), MinWidth = 180, HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 4, 0, 10) };
     private readonly Button _testar = new() { Content = "Conectar", Padding = new Thickness(16, 8, 16, 8), MinWidth = 140, HorizontalAlignment = HorizontalAlignment.Left };
     private readonly TextBlock _erpAviso = new() { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 10, 0, 0), MinHeight = 20 };
     private readonly CheckBox _erpReceber = new() { Content = new TextBlock { Text = "Receber dados do Firebase (trazer o que os outros PCs fizerem, sempre que houver internet)", TextWrapping = TextWrapping.Wrap }, Margin = new Thickness(0, 4, 0, 6) };
@@ -76,6 +78,7 @@ public sealed class ConexaoBancoWindow : Window
         var e = _erp?.Carregar() ?? new ConfiguracaoErp();
         var erpConfigurado = e.EstaCompleta;
         _erpProjeto.Text = e.ProjectId; _erpEmpresa.Text = e.EmpresaId;
+        _erpGoogleId.Text = e.GoogleClientId; _erpGoogleSegredo.Text = e.GoogleClientSecret;
         _erpGravar.IsChecked = e.GravacaoAtivada;
         _erpReceber.IsChecked = e.Recebe;
         _erpTeste.IsChecked = e.ModoTeste;
@@ -117,7 +120,9 @@ public sealed class ConexaoBancoWindow : Window
         Preencher(_painelErp,
             Cartao(
                 Secao("Entrar no Firebase"),
-                Texto("Use o e-mail e a senha da conta da loja (a mesma do ERP). Clique em Conectar: o Nexus entra, traz os dados e fica sincronizando sozinho com os outros PCs e o celular. A senha não fica guardada."),
+                Texto("Clique em Entrar com Google: o navegador abre, você confirma lá e volta aqui já conectado. O Nexus traz os dados e fica sincronizando sozinho com os outros PCs e o celular. Sem digitar senha no Nexus."),
+                _erpGoogle,
+                Texto("Ou, se preferir, e-mail e senha da conta da loja (a senha não fica guardada):"),
                 Rotulo("E-mail"), _erpEmail,
                 Rotulo("Senha"), _erpSenha,
                 _testar,
@@ -134,6 +139,9 @@ public sealed class ConexaoBancoWindow : Window
                 _erpTeste, _erpHistorico,
                 Texto("Modo teste: nada que for feito neste PC vai para o Firebase. Histórico: manda também tudo o que já existe neste PC (a venda nunca é sobrescrita)."),
                 _erpGravarAviso, _enviarErp, _importarErp, _importarAviso,
+                Texto("Login com Google: cole aqui o ID de cliente OAuth (tipo \"Aplicativo para computador\", criado no Google Cloud do projeto). Só precisa colar uma vez."),
+                Rotulo("ID de cliente do Google"), _erpGoogleId,
+                Rotulo("Chave secreta do cliente (se o Google mostrou uma)"), _erpGoogleSegredo,
                 Texto("Em branco = Firebase da loja. Só preencha se a loja usar outro projeto ou outra empresa."),
                 Rotulo("Projeto"), _erpProjeto,
                 Rotulo("Empresa"), _erpEmpresa,
@@ -261,6 +269,8 @@ public sealed class ConexaoBancoWindow : Window
         _enviarErp.Click += async (_, _) => await EnviarAoErpAsync();
         _importarErp.Click += async (_, _) => await ImportarDoErpAsync();
         _testar.Click += async (_, _) => await TestarAsync();
+        _erpGoogle.Click += async (_, _) => await EntrarComGoogleAsync();
+        _erpGoogle.SetResourceReference(StyleProperty, "BotaoPrimario");
     }
 
     private static T? PadraoDoPrograma<T>(Func<ContainerDeServicos, T> escolher) where T : class
@@ -398,6 +408,7 @@ public sealed class ConexaoBancoWindow : Window
         if (!string.IsNullOrWhiteSpace(_erpProjeto.Text)) atual.ProjectId = _erpProjeto.Text;
         if (!string.IsNullOrWhiteSpace(_erpEmpresa.Text)) atual.EmpresaId = _erpEmpresa.Text;
         if (!string.IsNullOrWhiteSpace(_erpChave.Password)) atual.ApiKey = _erpChave.Password;
+        atual.GoogleClientId = _erpGoogleId.Text.Trim(); atual.GoogleClientSecret = _erpGoogleSegredo.Text.Trim();
         GuardaErp.CompletarComPadrao(atual); // o usuário só digita e-mail e senha; projeto, empresa e chave vêm do ERP da loja
         var agora = DateTime.Now;
         var quer = _erpGravar.IsChecked == true;
@@ -491,6 +502,34 @@ public sealed class ConexaoBancoWindow : Window
         try { _sessaoCaida = !await _contaErp.RestaurarAsync(); }
         catch (Exception) { return; }
         if (_sessaoCaida) AtualizarEstados();
+    }
+
+    private async Task EntrarComGoogleAsync()
+    {
+        if (_contaErp is null) { Mensagem(_erpAviso, "O login não está disponível aqui.", erro: true); return; }
+        if (string.IsNullOrWhiteSpace(_erpGoogleId.Text))
+        {
+            Mensagem(_erpAviso, "Falta o ID de cliente do Google: cole em Avançado, mais abaixo (só uma vez).", erro: true);
+            return;
+        }
+        _erpGoogle.IsEnabled = false;
+        Mensagem(_erpAviso, "Abrindo o Google no navegador... confirme lá e volte.", erro: false);
+        try
+        {
+            SalvarErp(completarComPadrao: true);
+            var sessao = await _contaErp.EntrarComGoogleAsync();
+            _erpEmail.Text = sessao.Email;
+            _salvou = true; _sessaoCaida = false; AtualizarEstados();
+            Mensagem(_erpAviso, "Conectado. Trazendo os dados...", erro: false);
+            Activate();
+            await ImportarDoErpAsync();
+            Mensagem(_erpAviso, "Pronto, conectado com o Google. " + _importarAviso.Text, erro: _importarAviso.Text.Contains("rro"));
+        }
+        catch (Exception ex) when (ex is RegraDeNegocioException or FalhaLoginException or FalhaDestinoException)
+        {
+            Mensagem(_erpAviso, ex.Message, erro: true);
+        }
+        finally { _erpGoogle.IsEnabled = true; }
     }
 
     private async Task TestarAsync()

@@ -165,6 +165,40 @@ public sealed class ServicoLogin : IProvedorToken
         EncerrarLocal();
     }
 
+    /// <summary>Entra com uma conta Google (o id_token vem do navegador, ver <see cref="LoginGoogleDesktop"/>). Sem senha digitada no Nexus.</summary>
+    public async Task<SessaoUsuario> EntrarComGoogleAsync(string idTokenGoogle, CancellationToken ct = default)
+    {
+        if (string.IsNullOrWhiteSpace(idTokenGoogle))
+            throw new FalhaLoginException("O Google não devolveu a identidade.", TipoFalhaLogin.Credenciais);
+        var resposta = await PostAsync($"https://identitytoolkit.googleapis.com/v1/accounts:signInWithIdp?key={Uri.EscapeDataString(_apiKey)}",
+            JsonContent.Create(new
+            {
+                postBody = "id_token=" + Uri.EscapeDataString(idTokenGoogle) + "&providerId=google.com",
+                requestUri = "http://localhost", returnIdpCredential = true, returnSecureToken = true
+            }), ct);
+        var texto = await resposta.Content.ReadAsStringAsync(ct);
+        if (!resposta.IsSuccessStatusCode) throw TraduzirErro((int)resposta.StatusCode, texto);
+        var json = JsonNode.Parse(texto)!;
+        var uid = json["localId"]?.GetValue<string>();
+        var refresh = json["refreshToken"]?.GetValue<string>();
+        if (string.IsNullOrEmpty(uid) || string.IsNullOrEmpty(refresh))
+            throw new FalhaLoginException("O Firebase respondeu sem os dados da sessão.", TipoFalhaLogin.Servidor);
+        await _trava.WaitAsync(ct);
+        try
+        {
+            GuardarToken(json["idToken"]?.GetValue<string>(), json["expiresIn"]?.GetValue<string>());
+            Atual = new SessaoUsuario
+            {
+                Uid = uid, Email = json["email"]?.GetValue<string>() ?? "",
+                RefreshTokenProtegido = _protetor.Proteger(refresh), UltimaValidacaoOnline = _agora()
+            };
+            Offline = false;
+            _store.Salvar(Atual);
+            return Atual;
+        }
+        finally { _trava.Release(); }
+    }
+
     private void EncerrarLocal()
     {
         Atual = null;

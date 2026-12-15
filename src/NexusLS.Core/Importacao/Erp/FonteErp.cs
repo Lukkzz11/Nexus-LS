@@ -25,6 +25,10 @@ public class ConfiguracaoErp
     /// </summary>
     public bool GravacaoAtivada { get; set; }
 
+    /// <summary>ID de cliente OAuth (tipo "Aplicativo para computador") para o botão "Entrar com Google". Não é segredo de verdade em app de computador.</summary>
+    public string GoogleClientId { get; set; } = "";
+    public string GoogleClientSecret { get; set; } = "";
+
     /// <summary>Receber do ERP sozinho (a cada 1 minuto, sempre que houver internet). Vazio = acompanha o envio, como era antes.</summary>
     public bool? ReceberDoErp { get; set; }
 
