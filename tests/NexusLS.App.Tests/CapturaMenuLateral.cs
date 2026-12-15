@@ -25,9 +25,13 @@ public sealed partial class CapturaMenuLateral
         public bool TemVersaoNova => true;
         public string VersaoDetalhe => "Nova 1.2.157 disponível";
         public string LicencaTexto => "Licença ativa";
-        public bool NuvemConectada => false;
-        public string NuvemTitulo => "Nuvem: não conectado";
-        public string BancoTexto => "Não conectado";
+        public bool BolinhaFirebase { get; set; }
+        public bool BolinhaCatalogo { get; set; }
+        public bool BolinhaMobile { get; set; }
+        public bool NuvemTodaCaida => !(BolinhaFirebase || BolinhaCatalogo || BolinhaMobile);
+        public bool NuvemConectada => !NuvemTodaCaida;
+        public string NuvemTitulo => NuvemConectada ? "Nuvem: conectado" : "Nuvem: não conectado";
+        public string BancoTexto => NuvemConectada ? "Conectado" : "Não conectado";
         public bool TemaEscuro => GerenciadorDeTema.EscuroAtivo;
         public string TemaTitulo => GerenciadorDeTema.EscuroAtivo ? "Tema escuro" : "Tema claro";
         public bool TemUsuario => true;
@@ -44,6 +48,8 @@ public sealed partial class CapturaMenuLateral
         Directory.CreateDirectory(saida);
         var vm = new MenuDeMentira();
         Capturador.Desenhar(() => new MenuLateral { DataContext = vm }, Path.Combine(saida, "menu-aberto.png"), 420, 860);
+        // nuvem: nenhuma ligada (vermelha com X) e depois só Firebase + Nexus Mobile (3 bolinhas, uma vermelha)
+        Capturador.Desenhar(() => new MenuLateral { DataContext = new MenuDeMentira { BolinhaFirebase = true, BolinhaMobile = true } }, Path.Combine(saida, "menu-nuvem-bolinhas.png"), 420, 860);
         Capturador.Rodar(() => vm.MenuRecolhido = true);
         Capturador.Desenhar(() => new MenuLateral { DataContext = vm }, Path.Combine(saida, "menu-recolhido.png"), 300, 860);
         Capturador.Rodar(() => vm.MenuRecolhido = false);

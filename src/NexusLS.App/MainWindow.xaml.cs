@@ -162,6 +162,11 @@ public partial class MainWindow : FluentWindow
         };
         vm.AbrirConexaoBanco = () => { new Views.ConexaoBancoWindow(App.Servicos.Firebase, App.Servicos.Operacional) { Owner = this }.ShowDialog(); return true; };   // sempre confere de novo: fechar pelo X depois de salvar também vale
         vm.AtualizarBanco();
+        // As bolinhas da nuvem no menu seguem o último envio/busca: confere de tempos em tempos (só lê arquivos pequenos).
+        var relogioNuvem = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(10) };
+        relogioNuvem.Tick += (_, _) => vm.AtualizarBanco();
+        relogioNuvem.Start();
+        Closed += (_, _) => relogioNuvem.Stop();
 
         // Só depois da janela desenhada: no Loaded ela ainda está invisível, e a caixa de avisos (que pertence a ela)
         // ficava escondida, sem ícone na barra, travando o Nexus como se não tivesse aberto.

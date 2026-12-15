@@ -148,6 +148,11 @@ public partial class MainViewModel
 
     [ObservableProperty] private string _bancoTexto = "";
 
+    // As 3 bolinhas da nuvem no menu (verde = ligada e funcionando, vermelha = desligada ou com problema).
+    [ObservableProperty] private bool _bolinhaFirebase;
+    [ObservableProperty] private bool _bolinhaCatalogo;
+    [ObservableProperty] private bool _bolinhaMobile;
+
     /// <summary>A janela define como abrir a tela de conexão (devolve verdadeiro se algo foi salvo).</summary>
     public Func<bool> AbrirConexaoBanco { get; set; } = () => false;
 
@@ -158,9 +163,17 @@ public partial class MainViewModel
         var ligadas = new List<string>();
         try
         {
-            if (_servicos.ErpConfig.Carregar().EstaCompleta) ligadas.Add("ERP");
-            if (_servicos.Firebase.Carregar().EstaCompleta) ligadas.Add("Catálogo");
-            if (_servicos.Operacional.Carregar().EstaCompleta) ligadas.Add("Vendas no celular");
+            // Firebase fica vermelho também quando o último envio ou a última busca falhou (login caído, sem internet...).
+            var firebase = _servicos.ErpConfig.Carregar().EstaCompleta;
+            var comProblema = _servicos.EnvioErpAuto.UltimaFalhou || _servicos.ImportacaoErpAuto.UltimaFalhou;
+            var catalogo = _servicos.Firebase.Carregar().EstaCompleta;
+            var mobile = _servicos.Operacional.Carregar().EstaCompleta;
+            BolinhaFirebase = firebase && !comProblema;
+            BolinhaCatalogo = catalogo;
+            BolinhaMobile = mobile;
+            if (firebase) ligadas.Add("Firebase");
+            if (catalogo) ligadas.Add("Catálogo");
+            if (mobile) ligadas.Add("Nexus Mobile");
         }
         catch (Exception ex) when (ex is IOException or InvalidOperationException)
         {

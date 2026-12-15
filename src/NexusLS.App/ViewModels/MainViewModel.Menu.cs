@@ -71,12 +71,18 @@ public partial class MainViewModel
 
     // ----- Nuvem -----
     public bool NuvemConectada => BancoTexto.StartsWith("Conectado", StringComparison.Ordinal);
+    /// <summary>Nuvem vermelha com X: nenhuma das três conexões está funcionando.</summary>
+    public bool NuvemTodaCaida => !(BolinhaFirebase || BolinhaCatalogo || BolinhaMobile);
     public string NuvemTitulo => NuvemConectada ? "Nuvem: conectado" : "Nuvem: não conectado";
     partial void OnBancoTextoChanged(string value)
     {
         OnPropertyChanged(nameof(NuvemConectada));
         OnPropertyChanged(nameof(NuvemTitulo));
+        OnPropertyChanged(nameof(NuvemTodaCaida));
     }
+    partial void OnBolinhaFirebaseChanged(bool value) => OnPropertyChanged(nameof(NuvemTodaCaida));
+    partial void OnBolinhaCatalogoChanged(bool value) => OnPropertyChanged(nameof(NuvemTodaCaida));
+    partial void OnBolinhaMobileChanged(bool value) => OnPropertyChanged(nameof(NuvemTodaCaida));
 
     // ----- Tema: um clique troca Claro → Escuro → Automático -----
     public bool TemaEscuro => GerenciadorDeTema.EscuroAtivo;

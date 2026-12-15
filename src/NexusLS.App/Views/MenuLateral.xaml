@@ -101,6 +101,15 @@
                 </DataTrigger>
             </Style.Triggers>
         </Style>
+        <!-- Bolinha da nuvem: Tag = ligada e funcionando (verde) ou não (vermelha) -->
+        <Style x:Key="BolinhaNuvem" TargetType="Ellipse">
+            <Setter Property="Fill" Value="#F87171" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource Self}}" Value="True">
+                    <Setter Property="Fill" Value="#4ADE80" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
         <Style x:Key="TextoInfoMenu" TargetType="StackPanel">
             <Setter Property="Margin" Value="10,0,0,0" />
             <Setter Property="VerticalAlignment" Value="Center" />
@@ -351,7 +360,8 @@
                         <StackPanel Orientation="Horizontal">
                             <!-- Nuvem em estados (8.7/8.3): setas girando enquanto sincroniza; ao terminar, salva com ✓ (entra com um
                                  "pop"); cortada quando a conexão cai. -->
-                            <Grid Width="18" Height="18" Margin="0,0,4,0" VerticalAlignment="Center">
+                            <StackPanel Margin="0,0,4,0" VerticalAlignment="Center">
+                            <Grid Width="18" Height="18" HorizontalAlignment="Center">
                                 <v:IconeNexus Nome="nuvemsincronizando" Visibility="{Binding Sincronizacao.Ocupado, Converter={StaticResource BoolVis}}" />
                                 <Grid>
                                     <Grid.Style>
@@ -363,12 +373,19 @@
                                             </Style.Triggers>
                                         </Style>
                                     </Grid.Style>
-                                    <v:IconeNexus Nome="nuvemsalva" TextElement.Foreground="#4ADE80" Visibility="{Binding NuvemConectada, Converter={StaticResource BoolVis}}"
+                                    <v:IconeNexus Nome="nuvemsalva" TextElement.Foreground="#4ADE80" Visibility="{Binding NuvemTodaCaida, Converter={StaticResource BoolInverso}}"
                                                   aparencia:Movimentos.Surgir="True" />
-                                    <v:IconeNexus Nome="nuvemcortada" Visibility="{Binding NuvemConectada, Converter={StaticResource BoolInverso}}"
+                                    <v:IconeNexus Nome="nuvemcortada" TextElement.Foreground="#F87171" Visibility="{Binding NuvemTodaCaida, Converter={StaticResource BoolVis}}"
                                                   aparencia:Movimentos.Surgir="True" />
                                 </Grid>
                             </Grid>
+                            <!-- 3 bolinhas: Firebase, Catálogo, Nexus Mobile (verde = funcionando, vermelha = desligada ou com problema) -->
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,2,0,0">
+                                <Ellipse Width="4" Height="4" Margin="1,0" ToolTip="Firebase" Style="{StaticResource BolinhaNuvem}" Tag="{Binding BolinhaFirebase}" />
+                                <Ellipse Width="4" Height="4" Margin="1,0" ToolTip="Catálogo online" Style="{StaticResource BolinhaNuvem}" Tag="{Binding BolinhaCatalogo}" />
+                                <Ellipse Width="4" Height="4" Margin="1,0" ToolTip="Nexus Mobile" Style="{StaticResource BolinhaNuvem}" Tag="{Binding BolinhaMobile}" />
+                            </StackPanel>
+                            </StackPanel>
                             <StackPanel Style="{StaticResource TextoInfoMenu}">
                                 <TextBlock Text="{Binding NuvemTitulo}" Style="{StaticResource TituloInfoMenu}" AutomationProperties.Name="Situação da nuvem" />
                                 <TextBlock Text="Conexão com a nuvem" Style="{StaticResource SubInfoMenu}" />
