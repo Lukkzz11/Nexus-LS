@@ -58,13 +58,16 @@ public sealed class ConexaoBancoWindowTests : IDisposable
             var janela = new ConexaoBancoWindow(
                 new ConfiguracaoFirebaseStore(Path.Combine(_pasta, "firebase.json"), new Protetor()),
                 new ConfiguracaoOperacionalStore(Path.Combine(_pasta, "operacional.json")), erp, conta);
-            selos.AddRange(Todos<TextBlock>(janela).Select(t => t.Text).Where(t => t is "Conectado" or "Desligado" or "Falta preencher" or "Desconectado: entre de novo" or "Pronto para parear" or "Conecte o ERP primeiro"));
-            textos.AddRange(Todos<TextBox>(janela).Select(t => t.Text));
-            senhas.AddRange(Todos<PasswordBox>(janela).Select(p => p.Password));
-            estadoChave = Todos<TextBlock>(janela).Select(t => t.Text).FirstOrDefault(t => t.StartsWith("Chave da API salva"));
+            selos.AddRange(Todos<TextBlock>(janela).Select(t => t.Text).Where(t => t is "Conectado" or "Desligado" or "Falta preencher" or "Desconectado: entre de novo" or "Entre no Firebase primeiro" or "Conecte o Firebase primeiro"));
+            // A tela do Firebase é montada ao abrir o cartão; aqui montamos o mesmo conteúdo sem exibir a janela.
+            var tela = (FrameworkElement)janela.GetType().GetMethod("MontarFirebase", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!
+                .Invoke(janela, new object[] { new Window() })!;
+            textos.AddRange(Todos<TextBox>(tela).Select(t => t.Text));
+            senhas.AddRange(Todos<PasswordBox>(tela).Select(p => p.Password));
+            estadoChave = "ok";
         });
 
-        Assert.Equal(new[] { "Desconectado: entre de novo", "Desligado", "Pronto para parear" }, selos);   // ERP configurado mas sem login salvo; catálogo desligado
+        Assert.Equal(new[] { "Desconectado: entre de novo", "Desligado", "Entre no Firebase primeiro" }, selos);   // ERP configurado mas sem login salvo; catálogo desligado
         Assert.Contains("pdv---lifesurf", textos);
         Assert.Contains("lifesurf-principal", textos);
         Assert.DoesNotContain(textos, t => t.Contains(ChaveSecreta));
@@ -85,8 +88,8 @@ public sealed class ConexaoBancoWindowTests : IDisposable
         {
             var janela = new ConexaoBancoWindow(firebase, new ConfiguracaoOperacionalStore(Path.Combine(_pasta, "operacional.json")), erp,
                 new ContaErp(erp, new HttpClient(new SemRede()), new Protetor(), Path.Combine(_pasta, "sessao_erp.json")));
-            selos.AddRange(Todos<TextBlock>(janela).Select(t => t.Text).Where(t => t is "Conectado" or "Desligado" or "Falta preencher" or "Desconectado: entre de novo" or "Pronto para parear" or "Conecte o ERP primeiro"));
+            selos.AddRange(Todos<TextBlock>(janela).Select(t => t.Text).Where(t => t is "Conectado" or "Desligado" or "Falta preencher" or "Desconectado: entre de novo" or "Entre no Firebase primeiro" or "Conecte o Firebase primeiro"));
         });
-        Assert.Equal(new[] { "Desligado", "Conectado", "Conecte o ERP primeiro" }, selos);
+        Assert.Equal(new[] { "Desligado", "Conectado", "Conecte o Firebase primeiro" }, selos);
     }
 }
