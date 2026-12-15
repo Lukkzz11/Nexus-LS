@@ -33,7 +33,7 @@ public sealed class ConexaoBancoWindow : Window
     private readonly TextBox _erpProjeto = Campo(), _erpEmpresa = Campo(), _erpEmail = Campo();
     private readonly PasswordBox _erpChave = Senha(), _erpSenha = Senha();
     private readonly TextBlock _erpChaveEstado = new() { FontSize = 11, Opacity = 0.7, Margin = new Thickness(0, -6, 0, 10), TextWrapping = TextWrapping.Wrap };
-    private readonly Button _testar = new() { Content = "Testar conexão", Padding = new Thickness(16, 8, 16, 8), MinWidth = 140, HorizontalAlignment = HorizontalAlignment.Left };
+    private readonly Button _testar = new() { Content = "Conectar", Padding = new Thickness(16, 8, 16, 8), MinWidth = 140, HorizontalAlignment = HorizontalAlignment.Left };
     private readonly TextBlock _erpAviso = new() { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 10, 0, 0), MinHeight = 20 };
     private readonly CheckBox _erpReceber = new() { Content = new TextBlock { Text = "Receber dados do Firebase (trazer o que os outros PCs fizerem, sempre que houver internet)", TextWrapping = TextWrapping.Wrap }, Margin = new Thickness(0, 4, 0, 6) };
     private readonly CheckBox _erpGravar = new() { Content = new TextBlock { Text = "Enviar dados para o Firebase (deixar a nuvem atualizada com o que eu fizer aqui)", TextWrapping = TextWrapping.Wrap }, Margin = new Thickness(0, 4, 0, 6) };
@@ -91,7 +91,7 @@ public sealed class ConexaoBancoWindow : Window
 
         foreach (var item in new[]
         {
-            "Importar do ERP PDV Life (e enviar, se permitido)",
+            "Firebase (e enviar, se permitido)",
             "Catálogo online (projeto próprio da loja)",
             "Nuvem das vendas (projeto próprio da loja)"
         }) _conta.Items.Add(item);
@@ -116,31 +116,27 @@ public sealed class ConexaoBancoWindow : Window
         // Cada conexão: o essencial no cartão, o que é técnico em "Avançado" (aberto se ainda não está ligada).
         Preencher(_painelErp,
             Cartao(
-                Secao("1. Entrar no ERP da loja"),
-                Texto("Use o mesmo e-mail e a mesma senha com que você entra no ERP PDV Life. Só isso: o Nexus já sabe o endereço do ERP da loja."),
-                Rotulo("E-mail do ERP"), _erpEmail,
-                Rotulo("Senha do ERP (não fica guardada)"), _erpSenha,
+                Secao("Entrar no Firebase"),
+                Texto("Use o e-mail e a senha da conta da loja (a mesma do ERP). Clique em Conectar: o Nexus entra, traz os dados e fica sincronizando sozinho com os outros PCs e o celular. A senha não fica guardada."),
+                Rotulo("E-mail"), _erpEmail,
+                Rotulo("Senha"), _erpSenha,
                 _testar,
                 _erpAviso),
             Cartao(
-                Secao("2. Os dois ao vivo, no mesmo banco"),
-                Texto("O Nexus sempre LÊ do ERP (clientes, produtos, estoque, vendas). Marcando abaixo, ele também ENVIA para o ERP o que for feito aqui, sozinho, e os dois PCs passam a usar o mesmo banco de dados."),
-                _erpReceber, _erpGravar, _erpHistorico, _erpTeste,
-                Texto("Sem o histórico marcado, só sobe o que for feito daqui para frente. Marcado, o Nexus manda também tudo o que já existe neste PC: o que o ERP já tem é reconhecido e não repete (venda nunca é sobrescrita). Faça antes o passo 3 (trazer os dados do ERP), para os cadastros se encaixarem. Vendas, clientes e ajustes feitos com o modo teste ligado nunca sobem."),
-                _erpGravarAviso, _enviarErp),
-            Cartao(
-                Secao("3. Trazer os dados do ERP para este PC"),
-                Texto("Clique uma vez, depois de entrar no passo 1. O Nexus guarda uma cópia de segurança e traz clientes, produtos, estoque e vendas. Depois disso a busca fica sozinha, a cada 1 minuto."),
-                _importarErp,
-                _importarAviso),
+                Secao("Sincronização"),
+                Texto("Receber o que os outros PCs e o celular fizerem, e enviar o que for feito aqui."),
+                _erpReceber, _erpGravar),
             Cartao(
                 Secao("Celular (Nexus Mobile)"),
-                Texto("Mostra um QR Code. No celular, entre com o e-mail e a senha do ERP. O celular só consulta."),
+                Texto("Mostra um QR Code. No celular, entre com o mesmo e-mail e a mesma senha."),
                 _parearErp),
-            Avancado("Avançado · só se o ERP for outro (normalmente deixe como está)", false,
-                Texto("Em branco = ERP da loja. Só preencha se a loja usar outro projeto ou outra empresa."),
-                Rotulo("Projeto do ERP"), _erpProjeto,
-                Rotulo("Empresa do ERP"), _erpEmpresa,
+            Avancado("Avançado · modo teste, histórico e outro projeto (normalmente deixe como está)", false,
+                _erpTeste, _erpHistorico,
+                Texto("Modo teste: nada que for feito neste PC vai para o Firebase. Histórico: manda também tudo o que já existe neste PC (a venda nunca é sobrescrita)."),
+                _erpGravarAviso, _enviarErp, _importarErp, _importarAviso,
+                Texto("Em branco = Firebase da loja. Só preencha se a loja usar outro projeto ou outra empresa."),
+                Rotulo("Projeto"), _erpProjeto,
+                Rotulo("Empresa"), _erpEmpresa,
                 Rotulo("Chave de acesso do projeto"), _erpChave, _erpChaveEstado));
         Preencher(_painelCatalogo,
             Cartao(
@@ -176,7 +172,7 @@ public sealed class ConexaoBancoWindow : Window
             Children =
             {
                 Titulo("Conexão com a nuvem"),
-                Suave("Liga o Nexus à internet: ERP, catálogo e Nexus Mobile. Fica guardado só neste computador.", 13)
+                Suave("Liga o Nexus à internet: Firebase, catálogo e Nexus Mobile. Fica guardado só neste computador.", 13)
             }
         });
         Grid.SetColumn(fechar, 1);
@@ -189,11 +185,12 @@ public sealed class ConexaoBancoWindow : Window
             (erpConfigurado, false), // Nexus Mobile: o celular usa o Firebase do ERP, então basta o ERP estar conectado
         };
         var escolhas = new UniformGrid { Columns = 3, Margin = new Thickness(-6, 0, -6, 0) };
-        escolhas.Children.Add(Escolha(0, "ERP PDV Life", "Clientes, produtos, estoque e vendas da loja.", "M4,19 V9 L12,4 L20,9 V19 Z M9,19 V13 H15 V19"));
+        escolhas.Children.Add(Escolha(0, "Firebase", "Clientes, produtos, estoque e vendas da loja, ao vivo entre PCs e celular.", "M4,19 V9 L12,4 L20,9 V19 Z M9,19 V13 H15 V19"));
         escolhas.Children.Add(Escolha(1, "Catálogo online", "A vitrine da loja na internet, num projeto só dela.", "M3,5 H21 V16 H3 Z M8,20 H16 M12,16 V20"));
         escolhas.Children.Add(Escolha(2, "Nexus Mobile", "Conecte o celular lendo um QR Code: já vem com o Firebase.", "M7,3 H17 V21 H7 Z M11,18 H13"));
 
         var principal = new StackPanel { Margin = new Thickness(24, 20, 24, 20), Children = { cab, escolhas } };
+        _ = ChecarSessaoAsync();
 
         // Painel lateral de cadastro (entra da direita, com o resto da tela escurecido).
         _gavetaTitulo = Cor(new TextBlock { FontSize = 18, FontWeight = FontWeights.SemiBold }, "CorTexto");
@@ -283,9 +280,10 @@ public sealed class ConexaoBancoWindow : Window
     private readonly System.Windows.Media.TranslateTransform _deslocaGaveta = new();
     private TextBlock _gavetaTitulo = null!;
     private bool _salvou;
+    private bool _sessaoCaida;
     private (bool Ligada, bool Parcial)[] _estados = Array.Empty<(bool, bool)>();
     private readonly List<(Border Barra, TextBlock Selo, System.Windows.Shapes.Ellipse Ponto, Button Botao)> _cartoes = new();
-    private static readonly string[] Nomes = { "ERP PDV Life", "Catálogo online", "Nexus Mobile" };
+    private static readonly string[] Nomes = { "Firebase", "Catálogo online", "Nexus Mobile" };
 
     private void AbrirGaveta(int indice)
     {
@@ -325,13 +323,14 @@ public sealed class ConexaoBancoWindow : Window
     {
         var (ligada, parcial) = _estados[i];
         var (cor, texto) = i == 2 ? (ligada ? ("CorPositivo", "Pronto para parear") : ("CorAviso", "Conecte o ERP primeiro")) : ligada ? ("CorPositivo", "Conectado") : parcial ? ("CorAviso", "Falta preencher") : ("CorTextoSuave", "Desligado");
+        if (i == 0 && ligada && _sessaoCaida) { cor = "CorNegativo"; texto = "Desconectado: entre de novo"; }
         var c = _cartoes[i];
         c.Selo.Text = texto;
         c.Selo.SetResourceReference(TextBlock.ForegroundProperty, cor);
         c.Ponto.SetResourceReference(System.Windows.Shapes.Shape.FillProperty, cor);
         c.Barra.SetResourceReference(Border.BorderBrushProperty, ligada ? "CorPositivo" : parcial ? "CorAviso" : "CorBorda");
-        c.Botao.Content = i == 2 ? "Parear" : ligada ? "Editar" : parcial ? "Continuar" : "Conectar";
-        c.Botao.SetResourceReference(StyleProperty, ligada ? "BotaoSecundario" : "BotaoPrimario");
+        c.Botao.Content = i == 2 ? "Parear" : i == 0 && ligada && _sessaoCaida ? "Entrar" : ligada ? "Editar" : parcial ? "Continuar" : "Conectar";
+        c.Botao.SetResourceReference(StyleProperty, ligada && !(i == 0 && _sessaoCaida) ? "BotaoSecundario" : "BotaoPrimario");
     }
 
     /// <summary>Cartão de uma conexão: ícone, nome, para que serve, a situação e o botão que abre o painel de cadastro.</summary>
@@ -463,7 +462,7 @@ public sealed class ConexaoBancoWindow : Window
             Mensagem(_importarAviso, "Conferindo a conta do ERP...", erro: false);
             if (!await _contaErp.RestaurarAsync())
             {
-                Mensagem(_importarAviso, "Entre primeiro no passo 1 (e-mail, senha e Testar conexão).", erro: true);
+                Mensagem(_importarAviso, "Entre primeiro: e-mail, senha e Conectar.", erro: true);
                 return;
             }
             Mensagem(_importarAviso, "Fazendo uma cópia de segurança...", erro: false);
@@ -485,11 +484,20 @@ public sealed class ConexaoBancoWindow : Window
         finally { _importarErp.IsEnabled = true; }
     }
 
+    /// <summary>A tela dizia "Conectado" só olhando a configuração; aqui confere se o login do Firebase ainda vale (sem pedir senha).</summary>
+    private async Task ChecarSessaoAsync()
+    {
+        if (_contaErp is null || _erp is null || !_erp.Carregar().EstaCompleta) return;
+        try { _sessaoCaida = !await _contaErp.RestaurarAsync(); }
+        catch (Exception) { return; }
+        if (_sessaoCaida) AtualizarEstados();
+    }
+
     private async Task TestarAsync()
     {
         if (_contaErp is null) { Mensagem(_erpAviso, "O teste não está disponível aqui.", erro: true); return; }
         _testar.IsEnabled = false;
-        Mensagem(_erpAviso, "Entrando no ERP...", erro: false);
+        Mensagem(_erpAviso, "Entrando no Firebase...", erro: false);
         try
         {
             SalvarErp(completarComPadrao: true);
@@ -497,7 +505,10 @@ public sealed class ConexaoBancoWindow : Window
             _erpSenha.Clear();
             _salvou = true;
             AtualizarEstados();
-            Mensagem(_erpAviso, "Pronto, conectado ao ERP da loja. " + r.Mensagem, erro: false);
+            _sessaoCaida = false; AtualizarEstados();
+            Mensagem(_erpAviso, "Conectado. Trazendo os dados...", erro: false);
+            await ImportarDoErpAsync();
+            Mensagem(_erpAviso, "Pronto, conectado. " + _importarAviso.Text, erro: _importarAviso.Text.Contains("rro") );
         }
         catch (Exception ex) when (ex is RegraDeNegocioException or FalhaLoginException or FalhaDestinoException)
         {
