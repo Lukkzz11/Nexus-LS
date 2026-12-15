@@ -186,4 +186,67 @@ public sealed class CapturaEstoqueWeb : IDisposable
         }
         finally { Capturador.Rodar(() => GerenciadorDeTema.Aplicar(false)); }
     }
+
+    /// <summary>Todas as visões do Estoque (lista com categorias em pílulas, produto aberto, adicionar sobra, peças com defeito, Mais, Filtros) para o Lucas ver.</summary>
+    [Fact]
+    public async Task Desenha_as_visoes_do_estoque()
+    {
+        var saida = Environment.GetEnvironmentVariable("NEXUSLS_PRINTS");
+        if (string.IsNullOrWhiteSpace(saida)) return;
+        Directory.CreateDirectory(saida);
+        var vm = await TelaAsync();
+        var produtos = new ProdutoService(_banco.Fabrica);
+        var estoque = new EstoqueService(_banco.Fabrica);
+        var trocas = new TrocaService(_banco.Fabrica);
+
+        Capturador.SalvarEstoque(vm, Path.Combine(saida, "1-lista.png"), 1, largura: 1500, altura: 700);
+
+        // Escolheu uma categoria (a pílula fica marcada)
+        Capturador.Rodar(() => vm.CategoriaFiltro = "Acessórios");
+        await AteAsync(() => vm.Linhas.Count == 2);
+        Capturador.SalvarEstoque(vm, Path.Combine(saida, "2-categoria-acessorios.png"), 1, largura: 1500, altura: 700);
+        Capturador.Rodar(() => vm.CategoriaFiltro = EstoqueLojaViewModel.TodasAsCategorias);
+        await AteAsync(() => vm.Linhas.Count == 7);
+
+        // Clicou no Boné Aba Reta: abre o painel
+        var bone = vm.Linhas.Single(l => l.Nome == "Boné Aba Reta");
+        Capturador.Rodar(() => vm.AbrirTamanho(bone, "Único"));
+        await AteAsync(() => vm.Ficha is not null && vm.Ficha.Nome == "Boné Aba Reta");
+        Capturador.SalvarEstoque(vm, Path.Combine(saida, "3-bone-tamanhos.png"), 1, largura: 1500, altura: 860);
+        Capturador.SalvarEstoque(vm, Path.Combine(saida, "4-bone-produto.png"), 0, largura: 1500, altura: 860);
+        Capturador.SalvarEstoque(vm, Path.Combine(saida, "5-bone-historico.png"), 2, largura: 1500, altura: 860);
+        Capturador.Rodar(() => vm.FecharPainelCommand.Execute(null));
+
+        // Adicionar sobra / Peças com defeito (janelas)
+        Capturador.DesenharJanela(() => new NexusLS.App.Views.NovoProdutoWindow(produtos, estoque, 100, 3, true), Path.Combine(saida, "6-adicionar-sobra.png"), 760, 820);
+        Capturador.DesenharJanela(() => new NexusLS.App.Views.DefeitosEstoqueWindow(trocas, produtos, null), Path.Combine(saida, "7-pecas-com-defeito.png"), 1100, 640);
+
+        // Mais (menu) e Filtros (painel): o menu e o painel são popups, então desenho o conteúdo deles sozinho
+        Capturador.Desenhar(() =>
+        {
+            var v = new NexusLS.App.Views.EstoqueLojaView { DataContext = vm };
+            var menu = new System.Windows.Controls.StackPanel { Margin = new System.Windows.Thickness(6) };
+            var cm = ((System.Windows.Controls.Button)v.FindName("BotaoMais")).ContextMenu!;
+            cm.DataContext = vm;
+            foreach (var item in cm.Items)
+            {
+                if (item is System.Windows.Controls.Separator) menu.Children.Add(new System.Windows.Controls.Border { Height = 1, Margin = new System.Windows.Thickness(0, 4, 0, 4), Background = (System.Windows.Media.Brush)System.Windows.Application.Current.Resources["CorBorda"] });
+                else if (item is System.Windows.Controls.MenuItem mi) menu.Children.Add(new System.Windows.Controls.TextBlock { Text = mi.Header?.ToString(), Margin = new System.Windows.Thickness(10, 6, 10, 6), Opacity = mi.IsEnabled ? 1 : .45 });
+            }
+            return new System.Windows.Controls.Border
+            {
+                Width = 300, Background = (System.Windows.Media.Brush)System.Windows.Application.Current.Resources["CorPainel"],
+                BorderBrush = (System.Windows.Media.Brush)System.Windows.Application.Current.Resources["CorBordaCampo"], BorderThickness = new System.Windows.Thickness(1),
+                CornerRadius = new System.Windows.CornerRadius(8), HorizontalAlignment = System.Windows.HorizontalAlignment.Left, VerticalAlignment = System.Windows.VerticalAlignment.Top, Child = menu
+            };
+        }, Path.Combine(saida, "8-menu-mais.png"), 360, 420);
+        Capturador.Desenhar(() =>
+        {
+            var v = new NexusLS.App.Views.EstoqueLojaView { DataContext = vm };
+            var b = (System.Windows.Controls.Border)((System.Windows.Controls.Primitives.Popup)v.FindName("PopFiltrosDeValor")).Child;
+            ((System.Windows.Controls.Primitives.Popup)v.FindName("PopFiltrosDeValor")).Child = null;
+            b.DataContext = vm; b.HorizontalAlignment = System.Windows.HorizontalAlignment.Left; b.VerticalAlignment = System.Windows.VerticalAlignment.Top;
+            return b;
+        }, Path.Combine(saida, "9-filtros.png"), 400, 460);
+    }
 }
