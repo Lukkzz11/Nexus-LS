@@ -100,7 +100,13 @@ public partial class DesignerView : UserControl
             e.PropertyName == nameof(DesignerViewModel.MostrarDadosReais) ||
             e.PropertyName == nameof(DesignerViewModel.MostrarGrade))
         {
-            Dispatcher.InvokeAsync(ReconstruirCanvas);
+            var trocouModelo = e.PropertyName == nameof(DesignerViewModel.Modelo);
+            Dispatcher.InvokeAsync(() =>
+            {
+                ReconstruirCanvas();
+                // 8.5, "Trocar de modelo": cada parte da etiqueta entra uma depois da outra, em vez de a etiqueta piscar.
+                if (trocouModelo) EfeitosEtiquetas.EntrarUmAUm(EditorCanvas);
+            });
         }
         else if (e.PropertyName == nameof(DesignerViewModel.ElementoSelecionado))
         {

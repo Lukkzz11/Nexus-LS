@@ -93,6 +93,9 @@ public partial class MainWindow : FluentWindow
             EfeitosEtiquetas.DesenharBarras(raiz, origem);
     }
 
+    /// <summary>8.5, "Configurações · ZPL II": ao abrir, o código aparece linha por linha.</summary>
+    private void ExpanderZpl_Expanded(object sender, RoutedEventArgs e) => EfeitosEtiquetas.RevelarLinhas(CaixaZpl);
+
     private AberturaEtiquetas? _abertura;
 
     /// <summary>

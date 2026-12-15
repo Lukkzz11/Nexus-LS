@@ -110,6 +110,10 @@ public partial class DesignerView
             // Mantém 1 px de traço na tela, qualquer que seja o zoom
             _retanguloMarquee.StrokeThickness = 1.0 / zoom;
             _retanguloMarquee.StrokeDashArray = new DoubleCollection { 4, 3 };
+            // 8.5, "Seleção com laço": o traço anda (formigas marchando).
+            if (EfeitosEtiquetas.Ligados)
+                _retanguloMarquee.BeginAnimation(Shape.StrokeDashOffsetProperty,
+                    new System.Windows.Media.Animation.DoubleAnimation(0, -7, TimeSpan.FromMilliseconds(600)) { RepeatBehavior = System.Windows.Media.Animation.RepeatBehavior.Forever });
             if (!EditorCanvas.Children.Contains(_retanguloMarquee))
             {
                 EditorCanvas.Children.Add(_retanguloMarquee);

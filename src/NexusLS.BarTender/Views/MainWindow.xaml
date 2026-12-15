@@ -943,7 +943,7 @@
                                 </StackPanel>
 
                                 <!-- Expander ZPL II -->
-                                <Expander IsExpanded="False" Background="Transparent" BorderBrush="{DynamicResource CorBorda}">
+                                <Expander IsExpanded="False" Background="Transparent" BorderBrush="{DynamicResource CorBorda}" Expanded="ExpanderZpl_Expanded">
                                     <Expander.Header>
                                         <StackPanel Orientation="Horizontal">
                                             <ui:SymbolIcon Symbol="Code24" FontSize="16" Margin="0,0,8,0" VerticalAlignment="Center" />
@@ -952,7 +952,7 @@
                                     </Expander.Header>
                                     <StackPanel Margin="0,12,0,0">
                                         <TextBlock Text="Código ZPL II nativo correspondente ao modelo atual do Estúdio:" Style="{StaticResource TextoApoio}" Margin="0,0,0,8" />
-                                        <TextBox Text="{Binding DesignerVM.ZplCodigo, Mode=OneWay}" FontFamily="Consolas" FontSize="11" IsReadOnly="True" AcceptsReturn="True" TextWrapping="Wrap" Height="150" Margin="0,0,0,12" />
+                                        <TextBox x:Name="CaixaZpl" Text="{Binding DesignerVM.ZplCodigo, Mode=OneWay}" FontFamily="Consolas" FontSize="11" IsReadOnly="True" AcceptsReturn="True" TextWrapping="Wrap" Height="150" Margin="0,0,0,12" />
                                         <Button Command="{Binding CopiarZplAsyncCommand}" Style="{StaticResource BotaoSecundario}" Padding="14,7" HorizontalAlignment="Left" ToolTip="Copiar para a área de transferência" AutomationProperties.Name="Copiar Código ZPL II">
                                             <StackPanel Orientation="Horizontal">
                                                 <ui:SymbolIcon FontSize="15" Margin="0,0,6,0" VerticalAlignment="Center">

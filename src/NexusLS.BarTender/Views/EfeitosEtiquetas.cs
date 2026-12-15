@@ -77,6 +77,43 @@ public static class EfeitosEtiquetas
         }
     }
 
+    /// <summary>Os itens da etiqueta (os que têm dono no desenho) surgem um depois do outro, de cima para baixo.</summary>
+    public static void EntrarUmAUm(Canvas? tela)
+    {
+        if (!Ligados || tela is null || !tela.IsVisible) return;
+        var itens = tela.Children.OfType<FrameworkElement>().Where(f => f.Tag is Models.Designer.ElementoDesign).OrderBy(f => Canvas.GetTop(f)).Take(14).ToList();
+        for (var i = 0; i < itens.Count; i++)
+            itens[i].BeginAnimation(UIElement.OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(240))
+            {
+                BeginTime = TimeSpan.FromMilliseconds(i * 60), FillBehavior = FillBehavior.Stop, EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut },
+            });
+    }
+
+    /// <summary>O texto da caixa aparece linha por linha (a ligação com os dados continua: o texto final é sempre o completo).</summary>
+    public static void RevelarLinhas(TextBox? caixa)
+    {
+        if (!Ligados || caixa is null) return;
+        var completo = caixa.Text ?? "";
+        var linhas = completo.Replace("\r\n", "\n").Split('\n');
+        if (linhas.Length < 3) return;
+        var passo = Math.Max(1, linhas.Length / 18);
+        var mostradas = 0;
+        var relogio = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(35) };
+        relogio.Tick += (_, _) =>
+        {
+            mostradas = Math.Min(linhas.Length, mostradas + passo);
+            if (mostradas >= linhas.Length || !caixa.IsVisible)
+            {
+                relogio.Stop();
+                caixa.SetCurrentValue(TextBox.TextProperty, completo);
+                return;
+            }
+            caixa.SetCurrentValue(TextBox.TextProperty, string.Join("\n", linhas.Take(mostradas)));
+        };
+        caixa.SetCurrentValue(TextBox.TextProperty, "");
+        relogio.Start();
+    }
+
     /// <summary>Barras de código desenhadas da esquerda para a direita logo abaixo de <paramref name="origem"/>, com um ✓ no fim.</summary>
     public static void DesenharBarras(Grid raiz, FrameworkElement origem)
     {
