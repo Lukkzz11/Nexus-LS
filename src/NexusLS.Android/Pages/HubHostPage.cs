@@ -292,7 +292,7 @@ public sealed class HubHostPage : ContentPage
         _lblErroDigital = new Label { FontSize = 12.5, TextColor = Color.FromArgb("#FCA5A5"), HorizontalTextAlignment = TextAlignment.Center };
         var btnDesbloquear = new Button
         {
-            Text = "Desbloquear com digital",
+            Text = "Desbloquear aplicativo",
             BackgroundColor = TemaNexus.Prim,
             TextColor = Colors.White,
             CornerRadius = 10,
@@ -328,7 +328,7 @@ public sealed class HubHostPage : ContentPage
                             Content = new Label { Text = "N", FontSize = 36, FontAttributes = FontAttributes.Bold, TextColor = Colors.White, HorizontalTextAlignment = TextAlignment.Center, VerticalTextAlignment = TextAlignment.Center }
                         },
                         new Label { Text = "Nexus Mobile bloqueado", FontSize = 21, FontAttributes = FontAttributes.Bold, TextColor = Colors.White, HorizontalTextAlignment = TextAlignment.Center },
-                        new Label { Text = "Confirme sua digital para acessar os dados da loja.", FontSize = 13, TextColor = Color.FromArgb("#94A3B8"), HorizontalTextAlignment = TextAlignment.Center },
+                        new Label { Text = "Use a segurança do seu celular (digital, rosto, padrão ou senha) para continuar.", FontSize = 13, TextColor = Color.FromArgb("#94A3B8"), HorizontalTextAlignment = TextAlignment.Center },
                         btnDesbloquear,
                         _lblErroDigital
                     }
@@ -477,9 +477,31 @@ public sealed class HubHostPage : ContentPage
         {
             _ = ServicoPerfisFirebase.CarregarSessaoDoUsuarioAsync();
             _ = SincronizarEmSegundoPlanoAsync();
+            if (!AjustesApp.PerguntouBloqueioInicial)
+                _ = PerguntarBloqueioPrimeiraVezAsync();
         }
 
         _ = VerificarAtualizacaoAsync(manual: false);
+    }
+
+    private async Task PerguntarBloqueioPrimeiraVezAsync()
+    {
+        if (AjustesApp.PerguntouBloqueioInicial) return;
+        AjustesApp.PerguntouBloqueioInicial = true;
+
+        await Task.Delay(900);
+        if (_bloqueado || _autenticando) return;
+
+        var ativar = await DisplayAlertAsync(
+            "Ativar bloqueio do celular?",
+            "Deseja pedir a segurança do seu celular (digital, rosto, padrão/desenho ou senha) toda vez que abrir o Nexus Mobile?",
+            "Sim, ativar",
+            "Agora não");
+
+        AjustesApp.ExigirDigital = ativar;
+        _ajustesView.Atualizar();
+        if (ativar)
+            MostrarToast("Bloqueio do celular ativado!");
     }
 
     private void AtualizarAvatarTopo()
@@ -780,7 +802,11 @@ public sealed class HubHostPage : ContentPage
         AtualizarCabecalhoSync();
         _ajustesView.Atualizar();
         if (conectou)
+        {
             MostrarToast("Conectado ao Firebase do ERP PDV Life!");
+            if (!AjustesApp.PerguntouBloqueioInicial)
+                _ = PerguntarBloqueioPrimeiraVezAsync();
+        }
     }
 
     private static async Task AnimarIconeAbaAsync(View icone)

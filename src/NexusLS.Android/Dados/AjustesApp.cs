@@ -4,6 +4,13 @@ namespace NexusLS.Android.Dados;
 public static class AjustesApp
 {
     private const string ChaveDigital = "ajustes.exigir_digital";
+    private const string ChavePerguntouBloqueio = "ajustes.perguntou_bloqueio";
+
+    public static bool PerguntouBloqueioInicial
+    {
+        get => Preferences.Default.Get(ChavePerguntouBloqueio, false);
+        set => Preferences.Default.Set(ChavePerguntouBloqueio, value);
+    }
     private const string ChaveNotif = "ajustes.notificar_vendas";
     private const string ChaveTemaEscuro = "ajustes.tema_escuro";
     private const string ChavePixPref = "ajustes.chave_pix";
@@ -32,7 +39,7 @@ public static class AjustesApp
 
     public static bool ExigirDigital
     {
-        get => Preferences.Default.Get(ChaveDigital, true);
+        get => Preferences.Default.Get(ChaveDigital, false);
         set => Preferences.Default.Set(ChaveDigital, value);
     }
 

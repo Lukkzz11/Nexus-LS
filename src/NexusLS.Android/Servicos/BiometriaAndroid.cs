@@ -6,7 +6,7 @@ namespace NexusLS.Android.Servicos;
 /// </summary>
 public static class BiometriaAndroid
 {
-    public static Task<(bool Sucesso, string? Mensagem)> AutenticarAsync(string motivo = "Use sua digital para acessar o Nexus Mobile")
+    public static Task<(bool Sucesso, string? Mensagem)> AutenticarAsync(string motivo = "Use a segurança do celular (digital, rosto, padrão ou senha)")
     {
 #if ANDROID
         if (!OperatingSystem.IsAndroidVersionAtLeast(28))
@@ -23,15 +23,15 @@ public static class BiometriaAndroid
             try
             {
                 var builder = new global::Android.Hardware.Biometrics.BiometricPrompt.Builder(activity)
-                    .SetTitle("Nexus Mobile")
+                    .SetTitle("Desbloquear Nexus Mobile")
                     .SetSubtitle(motivo);
 
                 if (OperatingSystem.IsAndroidVersionAtLeast(30))
                 {
-                    // Android SDK BiometricManager.Authenticators: BIOMETRIC_STRONG (0x000F) | DEVICE_CREDENTIAL (0x8000)
-                    const int biometricStrong = 0x000F;
+                    // BIOMETRIC_WEAK (0x00FF: aceita digital E reconhecimento facial) | DEVICE_CREDENTIAL (0x8000: PIN, padrão/desenho ou senha)
+                    const int biometricWeak = 0x00FF;
                     const int deviceCredential = 0x8000;
-                    builder.SetAllowedAuthenticators(biometricStrong | deviceCredential);
+                    builder.SetAllowedAuthenticators(biometricWeak | deviceCredential);
                 }
                 else if (OperatingSystem.IsAndroidVersionAtLeast(29))
                 {

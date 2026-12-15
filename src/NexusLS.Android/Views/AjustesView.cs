@@ -28,6 +28,7 @@ public sealed class AjustesView : ContentView
     private readonly Label _lblMetaResumo;
     private readonly Border _seloUpdate;
     private readonly Label _lblSeloUpdate;
+    private readonly Switch _swDigital;
     private readonly VerticalStackLayout _secaoPrevia;
     private readonly Label _lblPreviaAtual;
 
@@ -108,8 +109,8 @@ public sealed class AjustesView : ContentView
             CriarLinhaSwitch("Notificações de vendas e reservas", "Avisa na hora quando entra venda ou reserva", swNotif));
 
         // Grupo 2: Segurança e Visual
-        var swDigital = new Switch { IsToggled = AjustesApp.ExigirDigital, OnColor = TemaNexus.Prim };
-        swDigital.Toggled += (_, e) => AjustesApp.ExigirDigital = e.Value;
+        _swDigital = new Switch { IsToggled = AjustesApp.ExigirDigital, OnColor = TemaNexus.Prim };
+        _swDigital.Toggled += (_, e) => AjustesApp.ExigirDigital = e.Value;
 
         var swTema = new Switch { IsToggled = AjustesApp.TemaEscuro, OnColor = TemaNexus.Prim };
         swTema.Toggled += (_, e) =>
@@ -134,7 +135,7 @@ public sealed class AjustesView : ContentView
         };
 
         var grupoSeguranca = CriarGrupo(
-            CriarLinhaSwitch("Pedir digital ao abrir", "Protege os dados da loja com sua biometria", swDigital),
+            CriarLinhaSwitch("Bloqueio ao abrir o app", "Digital, rosto, padrão (desenho) ou senha do celular", _swDigital),
             CriarLinhaSwitch("Tema escuro", "Aparência sóbria para ambientes com pouca luz", swTema),
             CriarLinhaAcao("Dados do Pix da loja", _lblPixResumo, EditarPixAsync),
             CriarLinhaAcao("Meta mensal da loja", _lblMetaResumo, EditarMetaAsync),
@@ -222,6 +223,7 @@ public sealed class AjustesView : ContentView
         _lblMetaResumo.Text = $"{DadosLocais.FormatarMoeda(AjustesApp.MetaMensal)} por mês";
 
         _secaoPrevia.IsVisible = SessaoUsuario.EhAdminReal;
+        _swDigital.IsToggled = AjustesApp.ExigirDigital;
         _lblPreviaAtual.Text = SessaoUsuario.EmModoPrevia
             ? $"Visualizando como {PermissoesAppHelper.NomePerfil(SessaoUsuario.Perfil)} (toque para trocar)"
             : "Testar Gerente, Caixa, Fábrica ou Cliente";
