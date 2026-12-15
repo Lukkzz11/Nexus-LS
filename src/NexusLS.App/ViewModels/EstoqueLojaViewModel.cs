@@ -704,6 +704,7 @@ public partial class EstoqueLojaViewModel : ViewModelBase
             await BuscarAsync();
             await AbrirProdutoAsync(novo);
             MostrarSucesso("Produto cadastrado. Na aba \"Tamanhos e estoque\" você cadastra a grade de tamanhos.");
+            Views.SincronizarNuvem.EnviarAgora(); // produto novo vai para a nuvem na hora (só com a nuvem ligada)
         }
     });
 

@@ -234,11 +234,18 @@
                 <Button Content="Peças com defeito" Style="{StaticResource BotaoSecundario}" Margin="0,0,8,0" Command="{Binding VerDefeitosCommand}"
                         Visibility="{Binding PodeVerDefeitos, Converter={StaticResource BoolVis}}" AutomationProperties.Name="Peças com defeito"
                         ToolTip="Peças separadas por defeito: veja o que está com problema, mande ao fornecedor, conserte ou descarte." />
+                <Button x:Name="BotaoSincronizar" Style="{StaticResource BotaoSecundario}" Margin="0,0,8,0" Click="Sincronizar_Click" Visibility="Collapsed"
+                        AutomationProperties.Name="Sincronizar com a nuvem" ToolTip="Envia o que foi feito neste PC e traz o que mudou na nuvem (Firebase).">
+                    <StackPanel Orientation="Horizontal">
+                        <ui:SymbolIcon Symbol="ArrowSync24" FontSize="15" Margin="0,0,6,0" VerticalAlignment="Center" />
+                        <TextBlock Text="Sincronizar" VerticalAlignment="Center" />
+                    </StackPanel>
+                </Button>
                 <Button x:Name="BotaoMais" Style="{StaticResource BotaoSecundario}" Click="Mais_Click"
                         AutomationProperties.Name="Mais ações do estoque" ToolTip="Planilhas, venda sem baixa e produtos duplicados">
                     <StackPanel Orientation="Horizontal">
                         <TextBlock Text="Mais" VerticalAlignment="Center" />
-                        <ui:SymbolIcon Symbol="MoreHorizontal24" FontSize="15" Margin="6,1,0,0" VerticalAlignment="Center" />
+                        <ui:SymbolIcon Symbol="ChevronDown16" FontSize="12" Margin="6,1,0,0" VerticalAlignment="Center" />
                     </StackPanel>
                     <Button.ContextMenu>
                         <ContextMenu DataContext="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}">
@@ -270,8 +277,7 @@
         </Grid>
 
         <!-- ===== Filtros numa linha: busca, categoria, Todos|Estoque|Sobras, Abaixo do mínimo, Mostrar inativos ===== -->
-        <StackPanel Grid.Row="1" Margin="0,0,0,10">
-        <WrapPanel x:Name="Filtros">
+        <WrapPanel Grid.Row="1" Margin="0,0,0,10" x:Name="Filtros">
             <Grid Width="420" Margin="0,0,10,0" x:Name="CampoBusca">
                 <TextBox x:Name="CaixaBuscaEstoque" Text="{Binding Busca, UpdateSourceTrigger=PropertyChanged}" Padding="34,0,10,0"
                          VerticalContentAlignment="Center" AutomationProperties.Name="Buscar produto"
@@ -296,6 +302,8 @@
                     </TextBlock.Style>
                 </TextBlock>
             </Grid>
+            <ComboBox Width="190" Margin="0,0,10,0" VerticalAlignment="Center" MinHeight="34"
+                      ItemsSource="{Binding Categorias}" SelectedItem="{Binding CategoriaFiltro}" AutomationProperties.Name="Categoria" />
             <Border Style="{StaticResource MolduraSegmento}" Margin="0,0,14,0" VerticalAlignment="Center">
                 <StackPanel Orientation="Horizontal">
                     <RadioButton Content="Todos" GroupName="VisaoEstoque" Style="{StaticResource SegmentoPrimeiro}" IsChecked="{Binding VisaoTodos, Mode=TwoWay}" />
@@ -342,44 +350,6 @@
                 </Border>
             </Popup>
         </WrapPanel>
-
-        <!-- Categorias em pílulas (no lugar da caixa com seta): um clique escolhe, outro em "Todas" volta -->
-        <ListBox ItemsSource="{Binding Categorias}" SelectedItem="{Binding CategoriaFiltro}" Margin="0,8,0,0"
-                 BorderThickness="0" Background="Transparent" Padding="0" AutomationProperties.Name="Categoria"
-                 ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.VerticalScrollBarVisibility="Disabled">
-            <ListBox.ItemsPanel>
-                <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
-            </ListBox.ItemsPanel>
-            <ListBox.ItemContainerStyle>
-                <Style TargetType="ListBoxItem">
-                    <Setter Property="Cursor" Value="Hand" />
-                    <Setter Property="Margin" Value="0,0,6,6" />
-                    <Setter Property="Foreground" Value="{DynamicResource CorTextoMedio}" />
-                    <Setter Property="FocusVisualStyle" Value="{x:Null}" />
-                    <Setter Property="Template">
-                        <Setter.Value>
-                            <ControlTemplate TargetType="ListBoxItem">
-                                <Border x:Name="pilula" Background="{DynamicResource CorPainel}" BorderBrush="{DynamicResource CorBordaCampo}"
-                                        BorderThickness="1" CornerRadius="99" Padding="12,4">
-                                    <TextBlock Text="{Binding}" FontSize="13" Foreground="{TemplateBinding Foreground}" />
-                                </Border>
-                                <ControlTemplate.Triggers>
-                                    <Trigger Property="IsMouseOver" Value="True">
-                                        <Setter TargetName="pilula" Property="BorderBrush" Value="{DynamicResource CorPrimaria}" />
-                                    </Trigger>
-                                    <Trigger Property="IsSelected" Value="True">
-                                        <Setter TargetName="pilula" Property="Background" Value="{DynamicResource CorSelecao}" />
-                                        <Setter TargetName="pilula" Property="BorderBrush" Value="{DynamicResource CorPrimaria}" />
-                                        <Setter Property="Foreground" Value="{DynamicResource CorMenuAtivoTexto}" />
-                                    </Trigger>
-                                </ControlTemplate.Triggers>
-                            </ControlTemplate>
-                        </Setter.Value>
-                    </Setter>
-                </Style>
-            </ListBox.ItemContainerStyle>
-        </ListBox>
-        </StackPanel>
 
         <!-- ===== Faixa de atenção: cada contador filtra a lista ===== -->
         <Border Grid.Row="2" Background="{DynamicResource CorPainel}" BorderBrush="{DynamicResource CorBorda}" BorderThickness="1"

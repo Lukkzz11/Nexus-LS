@@ -355,6 +355,7 @@ public sealed class NovoProdutoWindow : Window
             }
             Criado = produto;
             DialogResult = true;
+            SincronizarNuvem.EnviarAgora(); // produto novo vai para a nuvem na hora (só com a nuvem ligada)
         }
         catch (RegraDeNegocioException ex)
         {

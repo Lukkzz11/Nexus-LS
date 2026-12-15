@@ -101,6 +101,8 @@ public sealed class ContainerDeServicos
     public Func<NexusLS.Core.Importacao.Erp.ImportadorErp> CriarImportadorErp { get; }
     public NexusLS.Core.Importacao.Erp.EnvioErpAutomatico EnvioErpAuto { get; }
     public NexusLS.Core.Importacao.Erp.ImportacaoErpAutomatica ImportacaoErpAuto { get; }
+    /// <summary>Sincronizar com a nuvem quando o usuário pede (ao abrir, no botão do Estoque, depois de salvar um cadastro).</summary>
+    public NexusLS.Core.Importacao.Erp.SincronizadorNuvem SincronizadorNuvem { get; }
     public PrecoLojaService PrecosLoja { get; }
     public NexusLS.Core.Sincronizacao.Nuvem.CacheNuvemLoja CacheNuvem { get; }
     public NexusLS.Core.Sincronizacao.Nuvem.ServicoNuvemLoja NuvemLoja { get; }
@@ -254,6 +256,15 @@ public sealed class ContainerDeServicos
                 await using var db = fabrica.CreateDbContext();
                 return await Microsoft.EntityFrameworkCore.EntityFrameworkQueryableExtensions.AnyAsync(db.ImportacaoErpCursores, ct);
             });
+        SincronizadorNuvem = new(() => ErpConfig.Carregar(),
+            async ct => !ContaErp.Conectada && !await ContaErp.RestaurarAsync(ct) ? null
+                : new NexusLS.Core.Importacao.Erp.EnviadorErp(fabrica, ErpConfig.Carregar(), ContaErp.CriarDestinoGravacao()),
+            async ct => !ContaErp.Conectada && !await ContaErp.RestaurarAsync(ct) ? null : CriarImportadorErp(),
+            async ct =>
+            {
+                await using var db = fabrica.CreateDbContext();
+                return await Microsoft.EntityFrameworkCore.EntityFrameworkQueryableExtensions.AnyAsync(db.ImportacaoErpCursores, ct);
+            }, EnvioErpAuto, ImportacaoErpAuto);
         _ = Task.Run(async () =>
         {
             using var relogio = new PeriodicTimer(TimeSpan.FromSeconds(30));

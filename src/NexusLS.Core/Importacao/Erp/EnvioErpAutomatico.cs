@@ -33,7 +33,8 @@ public sealed class EnvioErpAutomatico
     /// <summary>A última tentativa falhou ou está parada (a tela mostra em vermelho e com o motivo).</summary>
     public bool UltimaFalhou { get; private set; }
 
-    private void Registrar(string mensagem, bool falhou)
+    /// <summary>Anota o resultado (também usado pela sincronização pedida pelo usuário, para a tela mostrar o último envio).</summary>
+    public void Registrar(string mensagem, bool falhou)
     {
         if (falhou && mensagem != Ultima) NexusLS.Core.Diagnostico.RegistroDeLog.Aviso("Envio ao Firebase: " + mensagem); // uma vez por motivo, sem lotar o log
         Ultima = mensagem;

@@ -305,7 +305,12 @@ internal static class Capturador
         Desenhar(() => new PdvView { DataContext = vm }, caminho, largura, altura);
 
     public static void SalvarEstoque(EstoqueLojaViewModel vm, string caminho, int aba, int largura = 1400, int altura = 820) =>
-        Desenhar(() => new EstoqueLojaView { DataContext = vm }, caminho, largura, altura, _ => vm.AbaPainel = aba);
+        Desenhar(() => new EstoqueLojaView { DataContext = vm }, caminho, largura, altura, tela =>
+        {
+            vm.AbaPainel = aba;
+            // o botão "Sincronizar" só aparece com a nuvem ligada; na captura aparece para dar para ver
+            if (tela.FindName("BotaoSincronizar") is System.Windows.Controls.Button b) b.Visibility = Visibility.Visible;
+        });
 
     private static FrameworkElement Ajustada(FrameworkElement tela, Action<FrameworkElement>? ajustar)
     {

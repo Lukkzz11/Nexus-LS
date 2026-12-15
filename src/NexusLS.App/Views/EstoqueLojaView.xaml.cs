@@ -17,6 +17,14 @@ public partial class EstoqueLojaView : UserControl
     /// <summary>O botão "Filtros" abre o painel de filtros por valor logo abaixo dele.</summary>
     private void FiltrosDeValor_Click(object sender, RoutedEventArgs e) => PopFiltrosDeValor.IsOpen = true;
 
+    /// <summary>"Sincronizar": envia o que foi feito aqui e traz o que mudou na nuvem (só aparece com a nuvem ligada).</summary>
+    private async void Sincronizar_Click(object sender, RoutedEventArgs e)
+    {
+        BotaoSincronizar.IsEnabled = false;
+        try { await SincronizarNuvem.ExecutarAsync(Window.GetWindow(this)); }
+        finally { BotaoSincronizar.IsEnabled = true; }
+    }
+
     /// <summary>O botão "Mais" abre o próprio menu logo abaixo dele.</summary>
     private void Mais_Click(object sender, RoutedEventArgs e)
     {
@@ -128,7 +136,7 @@ public partial class EstoqueLojaView : UserControl
         InitializeComponent();
         SizeChanged += (_, _) => AjustarColunas();
         Lista.LayoutUpdated += SincronizarRodape;
-        Loaded += (_, _) => AjustarColunas();
+        Loaded += (_, _) => { AjustarColunas(); if (SincronizarNuvem.Disponivel) BotaoSincronizar.Visibility = Visibility.Visible; };
         DataContextChanged += (_, e) =>
         {
             if (e.OldValue is EstoqueLojaViewModel antigo) { antigo.PropertyChanged -= AoMudarVm; antigo.AjusteAplicado -= AoAjustar; }

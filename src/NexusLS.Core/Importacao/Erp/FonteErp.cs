@@ -40,6 +40,12 @@ public class ConfiguracaoErp
 
     /// <summary>Modo teste: este PC está só testando. Enquanto ligado nada é enviado, e o que for feito nesse período nunca sobe depois.</summary>
     public bool ModoTeste { get; set; }
+
+    /// <summary>
+    /// Verdadeiro = o PC pergunta à nuvem de tempos em tempos (cada pergunta custa leituras no Firebase). Falso (padrão) = só busca quando
+    /// o usuário pede (ao abrir o programa ou no botão Sincronizar). O envio do que acontece aqui continua sozinho.
+    /// </summary>
+    public bool BuscarSozinho { get; set; }
     public DateTime? ModoTesteDesde { get; set; }
 
     /// <summary>Períodos (hora local) em que o modo teste esteve ligado: vendas, clientes e ajustes desse período não vão ao ERP.</summary>

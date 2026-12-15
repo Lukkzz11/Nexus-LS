@@ -34,7 +34,8 @@ public sealed class ImportacaoErpAutomatica
     /// <summary>A última busca falhou ou está parada (a tela mostra em vermelho e com o motivo).</summary>
     public bool UltimaFalhou { get; private set; }
 
-    private void Registrar(string mensagem, bool falhou)
+    /// <summary>Anota o resultado (também usado pela sincronização pedida pelo usuário, para a tela mostrar a última busca).</summary>
+    public void Registrar(string mensagem, bool falhou)
     {
         if (falhou && mensagem != Ultima) NexusLS.Core.Diagnostico.RegistroDeLog.Aviso("Busca no Firebase: " + mensagem); // uma vez por motivo
         Ultima = mensagem;
@@ -55,7 +56,7 @@ public sealed class ImportacaoErpAutomatica
     public async Task<ResultadoImportacaoErp?> TentarAsync(CancellationToken ct = default)
     {
         var cfg = _config();
-        if (!cfg.Recebe || !cfg.EstaCompleta) return null;
+        if (!cfg.Recebe || !cfg.EstaCompleta || !cfg.BuscarSozinho) return null; // por padrão o PC não fica vigiando a nuvem: busca quando o usuário pede
         if (_agora() - _ultimaTentativa < Intervalo) return null;
         if (!await ImportadorErp.TravaImportacao.WaitAsync(0, ct)) return null; // há uma importação em andamento
         try

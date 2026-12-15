@@ -171,6 +171,7 @@ public partial class MainWindow : FluentWindow
             MostrarNovidadesSeForPreciso();
             _ = ArrumarAtalhosSeAtualizouAsync();
             await AvisarAoAbrirAsync(vm);
+            await Views.SincronizarNuvem.PerguntarAoAbrirAsync(this); // sincronizar por ação: o PC não fica vigiando a nuvem
         };
 
         // Atualização: as perguntas ficam aqui (janela); a consulta ao abrir é silenciosa e nunca atrapalha o uso.

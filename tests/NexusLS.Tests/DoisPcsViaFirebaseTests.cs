@@ -150,6 +150,68 @@ public class DoisPcsViaFirebaseTests
     }
 
     [Fact]
+    public async Task Por_padrao_o_pc_nao_fica_vigiando_a_nuvem()
+    {
+        var nuvem = new FirestoreSimulado();
+        using var casa = new BancoDeTeste();
+        await new ImportadorErp(casa.Fabrica, nuvem).ImportarAsync();
+        var agora = new DateTime(2026, 12, 14, 9, 0, 0, DateTimeKind.Utc);
+        var auto = new ImportacaoErpAutomatica(() => Config(), _ => Task.FromResult<ImportadorErp?>(new ImportadorErp(casa.Fabrica, nuvem)), _ => Task.FromResult(true), () => agora);
+        nuvem.Consultas.Clear();
+        Assert.Null(await auto.TentarAsync());
+        agora = agora.AddMinutes(30);
+        Assert.Null(await auto.TentarAsync());
+        Assert.Empty(nuvem.Consultas); // nenhuma leitura gasta
+    }
+
+    [Fact]
+    public async Task Sincronizar_a_pedido_envia_o_daqui_e_traz_o_de_la_e_anota_o_resultado()
+    {
+        var nuvem = new FirestoreSimulado();
+        using var loja = new BancoDeTeste();
+        using var casa = new BancoDeTeste();
+        var p = await new ProdutoService(loja.Fabrica).CadastrarAsync(new DadosProduto("Camisa", "111", 5000, 2000, 1, Referencia: "REF1"), 10);
+        await VenderAsync(loja, p.Id, 1);
+        await new ImportadorErp(casa.Fabrica, nuvem).ImportarAsync();   // ponto de partida da casa (nuvem ainda vazia)
+
+        var cfg = Config();
+        Sincronizador Montar(BancoDeTeste b)
+        {
+            var envio = new EnvioErpAutomatico(() => cfg, _ => Task.FromResult<EnviadorErp?>(new EnviadorErp(b.Fabrica, cfg, nuvem)), () => 1);
+            var busca = new ImportacaoErpAutomatica(() => cfg, _ => Task.FromResult<ImportadorErp?>(new ImportadorErp(b.Fabrica, nuvem)), _ => Task.FromResult(true));
+            return new Sincronizador(new SincronizadorNuvem(() => cfg, _ => Task.FromResult<EnviadorErp?>(new EnviadorErp(b.Fabrica, cfg, nuvem)),
+                _ => Task.FromResult<ImportadorErp?>(new ImportadorErp(b.Fabrica, nuvem)), _ => Task.FromResult(true), envio, busca), envio, busca);
+        }
+
+        var da_loja = Montar(loja);
+        var r1 = await da_loja.Nuvem.SincronizarAsync();
+        Assert.False(r1.Falhou);
+        Assert.True(r1.Enviados >= 2);                       // produto + venda
+        Assert.NotNull(da_loja.Envio.UltimaEm);
+
+        var da_casa = Montar(casa);
+        var r2 = await da_casa.Nuvem.SincronizarAsync();
+        Assert.False(r2.Falhou);
+        Assert.True(r2.Recebidos > 0);
+        Assert.NotNull(da_casa.Busca.UltimaEm);
+        await using (var db = casa.CriarContexto())
+        {
+            Assert.Equal(1, await db.Vendas.CountAsync());
+            Assert.Equal(9, (await db.Produtos.SingleAsync(x => x.Nome == "Camisa")).EstoqueAtual);
+        }
+
+        // sem login: avisa e anota o motivo, sem estourar
+        var semLogin = new SincronizadorNuvem(() => cfg, _ => Task.FromResult<EnviadorErp?>(null),
+            _ => Task.FromResult<ImportadorErp?>(null), _ => Task.FromResult(true), da_casa.Envio, da_casa.Busca);
+        var r3 = await semLogin.SincronizarAsync();
+        Assert.True(r3.Falhou);
+        Assert.Contains("login", r3.Texto);
+        Assert.True(da_casa.Busca.UltimaFalhou);
+    }
+
+    private sealed record Sincronizador(SincronizadorNuvem Nuvem, EnvioErpAutomatico Envio, ImportacaoErpAutomatica Busca);
+
+    [Fact]
     public async Task Firebase_recusa_a_gravacao_nada_se_perde_e_depois_que_libera_sobe_uma_vez_so()
     {
         var nuvem = new FirestoreSimulado();
@@ -255,6 +317,7 @@ public class DoisPcsViaFirebaseTests
 
         var agora = new DateTime(2026, 12, 14, 9, 0, 0, DateTimeKind.Utc);
         var cfg = Config();
+        cfg.BuscarSozinho = true; // este teste é do modo antigo (vigiar de minuto em minuto)
         var auto = new ImportacaoErpAutomatica(() => cfg, _ => Task.FromResult<ImportadorErp?>(new ImportadorErp(casa.Fabrica, nuvem)), _ => Task.FromResult(true), () => agora);
 
         async Task<List<string>> UmMinutoAsync()
