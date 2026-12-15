@@ -210,12 +210,57 @@ public partial class DesignerView
         }
     }
 
+    private double? _zoomAlvo;
+    private double _ancoraLogicaX, _ancoraLogicaY;
+    private Point _ancoraViewer;
+
+    private void PassoDoZoomSuave(object? sender, EventArgs e)
+    {
+        if (VM == null || _zoomAlvo is not { } alvo) { CompositionTarget.Rendering -= PassoDoZoomSuave; return; }
+        var atual = VM.ZoomNivel;
+        // Anda 28% do que falta por quadro: começa rápido e assenta devagar (cerca de 150 ms).
+        var proximo = Math.Abs(alvo - atual) < 0.01 ? alvo : atual + (alvo - atual) * 0.28;
+        VM.ZoomNivel = proximo;
+        CanvasScrollViewer.UpdateLayout();
+        CanvasScrollViewer.ScrollToHorizontalOffset(_ancoraLogicaX * proximo - _ancoraViewer.X);
+        CanvasScrollViewer.ScrollToVerticalOffset(_ancoraLogicaY * proximo - _ancoraViewer.Y);
+        if (proximo == alvo)
+        {
+            _zoomAlvo = null;
+            CompositionTarget.Rendering -= PassoDoZoomSuave;
+            VM.ZoomNivel = Math.Round(alvo, 2);
+        }
+    }
+
     private void CanvasScrollViewer_PreviewMouseWheel(object sender, MouseWheelEventArgs e)
     {
         if (VM == null || CanvasScrollViewer == null) return;
 
         var posViewerAntes = e.GetPosition(CanvasScrollViewer);
         double fator = e.Delta > 0 ? 1.15 : (1.0 / 1.15);
+
+        // Zoom suave: a roda só empurra o alvo e a tela escorrega até ele, sempre ancorada no ponto sob o mouse.
+        if (EfeitosEtiquetas.Ligados)
+        {
+            var baseZoom = _zoomAlvo ?? VM.ZoomNivel;
+            var alvo = Math.Clamp(Math.Round(baseZoom * fator, 2), 0.5, 4.0);
+            if (Math.Abs(alvo - baseZoom) > 0.005)
+            {
+                if (_zoomAlvo is null)
+                {
+                    // Ponto da etiqueta sob o mouse, em unidades independentes do zoom.
+                    _ancoraLogicaX = (CanvasScrollViewer.HorizontalOffset + posViewerAntes.X) / VM.ZoomNivel;
+                    _ancoraLogicaY = (CanvasScrollViewer.VerticalOffset + posViewerAntes.Y) / VM.ZoomNivel;
+                }
+                _ancoraViewer = posViewerAntes;
+                _zoomAlvo = alvo;
+                CompositionTarget.Rendering -= PassoDoZoomSuave;
+                CompositionTarget.Rendering += PassoDoZoomSuave;
+            }
+            e.Handled = true;
+            return;
+        }
+
         var zoomNovo = Math.Clamp(Math.Round(VM.ZoomNivel * fator, 2), 0.5, 4.0);
 
         if (Math.Abs(zoomNovo - VM.ZoomNivel) > 0.005)
