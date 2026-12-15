@@ -37,7 +37,8 @@ public sealed class ContaErp
         if (!c.EstaCompleta) throw new RegraDeNegocioException("Configure o projeto do ERP antes de entrar.");
         if (_login is null || _chaveUsada != c.ApiKey)
         {
-            _login = new ServicoLogin(_http, c.ApiKey, new SessaoStore(_caminhoSessao), _protetor);
+            // Conectou uma vez, fica: sem internet por semanas (PC desligado, loja fechada) não derruba o login; só o Google recusar o passe derruba.
+            _login = new ServicoLogin(_http, c.ApiKey, new SessaoStore(_caminhoSessao), _protetor) { LimiteOffline = TimeSpan.FromDays(3650) };
             _chaveUsada = c.ApiKey;
         }
         return _login;
