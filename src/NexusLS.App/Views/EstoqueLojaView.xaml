@@ -19,6 +19,31 @@
         </Style>
 
         <!-- Texto colorido pelo nível no Tag: perigo, aviso, roxo, ok, apagado -->
+        <!-- Barrinha fina do estoque (embaixo do número): cinza normal, âmbar abaixo do mínimo, vermelha quando acabou -->
+        <Style x:Key="BarraEstoque" TargetType="ProgressBar">
+            <Setter Property="Minimum" Value="0" />
+            <Setter Property="Maximum" Value="1" />
+            <Setter Property="Height" Value="4" />
+            <Setter Property="Width" Value="56" />
+            <Setter Property="Margin" Value="0,3,0,0" />
+            <Setter Property="HorizontalAlignment" Value="Right" />
+            <Setter Property="Foreground" Value="{DynamicResource CorBordaForte}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ProgressBar">
+                        <Grid>
+                            <Border x:Name="PART_Track" Background="{DynamicResource CorHover}" CornerRadius="2" />
+                            <Border x:Name="PART_Indicator" HorizontalAlignment="Left" Background="{TemplateBinding Foreground}" CornerRadius="2" />
+                        </Grid>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+            <Style.Triggers>
+                <Trigger Property="Tag" Value="aviso"><Setter Property="Foreground" Value="{DynamicResource CorAviso}" /></Trigger>
+                <Trigger Property="Tag" Value="perigo"><Setter Property="Foreground" Value="{DynamicResource CorNegativo}" /></Trigger>
+            </Style.Triggers>
+        </Style>
+
         <Style x:Key="TextoNivel" TargetType="TextBlock">
             <Style.Triggers>
                 <Trigger Property="Tag" Value="perigo"><Setter Property="Foreground" Value="{DynamicResource CorNegativo}" /></Trigger>
@@ -281,7 +306,42 @@
                 </StackPanel>
             </Border>
             <CheckBox Content="Abaixo do mínimo" MinWidth="0" Margin="0,0,14,0" VerticalAlignment="Center" IsChecked="{Binding SomenteAbaixoDoMinimo}" />
-            <CheckBox Content="Mostrar inativos" MinWidth="0" VerticalAlignment="Center" IsChecked="{Binding MostrarInativos}" />
+            <CheckBox Content="Mostrar inativos" MinWidth="0" Margin="0,0,14,0" VerticalAlignment="Center" IsChecked="{Binding MostrarInativos}" />
+            <Button x:Name="BotaoFiltrosDeValor" Content="{Binding TextoBotaoFiltros}" Click="FiltrosDeValor_Click" VerticalAlignment="Center" MinHeight="34"
+                    ToolTip="Filtrar por preço, quantidade em estoque, margem e produtos sem venda" AutomationProperties.Name="Filtros de valor" />
+            <Popup x:Name="PopFiltrosDeValor" PlacementTarget="{Binding ElementName=BotaoFiltrosDeValor}" Placement="Bottom" StaysOpen="False"
+                   AllowsTransparency="True" PopupAnimation="Fade">
+                <Border Background="{DynamicResource CorPainel}" BorderBrush="{DynamicResource CorBordaCampo}" BorderThickness="1"
+                        CornerRadius="{StaticResource RaioGrande}" Padding="16" Margin="8" Width="320">
+                    <Border.Effect><DropShadowEffect BlurRadius="18" ShadowDepth="4" Direction="270" Opacity="0.18" /></Border.Effect>
+                    <StackPanel>
+                        <TextBlock Text="Filtrar por valor" FontWeight="Bold" FontSize="15" Margin="0,0,0,2" />
+                        <TextBlock Text="Campo vazio não filtra." Foreground="{DynamicResource CorTextoSuave}" FontSize="12" Margin="0,0,0,12" />
+
+                        <TextBlock Text="Preço de venda (R$)" Foreground="{DynamicResource CorTextoSuave}" FontSize="12" Margin="0,0,0,4" />
+                        <Grid Margin="0,0,0,10">
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+                            <TextBox Text="{Binding PrecoDe, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Preço de" />
+                            <TextBlock Grid.Column="1" Text="até" Margin="8,0" VerticalAlignment="Center" Foreground="{DynamicResource CorTextoSuave}" />
+                            <TextBox Grid.Column="2" Text="{Binding PrecoAte, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Preço até" />
+                        </Grid>
+
+                        <TextBlock Text="Quantidade em estoque" Foreground="{DynamicResource CorTextoSuave}" FontSize="12" Margin="0,0,0,4" />
+                        <Grid Margin="0,0,0,10">
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+                            <TextBox Text="{Binding EstoqueDe, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Estoque de" />
+                            <TextBlock Grid.Column="1" Text="até" Margin="8,0" VerticalAlignment="Center" Foreground="{DynamicResource CorTextoSuave}" />
+                            <TextBox Grid.Column="2" Text="{Binding EstoqueAte, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Estoque até" />
+                        </Grid>
+
+                        <TextBlock Text="Margem mínima (%)" Foreground="{DynamicResource CorTextoSuave}" FontSize="12" Margin="0,0,0,4" />
+                        <TextBox Text="{Binding MargemMinima, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,10" AutomationProperties.Name="Margem mínima" />
+
+                        <CheckBox Content="Só os que não venderam em 30 dias" MinWidth="0" IsChecked="{Binding SemVendaEm30Dias}" Margin="0,0,0,14" />
+                        <Button Content="Limpar filtros" Command="{Binding LimparFiltrosDeValorCommand}" HorizontalAlignment="Right" />
+                    </StackPanel>
+                </Border>
+            </Popup>
         </WrapPanel>
 
         <!-- ===== Faixa de atenção: cada contador filtra a lista ===== -->
@@ -473,6 +533,13 @@
                                             <TextBlock Text="{Binding EstoqueTexto}" FontWeight="Bold" HorizontalAlignment="Right"
                                                        Style="{StaticResource TextoNivel}" Tag="{Binding NivelEstoque}" />
                                             <TextBlock Text="{Binding MinimoTexto}" FontSize="11" HorizontalAlignment="Right" Foreground="{DynamicResource CorTextoSuave}" />
+                                            <ProgressBar Style="{StaticResource BarraEstoque}" Value="{Binding BarraNivel, Mode=OneWay}" Tag="{Binding NivelEstoque}">
+                                                <ProgressBar.Visibility>
+                                                    <Binding Path="MostraBarra">
+                                                        <Binding.Converter><BooleanToVisibilityConverter /></Binding.Converter>
+                                                    </Binding>
+                                                </ProgressBar.Visibility>
+                                            </ProgressBar>
                                         </StackPanel>
                                     </DataTemplate>
                                 </DataGridTemplateColumn.CellTemplate>

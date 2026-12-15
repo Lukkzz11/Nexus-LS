@@ -63,6 +63,41 @@ public sealed class CapturaEstoqueWeb : IDisposable
     }
 
     [Fact]
+    public async Task Filtros_de_valor_preco_estoque_margem_e_sem_venda_e_a_barrinha_do_estoque()
+    {
+        var vm = await TelaAsync();
+        // Preço de venda de R$ 60,00 até R$ 90,00: Onda (79,90), Estampada (69,90) e Bermuda (89,90).
+        vm.PrecoDe = "60"; vm.PrecoAte = "90";
+        await AteAsync(() => vm.Linhas.Count == 3);
+        Assert.Equal(3, vm.Linhas.Count);
+        Assert.Equal(2, vm.FiltrosDeValorAtivos);
+        Assert.Equal("Filtros (2)", vm.TextoBotaoFiltros);
+        // Só quem não vendeu em 30 dias: a Estampada (a Onda e a Bermuda venderam).
+        vm.SemVendaEm30Dias = true;
+        await AteAsync(() => vm.Linhas.Count == 1);
+        Assert.Equal("Camiseta Estampada Verão", vm.Linhas.Single().Nome);
+        // Margem mínima de 50%: a Estampada não tem custo, então sai.
+        vm.MargemMinima = "50";
+        await AteAsync(() => vm.Linhas.Count == 0);
+        Assert.Empty(vm.Linhas);
+        vm.LimparFiltrosDeValorCommand.Execute(null);
+        await AteAsync(() => vm.Linhas.Count == 7);
+        Assert.Equal(7, vm.Linhas.Count);
+        Assert.Equal(0, vm.FiltrosDeValorAtivos);
+        // Quantidade em estoque: só 0 a 0 mostra o esgotado (a meia).
+        vm.EstoqueDe = "0"; vm.EstoqueAte = "0";
+        await AteAsync(() => vm.Linhas.Count <= 3);
+        Assert.Contains(vm.Linhas, l => l.Nome == "Meia Esportiva (par)");
+        Assert.All(vm.Linhas.Where(l => !l.SemBaixa), l => Assert.Equal(0, l.Estoque));
+        // Barrinha: esgotado vazia, sem baixa escondida, boné com 25 peças e mínimo 3 enche o que dá (25/20 → cheia).
+        vm.LimparFiltrosDeValorCommand.Execute(null);
+        await AteAsync(() => vm.Linhas.Count == 7);
+        Assert.Equal(0, vm.Linhas.Single(l => l.Nome == "Meia Esportiva (par)").BarraNivel);
+        Assert.False(vm.Linhas.Single(l => l.SemBaixa).MostraBarra);
+        Assert.Equal(1.0, vm.Linhas.Single(l => l.Nome == "Boné Aba Reta").BarraNivel);
+    }
+
+    [Fact]
     public async Task Lista_conta_atencao_filtra_e_abre_o_painel()
     {
         var vm = await TelaAsync();

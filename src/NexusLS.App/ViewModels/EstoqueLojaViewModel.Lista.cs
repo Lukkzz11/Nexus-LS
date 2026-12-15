@@ -55,6 +55,9 @@ public class LinhaEstoque
     public string Codigo => SemCodigo || Produto.CodigoBarras == Produto.Referencia ? "" : Produto.CodigoBarras!;
 
     public int Estoque => Produto.EstoqueAtual;
+    /// <summary>Quanto da barrinha fina o estoque enche: cheia em 3x o mínimo (ou 20 peças se não há mínimo).</summary>
+    public bool MostraBarra => !SemBaixa;
+    public double BarraNivel => SemBaixa || Estoque <= 0 ? 0 : Math.Min(1.0, Estoque / (double)Math.Max(Produto.EstoqueMinimo * 3, 20));
     public string EstoqueTexto => SemBaixa ? "—" : Estoque.ToString(CultureInfo.InvariantCulture);
     public string MinimoTexto => SemBaixa ? "" : $"mín. {Produto.EstoqueMinimo}";
     /// <summary>perigo (acabou), aviso (abaixo do mínimo) ou "" (normal).</summary>
@@ -245,7 +248,7 @@ public partial class EstoqueLojaViewModel
             finally { _montandoCategorias = false; }
         }
 
-        var linhas = mostrados.Select(Linha).Where(l => PassaNoFiltro(l, FiltroAtencao))
+        var linhas = mostrados.Select(Linha).Where(l => PassaNoFiltro(l, FiltroAtencao) && PassaNosValores(l))
             .OrderBy(l => l.Categoria, StringComparer.CurrentCultureIgnoreCase).ToList();
 
         _silenciar = true;

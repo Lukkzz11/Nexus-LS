@@ -14,6 +14,9 @@ public partial class EstoqueLojaView : UserControl
         if (DataContext is EstoqueLojaViewModel vm) await vm.AtualizarListaAsync();
     }
 
+    /// <summary>O botão "Filtros" abre o painel de filtros por valor logo abaixo dele.</summary>
+    private void FiltrosDeValor_Click(object sender, RoutedEventArgs e) => PopFiltrosDeValor.IsOpen = true;
+
     /// <summary>O botão "Mais" abre o próprio menu logo abaixo dele.</summary>
     private void Mais_Click(object sender, RoutedEventArgs e)
     {
