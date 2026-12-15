@@ -50,8 +50,9 @@ public sealed class HubHostPage : ContentPage
 
     private string _abaAtual = "inicio";
     private readonly HashSet<string> _abasSujas = [];
-    private bool _verificouAtualizacao;
     private bool _atualizando;
+    private DateTime _ultimaChecagemUpdateUtc = DateTime.MinValue;
+    private string? _versaoPopupMostrada;
     private bool _sincronizandoVisual;
     private VersaoNova? _versaoDisponivel;
     private bool _travaInicialFeita;
@@ -478,9 +479,7 @@ public sealed class HubHostPage : ContentPage
             _ = SincronizarEmSegundoPlanoAsync();
         }
 
-#if !DEBUG
         _ = VerificarAtualizacaoAsync(manual: false);
-#endif
     }
 
     private void AtualizarAvatarTopo()
@@ -1248,8 +1247,12 @@ public sealed class HubHostPage : ContentPage
 
     private async Task AbrirTelaAtualizacaoAsync()
     {
-        var modal = new AtualizacaoPage(_versaoDisponivel);
-        await Navigation.PushModalAsync(modal, animated: false);
+        await MainThread.InvokeOnMainThreadAsync(async () =>
+        {
+            if (Navigation.ModalStack.Any(p => p is AtualizacaoPage)) return;
+            var modal = new AtualizacaoPage(_versaoDisponivel);
+            await Navigation.PushModalAsync(modal, animated: false);
+        });
     }
 
     private async Task VerificarAtualizacaoAsync(bool manual)
@@ -1260,27 +1263,38 @@ public sealed class HubHostPage : ContentPage
             return;
         }
 
-        if (_atualizando || _verificouAtualizacao) return;
-        _verificouAtualizacao = true;
+        if (_atualizando) return;
+        if (DateTime.UtcNow - _ultimaChecagemUpdateUtc < TimeSpan.FromMinutes(5)) return;
+        _ultimaChecagemUpdateUtc = DateTime.UtcNow;
         _atualizando = true;
         InstaladorDeApk.Falhou -= AoFalharInstalacao;
         InstaladorDeApk.Falhou += AoFalharInstalacao;
         try
         {
-            // Deixa o app abrir, sincronizar e desbloquear antes de checar em segundo plano.
-            await Task.Delay(3000);
-            while (_bloqueado || _autenticando) await Task.Delay(1000);
+            // Deixa o app abrir, sincronizar e desbloquear antes de mostrar o pop-up de atualização.
+            await Task.Delay(2500);
+            while (_bloqueado || _autenticando) await Task.Delay(800);
 
             using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(20) };
             var atual = NexusLS.Core.Atualizacao.VersaoPrograma.TryParse(AppInfo.Current.VersionString, out var v) ? v : default;
             var nova = await AtualizadorDoApp.VerificarAsync(http, atual);
             if (nova is null) return;
 
+            var verStr = nova.Versao.ToString();
             _versaoDisponivel = nova;
-            _inicioView.MostrarBannerAtualizacao(nova.Versao.ToString());
-            _ajustesView.MarcarAtualizacaoDisponivel(nova.Versao.ToString());
-            _pontoUpdateAba.IsVisible = true;
-            await AbrirTelaAtualizacaoAsync();
+
+            await MainThread.InvokeOnMainThreadAsync(() =>
+            {
+                _ajustesView.MarcarAtualizacaoDisponivel(verStr);
+                _pontoUpdateAba.IsVisible = true;
+            });
+
+            // Sempre abre o pop-up de atualização direto na tela (sem banner poluindo o Início)
+            if (_versaoPopupMostrada != verStr)
+            {
+                _versaoPopupMostrada = verStr;
+                await AbrirTelaAtualizacaoAsync();
+            }
         }
         catch (Exception erro)
         {
