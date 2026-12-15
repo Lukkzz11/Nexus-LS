@@ -189,7 +189,8 @@ public sealed class DocsView : ContentView
     {
         corpoExpansivel.IsVisible = abertoInicial;
         var selo = TemaNexus.CriarSelo(abertoInicial ? "Fechar ▴" : "Ver mais ▾", "info");
-        var lblSelo = (Label)selo.Content!;
+        // O selo é bolinha + texto dentro de um HorizontalStackLayout; o texto é o Label (antes dava InvalidCastException e o app fechava na abertura).
+        var lblSelo = ((Layout)selo.Content!).Children.OfType<Label>().First();
 
         var cab = new Grid
         {
