@@ -29,7 +29,8 @@ public sealed class HubHostPage : ContentPage
     private readonly Grid _tabGrid;
     private readonly Border _logoAvatar;
     private readonly List<(string Chave, Border Caixa, Microsoft.Maui.Controls.Shapes.Path Icone, Label Rotulo)> _tabItens = [];
-    private readonly BoxView _pontoUpdateAba;
+    private BoxView? _pontoUpdateAba;
+    private bool _temAtualizacaoPendente;
     private readonly Border _toast;
     private readonly Label _toastTexto;
     private readonly Label _lblTituloTopo;
@@ -248,18 +249,6 @@ public sealed class HubHostPage : ContentPage
             Padding = new Thickness(6, 5, 6, 8),
             ColumnSpacing = 4,
             HeightRequest = 62
-        };
-
-        _pontoUpdateAba = new BoxView
-        {
-            IsVisible = false,
-            WidthRequest = 8,
-            HeightRequest = 8,
-            CornerRadius = 4,
-            Color = TemaNexus.Prim,
-            HorizontalOptions = LayoutOptions.End,
-            VerticalOptions = LayoutOptions.Start,
-            Margin = new Thickness(0, 0, -3, 0)
         };
 
         ReconstruirBarraDeAbas();
@@ -603,6 +592,17 @@ public sealed class HubHostPage : ContentPage
             View icoHost = ico;
             if (chave is "mais" or "ajustes")
             {
+                _pontoUpdateAba = new BoxView
+                {
+                    IsVisible = _temAtualizacaoPendente,
+                    WidthRequest = 8,
+                    HeightRequest = 8,
+                    CornerRadius = 4,
+                    Color = TemaNexus.Prim,
+                    HorizontalOptions = LayoutOptions.End,
+                    VerticalOptions = LayoutOptions.Start,
+                    Margin = new Thickness(0, 0, -3, 0)
+                };
                 icoHost = new Grid { WidthRequest = 24, HeightRequest = 22, HorizontalOptions = LayoutOptions.Center, Children = { ico, _pontoUpdateAba } };
             }
 
@@ -1311,8 +1311,9 @@ public sealed class HubHostPage : ContentPage
 
             await MainThread.InvokeOnMainThreadAsync(() =>
             {
+                _temAtualizacaoPendente = true;
                 _ajustesView.MarcarAtualizacaoDisponivel(verStr);
-                _pontoUpdateAba.IsVisible = true;
+                if (_pontoUpdateAba is not null) _pontoUpdateAba.IsVisible = true;
             });
 
             // Sempre abre o pop-up de atualização direto na tela (sem banner poluindo o Início)
