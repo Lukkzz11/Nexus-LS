@@ -115,12 +115,18 @@ public partial class MainViewModel
         }
     }
 
+    /// <summary>Verdadeiro por um instante depois de copiar o ZPL: o botão vira "✓ Copiado".</summary>
+    [ObservableProperty] private bool _zplCopiado;
+
     [RelayCommand]
-    public void CopiarZpl()
+    public async Task CopiarZplAsync()
     {
         if (string.IsNullOrWhiteSpace(ZplCodigo)) return;
         Clipboard.SetText(ZplCodigo);
+        ZplCopiado = true;
         _dialogo.Sucesso("Comandos ZPL II copiados para a Área de Transferência!");
+        await Task.Delay(1800);
+        ZplCopiado = false;
     }
 
     [RelayCommand]

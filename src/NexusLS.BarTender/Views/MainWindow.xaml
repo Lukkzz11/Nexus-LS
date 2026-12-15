@@ -763,10 +763,10 @@
                             </DataGrid>
 
                             <!-- Estado Vazio Amigável Quando a Fila Zerada -->
-                            <Border Visibility="{Binding TemItensNaFila, Converter={StaticResource BoolParaVisibilidadeConverter}, ConverterParameter=invert}"
-                                    VerticalAlignment="Center" HorizontalAlignment="Center" Padding="40,32">
+                            <Border x:Name="FilaVazia" Visibility="{Binding TemItensNaFila, Converter={StaticResource BoolParaVisibilidadeConverter}, ConverterParameter=invert}"
+                                    VerticalAlignment="Center" HorizontalAlignment="Center" Padding="40,32" IsVisibleChanged="FilaVazia_IsVisibleChanged">
                                 <StackPanel HorizontalAlignment="Center">
-                                    <Border Width="72" Height="72" CornerRadius="36"
+                                    <Border x:Name="FilaVaziaIlustracao" Width="72" Height="72" CornerRadius="36"
                                             Background="{DynamicResource CorSuperficieSuave}"
                                             BorderBrush="{DynamicResource CorBorda}" BorderThickness="1"
                                             HorizontalAlignment="Center" Margin="0,0,0,16">
@@ -780,7 +780,7 @@
                                                Margin="0,6,0,12" TextAlignment="Center" />
                                     <TextBlock Style="{StaticResource TextoApoio}" HorizontalAlignment="Center" TextAlignment="Center" Margin="0,0,0,20"
                                                Text="Passo a passo: escolha o produto e o tamanho no Catálogo, defina a quantidade, clique em Fila, volte aqui, escolha a impressora e clique em IMPRIMIR." />
-                                    <Button Command="{Binding IrParaCatalogoCommand}" Style="{StaticResource BotaoPrimario}"
+                                    <Button x:Name="FilaVaziaBotao" Command="{Binding IrParaCatalogoCommand}" Style="{StaticResource BotaoPrimario}"
                                             Padding="18,10" HorizontalAlignment="Center" ToolTip="Ir para a aba Catálogo ERP"
                                             AutomationProperties.Name="Ir ao Catálogo de Produtos">
                                         <StackPanel Orientation="Horizontal">
@@ -953,10 +953,28 @@
                                     <StackPanel Margin="0,12,0,0">
                                         <TextBlock Text="Código ZPL II nativo correspondente ao modelo atual do Estúdio:" Style="{StaticResource TextoApoio}" Margin="0,0,0,8" />
                                         <TextBox Text="{Binding DesignerVM.ZplCodigo, Mode=OneWay}" FontFamily="Consolas" FontSize="11" IsReadOnly="True" AcceptsReturn="True" TextWrapping="Wrap" Height="150" Margin="0,0,0,12" />
-                                        <Button Command="{Binding CopiarZplCommand}" Style="{StaticResource BotaoSecundario}" Padding="14,7" HorizontalAlignment="Left" ToolTip="Copiar para a área de transferência" AutomationProperties.Name="Copiar Código ZPL II">
+                                        <Button Command="{Binding CopiarZplAsyncCommand}" Style="{StaticResource BotaoSecundario}" Padding="14,7" HorizontalAlignment="Left" ToolTip="Copiar para a área de transferência" AutomationProperties.Name="Copiar Código ZPL II">
                                             <StackPanel Orientation="Horizontal">
-                                                <ui:SymbolIcon Symbol="Copy24" FontSize="15" Margin="0,0,6,0" VerticalAlignment="Center" />
-                                                <TextBlock Text="Copiar Código ZPL II" VerticalAlignment="Center" />
+                                                <ui:SymbolIcon FontSize="15" Margin="0,0,6,0" VerticalAlignment="Center">
+                                                    <ui:SymbolIcon.Style>
+                                                        <Style TargetType="ui:SymbolIcon">
+                                                            <Setter Property="Symbol" Value="Copy24" />
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding ZplCopiado}" Value="True"><Setter Property="Symbol" Value="Checkmark24" /></DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </ui:SymbolIcon.Style>
+                                                </ui:SymbolIcon>
+                                                <TextBlock VerticalAlignment="Center">
+                                                    <TextBlock.Style>
+                                                        <Style TargetType="TextBlock">
+                                                            <Setter Property="Text" Value="Copiar Código ZPL II" />
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding ZplCopiado}" Value="True"><Setter Property="Text" Value="Copiado" /></DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </TextBlock.Style>
+                                                </TextBlock>
                                             </StackPanel>
                                         </Button>
                                     </StackPanel>

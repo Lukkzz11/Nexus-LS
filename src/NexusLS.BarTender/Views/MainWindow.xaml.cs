@@ -22,10 +22,75 @@ public partial class MainWindow : FluentWindow
 
         Loaded += (s, e) => App.Log("MainWindow LOADED event fired!");
         PrepararPulsoDaFila();
+        PrepararAbertura();
         (DataContext as ViewModels.MainViewModel)?.PreparacaoVM.UsarPreferencias(Services.PreferenciasBarTender.CaminhoPadrao());
         Activated += (s, e) => (DataContext as ViewModels.MainViewModel)?.AtualizarImpressoras();
         Closing += (s, e) => App.Log($"MainWindow CLOSING event fired! Cancel={e.Cancel}");
         Closed += (s, e) => App.Log("MainWindow CLOSED event fired!");
+    }
+
+    /// <summary>
+    /// 8.5, "Fila vazia": a ilustração entra subindo e flutua de leve; o botão para o Catálogo pulsa uma vez.
+    /// No modo leve (ou com as animações do Windows desligadas) fica parado.
+    /// </summary>
+    private void FilaVazia_IsVisibleChanged(object sender, DependencyPropertyChangedEventArgs e)
+    {
+        var ilustracao = FilaVaziaIlustracao;
+        if (ilustracao is null) return;
+        var flutua = ilustracao.RenderTransform as System.Windows.Media.TranslateTransform;
+        if (e.NewValue is not true || Aparencia.DesempenhoEtiquetas.Leve || !SystemParameters.ClientAreaAnimation)
+        {
+            flutua?.BeginAnimation(System.Windows.Media.TranslateTransform.YProperty, null);   // fora da tela não anima
+            return;
+        }
+        var saida = new System.Windows.Media.Animation.CubicEase { EasingMode = System.Windows.Media.Animation.EasingMode.EaseOut };
+
+        // Entra subindo (o conjunto todo) e depois a ilustração flutua.
+        var conjunto = new System.Windows.Media.TranslateTransform(0, 18);
+        FilaVazia.RenderTransform = conjunto;
+        conjunto.BeginAnimation(System.Windows.Media.TranslateTransform.YProperty,
+            new System.Windows.Media.Animation.DoubleAnimation(18, 0, TimeSpan.FromMilliseconds(420)) { EasingFunction = saida });
+        FilaVazia.BeginAnimation(OpacityProperty, new System.Windows.Media.Animation.DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(420)));
+
+        flutua = new System.Windows.Media.TranslateTransform();
+        ilustracao.RenderTransform = flutua;
+        flutua.BeginAnimation(System.Windows.Media.TranslateTransform.YProperty,
+            new System.Windows.Media.Animation.DoubleAnimation(0, -4, TimeSpan.FromMilliseconds(1300))
+            {
+                BeginTime = TimeSpan.FromMilliseconds(450), AutoReverse = true, RepeatBehavior = System.Windows.Media.Animation.RepeatBehavior.Forever,
+                EasingFunction = new System.Windows.Media.Animation.SineEase { EasingMode = System.Windows.Media.Animation.EasingMode.EaseInOut },
+            });
+
+        // O botão pulsa uma vez.
+        var botao = FilaVaziaBotao;
+        var escala = new System.Windows.Media.ScaleTransform(1, 1);
+        botao.RenderTransformOrigin = new Point(0.5, 0.5);
+        botao.RenderTransform = escala;
+        var pulso = new System.Windows.Media.Animation.DoubleAnimation(1, 1.07, TimeSpan.FromMilliseconds(220))
+        {
+            BeginTime = TimeSpan.FromMilliseconds(650), AutoReverse = true,
+            EasingFunction = new System.Windows.Media.Animation.SineEase { EasingMode = System.Windows.Media.Animation.EasingMode.EaseInOut },
+        };
+        escala.BeginAnimation(System.Windows.Media.ScaleTransform.ScaleXProperty, pulso);
+        escala.BeginAnimation(System.Windows.Media.ScaleTransform.ScaleYProperty, pulso);
+    }
+
+    private AberturaEtiquetas? _abertura;
+
+    /// <summary>
+    /// Abertura animada (impressora, tira de etiquetas, zoom e logo): fica por cima da janela enquanto o programa carrega
+    /// por baixo e sai sozinha no fim (ou ao clicar / apertar uma tecla). Só quando o programa abre de verdade (não nas capturas de teste).
+    /// </summary>
+    private void PrepararAbertura()
+    {
+        if (Application.Current is not App || Content is not System.Windows.Controls.Grid raiz) return;
+        _abertura = new AberturaEtiquetas();
+        System.Windows.Controls.Panel.SetZIndex(_abertura, 1000);
+        if (raiz.ColumnDefinitions.Count > 1) System.Windows.Controls.Grid.SetColumnSpan(_abertura, raiz.ColumnDefinitions.Count);
+        if (raiz.RowDefinitions.Count > 1) System.Windows.Controls.Grid.SetRowSpan(_abertura, raiz.RowDefinitions.Count);
+        raiz.Children.Add(_abertura);
+        _abertura.Concluida += () => { raiz.Children.Remove(_abertura); _abertura = null; };
+        Loaded += (_, _) => _abertura?.Iniciar();
     }
 
     /// <summary>

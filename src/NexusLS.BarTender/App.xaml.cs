@@ -60,7 +60,12 @@ public partial class App : Application
 
         base.OnStartup(e);
         // Tema Claro / Escuro / Automático: o mesmo que o Nexus LS guardou neste computador.
-        try { Aparencia.GerenciadorDeTema.Iniciar(NexusLS.Core.Services.RegrasDeTema.Ler(new NexusLS.Core.Services.PreferenciasStore(NexusLS.Core.Services.PreferenciasStore.CaminhoPadrao()).Carregar().Tema)); }
+        try
+        {
+            var preferencias = new NexusLS.Core.Services.PreferenciasStore(NexusLS.Core.Services.PreferenciasStore.CaminhoPadrao()).Carregar();
+            // Tema e cores da empresa: os mesmos que o Nexus LS guardou neste computador.
+            Aparencia.GerenciadorDeTema.Iniciar(NexusLS.Core.Services.RegrasDeTema.Ler(preferencias.Tema), preferencias.Cores);
+        }
         catch (Exception erro) { RegistroDeLog.Falha("aplicar o tema", erro); }
         try { Aparencia.DesempenhoEtiquetas.Iniciar(); }   // mesma escolha de desempenho do Nexus LS e do Hub
         catch (Exception erro) { RegistroDeLog.Falha("aplicar o desempenho", erro); }

@@ -104,7 +104,22 @@ public static class GerenciadorDeTema
 
     private static readonly Dictionary<string, Color> _claras = new();
     private static ModoTema _modo = ModoTema.Automatico;
+    private static CoresDaEmpresa _cores = CoresDaEmpresa.Padrao;
     private static bool _ouvindoWindows;
+
+    /// <summary>As cores da empresa em uso (as mesmas do Nexus LS; vazio = padrão do Nexus).</summary>
+    public static CoresDaEmpresa Cores => _cores;
+
+    /// <summary>Azul do Nexus, ou a cor principal que a empresa escolheu (foco dos campos, abas da biblioteca).</summary>
+    private static Color DestaqueDaEmpresa() =>
+        TemaDaEmpresa.Normalizar(_cores.Principal) is { } hex ? (Color)ColorConverter.ConvertFromString(hex) : Destaque;
+
+    /// <summary>Muda as cores da empresa e aplica na hora, no claro e no escuro.</summary>
+    public static void DefinirCores(CoresDaEmpresa cores)
+    {
+        _cores = cores ?? CoresDaEmpresa.Padrao;
+        Aplicar(EscuroAtivo);
+    }
 
     /// <summary>Verdadeiro quando as cores escuras estão aplicadas agora.</summary>
     public static bool EscuroAtivo { get; private set; }
@@ -129,8 +144,9 @@ public static class GerenciadorDeTema
     }
 
     /// <summary>Chamado ao abrir o programa: aplica o tema guardado e passa a acompanhar o Windows.</summary>
-    public static void Iniciar(ModoTema modo)
+    public static void Iniciar(ModoTema modo, CoresDaEmpresa? cores = null)
     {
+        _cores = cores ?? CoresDaEmpresa.Padrao;
         if (!_ouvindoWindows)
         {
             _ouvindoWindows = true;
@@ -177,7 +193,7 @@ public static class GerenciadorDeTema
         {
             var tema = escuro ? ApplicationTheme.Dark : ApplicationTheme.Light;
             ApplicationThemeManager.Apply(tema, Wpf.Ui.Controls.WindowBackdropType.None, updateAccent: false);
-            ApplicationAccentColorManager.Apply(Destaque, tema);
+            ApplicationAccentColorManager.Apply(DestaqueDaEmpresa(), tema);
         }
         catch (Exception e) when (e is InvalidOperationException or ArgumentException or NullReferenceException)
         {
@@ -194,14 +210,19 @@ public static class GerenciadorDeTema
     /// </summary>
     private static void TrocarPinceis(ResourceDictionary raiz, bool escuro)
     {
-        foreach (var (chave, hexEscuro) in PaletaEscura)
+        // Cada pincel: cor clara original → (escuro, se houver) → (cor da empresa, se houver). A da empresa vence.
+        var empresa = TemaDaEmpresa.Derivar(_cores, escuro);
+        foreach (var chave in PaletaEscura.Keys.Concat(empresa.Keys).Distinct())
         {
             if (!_claras.ContainsKey(chave))
             {
                 if (Procurar(raiz, chave) is not SolidColorBrush original) continue;
                 _claras[chave] = original.Color;
             }
-            var cor = escuro ? (Color)ColorConverter.ConvertFromString(hexEscuro) : _claras[chave];
+            Color cor;
+            if (empresa.TryGetValue(chave, out var daEmpresa)) cor = (Color)ColorConverter.ConvertFromString(daEmpresa);
+            else if (escuro && PaletaEscura.TryGetValue(chave, out var hexEscuro)) cor = (Color)ColorConverter.ConvertFromString(hexEscuro);
+            else cor = _claras[chave];
             var novo = new SolidColorBrush(cor);
             novo.Freeze();
             Substituir(raiz, chave, novo, new HashSet<ResourceDictionary>());
