@@ -118,6 +118,36 @@ public static class SessaoUsuario
     public static PermissaoApp Permissoes { get; private set; } = PermissoesAppHelper.Todas;
     public static bool Suspenso { get; private set; }
 
+    public static PerfilApp PerfilReal { get; private set; } = PerfilApp.Administrador;
+    public static PermissaoApp PermissoesReais { get; private set; } = PermissoesAppHelper.Todas;
+    public static bool EmModoPrevia { get; private set; }
+    public static bool EhAdminReal => PerfilReal == PerfilApp.Administrador || PermissoesReais.HasFlag(PermissaoApp.Funcionarios);
+
+    public static void IniciarPreviaPerfil(PerfilApp perfilAlvo)
+    {
+        if (!EhAdminReal) return;
+        if (perfilAlvo == PerfilReal)
+        {
+            EncerrarPreviaPerfil();
+            return;
+        }
+        EmModoPrevia = true;
+        Perfil = perfilAlvo;
+        Permissoes = PermissoesAppHelper.PadraoDoPerfil(perfilAlvo);
+        if (perfilAlvo == PerfilApp.Cliente && ClienteLogado is null)
+            ClienteLogado = DadosLocais.Clientes.FirstOrDefault() ?? new ClienteMobile("previa", "Cliente Prévia", "(81) 99999-0000", "", false, 1500m, 420m);
+        SessaoAlterada?.Invoke();
+    }
+
+    public static void EncerrarPreviaPerfil()
+    {
+        if (!EmModoPrevia) return;
+        EmModoPrevia = false;
+        Perfil = PerfilReal;
+        Permissoes = PermissoesReais;
+        SessaoAlterada?.Invoke();
+    }
+
     public static string? FotoCaminho
     {
         get => Preferences.Default.Get(ChaveFoto, (string?)null);
@@ -144,8 +174,13 @@ public static class SessaoUsuario
         ClienteLogado = null;
         Nome = string.IsNullOrWhiteSpace(func.Nome) ? "Operador" : func.Nome;
         Email = func.Email;
-        Perfil = func.Perfil;
-        Permissoes = func.Permissoes;
+        PerfilReal = func.Perfil;
+        PermissoesReais = func.Permissoes;
+        if (!EmModoPrevia)
+        {
+            Perfil = func.Perfil;
+            Permissoes = func.Permissoes;
+        }
         Suspenso = func.Suspenso;
         AjustesApp.Operador = Nome;
         SessaoAlterada?.Invoke();
@@ -157,6 +192,9 @@ public static class SessaoUsuario
         ClienteLogado = cli;
         Nome = cli.Nome;
         Email = emailOuTel;
+        EmModoPrevia = false;
+        PerfilReal = PerfilApp.Cliente;
+        PermissoesReais = PermissaoApp.Nenhuma;
         Perfil = PerfilApp.Cliente;
         Permissoes = PermissaoApp.Nenhuma;
         Suspenso = false;
@@ -169,8 +207,13 @@ public static class SessaoUsuario
         ClienteLogado = null;
         Nome = string.IsNullOrWhiteSpace(AjustesApp.Operador) || AjustesApp.Operador == "Celular" ? "Lucas" : AjustesApp.Operador;
         Email = email;
-        Perfil = PerfilApp.Administrador;
-        Permissoes = PermissoesAppHelper.Todas;
+        PerfilReal = PerfilApp.Administrador;
+        PermissoesReais = PermissoesAppHelper.Todas;
+        if (!EmModoPrevia)
+        {
+            Perfil = PerfilApp.Administrador;
+            Permissoes = PermissoesAppHelper.Todas;
+        }
         Suspenso = false;
         SessaoAlterada?.Invoke();
     }
@@ -180,6 +223,9 @@ public static class SessaoUsuario
         FuncionarioId = null;
         ClienteLogado = null;
         Email = "";
+        EmModoPrevia = false;
+        PerfilReal = PerfilApp.Administrador;
+        PermissoesReais = PermissoesAppHelper.Todas;
         Perfil = PerfilApp.Administrador;
         Permissoes = PermissoesAppHelper.Todas;
         Suspenso = false;

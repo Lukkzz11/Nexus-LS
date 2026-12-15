@@ -67,6 +67,45 @@ public static class NotificadorVendasAndroid
 #endif
     }
 
+    public static void NotificarEvento(string titulo, string mensagem, int id = 9100)
+    {
+        if (!AjustesApp.NotificarVendas) return;
+#if ANDROID
+        try
+        {
+            CriarCanalSeNecessario();
+            var ctx = global::Android.App.Application.Context;
+            var launchIntent = ctx.PackageManager?.GetLaunchIntentForPackage(ctx.PackageName!);
+            global::Android.App.PendingIntent? pendingIntent = null;
+            if (launchIntent is not null)
+            {
+                launchIntent.AddFlags(global::Android.Content.ActivityFlags.ClearTop | global::Android.Content.ActivityFlags.SingleTop);
+                var flags = OperatingSystem.IsAndroidVersionAtLeast(23)
+                    ? global::Android.App.PendingIntentFlags.UpdateCurrent | global::Android.App.PendingIntentFlags.Immutable
+                    : global::Android.App.PendingIntentFlags.UpdateCurrent;
+                pendingIntent = global::Android.App.PendingIntent.GetActivity(ctx, id, launchIntent, flags);
+            }
+
+            var builder = new AndroidX.Core.App.NotificationCompat.Builder(ctx, CanalId)
+                .SetSmallIcon(global::Android.Resource.Drawable.IcDialogInfo)
+                .SetContentTitle(titulo)
+                .SetContentText(mensagem)
+                .SetAutoCancel(true)
+                .SetPriority((int)AndroidX.Core.App.NotificationCompat.PriorityHigh);
+
+            if (pendingIntent is not null)
+                builder.SetContentIntent(pendingIntent);
+
+            var manager = AndroidX.Core.App.NotificationManagerCompat.From(ctx);
+            manager?.Notify(id, builder.Build());
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine("Notificação evento: " + ex.Message);
+        }
+#endif
+    }
+
 #if ANDROID
     private static void CriarCanalSeNecessario()
     {

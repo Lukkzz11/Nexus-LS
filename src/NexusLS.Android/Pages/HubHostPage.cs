@@ -14,6 +14,7 @@ namespace NexusLS.Android.Pages;
 public sealed class HubHostPage : ContentPage
 {
     private readonly InicioView _inicioView;
+    private readonly PainelGerenteView _painelGerenteView;
     private readonly VendasView _vendasView;
     private readonly EstoqueView _estoqueView;
     private readonly DocsView _docsView;
@@ -31,12 +32,18 @@ public sealed class HubHostPage : ContentPage
     private readonly BoxView _pontoUpdateAba;
     private readonly Border _toast;
     private readonly Label _toastTexto;
+    private readonly Label _lblTituloTopo;
     private readonly Label _lblSync;
     private readonly BoxView _syncDot;
+    private readonly Border _btnOlho;
+    private readonly Label _lblOlho;
     private readonly Border _btnSyncTopo;
     private readonly Microsoft.Maui.Controls.Shapes.Path _icoSyncTopo;
     private readonly BoxView _syncBarraFina;
-    private readonly Button _btnFirebase;
+    private readonly Border _bannerPrevia;
+    private readonly Label _lblBannerPrevia;
+    private readonly Border _bannerOffline;
+    private readonly Label _lblBannerOffline;
     private readonly Grid _telaBloqueio;
     private readonly Label _lblErroDigital;
     private readonly IDispatcherTimer _timerSync;
@@ -55,8 +62,8 @@ public sealed class HubHostPage : ContentPage
 
     private static readonly string[] TodasAsChaves =
     [
-        "inicio", "vendas", "estoque", "docs", "ajustes",
-        "funcionarios", "clientes", "caixa", "fabrica", "fabrica-mat", "fabrica-perdas",
+        "inicio", "painel-gerente", "vendas", "estoque", "docs", "ajustes",
+        "funcionarios", "clientes", "caixa", "fabrica-hoje", "fabrica", "fabrica-mat", "fabrica-perdas",
         "cli-inicio", "cli-catalogo", "cli-compras", "mais"
     ];
 
@@ -80,26 +87,33 @@ public sealed class HubHostPage : ContentPage
         _logoAvatar.GestureRecognizers.Add(tapLogo);
         var logo = _logoAvatar;
 
-        _lblSync = new Label { Text = "Desconectado · toque em Firebase", FontSize = 11.5, TextColor = TemaNexus.Leve, LineBreakMode = LineBreakMode.TailTruncation };
-        _syncDot = new BoxView { WidthRequest = 7, HeightRequest = 7, CornerRadius = 4, Color = TemaNexus.Aviso, VerticalOptions = LayoutOptions.Center };
+        _lblTituloTopo = new Label { Text = $"Olá, {SessaoUsuario.Nome}", FontSize = 15.5, FontAttributes = FontAttributes.Bold, TextColor = TemaNexus.Texto, LineBreakMode = LineBreakMode.TailTruncation };
+        _lblSync = new Label { Text = $"{DadosLocais.NomeLoja} · online", FontSize = 11.5, TextColor = TemaNexus.Leve, LineBreakMode = LineBreakMode.TailTruncation };
+        _syncDot = new BoxView { WidthRequest = 7, HeightRequest = 7, CornerRadius = 4, Color = TemaNexus.Ok, VerticalOptions = LayoutOptions.Center };
 
-        _btnFirebase = new Button
+        _lblOlho = new Label { Text = AjustesApp.OcultarValores ? "🙈" : "👁", FontSize = 14, HorizontalTextAlignment = TextAlignment.Center, VerticalTextAlignment = TextAlignment.Center };
+        _btnOlho = new Border
         {
-            Text = NuvemDaLoja.Entrou ? "ERP ✓" : "Firebase",
-            BackgroundColor = NuvemDaLoja.Entrou ? TemaNexus.OkSuave : TemaNexus.Sel,
-            TextColor = NuvemDaLoja.Entrou ? TemaNexus.Ok : TemaNexus.Prim,
-            BorderColor = NuvemDaLoja.Entrou ? TemaNexus.Ok : TemaNexus.Prim,
-            BorderWidth = 1,
-            CornerRadius = 8,
-            FontSize = 12,
-            FontAttributes = FontAttributes.Bold,
+            WidthRequest = 34,
             HeightRequest = 34,
-            Padding = new Thickness(11, 0),
-            VerticalOptions = LayoutOptions.Center
+            BackgroundColor = TemaNexus.Cab,
+            Stroke = TemaNexus.Borda,
+            StrokeThickness = 1,
+            StrokeShape = new RoundRectangle { CornerRadius = 9 },
+            VerticalOptions = LayoutOptions.Center,
+            Content = _lblOlho
         };
-        _btnFirebase.Clicked += async (_, _) => await AbrirConectarErpAsync();
+        var tapOlho = new TapGestureRecognizer();
+        tapOlho.Tapped += (_, _) =>
+        {
+            AjustesApp.OcultarValores = !AjustesApp.OcultarValores;
+            _lblOlho.Text = AjustesApp.OcultarValores ? "🙈" : "👁";
+            foreach (var chave in TodasAsChaves) _abasSujas.Add(chave);
+            AtualizarAbaAtivaSeNecessario();
+        };
+        _btnOlho.GestureRecognizers.Add(tapOlho);
 
-        _icoSyncTopo = IconesNexus.Criar(IconesNexus.Sincronizar, TemaNexus.Suave, 17, 2.0);
+        _icoSyncTopo = IconesNexus.Criar(IconesNexus.Sincronizar, TemaNexus.Suave, 16, 2.0);
         _btnSyncTopo = new Border
         {
             WidthRequest = 34,
@@ -107,7 +121,7 @@ public sealed class HubHostPage : ContentPage
             BackgroundColor = TemaNexus.Cab,
             Stroke = TemaNexus.Borda,
             StrokeThickness = 1,
-            StrokeShape = new RoundRectangle { CornerRadius = 8 },
+            StrokeShape = new RoundRectangle { CornerRadius = 9 },
             VerticalOptions = LayoutOptions.Center,
             Content = _icoSyncTopo
         };
@@ -144,15 +158,53 @@ public sealed class HubHostPage : ContentPage
             Spacing = 1,
             Children =
             {
-                new Label { Text = "Nexus Mobile", FontSize = 16, FontAttributes = FontAttributes.Bold, TextColor = TemaNexus.Texto },
+                _lblTituloTopo,
                 new HorizontalStackLayout { Spacing = 5, VerticalOptions = LayoutOptions.Center, Children = { _syncDot, _lblSync } }
             }
         }, 1, 0);
-        topoGrid.Add(_btnSyncTopo, 2, 0);
-        topoGrid.Add(_btnFirebase, 3, 0);
+        topoGrid.Add(_btnOlho, 2, 0);
+        topoGrid.Add(_btnSyncTopo, 3, 0);
+
+        // Faixa discreta quando Administrador está em "Visualizar como outro perfil"
+        _lblBannerPrevia = new Label { FontSize = 12, FontAttributes = FontAttributes.Bold, TextColor = Colors.White, VerticalOptions = LayoutOptions.Center };
+        var btnVoltarAdmin = new Button
+        {
+            Text = "Voltar p/ Admin",
+            BackgroundColor = Colors.White,
+            TextColor = TemaNexus.Prim,
+            CornerRadius = 6,
+            FontSize = 11,
+            FontAttributes = FontAttributes.Bold,
+            HeightRequest = 26,
+            Padding = new Thickness(8, 0)
+        };
+        btnVoltarAdmin.Clicked += (_, _) => SessaoUsuario.EncerrarPreviaPerfil();
+        var previaGrid = new Grid { ColumnDefinitions = { new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto) }, ColumnSpacing = 8 };
+        previaGrid.Add(_lblBannerPrevia, 0, 0);
+        previaGrid.Add(btnVoltarAdmin, 1, 0);
+        _bannerPrevia = new Border
+        {
+            IsVisible = false,
+            BackgroundColor = TemaNexus.Prim,
+            StrokeThickness = 0,
+            Padding = new Thickness(14, 6),
+            Content = previaGrid
+        };
+
+        // Faixa âmbar de sem internet (vira verde 2s quando reconectar)
+        _lblBannerOffline = new Label { Text = "Sem conexão — vendas ficam guardadas e sobem depois", FontSize = 11.5, FontAttributes = FontAttributes.Bold, TextColor = TemaNexus.Aviso, HorizontalTextAlignment = TextAlignment.Center };
+        _bannerOffline = new Border
+        {
+            IsVisible = false,
+            BackgroundColor = TemaNexus.AvisoSuave,
+            StrokeThickness = 0,
+            Padding = new Thickness(12, 6),
+            Content = _lblBannerOffline
+        };
 
         // Telas principais + módulos por perfil (5 perfis: Admin, Gerente, Operador de caixa, Fábrica, Cliente)
         _inicioView = new InicioView(_ => { }, IrParaAba, AbrirNovaVenda, AbrirDetalhesVendaAsync, () => _ = AbrirTelaAtualizacaoAsync());
+        _painelGerenteView = new PainelGerenteView(MostrarToast) { IsVisible = false };
         _vendasView = new VendasView(AbrirNovaVenda, AbrirDetalhesVendaAsync) { IsVisible = false };
         _estoqueView = new EstoqueView(
             AbrirDetalhesProdutoAsync,
@@ -164,7 +216,9 @@ public sealed class HubHostPage : ContentPage
             SincronizarManualAsync,
             BloquearEPedirDigital,
             AbrirTelaAtualizacaoAsync,
-            (titulo, msg, valorAtual) => DisplayPromptAsync(titulo, msg, "Salvar", "Cancelar", initialValue: valorAtual)) { IsVisible = false };
+            (titulo, msg, valorAtual) => DisplayPromptAsync(titulo, msg, "Salvar", "Cancelar", initialValue: valorAtual),
+            TrocarFotoPerfilAsync,
+            EscolherPreviaPerfilAsync) { IsVisible = false };
         _funcionariosView = new FuncionariosView(CadastrarNovoFuncionarioAsync, AbrirDetalhesFuncionarioAsync) { IsVisible = false };
         _clientesView = new ClientesView(CadastrarNovoClienteAsync, AbrirDetalhesClienteAsync) { IsVisible = false };
         _meuCaixaView = new MeuCaixaView(
@@ -181,7 +235,7 @@ public sealed class HubHostPage : ContentPage
         {
             Children =
             {
-                _inicioView, _vendasView, _estoqueView, _docsView, _ajustesView,
+                _inicioView, _painelGerenteView, _vendasView, _estoqueView, _docsView, _ajustesView,
                 _funcionariosView, _clientesView, _meuCaixaView, _fabricaView, _clientePortalView, _maisView
             }
         };
@@ -292,7 +346,13 @@ public sealed class HubHostPage : ContentPage
                 new RowDefinition(GridLength.Auto)
             }
         };
-        appGrid.Add(topoGrid, 0, 0);
+        var topoCompleto = new VerticalStackLayout
+        {
+            Spacing = 0,
+            Children = { _bannerPrevia, _bannerOffline, topoGrid }
+        };
+
+        appGrid.Add(topoCompleto, 0, 0);
         appGrid.Add(new Grid { Children = { new BoxView { HeightRequest = 1, Color = TemaNexus.Borda, VerticalOptions = LayoutOptions.End }, _syncBarraFina } }, 0, 1);
         appGrid.Add(new Grid { Children = { conteudoHost, _toast } }, 0, 2);
         appGrid.Add(new BoxView { HeightRequest = 1, Color = TemaNexus.Borda }, 0, 3);
@@ -322,10 +382,34 @@ public sealed class HubHostPage : ContentPage
         {
             AtualizarAvatarTopo();
             _maisView.Atualizar();
+            _ajustesView.Atualizar();
         });
 
+        // Monitoramento contínuo do Firebase + faixa de status offline/online
+        MonitorFirebaseContinuo.Iniciar();
+        MonitorFirebaseContinuo.ConectividadeAlterada += online => MainThread.BeginInvokeOnMainThread(async () =>
+        {
+            AtualizarCabecalhoSync();
+            if (!online)
+            {
+                _bannerOffline.BackgroundColor = TemaNexus.AvisoSuave;
+                _lblBannerOffline.TextColor = TemaNexus.Aviso;
+                _lblBannerOffline.Text = "Sem conexão — vendas ficam guardadas e sobem depois";
+                _bannerOffline.IsVisible = true;
+            }
+            else if (_bannerOffline.IsVisible)
+            {
+                _bannerOffline.BackgroundColor = TemaNexus.OkSuave;
+                _lblBannerOffline.TextColor = TemaNexus.Ok;
+                _lblBannerOffline.Text = "Conexão restabelecida · sincronizando";
+                await Task.Delay(2000);
+                _bannerOffline.IsVisible = false;
+            }
+        });
+        MonitorFirebaseContinuo.NovaNotificacao += msg => MainThread.BeginInvokeOnMainThread(() => MostrarToast(msg));
+
         _timerSync = Dispatcher.CreateTimer();
-        _timerSync.Interval = TimeSpan.FromSeconds(60); // cada busca gasta leituras do Firebase
+        _timerSync.Interval = TimeSpan.FromSeconds(45);
         _timerSync.Tick += async (_, _) => await SincronizarEmSegundoPlanoAsync();
         _timerSync.Start();
     }
@@ -439,6 +523,7 @@ public sealed class HubHostPage : ContentPage
                 break;
 
             case PerfilApp.FuncionarioFabrica:
+                abas.Add(("fabrica-hoje", "Hoje", IconesNexus.Inicio));
                 abas.Add(("fabrica", "Ordens", IconesNexus.Caixa));
                 abas.Add(("fabrica-mat", "Material", IconesNexus.Etiqueta));
                 abas.Add(("fabrica-perdas", "Perdas", IconesNexus.Sino));
@@ -456,13 +541,23 @@ public sealed class HubHostPage : ContentPage
                 abas.Add(("mais", "Mais", IconesNexus.Engrenagem));
                 break;
 
-            default: // Administrador, Gerente, Personalizado
-                abas.Add(("inicio", SessaoUsuario.Perfil == PerfilApp.Gerente ? "Painel" : "Início", IconesNexus.Inicio));
+            case PerfilApp.Gerente:
+                abas.Add(("painel-gerente", "Painel", IconesNexus.Inicio));
                 if (SessaoUsuario.Tem(PermissaoApp.Vender) || SessaoUsuario.Tem(PermissaoApp.Caixa))
                     abas.Add(("vendas", "Vendas", IconesNexus.Sacola));
                 if (SessaoUsuario.Tem(PermissaoApp.Estoque))
                     abas.Add(("estoque", "Estoque", IconesNexus.Caixa));
-                if (SessaoUsuario.EhAdmin || SessaoUsuario.Perfil == PerfilApp.Gerente || SessaoUsuario.Tem(PermissaoApp.Funcionarios))
+                abas.Add(("funcionarios", "Equipe", IconesNexus.Digital));
+                abas.Add(("mais", "Mais", IconesNexus.Engrenagem));
+                break;
+
+            default: // Administrador, Personalizado
+                abas.Add(("inicio", "Início", IconesNexus.Inicio));
+                if (SessaoUsuario.Tem(PermissaoApp.Vender) || SessaoUsuario.Tem(PermissaoApp.Caixa))
+                    abas.Add(("vendas", "Vendas", IconesNexus.Sacola));
+                if (SessaoUsuario.Tem(PermissaoApp.Estoque))
+                    abas.Add(("estoque", "Estoque", IconesNexus.Caixa));
+                if (SessaoUsuario.EhAdmin || SessaoUsuario.Tem(PermissaoApp.Funcionarios))
                     abas.Add(("funcionarios", "Equipe", IconesNexus.Digital));
                 else if (SessaoUsuario.Tem(PermissaoApp.Relatorios))
                     abas.Add(("docs", "Docs", IconesNexus.Documento));
@@ -531,6 +626,7 @@ public sealed class HubHostPage : ContentPage
         switch (_abaAtual)
         {
             case "inicio": _inicioView.Atualizar(animarNumero: false); break;
+            case "painel-gerente": _painelGerenteView.Atualizar(); break;
             case "vendas": _vendasView.Atualizar(); break;
             case "estoque": _estoqueView.Atualizar(); break;
             case "docs": _docsView.Atualizar(); break;
@@ -538,6 +634,7 @@ public sealed class HubHostPage : ContentPage
             case "funcionarios": _funcionariosView.Atualizar(); break;
             case "clientes": _clientesView.Atualizar(); break;
             case "caixa": _meuCaixaView.Atualizar(); break;
+            case "fabrica-hoje":
             case "fabrica":
             case "fabrica-mat":
             case "fabrica-perdas":
@@ -576,6 +673,7 @@ public sealed class HubHostPage : ContentPage
         _abaAtual = chave;
 
         _inicioView.IsVisible = chave == "inicio";
+        _painelGerenteView.IsVisible = chave == "painel-gerente";
         _vendasView.IsVisible = chave == "vendas";
         _estoqueView.IsVisible = chave == "estoque";
         _docsView.IsVisible = chave == "docs";
@@ -583,11 +681,12 @@ public sealed class HubHostPage : ContentPage
         _funcionariosView.IsVisible = chave == "funcionarios";
         _clientesView.IsVisible = chave == "clientes";
         _meuCaixaView.IsVisible = chave == "caixa";
-        _fabricaView.IsVisible = chave is "fabrica" or "fabrica-mat" or "fabrica-perdas";
+        _fabricaView.IsVisible = chave is "fabrica-hoje" or "fabrica" or "fabrica-mat" or "fabrica-perdas";
         _clientePortalView.IsVisible = chave is "cli-inicio" or "cli-catalogo" or "cli-compras";
         _maisView.IsVisible = chave == "mais";
 
-        if (chave == "fabrica") _fabricaView.IrParaSecao("ordens");
+        if (chave == "fabrica-hoje") _fabricaView.IrParaSecao("hoje");
+        else if (chave == "fabrica") _fabricaView.IrParaSecao("ordens");
         else if (chave == "fabrica-mat") _fabricaView.IrParaSecao("material");
         else if (chave == "fabrica-perdas") _fabricaView.IrParaSecao("perdas");
 
@@ -622,25 +721,54 @@ public sealed class HubHostPage : ContentPage
 
     private void AtualizarCabecalhoSync()
     {
-        if (NuvemDaLoja.Entrou)
+        _lblTituloTopo.Text = $"Olá, {SessaoUsuario.Nome}";
+        _bannerPrevia.IsVisible = SessaoUsuario.EmModoPrevia;
+        if (SessaoUsuario.EmModoPrevia)
+            _lblBannerPrevia.Text = $"Prévia: {PermissoesAppHelper.NomePerfil(SessaoUsuario.Perfil)}";
+
+        if (!MonitorFirebaseContinuo.EstaOnline)
+        {
+            _syncDot.Color = TemaNexus.Perigo;
+            _lblSync.Text = $"{DadosLocais.NomeLoja} · sem internet";
+        }
+        else if (NuvemDaLoja.Entrou)
         {
             _syncDot.Color = TemaNexus.Ok;
-            _btnFirebase.Text = "ERP ✓";
-            _btnFirebase.BackgroundColor = TemaNexus.OkSuave;
-            _btnFirebase.TextColor = TemaNexus.Ok;
-            _btnFirebase.BorderColor = TemaNexus.Ok;
-            var hora = DadosLocais.UltimaSincronizacao?.ToString("HH:mm") ?? "agora";
-            _lblSync.Text = $"ERP PDV Life · atualizado {hora}";
+            _lblSync.Text = $"{DadosLocais.NomeLoja} · online";
         }
         else
         {
             _syncDot.Color = TemaNexus.Aviso;
-            _btnFirebase.Text = "Firebase";
-            _btnFirebase.BackgroundColor = TemaNexus.Sel;
-            _btnFirebase.TextColor = TemaNexus.Prim;
-            _btnFirebase.BorderColor = TemaNexus.Prim;
-            _lblSync.Text = "Desconectado · toque em Firebase";
+            _lblSync.Text = "Toque em Ajustes para entrar";
         }
+    }
+
+    private async Task EscolherPreviaPerfilAsync()
+    {
+        if (!SessaoUsuario.EhAdminReal) return;
+        var esc = await DisplayActionSheetAsync(
+            "Visualizar o app como qual perfil?",
+            "Cancelar",
+            null,
+            "Administrador (seu perfil real)",
+            "Gerente (Painel + Aprovações)",
+            "Operador de caixa (Meu caixa)",
+            "Funcionário da fábrica (Hoje + Ordens)",
+            "Cliente (Limite + Catálogo + Compras)");
+
+        if (string.IsNullOrWhiteSpace(esc) || esc == "Cancelar") return;
+
+        var alvo = esc switch
+        {
+            "Gerente (Painel + Aprovações)" => PerfilApp.Gerente,
+            "Operador de caixa (Meu caixa)" => PerfilApp.OperadorDeCaixa,
+            "Funcionário da fábrica (Hoje + Ordens)" => PerfilApp.FuncionarioFabrica,
+            "Cliente (Limite + Catálogo + Compras)" => PerfilApp.Cliente,
+            _ => PerfilApp.Administrador
+        };
+
+        SessaoUsuario.IniciarPreviaPerfil(alvo);
+        await Navigation.PushModalAsync(new RecepcaoPerfilPage(alvo, SessaoUsuario.Nome), animated: false);
     }
 
     private async Task AbrirConectarErpAsync()

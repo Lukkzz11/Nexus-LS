@@ -80,6 +80,32 @@ public sealed class PixQrPage : ContentPage
         };
         btnCancelar.Clicked += (_, _) => _tcs.TrySetResult(false);
 
+        var seloAguardando = TemaNexus.CriarSelo("● Aguardando pagamento...", "info");
+        seloAguardando.HorizontalOptions = LayoutOptions.Center;
+
+        var molduraQr = new Border
+        {
+            BackgroundColor = Colors.White,
+            Stroke = TemaNexus.Prim,
+            StrokeThickness = 2,
+            StrokeShape = new RoundRectangle { CornerRadius = 16 },
+            Padding = 14,
+            HorizontalOptions = LayoutOptions.Center,
+            Content = qrView
+        };
+
+        if (!AnimacoesNexus.ReduzirMovimento)
+        {
+            _ = Task.Run(async () =>
+            {
+                for (int i = 0; i < 40; i++)
+                {
+                    await MainThread.InvokeOnMainThreadAsync(() => molduraQr.ScaleToAsync(1.03, 700, Easing.SinInOut));
+                    await MainThread.InvokeOnMainThreadAsync(() => molduraQr.ScaleToAsync(1.0, 700, Easing.SinInOut));
+                }
+            });
+        }
+
         Content = new ScrollView
         {
             Content = new VerticalStackLayout
@@ -92,16 +118,8 @@ public sealed class PixQrPage : ContentPage
                     new Label { Text = "Pague com Pix", FontSize = 22, FontAttributes = FontAttributes.Bold, TextColor = TemaNexus.Texto, HorizontalTextAlignment = TextAlignment.Center },
                     new Label { Text = nomeLoja, FontSize = 13.5, TextColor = TemaNexus.Leve, HorizontalTextAlignment = TextAlignment.Center },
                     new Label { Text = DadosLocais.FormatarMoeda(valorPix), FontSize = 34, FontAttributes = FontAttributes.Bold, TextColor = TemaNexus.Prim, HorizontalTextAlignment = TextAlignment.Center },
-                    new Border
-                    {
-                        BackgroundColor = Colors.White,
-                        Stroke = TemaNexus.Borda,
-                        StrokeThickness = 1,
-                        StrokeShape = new RoundRectangle { CornerRadius = 14 },
-                        Padding = 14,
-                        HorizontalOptions = LayoutOptions.Center,
-                        Content = qrView
-                    },
+                    seloAguardando,
+                    molduraQr,
                     new Label { Text = $"Chave Pix: {chavePix}", FontSize = 12, TextColor = TemaNexus.Suave, HorizontalTextAlignment = TextAlignment.Center },
                     btnCopiar,
                     new BoxView { HeightRequest = 4, Color = Colors.Transparent },

@@ -17,7 +17,7 @@ public sealed class FabricaView : ContentView
     private readonly Action<string> _toast;
     private readonly List<(string Descricao, string Motivo, DateTime Hora)> _perdas = [];
 
-    private string _secao = "ordens";
+    private string _secao = "hoje";
     private readonly HorizontalStackLayout _tabs;
     private readonly VerticalStackLayout _corpo;
 
@@ -64,7 +64,7 @@ public sealed class FabricaView : ContentView
     public void Atualizar()
     {
         _tabs.Children.Clear();
-        foreach (var (k, t) in new[] { ("ordens", "Ordens"), ("material", "Material"), ("perdas", "Perdas") })
+        foreach (var (k, t) in new[] { ("hoje", "Hoje"), ("ordens", "Ordens"), ("material", "Material"), ("perdas", "Perdas") })
         {
             var ativo = k == _secao;
             var b = new Button
@@ -75,10 +75,10 @@ public sealed class FabricaView : ContentView
                 BorderColor = ativo ? TemaNexus.Prim : TemaNexus.BordaCampo,
                 BorderWidth = 1,
                 CornerRadius = 16,
-                FontSize = 12.5,
+                FontSize = 12,
                 FontAttributes = FontAttributes.Bold,
                 HeightRequest = 34,
-                Padding = new Thickness(14, 0)
+                Padding = new Thickness(12, 0)
             };
             var sec = k;
             b.Clicked += (_, _) => { _secao = sec; Atualizar(); };
@@ -86,9 +86,92 @@ public sealed class FabricaView : ContentView
         }
 
         _corpo.Children.Clear();
-        if (_secao == "ordens") RenderizarOrdens();
+        if (_secao == "hoje") RenderizarHoje();
+        else if (_secao == "ordens") RenderizarOrdens();
         else if (_secao == "material") RenderizarMaterial();
         else RenderizarPerdas();
+    }
+
+    private void RenderizarHoje()
+    {
+        var ordens = ServicoPerfisFirebase.OrdensFabrica;
+        var ativas = ordens.Where(o => !o.Transferida).ToList();
+        var totalPecas = ativas.Sum(o => o.Quantidade);
+        var corte = ativas.Where(o => o.EtapaIndex == 0).Sum(o => o.Quantidade);
+        var costura = ativas.Where(o => o.EtapaIndex == 1).Sum(o => o.Quantidade);
+        var acab = ativas.Where(o => o.EtapaIndex >= 2).Sum(o => o.Quantidade);
+
+        _corpo.Add(new Border
+        {
+            BackgroundColor = TemaNexus.Painel,
+            Stroke = TemaNexus.Borda,
+            StrokeThickness = 1,
+            StrokeShape = new RoundRectangle { CornerRadius = 16 },
+            Padding = 16,
+            Content = new VerticalStackLayout
+            {
+                Spacing = 6,
+                Children =
+                {
+                    new HorizontalStackLayout
+                    {
+                        Spacing = 8,
+                        Children =
+                        {
+                            new Label { Text = "PRODUÇÃO EM ANDAMENTO", FontSize = 11, FontAttributes = FontAttributes.Bold, TextColor = TemaNexus.Leve, VerticalOptions = LayoutOptions.Center },
+                            TemaNexus.CriarSelo("Fábrica", "warn")
+                        }
+                    },
+                    new Label { Text = $"{totalPecas} peças no chão da fábrica", FontSize = 22, FontAttributes = FontAttributes.Bold, TextColor = TemaNexus.Texto },
+                    new Label { Text = $"{ativas.Count} ordens ativas · Corte: {corte} · Costura: {costura} · Acabamento: {acab}", FontSize = 12.5, TextColor = TemaNexus.Suave }
+                }
+            }
+        });
+
+        _corpo.Add(new Border
+        {
+            BackgroundColor = TemaNexus.AvisoSuave,
+            Stroke = TemaNexus.Aviso,
+            StrokeThickness = 1,
+            StrokeShape = new RoundRectangle { CornerRadius = 12 },
+            Padding = new Thickness(14, 10),
+            Content = new Label { Text = "Atenção: 1 material abaixo do mínimo (Tecido Tactel Preto).", FontSize = 12.5, FontAttributes = FontAttributes.Bold, TextColor = TemaNexus.Aviso }
+        });
+
+        _corpo.Add(new Label { Text = "PARA TERMINAR PRIMEIRO", FontSize = 11, FontAttributes = FontAttributes.Bold, TextColor = TemaNexus.Leve, Margin = new Thickness(2, 6, 0, -2) });
+
+        foreach (var op in ativas.OrderByDescending(o => o.EtapaIndex).Take(3))
+        {
+            var etapaNome = Etapas[Math.Clamp(op.EtapaIndex, 0, Etapas.Length - 1)];
+            var card = new Border
+            {
+                BackgroundColor = TemaNexus.Painel,
+                Stroke = TemaNexus.Borda,
+                StrokeThickness = 1,
+                StrokeShape = new RoundRectangle { CornerRadius = 14 },
+                Padding = 14,
+                Content = new VerticalStackLayout
+                {
+                    Spacing = 4,
+                    Children =
+                    {
+                        new Grid
+                        {
+                            ColumnDefinitions = { new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto) },
+                            Children =
+                            {
+                                new Label { Text = $"{op.Codigo} · {op.ProdutoNome}", FontSize = 14, FontAttributes = FontAttributes.Bold, TextColor = TemaNexus.Texto },
+                            }
+                        },
+                        new Label { Text = $"{op.Quantidade} peças · Etapa atual: {etapaNome} · {op.Responsavel}", FontSize = 12, TextColor = TemaNexus.Leve }
+                    }
+                }
+            };
+            var tap = new TapGestureRecognizer();
+            tap.Tapped += (_, _) => { _secao = "ordens"; Atualizar(); };
+            card.GestureRecognizers.Add(tap);
+            _corpo.Add(card);
+        }
     }
 
     private void RenderizarOrdens()

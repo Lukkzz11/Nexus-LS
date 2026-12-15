@@ -34,6 +34,10 @@ public sealed class InicioView : ContentView
     private readonly Border _painelPrincipal;
     private readonly Border _segPill;
     private readonly List<Button> _segBtns = [];
+    private readonly Border _cardMeta;
+    private readonly Label _lblMetaTitulo;
+    private readonly Label _lblMetaPerc;
+    private readonly BoxView _barraMeta;
 
     public InicioView(
         Action<double> aoRolar,
@@ -376,9 +380,46 @@ public sealed class InicioView : ContentView
             Content = new Label { Text = $"v{AppInfo.Current.VersionString}", FontSize = 11, FontAttributes = FontAttributes.Bold, TextColor = TemaNexus.Leve }
         }, 1, 0);
 
+        _lblMetaTitulo = new Label { FontSize = 13, FontAttributes = FontAttributes.Bold, TextColor = TemaNexus.Texto };
+        _lblMetaPerc = new Label { FontSize = 12, FontAttributes = FontAttributes.Bold, TextColor = TemaNexus.Prim };
+        _barraMeta = new BoxView { HeightRequest = 8, CornerRadius = 4, Color = TemaNexus.Prim, HorizontalOptions = LayoutOptions.Start, WidthRequest = 40 };
+
+        var metaHeader = new Grid
+        {
+            ColumnDefinitions = { new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto) }
+        };
+        metaHeader.Add(_lblMetaTitulo, 0, 0);
+        metaHeader.Add(_lblMetaPerc, 1, 0);
+
+        _cardMeta = new Border
+        {
+            BackgroundColor = TemaNexus.Painel,
+            Stroke = TemaNexus.Borda,
+            StrokeThickness = 1,
+            StrokeShape = new RoundRectangle { CornerRadius = 14 },
+            Padding = new Thickness(14, 12),
+            Content = new VerticalStackLayout
+            {
+                Spacing = 6,
+                Children =
+                {
+                    new Label { Text = "META DO MÊS", FontSize = 10.5, FontAttributes = FontAttributes.Bold, TextColor = TemaNexus.Leve },
+                    metaHeader,
+                    new Border
+                    {
+                        HeightRequest = 8,
+                        BackgroundColor = TemaNexus.Cab,
+                        StrokeThickness = 0,
+                        StrokeShape = new RoundRectangle { CornerRadius = 4 },
+                        Content = _barraMeta
+                    }
+                }
+            }
+        };
+
         _conteudo = new VerticalStackLayout
         {
-            Padding = new Thickness(16, 14, 16, 24),
+            Padding = new Thickness(16, 14, 16, 28),
             Spacing = 14,
             Children =
             {
@@ -386,6 +427,7 @@ public sealed class InicioView : ContentView
                 saudacaoGrid,
                 segBorder,
                 _painelPrincipal,
+                _cardMeta,
                 btnNovaVenda,
                 new Label { Text = "Atenção na loja", FontSize = 14.5, FontAttributes = FontAttributes.Bold, TextColor = TemaNexus.Texto, Margin = new Thickness(0, 2, 0, -4) },
                 painelAtencao,
@@ -511,6 +553,30 @@ public sealed class InicioView : ContentView
                 }
             };
             _graficoGrid.Add(col, i, 0);
+        }
+
+        // Meta do mês (só Administrador e Gerente)
+        var mostrarMeta = SessaoUsuario.Tem(PermissaoApp.Relatorios);
+        _cardMeta.IsVisible = mostrarMeta;
+        if (mostrarMeta)
+        {
+            var inicioMes = new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1);
+            var totalMes = DadosLocais.Vendas.Where(v => v.DataHora.Date >= inicioMes).Sum(v => v.Total);
+            var meta = Math.Max(1m, AjustesApp.MetaMensal);
+            var perc = Math.Min(100, (int)Math.Round(totalMes / meta * 100m));
+            _lblMetaTitulo.Text = AjustesApp.OcultarValores
+                ? "Valores ocultos"
+                : $"{DadosLocais.FormatarMoeda(totalMes)} de {DadosLocais.FormatarMoeda(meta)}";
+            _lblMetaPerc.Text = $"{perc}%";
+            _barraMeta.WidthRequest = Math.Max(14, perc * 2.8);
+            _ = AnimacoesNexus.AnimarBarraAsync(_barraMeta);
+        }
+
+        if (AjustesApp.OcultarValores)
+        {
+            _lblFaturamento.Text = "R$ •••••";
+            _lblTicket.Text = "••••";
+            _lblCaixaSaldo.Text = "Valores ocultos";
         }
 
         // Pendência de estoque

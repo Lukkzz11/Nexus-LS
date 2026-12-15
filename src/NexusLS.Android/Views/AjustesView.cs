@@ -1,13 +1,14 @@
 using Microsoft.Maui.Controls.Shapes;
 using NexusLS.Android.Dados;
+using NexusLS.Android.Servicos;
 
 namespace NexusLS.Android.Views;
 
 /// <summary>
-/// Tela de Ajustes redesenhada no padrão moderno do Nexus Hub:
-/// - Cartão de Conta ERP no topo com status e ações limpas
-/// - Linhas clicáveis com seta discreta (sem botões quadrados espremendo o texto)
-/// - Dados de Pix/Loja/Operador compactos (edita sob demanda ao tocar, sem abrir teclado ao rolar)
+/// Tela de Ajustes refeita do zero (aprovada no Antes vs Depois):
+/// - Cartão de perfil no topo com foto redonda, nome, cargo e versão do app
+/// - Grupos limpos em português simples (Conexão e Alertas, Segurança e Visual, Teste de Perfis)
+/// - Opção exclusiva do Administrador para visualizar como outro perfil no celular.
 /// </summary>
 public sealed class AjustesView : ContentView
 {
@@ -16,282 +17,162 @@ public sealed class AjustesView : ContentView
     private readonly Action _aoTestarDigital;
     private readonly Func<Task> _aoProcurarAtualizacao;
     private readonly Func<string, string, string, Task<string?>> _aoEditarTexto;
+    private readonly Func<Task>? _aoTrocarFoto;
+    private readonly Func<Task>? _aoEscolherPreviaPerfil;
 
-    private readonly Border _contaIcone;
-    private readonly Label _lblContaStatus;
-    private readonly Label _lblContaSub;
-    private readonly Border _seloConta;
-    private readonly Label _lblSeloConta;
-    private readonly Grid _acoesConectado;
-    private readonly Button _btnEntrarPrincipal;
-
-    private readonly Label _lblValorPix;
-    private readonly Label _lblValorCidade;
-    private readonly Label _lblValorOperador;
-
+    private readonly Border _avatarBox;
+    private readonly Label _lblNomePerfil;
+    private readonly Label _lblCargoPerfil;
+    private readonly Label _lblFirebaseSub;
+    private readonly Label _lblPixResumo;
+    private readonly Label _lblMetaResumo;
     private readonly Border _seloUpdate;
     private readonly Label _lblSeloUpdate;
+    private readonly VerticalStackLayout _secaoPrevia;
+    private readonly Label _lblPreviaAtual;
 
     public AjustesView(
         Func<Task> aoConectarErp,
         Func<Task> aoSincronizarAgora,
         Action aoTestarDigital,
         Func<Task> aoProcurarAtualizacao,
-        Func<string, string, string, Task<string?>> aoEditarTexto)
+        Func<string, string, string, Task<string?>> aoEditarTexto,
+        Func<Task>? aoTrocarFoto = null,
+        Func<Task>? aoEscolherPreviaPerfil = null)
     {
         _aoConectarErp = aoConectarErp;
         _aoSincronizarAgora = aoSincronizarAgora;
         _aoTestarDigital = aoTestarDigital;
         _aoProcurarAtualizacao = aoProcurarAtualizacao;
         _aoEditarTexto = aoEditarTexto;
+        _aoTrocarFoto = aoTrocarFoto;
+        _aoEscolherPreviaPerfil = aoEscolherPreviaPerfil;
 
-        // ==================== 1. CARTÃO DA CONTA ERP ====================
-        _contaIcone = IconesNexus.CriarEmblema(IconesNexus.Nuvem, TemaNexus.Prim, TemaNexus.SelSuave, TemaNexus.Sel, caixa: 44, icone: 21, raio: 12);
-        _lblContaStatus = new Label { FontSize = 15.5, FontAttributes = FontAttributes.Bold, TextColor = TemaNexus.Texto, LineBreakMode = LineBreakMode.TailTruncation };
-        _lblContaSub = new Label { FontSize = 12, TextColor = TemaNexus.Leve, LineBreakMode = LineBreakMode.TailTruncation };
-
-        _lblSeloConta = new Label { FontSize = 11, FontAttributes = FontAttributes.Bold };
-        _seloConta = new Border
+        // Cartão de perfil no topo com versão do app
+        _avatarBox = new Border
         {
+            WidthRequest = 52,
+            HeightRequest = 52,
+            BackgroundColor = TemaNexus.Navy,
             StrokeThickness = 0,
-            StrokeShape = new RoundRectangle { CornerRadius = 99 },
-            Padding = new Thickness(9, 3),
-            VerticalOptions = LayoutOptions.Start,
-            Content = _lblSeloConta
+            StrokeShape = new RoundRectangle { CornerRadius = 26 }
         };
+        var tapFoto = new TapGestureRecognizer();
+        tapFoto.Tapped += async (_, _) => { if (_aoTrocarFoto is not null) await _aoTrocarFoto(); };
+        _avatarBox.GestureRecognizers.Add(tapFoto);
 
-        var contaTopo = new Grid
+        _lblNomePerfil = new Label { FontSize = 15.5, FontAttributes = FontAttributes.Bold, TextColor = TemaNexus.Texto };
+        _lblCargoPerfil = new Label { FontSize = 12, TextColor = TemaNexus.Leve };
+        var lblTrocarFoto = new Label { Text = "Trocar foto", FontSize = 11.5, FontAttributes = FontAttributes.Bold, TextColor = TemaNexus.Prim };
+        lblTrocarFoto.GestureRecognizers.Add(tapFoto);
+
+        var versaoPill = TemaNexus.CriarSelo($"v{AppInfo.Current.VersionString}", "info");
+        versaoPill.VerticalOptions = LayoutOptions.Start;
+
+        var topoPerfilGrid = new Grid
         {
-            Padding = new Thickness(16, 15),
-            ColumnDefinitions =
-            {
-                new ColumnDefinition(GridLength.Auto),
-                new ColumnDefinition(GridLength.Star),
-                new ColumnDefinition(GridLength.Auto)
-            },
+            ColumnDefinitions = { new ColumnDefinition(GridLength.Auto), new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto) },
             ColumnSpacing = 12
         };
-        contaTopo.Add(_contaIcone, 0, 0);
-        contaTopo.Add(new VerticalStackLayout
+        topoPerfilGrid.Add(_avatarBox, 0, 0);
+        topoPerfilGrid.Add(new VerticalStackLayout
         {
-            Spacing = 2,
             VerticalOptions = LayoutOptions.Center,
-            Children = { _lblContaStatus, _lblContaSub }
+            Spacing = 2,
+            Children = { _lblNomePerfil, _lblCargoPerfil, lblTrocarFoto }
         }, 1, 0);
-        contaTopo.Add(_seloConta, 2, 0);
+        topoPerfilGrid.Add(versaoPill, 2, 0);
 
-        var btnSync = new Button
-        {
-            Text = "Sincronizar",
-            BackgroundColor = TemaNexus.Prim,
-            TextColor = Colors.White,
-            CornerRadius = 9,
-            FontSize = 13,
-            FontAttributes = FontAttributes.Bold,
-            HeightRequest = 40
-        };
-        btnSync.Clicked += async (_, _) =>
-        {
-            await TemaNexus.AnimarToqueAsync(btnSync);
-            await _aoSincronizarAgora();
-        };
-
-        var btnTrocar = new Button
-        {
-            Text = "Trocar conta",
-            BackgroundColor = TemaNexus.Cab,
-            TextColor = TemaNexus.Texto,
-            BorderColor = TemaNexus.BordaCampo,
-            BorderWidth = 1,
-            CornerRadius = 9,
-            FontSize = 13,
-            FontAttributes = FontAttributes.Bold,
-            HeightRequest = 40
-        };
-        btnTrocar.Clicked += async (_, _) =>
-        {
-            await TemaNexus.AnimarToqueAsync(btnTrocar);
-            await _aoConectarErp();
-        };
-
-        _acoesConectado = new Grid
-        {
-            Padding = new Thickness(14, 12),
-            ColumnSpacing = 10,
-            ColumnDefinitions = { new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Star) }
-        };
-        _acoesConectado.Add(btnSync, 0, 0);
-        _acoesConectado.Add(btnTrocar, 1, 0);
-
-        _btnEntrarPrincipal = new Button
-        {
-            Text = "Entrar no ERP da loja",
-            BackgroundColor = TemaNexus.Prim,
-            TextColor = Colors.White,
-            CornerRadius = 9,
-            FontSize = 13.5,
-            FontAttributes = FontAttributes.Bold,
-            HeightRequest = 42,
-            Margin = new Thickness(14, 12)
-        };
-        _btnEntrarPrincipal.Clicked += async (_, _) =>
-        {
-            await TemaNexus.AnimarToqueAsync(_btnEntrarPrincipal);
-            await _aoConectarErp();
-        };
-
-        var cardConta = new Border
+        var cardPerfil = new Border
         {
             BackgroundColor = TemaNexus.Painel,
             Stroke = TemaNexus.Borda,
             StrokeThickness = 1,
-            StrokeShape = new RoundRectangle { CornerRadius = 14 },
-            Content = new VerticalStackLayout
-            {
-                Spacing = 0,
-                Children =
-                {
-                    contaTopo,
-                    new BoxView { HeightRequest = 1, Color = TemaNexus.Borda },
-                    _acoesConectado,
-                    _btnEntrarPrincipal
-                }
-            }
+            StrokeShape = new RoundRectangle { CornerRadius = 16 },
+            Padding = 16,
+            Content = topoPerfilGrid
         };
 
-        // ==================== 2. SEGURANÇA E AVISOS ====================
-        var swDigital = new Switch { IsToggled = AjustesApp.ExigirDigital, OnColor = TemaNexus.Prim, VerticalOptions = LayoutOptions.Center };
+        // Grupo 1: Conexão e Alertas
+        _lblFirebaseSub = new Label { FontSize = 12, TextColor = TemaNexus.Ok };
+        var swNotif = new Switch { IsToggled = AjustesApp.NotificarVendas, OnColor = TemaNexus.Prim };
+        swNotif.Toggled += (_, e) =>
+        {
+            AjustesApp.NotificarVendas = e.Value;
+            if (e.Value) NotificadorVendasAndroid.GarantirPermissaoECanal();
+        };
+
+        var grupoConexao = CriarGrupo(
+            CriarLinhaAcao("Banco da loja (Firebase)", _lblFirebaseSub, async () => await _aoConectarErp()),
+            CriarLinhaAcao("Sincronizar agora", new Label { Text = "Atualizar vendas, estoque e equipe", FontSize = 12, TextColor = TemaNexus.Leve }, async () => await _aoSincronizarAgora()),
+            CriarLinhaSwitch("Notificações de vendas e reservas", "Avisa na hora quando entra venda ou reserva", swNotif));
+
+        // Grupo 2: Segurança e Visual
+        var swDigital = new Switch { IsToggled = AjustesApp.ExigirDigital, OnColor = TemaNexus.Prim };
         swDigital.Toggled += (_, e) => AjustesApp.ExigirDigital = e.Value;
 
-        var swNotif = new Switch { IsToggled = AjustesApp.NotificarVendas, OnColor = TemaNexus.Prim, VerticalOptions = LayoutOptions.Center };
-        swNotif.Toggled += (_, e) => AjustesApp.NotificarVendas = e.Value;
-
-        var swTemaEscuro = new Switch { IsToggled = AjustesApp.TemaEscuro, OnColor = TemaNexus.Prim, VerticalOptions = LayoutOptions.Center };
-        swTemaEscuro.Toggled += (_, e) =>
+        var swTema = new Switch { IsToggled = AjustesApp.TemaEscuro, OnColor = TemaNexus.Prim };
+        swTema.Toggled += (_, e) =>
         {
             if (AjustesApp.TemaEscuro == e.Value) return;
             AjustesApp.TemaEscuro = e.Value;
             App.AplicarTemaERecarregar();
         };
 
-        var grupoSeguranca = CriarGrupo("SEGURANÇA E APARÊNCIA",
-            CriarLinhaSwitch(
-                IconesNexus.CriarEmblema(IconesNexus.Digital, TemaNexus.Prim, TemaNexus.SelSuave, TemaNexus.Sel),
-                "Pedir digital ao abrir",
-                "Exige biometria ou senha do celular",
-                swDigital),
-            CriarLinhaAcao(
-                IconesNexus.CriarEmblema(IconesNexus.Cadeado, TemaNexus.Suave, TemaNexus.Cab, TemaNexus.Borda),
-                "Testar bloqueio agora",
-                "Ver como a tela de digital aparece",
-                null,
-                () => { _aoTestarDigital(); return Task.CompletedTask; }),
-            CriarLinhaSwitch(
-                IconesNexus.CriarEmblema(IconesNexus.Sino, TemaNexus.Suave, TemaNexus.Cab, TemaNexus.Borda),
-                "Avisar nova venda",
-                "Notifica quando sair venda no Nexus PC",
-                swNotif),
-            CriarLinhaSwitch(
-                IconesNexus.CriarEmblema(IconesNexus.Lua, TemaNexus.Suave, TemaNexus.Cab, TemaNexus.Borda),
-                "Tema escuro",
-                "Visual sóbrio do Nexus Hub à noite",
-                swTemaEscuro));
+        _lblPixResumo = new Label { FontSize = 12, TextColor = TemaNexus.Leve };
+        _lblMetaResumo = new Label { FontSize = 12, TextColor = TemaNexus.Leve };
 
-        // ==================== 3. PIX E VENDA NO CELULAR ====================
-        _lblValorPix = CriarLabelValor();
-        _lblValorCidade = CriarLabelValor();
-        _lblValorOperador = CriarLabelValor();
-
-        var grupoLoja = CriarGrupo("PIX E VENDA NO CELULAR",
-            CriarLinhaAcao(
-                IconesNexus.CriarEmblema(IconesNexus.Pix, TemaNexus.Prim, TemaNexus.SelSuave, TemaNexus.Sel),
-                "Chave Pix da loja",
-                "CPF sem pontos, e-mail ou chave aleatória",
-                _lblValorPix,
-                async () =>
-                {
-                    var novo = await _aoEditarTexto("Chave Pix da loja", "Digite o CPF (só números), e-mail ou chave Pix:", AjustesApp.ChavePix);
-                    if (novo is not null) { AjustesApp.ChavePix = novo; AtualizarValoresLoja(); }
-                }),
-            CriarLinhaAcao(
-                IconesNexus.CriarEmblema(IconesNexus.Inicio, TemaNexus.Suave, TemaNexus.Cab, TemaNexus.Borda),
-                "Cidade no QR do Pix",
-                "Aparece para o cliente ao pagar com Pix",
-                _lblValorCidade,
-                async () =>
-                {
-                    var novo = await _aoEditarTexto("Cidade da loja", "Cidade que aparece no QR Code do Pix:", AjustesApp.CidadeLoja);
-                    if (novo is not null) { AjustesApp.CidadeLoja = novo; AtualizarValoresLoja(); }
-                }),
-            CriarLinhaAcao(
-                IconesNexus.CriarEmblema(IconesNexus.Etiqueta, TemaNexus.Suave, TemaNexus.Cab, TemaNexus.Borda),
-                "Nome do operador",
-                "Identifica quem registrou a venda no celular",
-                _lblValorOperador,
-                async () =>
-                {
-                    var novo = await _aoEditarTexto("Nome do operador", "Nome de quem vende por este celular:", AjustesApp.Operador);
-                    if (novo is not null) { AjustesApp.Operador = novo; AtualizarValoresLoja(); }
-                }));
-
-        // ==================== 4. APLICATIVO ====================
-        _lblSeloUpdate = new Label
-        {
-            Text = $"v{AppInfo.Current.VersionString}",
-            FontSize = 11.5,
-            FontAttributes = FontAttributes.Bold,
-            TextColor = TemaNexus.Leve
-        };
+        _lblSeloUpdate = new Label { Text = "Em dia", FontSize = 11, FontAttributes = FontAttributes.Bold, TextColor = TemaNexus.Ok };
         _seloUpdate = new Border
         {
-            BackgroundColor = TemaNexus.Cab,
-            Stroke = TemaNexus.Borda,
-            StrokeThickness = 1,
-            StrokeShape = new RoundRectangle { CornerRadius = 99 },
+            BackgroundColor = TemaNexus.OkSuave,
+            StrokeThickness = 0,
+            StrokeShape = new RoundRectangle { CornerRadius = 999 },
             Padding = new Thickness(9, 3),
             VerticalOptions = LayoutOptions.Center,
             Content = _lblSeloUpdate
         };
 
-        var grupoApp = CriarGrupo("APLICATIVO",
-            CriarLinhaAcao(
-                IconesNexus.CriarEmblema(IconesNexus.Baixar, TemaNexus.Prim, TemaNexus.SelSuave, TemaNexus.Sel),
-                "Atualização do Nexus Mobile",
-                "Verificar e instalar versão nova pelo GitHub",
-                _seloUpdate,
-                _aoProcurarAtualizacao));
+        var grupoSeguranca = CriarGrupo(
+            CriarLinhaSwitch("Pedir digital ao abrir", "Protege os dados da loja com sua biometria", swDigital),
+            CriarLinhaSwitch("Tema escuro", "Aparência sóbria para ambientes com pouca luz", swTema),
+            CriarLinhaAcao("Dados do Pix da loja", _lblPixResumo, EditarPixAsync),
+            CriarLinhaAcao("Meta mensal da loja", _lblMetaResumo, EditarMetaAsync),
+            CriarLinhaAcao("Atualização do aplicativo", new Label { Text = "Verificar se há nova versão disponível", FontSize = 12, TextColor = TemaNexus.Leve }, async () => await _aoProcurarAtualizacao(), _seloUpdate));
 
-        var rodape = new Label
+        // Grupo 3: Teste de Perfis (só Administrador real)
+        _lblPreviaAtual = new Label { FontSize = 12, TextColor = TemaNexus.Prim };
+        var grupoPrevia = CriarGrupo(
+            CriarLinhaAcao("Visualizar como outro perfil", _lblPreviaAtual, async () =>
+            {
+                if (_aoEscolherPreviaPerfil is not null) await _aoEscolherPreviaPerfil();
+            }));
+
+        _secaoPrevia = new VerticalStackLayout
         {
-            Text = $"Nexus Mobile v{AppInfo.Current.VersionString} · Life Surf",
-            FontSize = 11.5,
-            TextColor = TemaNexus.Leve,
-            HorizontalTextAlignment = TextAlignment.Center,
-            Margin = new Thickness(0, 6, 0, 8)
+            Spacing = 6,
+            Children =
+            {
+                RotuloSecao("TESTE DE PERFIS (EXCLUSIVO DO ADMINISTRADOR)"),
+                grupoPrevia
+            }
         };
 
         Content = new ScrollView
         {
             Content = new VerticalStackLayout
             {
-                Padding = new Thickness(16, 14, 16, 24),
-                Spacing = 14,
+                Padding = new Thickness(16, 14, 16, 36),
+                Spacing = 12,
                 Children =
                 {
-                    new VerticalStackLayout
-                    {
-                        Spacing = 2,
-                        Children =
-                        {
-                            new Label { Text = "Ajustes", FontSize = 22, FontAttributes = FontAttributes.Bold, TextColor = TemaNexus.Texto },
-                            new Label { Text = "Conta da loja, segurança, Pix e atualizações", FontSize = 12.5, TextColor = TemaNexus.Leve }
-                        }
-                    },
-                    cardConta,
+                    new Label { Text = "Ajustes", FontSize = 21, FontAttributes = FontAttributes.Bold, TextColor = TemaNexus.Texto },
+                    cardPerfil,
+                    RotuloSecao("CONEXÃO E ALERTAS"),
+                    grupoConexao,
+                    RotuloSecao("SEGURANÇA E VISUAL"),
                     grupoSeguranca,
-                    grupoLoja,
-                    grupoApp,
-                    rodape
+                    _secaoPrevia
                 }
             }
         };
@@ -299,179 +180,160 @@ public sealed class AjustesView : ContentView
         Atualizar();
     }
 
-    public void MarcarAtualizacaoDisponivel(string versaoNova)
-    {
-        _lblSeloUpdate.Text = $"v{versaoNova}";
-        _lblSeloUpdate.TextColor = Colors.White;
-        _seloUpdate.BackgroundColor = TemaNexus.Prim;
-        _seloUpdate.Stroke = Colors.Transparent;
-    }
-
     public void Atualizar()
     {
-        if (NuvemDaLoja.Entrou)
-        {
-            _contaIcone.BackgroundColor = TemaNexus.OkSuave;
-            _contaIcone.Stroke = Colors.Transparent;
-            if (_contaIcone.Content is Microsoft.Maui.Controls.Shapes.Path p) p.Stroke = new SolidColorBrush(TemaNexus.Ok);
+        _lblNomePerfil.Text = SessaoUsuario.Nome;
+        _lblCargoPerfil.Text = $"{PermissoesAppHelper.NomePerfil(SessaoUsuario.Perfil)} · {DadosLocais.NomeLoja}";
 
-            _lblContaStatus.Text = "ERP PDV Life";
-            var hora = DadosLocais.UltimaSincronizacao?.ToString("HH:mm") ?? "agora";
-            _lblContaSub.Text = $"{NuvemDaLoja.Email} · {hora}";
-            _lblSeloConta.Text = "Ativo";
-            _lblSeloConta.TextColor = TemaNexus.Ok;
-            _seloConta.BackgroundColor = TemaNexus.OkSuave;
-            _acoesConectado.IsVisible = true;
-            _btnEntrarPrincipal.IsVisible = false;
+        var foto = SessaoUsuario.FotoCaminho;
+        if (!string.IsNullOrWhiteSpace(foto) && File.Exists(foto))
+        {
+            _avatarBox.Content = new Image { Source = ImageSource.FromFile(foto), Aspect = Aspect.AspectFill, WidthRequest = 52, HeightRequest = 52 };
         }
         else
         {
-            _contaIcone.BackgroundColor = TemaNexus.SelSuave;
-            _contaIcone.Stroke = TemaNexus.Sel;
-            if (_contaIcone.Content is Microsoft.Maui.Controls.Shapes.Path p) p.Stroke = new SolidColorBrush(TemaNexus.Prim);
-
-            _lblContaStatus.Text = "Conta da loja";
-            _lblContaSub.Text = "Entre para sincronizar vendas e estoque";
-            _lblSeloConta.Text = "Off";
-            _lblSeloConta.TextColor = TemaNexus.Aviso;
-            _seloConta.BackgroundColor = TemaNexus.AvisoSuave;
-            _acoesConectado.IsVisible = false;
-            _btnEntrarPrincipal.IsVisible = true;
+            var ini = string.Join("", SessaoUsuario.Nome.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(p => char.ToUpperInvariant(p[0])));
+            _avatarBox.Content = new Label
+            {
+                Text = string.IsNullOrWhiteSpace(ini) ? "N" : ini,
+                FontSize = 19,
+                FontAttributes = FontAttributes.Bold,
+                TextColor = Colors.White,
+                HorizontalTextAlignment = TextAlignment.Center,
+                VerticalTextAlignment = TextAlignment.Center
+            };
         }
 
-        AtualizarValoresLoja();
+        if (NuvemDaLoja.Entrou)
+        {
+            _lblFirebaseSub.TextColor = MonitorFirebaseContinuo.EstaOnline ? TemaNexus.Ok : TemaNexus.Aviso;
+            _lblFirebaseSub.Text = MonitorFirebaseContinuo.EstaOnline
+                ? "● Conectado em tempo real"
+                : "● Sem internet · reconecta sozinho";
+        }
+        else
+        {
+            _lblFirebaseSub.TextColor = TemaNexus.Aviso;
+            _lblFirebaseSub.Text = "Desconectado · toque para entrar";
+        }
+
+        var pix = string.IsNullOrWhiteSpace(AjustesApp.ChavePix) ? "Não configurada" : AjustesApp.ChavePix;
+        _lblPixResumo.Text = $"Chave: {pix} · Cidade: {AjustesApp.CidadeLoja}";
+        _lblMetaResumo.Text = $"{DadosLocais.FormatarMoeda(AjustesApp.MetaMensal)} por mês";
+
+        _secaoPrevia.IsVisible = SessaoUsuario.EhAdminReal;
+        _lblPreviaAtual.Text = SessaoUsuario.EmModoPrevia
+            ? $"Visualizando como {PermissoesAppHelper.NomePerfil(SessaoUsuario.Perfil)} (toque para trocar)"
+            : "Testar Gerente, Caixa, Fábrica ou Cliente";
     }
 
-    private void AtualizarValoresLoja()
+    public void MarcarAtualizacaoDisponivel(string versao)
     {
-        _lblValorPix.Text = string.IsNullOrWhiteSpace(AjustesApp.ChavePix) ? "Definir" : AjustesApp.ChavePix;
-        _lblValorCidade.Text = string.IsNullOrWhiteSpace(AjustesApp.CidadeLoja) ? "Brasil" : AjustesApp.CidadeLoja;
-        _lblValorOperador.Text = string.IsNullOrWhiteSpace(AjustesApp.Operador) ? "Celular" : AjustesApp.Operador;
+        _lblSeloUpdate.Text = $"v{versao}";
+        _lblSeloUpdate.TextColor = Colors.White;
+        _seloUpdate.BackgroundColor = TemaNexus.Prim;
     }
 
-    private static Label CriarLabelValor() => new()
+    private async Task EditarPixAsync()
     {
-        FontSize = 12.5,
+        var novaChave = await _aoEditarTexto("Chave Pix da loja", "Informe a chave Pix (CPF, CNPJ, e-mail, celular ou aleatória):", AjustesApp.ChavePix);
+        if (novaChave is not null) AjustesApp.ChavePix = novaChave;
+
+        var novaCidade = await _aoEditarTexto("Cidade no comprovante Pix", "Cidade exibida no banco do cliente ao pagar o QR Code:", AjustesApp.CidadeLoja);
+        if (novaCidade is not null) AjustesApp.CidadeLoja = novaCidade;
+
+        Atualizar();
+    }
+
+    private async Task EditarMetaAsync()
+    {
+        var txt = await _aoEditarTexto("Meta mensal da loja", "Valor da meta de vendas do mês (em reais):", AjustesApp.MetaMensal.ToString("0"));
+        if (string.IsNullOrWhiteSpace(txt)) return;
+        var limpo = txt.Replace("R$", "").Replace(".", "").Replace(",", ".").Trim();
+        if (decimal.TryParse(limpo, System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out var valor) && valor > 0)
+        {
+            AjustesApp.MetaMensal = valor;
+            Atualizar();
+        }
+    }
+
+    private static Label RotuloSecao(string texto) => new()
+    {
+        Text = texto,
+        FontSize = 11,
         FontAttributes = FontAttributes.Bold,
-        TextColor = TemaNexus.Prim,
-        HorizontalTextAlignment = TextAlignment.End,
-        VerticalOptions = LayoutOptions.Center,
-        LineBreakMode = LineBreakMode.TailTruncation,
-        MaximumWidthRequest = 118
+        TextColor = TemaNexus.Leve,
+        Margin = new Thickness(4, 4, 0, -4)
     };
 
-    private static Grid CriarLinhaSwitch(View icone, string titulo, string sub, Switch sw)
+    private static Border CriarGrupo(params View[] linhas)
     {
-        var g = new Grid
-        {
-            Padding = new Thickness(14, 13),
-            ColumnDefinitions =
-            {
-                new ColumnDefinition(GridLength.Auto),
-                new ColumnDefinition(GridLength.Star),
-                new ColumnDefinition(GridLength.Auto)
-            },
-            ColumnSpacing = 12
-        };
-        g.Add(icone, 0, 0);
-        g.Add(new VerticalStackLayout
-        {
-            Spacing = 2,
-            VerticalOptions = LayoutOptions.Center,
-            Children =
-            {
-                new Label { Text = titulo, FontSize = 14, FontAttributes = FontAttributes.Bold, TextColor = TemaNexus.Texto },
-                new Label { Text = sub, FontSize = 12, TextColor = TemaNexus.Leve }
-            }
-        }, 1, 0);
-        g.Add(sw, 2, 0);
-        return g;
-    }
-
-    private static Grid CriarLinhaAcao(View icone, string titulo, string sub, View? detalheDireita, Func<Task> aoTocar)
-    {
-        var direita = new HorizontalStackLayout
-        {
-            Spacing = 6,
-            VerticalOptions = LayoutOptions.Center
-        };
-        if (detalheDireita is not null) direita.Children.Add(detalheDireita);
-        direita.Children.Add(new Label
-        {
-            Text = "›",
-            FontSize = 20,
-            FontAttributes = FontAttributes.Bold,
-            TextColor = TemaNexus.Leve,
-            VerticalOptions = LayoutOptions.Center,
-            Margin = new Thickness(0, -2, 0, 0)
-        });
-
-        var g = new Grid
-        {
-            Padding = new Thickness(14, 13),
-            ColumnDefinitions =
-            {
-                new ColumnDefinition(GridLength.Auto),
-                new ColumnDefinition(GridLength.Star),
-                new ColumnDefinition(GridLength.Auto)
-            },
-            ColumnSpacing = 12
-        };
-        g.Add(icone, 0, 0);
-        g.Add(new VerticalStackLayout
-        {
-            Spacing = 2,
-            VerticalOptions = LayoutOptions.Center,
-            Children =
-            {
-                new Label { Text = titulo, FontSize = 14, FontAttributes = FontAttributes.Bold, TextColor = TemaNexus.Texto },
-                new Label { Text = sub, FontSize = 12, TextColor = TemaNexus.Leve }
-            }
-        }, 1, 0);
-        g.Add(direita, 2, 0);
-
-        var tap = new TapGestureRecognizer();
-        tap.Tapped += async (_, _) =>
-        {
-            await TemaNexus.AnimarToqueAsync(g);
-            await aoTocar();
-        };
-        g.GestureRecognizers.Add(tap);
-        return g;
-    }
-
-    private static VerticalStackLayout CriarGrupo(string titulo, params View[] linhas)
-    {
-        var cardStack = new VerticalStackLayout { Spacing = 0 };
+        var stack = new VerticalStackLayout { Spacing = 0 };
         for (int i = 0; i < linhas.Length; i++)
         {
-            if (i > 0)
-                cardStack.Children.Add(new BoxView { HeightRequest = 1, Color = TemaNexus.Borda, Margin = new Thickness(60, 0, 0, 0) });
-            cardStack.Children.Add(linhas[i]);
+            stack.Add(linhas[i]);
+            if (i < linhas.Length - 1)
+                stack.Add(new BoxView { HeightRequest = 1, Color = TemaNexus.Borda, Margin = new Thickness(14, 0) });
         }
 
-        return new VerticalStackLayout
+        return new Border
         {
-            Spacing = 6,
+            BackgroundColor = TemaNexus.Painel,
+            Stroke = TemaNexus.Borda,
+            StrokeThickness = 1,
+            StrokeShape = new RoundRectangle { CornerRadius = 16 },
+            Padding = 0,
+            Content = stack
+        };
+    }
+
+    private static View CriarLinhaAcao(string titulo, Label subtitulo, Func<Task> aoTocar, View? direitaExtra = null)
+    {
+        var grid = new Grid
+        {
+            Padding = new Thickness(14, 13),
+            ColumnDefinitions = { new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto) },
+            ColumnSpacing = 10
+        };
+        grid.Add(new VerticalStackLayout
+        {
+            Spacing = 2,
+            VerticalOptions = LayoutOptions.Center,
             Children =
             {
-                new Label
-                {
-                    Text = titulo,
-                    FontSize = 11.5,
-                    FontAttributes = FontAttributes.Bold,
-                    TextColor = TemaNexus.Leve,
-                    Margin = new Thickness(4, 0, 0, 0)
-                },
-                new Border
-                {
-                    BackgroundColor = TemaNexus.Painel,
-                    Stroke = TemaNexus.Borda,
-                    StrokeThickness = 1,
-                    StrokeShape = new RoundRectangle { CornerRadius = 14 },
-                    Content = cardStack
-                }
+                new Label { Text = titulo, FontSize = 14, FontAttributes = FontAttributes.Bold, TextColor = TemaNexus.Texto },
+                subtitulo
             }
+        }, 0, 0);
+
+        grid.Add(direitaExtra ?? new Label { Text = "›", FontSize = 20, TextColor = TemaNexus.Leve, VerticalOptions = LayoutOptions.Center }, 1, 0);
+
+        var tap = new TapGestureRecognizer();
+        tap.Tapped += async (_, _) => await aoTocar();
+        grid.GestureRecognizers.Add(tap);
+        return grid;
+    }
+
+    private static View CriarLinhaSwitch(string titulo, string subtitulo, Switch sw)
+    {
+        var grid = new Grid
+        {
+            Padding = new Thickness(14, 11),
+            ColumnDefinitions = { new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto) },
+            ColumnSpacing = 10
         };
+        grid.Add(new VerticalStackLayout
+        {
+            Spacing = 2,
+            VerticalOptions = LayoutOptions.Center,
+            Children =
+            {
+                new Label { Text = titulo, FontSize = 14, FontAttributes = FontAttributes.Bold, TextColor = TemaNexus.Texto },
+                new Label { Text = subtitulo, FontSize = 12, TextColor = TemaNexus.Leve }
+            }
+        }, 0, 0);
+        sw.VerticalOptions = LayoutOptions.Center;
+        grid.Add(sw, 1, 0);
+        return grid;
     }
 }

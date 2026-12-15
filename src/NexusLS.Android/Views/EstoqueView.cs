@@ -27,6 +27,7 @@ public sealed class EstoqueView : ContentView
     private readonly Func<Task<string?>>? _aoLerCodigoBarras;
     private readonly Action? _aoAbrirContagem;
     private string _filtro = "todos";
+    private string _categoriaSelecionada = "";
     private CancellationTokenSource? _buscaCts;
 
     private readonly Label _lblSub;
@@ -37,8 +38,8 @@ public sealed class EstoqueView : ContentView
     private readonly Entry _campoBusca;
     private readonly Button _btnLimpar;
     private readonly Border _btnScan;
-    private readonly HorizontalStackLayout _atalhosStack;
-    private readonly FlexLayout _chipsStack;
+    private readonly List<(string Chave, Button Botao)> _segBotoes = [];
+    private readonly Button _btnCategoria;
     private readonly CollectionView _lista;
     private readonly Label _lblVazioTitulo;
     private readonly Label _lblVazioSub;
@@ -48,9 +49,7 @@ public sealed class EstoqueView : ContentView
     [
         ("todos", "Todos"),
         ("atencao", "Atenção"),
-        ("esgotado", "Esgotados"),
-        ("baixo", "Acabando"),
-        ("semtam", "Tam. zerado")
+        ("esgotado", "Zerados")
     ];
 
     public EstoqueView(Func<ProdutoMobile, Task> aoTocarProduto, Func<Task<string?>>? aoLerCodigoBarras = null, Action? aoAbrirContagem = null)
@@ -204,19 +203,68 @@ public sealed class EstoqueView : ContentView
         };
         _campoBusca.TextChanged += (_, _) => AgendarBusca();
 
-        _atalhosStack = new HorizontalStackLayout { Spacing = 6 };
-        var atalhosScroll = new ScrollView
+        // Controle limpo: [Todos | Atenção | Zerados] + botão único [Categoria ▾]
+        var segGrid = new Grid
         {
-            Orientation = ScrollOrientation.Horizontal,
-            HorizontalScrollBarVisibility = ScrollBarVisibility.Never,
-            Content = _atalhosStack
+            ColumnDefinitions =
+            {
+                new ColumnDefinition(GridLength.Star),
+                new ColumnDefinition(GridLength.Star),
+                new ColumnDefinition(GridLength.Star)
+            },
+            ColumnSpacing = 3
+        };
+        for (int i = 0; i < Filtros.Length; i++)
+        {
+            var (chave, titulo) = Filtros[i];
+            var btn = new Button
+            {
+                Text = titulo,
+                BackgroundColor = chave == _filtro ? TemaNexus.Painel : Colors.Transparent,
+                TextColor = chave == _filtro ? TemaNexus.Texto : TemaNexus.Suave,
+                CornerRadius = 8,
+                FontSize = 12,
+                FontAttributes = FontAttributes.Bold,
+                HeightRequest = 34,
+                Padding = 0
+            };
+            var c = chave;
+            btn.Clicked += (_, _) => { _filtro = c; Atualizar(); };
+            _segBotoes.Add((chave, btn));
+            segGrid.Add(btn, i, 0);
+        }
+
+        var segBox = new Border
+        {
+            BackgroundColor = TemaNexus.Cab,
+            StrokeThickness = 0,
+            StrokeShape = new RoundRectangle { CornerRadius = 10 },
+            Padding = 3,
+            Content = segGrid
         };
 
-        _chipsStack = new FlexLayout
+        _btnCategoria = new Button
         {
-            Wrap = Microsoft.Maui.Layouts.FlexWrap.Wrap,
-            Direction = Microsoft.Maui.Layouts.FlexDirection.Row
+            Text = "Categoria ▾",
+            BackgroundColor = TemaNexus.Painel,
+            TextColor = TemaNexus.Texto,
+            BorderColor = TemaNexus.BordaCampo,
+            BorderWidth = 1,
+            CornerRadius = 10,
+            FontSize = 12,
+            FontAttributes = FontAttributes.Bold,
+            HeightRequest = 40,
+            Padding = new Thickness(12, 0)
         };
+        _btnCategoria.Clicked += async (_, _) => await EscolherCategoriaAsync();
+
+        var linhaFiltros = new Grid
+        {
+            ColumnDefinitions = { new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto) },
+            ColumnSpacing = 8
+        };
+        linhaFiltros.Add(segBox, 0, 0);
+        linhaFiltros.Add(_btnCategoria, 1, 0);
 
         // Estado vazio com ícone no padrão Nexus
         _lblVazioTitulo = new Label
@@ -253,6 +301,7 @@ public sealed class EstoqueView : ContentView
         {
             _campoBusca.Text = "";
             _filtro = "todos";
+            _categoriaSelecionada = "";
             Atualizar();
         };
 
@@ -296,7 +345,7 @@ public sealed class EstoqueView : ContentView
         {
             Padding = new Thickness(16, 12, 16, 8),
             Spacing = 9,
-            Children = { cabLinha, _buscaBorder, atalhosScroll, _chipsStack }
+            Children = { cabLinha, _buscaBorder, linhaFiltros }
         };
 
         var grid = new Grid
@@ -438,76 +487,40 @@ public sealed class EstoqueView : ContentView
             ? $"{DadosLocais.Produtos.Count} produtos · {pecas} peças · {DadosLocais.FormatarMoeda(custo)} a custo"
             : "Nenhum produto carregado";
 
-        AtualizarAtalhosCategoria();
-
-        _chipsStack.Children.Clear();
-        foreach (var (chave, titulo) in Filtros)
+        foreach (var (chave, btn) in _segBotoes)
         {
             var ativo = chave == _filtro;
-            var chip = new Button
-            {
-                Text = titulo,
-                BackgroundColor = ativo ? TemaNexus.Sel : TemaNexus.Painel,
-                TextColor = ativo ? TemaNexus.Prim : TemaNexus.Suave,
-                BorderColor = ativo ? TemaNexus.Prim : TemaNexus.BordaCampo,
-                BorderWidth = 1,
-                CornerRadius = 16,
-                FontSize = 12,
-                FontAttributes = FontAttributes.Bold,
-                HeightRequest = 32,
-                Padding = new Thickness(11, 0),
-                Margin = new Thickness(0, 0, 6, 4)
-            };
-            var c = chave;
-            chip.Clicked += (_, _) => { _filtro = c; Atualizar(); };
-            _chipsStack.Children.Add(chip);
+            btn.BackgroundColor = ativo ? TemaNexus.Painel : Colors.Transparent;
+            btn.TextColor = ativo ? TemaNexus.Texto : TemaNexus.Suave;
         }
+
+        _btnCategoria.Text = string.IsNullOrWhiteSpace(_categoriaSelecionada) ? "Categoria ▾" : $"{_categoriaSelecionada} ▾";
+        _btnCategoria.BorderColor = string.IsNullOrWhiteSpace(_categoriaSelecionada) ? TemaNexus.BordaCampo : TemaNexus.Prim;
+        _btnCategoria.TextColor = string.IsNullOrWhiteSpace(_categoriaSelecionada) ? TemaNexus.Texto : TemaNexus.Prim;
 
         AtualizarLista(animarContador: false);
     }
 
-    private void AtualizarAtalhosCategoria()
+    private async Task EscolherCategoriaAsync()
     {
-        _atalhosStack.Children.Clear();
+        var page = Application.Current?.Windows.FirstOrDefault()?.Page;
+        if (page is null) return;
+
         var categorias = DadosLocais.Produtos
             .Select(p => p.Categoria?.Trim())
             .Where(c => !string.IsNullOrWhiteSpace(c))
-            .GroupBy(c => c!, StringComparer.OrdinalIgnoreCase)
-            .OrderByDescending(g => g.Count())
-            .Take(6)
-            .Select(g => g.Key)
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .OrderBy(c => c)
             .ToList();
 
-        if (categorias.Count == 0)
-            categorias = ["Camiseta", "Bermuda", "Moletom", "Boné", "Tênis"];
+        var opcoes = new List<string> { "Todas as categorias" };
+        opcoes.AddRange(categorias!);
 
-        var termoAtual = (_campoBusca.Text ?? "").Trim();
-        foreach (var cat in categorias)
-        {
-            var ativo = string.Equals(termoAtual, cat, StringComparison.OrdinalIgnoreCase);
-            var tag = new Button
-            {
-                Text = cat,
-                BackgroundColor = ativo ? TemaNexus.SelSuave : Colors.Transparent,
-                TextColor = ativo ? TemaNexus.Prim : TemaNexus.Suave,
-                BorderColor = ativo ? TemaNexus.Prim : TemaNexus.BordaCampo,
-                BorderWidth = 1,
-                CornerRadius = 7,
-                FontSize = 11.5,
-                FontAttributes = FontAttributes.Bold,
-                HeightRequest = 28,
-                Padding = new Thickness(10, 0)
-            };
-            var c = cat;
-            tag.Clicked += (_, _) =>
-            {
-                var mesmo = string.Equals((_campoBusca.Text ?? "").Trim(), c, StringComparison.OrdinalIgnoreCase);
-                _campoBusca.Text = mesmo ? "" : c;
-                AtualizarAtalhosCategoria();
-                AtualizarLista(animarContador: true);
-            };
-            _atalhosStack.Children.Add(tag);
-        }
+        var escolha = await page.DisplayActionSheetAsync("Filtrar por categoria", "Cancelar", null, opcoes.ToArray());
+        if (string.IsNullOrWhiteSpace(escolha) || escolha == "Cancelar") return;
+
+        _categoriaSelecionada = escolha == "Todas as categorias" ? "" : escolha;
+        Atualizar();
     }
 
     private void AtualizarLista(bool animarContador)
@@ -515,18 +528,21 @@ public sealed class EstoqueView : ContentView
         var termo = (_campoBusca.Text ?? "").Trim();
         _btnLimpar.IsVisible = termo.Length > 0;
 
-        var temFiltroOuBusca = termo.Length > 0 || _filtro != "todos";
+        var temFiltroOuBusca = termo.Length > 0 || _filtro != "todos" || !string.IsNullOrWhiteSpace(_categoriaSelecionada);
         _lblVazioTitulo.Text = DadosLocais.UsandoDadosReais || temFiltroOuBusca
             ? "Nenhum produto encontrado"
             : "Estoque ainda vazio";
         _lblVazioSub.Text = DadosLocais.UsandoDadosReais || temFiltroOuBusca
             ? (termo.Length > 0 ? $"Não achei nada para \"{termo}\". Tente outro nome ou limpe a busca." : "Nenhum produto nesse filtro.")
-            : "Toque em Firebase no topo direito para carregar o estoque da loja.";
+            : "Entre na conta da loja em Ajustes para carregar o estoque.";
         _btnLimparVazio.IsVisible = temFiltroOuBusca;
 
         var itens = DadosLocais.Produtos
             .Where(p =>
             {
+                if (!string.IsNullOrWhiteSpace(_categoriaSelecionada) &&
+                    !string.Equals(p.Categoria?.Trim(), _categoriaSelecionada, StringComparison.OrdinalIgnoreCase))
+                    return false;
                 var e = p.EstoqueTotal;
                 var sit = p.ObterSituacao();
                 if (_filtro == "atencao" && !sit.PrecisaAtencao) return false;

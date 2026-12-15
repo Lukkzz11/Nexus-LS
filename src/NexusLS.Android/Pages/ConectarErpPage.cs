@@ -7,325 +7,473 @@ using NexusLS.Core.Sincronizacao.Operacional;
 namespace NexusLS.Android.Pages;
 
 /// <summary>
-/// Tela limpa de entrada no ERP PDV Life (padrão Nexus Hub).
-/// Mostra apenas E-mail, Senha e o botão Entrar dentro de um painel branco limpo;
-/// Projeto, Empresa e chave vêm preenchidos com os padrões do GuardaErp e ficam escondidos
-/// no bloco recolhido "Avançado". A senha nunca é guardada no celular.
+/// Tela de Login redesenhada do Nexus Mobile (aprovada no Antes vs Depois):
+/// - Cabeçalho escuro oficial Nexus com emblema N
+/// - Alternador Equipe da loja / Sou cliente
+/// - Campos rotulados + botão "Mostrar / Ocultar" senha
+/// - Projeto, Empresa e Web API Key ocultos em "Avançado" (preenchidos via GuardaErp)
+/// - Após entrar, abre a Recepção animada do perfil descoberto no Firebase.
 /// </summary>
 public sealed class ConectarErpPage : ContentPage
 {
     private readonly TaskCompletionSource<bool> _tcs = new();
     public Task<bool> Conectou => _tcs.Task;
 
+    private readonly Entry _entEmail;
+    private readonly Entry _entSenha;
+    private readonly Entry _entTelefoneCliente;
+    private readonly Entry _entProjeto;
+    private readonly Entry _entEmpresa;
+    private readonly Entry _entChave;
+    private readonly Label _lblStatus;
+    private readonly Button _btnEntrar;
+    private readonly Button _btnEntrarCliente;
+    private readonly Button _btnMostrarSenha;
+    private readonly VerticalStackLayout _blocoEquipe;
+    private readonly VerticalStackLayout _blocoCliente;
+    private readonly Button _btnAbaEquipe;
+    private readonly Button _btnAbaCliente;
+
     public ConectarErpPage()
     {
         Shell.SetNavBarIsVisible(this, false);
-        Title = "Entrar na loja";
         BackgroundColor = TemaNexus.Fundo;
 
-        var pareado = NuvemDaLoja.Pareamento;
-        var projetoInicial = !string.IsNullOrWhiteSpace(pareado?.ProjectId) ? pareado.ProjectId : GuardaErp.ProjetoDoErp;
-        var empresaInicial = !string.IsNullOrWhiteSpace(pareado?.LojaId) ? pareado.LojaId : GuardaErp.EmpresaPadrao;
-        var chaveInicial = !string.IsNullOrWhiteSpace(pareado?.ApiKey) ? pareado.ApiKey : GuardaErp.ChaveApiPadrao;
+        var atual = NuvemDaLoja.Pareamento;
 
-        var logo = new Border
+        var projetoInicial = !string.IsNullOrWhiteSpace(atual?.ProjectId) ? atual.ProjectId : GuardaErp.ProjetoDoErp;
+        var empresaInicial = !string.IsNullOrWhiteSpace(atual?.LojaId) ? atual.LojaId : GuardaErp.EmpresaPadrao;
+        var chaveInicial = !string.IsNullOrWhiteSpace(atual?.ApiKey) ? atual.ApiKey : GuardaErp.ChaveApiPadrao;
+
+        // Cabeçalho Navy oficial Nexus
+        var btnFechar = new Button
+        {
+            Text = "✕",
+            BackgroundColor = Color.FromArgb("#16233A"),
+            TextColor = Color.FromArgb("#CBD5E1"),
+            CornerRadius = 16,
+            WidthRequest = 34,
+            HeightRequest = 34,
+            Padding = 0,
+            FontSize = 14,
+            HorizontalOptions = LayoutOptions.End
+        };
+        btnFechar.Clicked += (_, _) => _tcs.TrySetResult(false);
+
+        var emblema = new Border
         {
             WidthRequest = 56,
             HeightRequest = 56,
-            BackgroundColor = TemaNexus.Navy,
-            StrokeThickness = 0,
-            StrokeShape = new RoundRectangle { CornerRadius = 14 },
             HorizontalOptions = LayoutOptions.Center,
-            Content = new Label
+            BackgroundColor = Color.FromArgb("#16233A"),
+            Stroke = Color.FromArgb("#2A3B58"),
+            StrokeThickness = 1,
+            StrokeShape = new RoundRectangle { CornerRadius = 16 },
+            Content = new Label { Text = "N", FontSize = 28, FontAttributes = FontAttributes.Bold, TextColor = Colors.White, HorizontalTextAlignment = TextAlignment.Center, VerticalTextAlignment = TextAlignment.Center }
+        };
+
+        var cabecalho = new VerticalStackLayout
+        {
+            BackgroundColor = TemaNexus.Navy,
+            Padding = new Thickness(20, 14, 20, 30),
+            Spacing = 6,
+            Children =
             {
-                Text = "N",
-                FontSize = 28,
-                FontAttributes = FontAttributes.Bold,
-                TextColor = Colors.White,
-                HorizontalTextAlignment = TextAlignment.Center,
-                VerticalTextAlignment = TextAlignment.Center
+                btnFechar,
+                emblema,
+                new Label { Text = "Bem-vindo ao Nexus", FontSize = 22, FontAttributes = FontAttributes.Bold, TextColor = Colors.White, HorizontalTextAlignment = TextAlignment.Center, Margin = new Thickness(0, 6, 0, 0) },
+                new Label { Text = $"{DadosLocais.NomeLoja} · Acesso único e seguro", FontSize = 12.5, TextColor = Color.FromArgb("#94A3B8"), HorizontalTextAlignment = TextAlignment.Center }
             }
         };
 
-        // 2 campos visíveis: E-mail e Senha
-        var entryEmail = CriarCampo("seu-email@loja.com", NuvemDaLoja.Email ?? "", Keyboard.Email);
-        var entrySenha = CriarCampo("Sua senha do ERP", "", senha: true);
-
-        // Campos do bloco Avançado (fechado por padrão)
-        var entryProjeto = CriarCampo(GuardaErp.ProjetoDoErp, projetoInicial);
-        var entryEmpresa = CriarCampo(GuardaErp.EmpresaPadrao, empresaInicial);
-        var entryChave = CriarCampo("Padrão da loja já preenchido", "", senha: true);
-        var chaveAtual = chaveInicial;
-
-        var lblStatus = new Label
+        // Alternador Equipe / Cliente
+        _btnAbaEquipe = new Button
         {
-            IsVisible = false,
-            FontSize = 12.5,
+            Text = "Equipe da loja",
+            BackgroundColor = TemaNexus.Painel,
+            TextColor = TemaNexus.Texto,
+            CornerRadius = 8,
+            FontSize = 13,
             FontAttributes = FontAttributes.Bold,
-            TextColor = TemaNexus.Perigo,
-            HorizontalTextAlignment = TextAlignment.Center
+            HeightRequest = 38,
+            Padding = 0
+        };
+        _btnAbaCliente = new Button
+        {
+            Text = "Sou cliente",
+            BackgroundColor = Colors.Transparent,
+            TextColor = TemaNexus.Suave,
+            CornerRadius = 8,
+            FontSize = 13,
+            FontAttributes = FontAttributes.Bold,
+            HeightRequest = 38,
+            Padding = 0
+        };
+        _btnAbaEquipe.Clicked += (_, _) => DefinirModo(equipe: true);
+        _btnAbaCliente.Clicked += (_, _) => DefinirModo(equipe: false);
+
+        var segGrid = new Grid
+        {
+            ColumnDefinitions = { new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Star) },
+            ColumnSpacing = 4
+        };
+        segGrid.Add(_btnAbaEquipe, 0, 0);
+        segGrid.Add(_btnAbaCliente, 1, 0);
+
+        var segContainer = new Border
+        {
+            BackgroundColor = TemaNexus.Cab,
+            StrokeThickness = 0,
+            StrokeShape = new RoundRectangle { CornerRadius = 10 },
+            Padding = 4,
+            Content = segGrid
         };
 
-        var btnEntrar = new Button
+        // Campos Equipe
+        _entEmail = CriarCampo("seu@email.com", NuvemDaLoja.Email ?? "", Keyboard.Email);
+        _entSenha = CriarCampo("Digite sua senha", "", Keyboard.Default, senha: true);
+
+        _btnMostrarSenha = new Button
         {
-            Text = "Entrar",
+            Text = "Mostrar",
+            BackgroundColor = Colors.Transparent,
+            TextColor = TemaNexus.Prim,
+            FontSize = 12.5,
+            FontAttributes = FontAttributes.Bold,
+            Padding = new Thickness(8, 0),
+            HeightRequest = 42,
+            VerticalOptions = LayoutOptions.Center
+        };
+        _btnMostrarSenha.Clicked += (_, _) =>
+        {
+            _entSenha.IsPassword = !_entSenha.IsPassword;
+            _btnMostrarSenha.Text = _entSenha.IsPassword ? "Mostrar" : "Ocultar";
+        };
+
+        var senhaGrid = new Grid
+        {
+            ColumnDefinitions = { new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto) }
+        };
+        senhaGrid.Add(_entSenha, 0, 0);
+        senhaGrid.Add(_btnMostrarSenha, 1, 0);
+
+        var caixaSenha = new Border
+        {
+            BackgroundColor = TemaNexus.Painel,
+            Stroke = TemaNexus.BordaCampo,
+            StrokeThickness = 1,
+            StrokeShape = new RoundRectangle { CornerRadius = 10 },
+            Padding = new Thickness(10, 0, 4, 0),
+            Content = senhaGrid
+        };
+
+        _btnEntrar = new Button
+        {
+            Text = "Entrar na conta",
             BackgroundColor = TemaNexus.Prim,
             TextColor = Colors.White,
             CornerRadius = 10,
             FontSize = 15,
             FontAttributes = FontAttributes.Bold,
-            HeightRequest = 48
+            HeightRequest = 48,
+            Margin = new Thickness(0, 4, 0, 0)
         };
-
-        btnEntrar.Clicked += async (_, _) =>
-        {
-            await TemaNexus.AnimarToqueAsync(btnEntrar);
-            lblStatus.IsVisible = false;
-            lblStatus.TextColor = TemaNexus.Perigo;
-            lblStatus.Text = "";
-
-            var projeto = string.IsNullOrWhiteSpace(entryProjeto.Text) ? GuardaErp.ProjetoDoErp : entryProjeto.Text.Trim();
-            var empresa = string.IsNullOrWhiteSpace(entryEmpresa.Text) ? GuardaErp.EmpresaPadrao : entryEmpresa.Text.Trim();
-            var chave = string.IsNullOrWhiteSpace(entryChave.Text) ? chaveAtual : entryChave.Text.Trim();
-
-            btnEntrar.IsEnabled = false;
-            btnEntrar.Text = "Entrando...";
-
-            NuvemDaLoja.Parear(new DadosDePareamento(projeto, chave, empresa));
-            var erroLogin = await NuvemDaLoja.EntrarAsync(entryEmail.Text, entrySenha.Text);
-            if (erroLogin is not null)
-            {
-                lblStatus.Text = erroLogin;
-                lblStatus.IsVisible = true;
-                btnEntrar.IsEnabled = true;
-                btnEntrar.Text = "Entrar";
-                return;
-            }
-
-            NotificadorVendasAndroid.GarantirPermissaoECanal();
-            btnEntrar.Text = "Buscando vendas e estoque...";
-            LeitorErpFirebase.ResetarEstado();
-            var sync = await LeitorErpFirebase.SincronizarAgoraAsync(notificarNovas: false);
-            if (!sync.Sucesso)
-            {
-                lblStatus.Text = sync.Mensagem;
-                lblStatus.IsVisible = true;
-                btnEntrar.IsEnabled = true;
-                btnEntrar.Text = "Entrar";
-                return;
-            }
-
-            btnEntrar.Text = "Conferindo seu perfil e permissões...";
-            var (permitido, msgPerfil) = await ServicoPerfisFirebase.CarregarSessaoDoUsuarioAsync();
-            if (!permitido)
-            {
-                lblStatus.Text = msgPerfil;
-                lblStatus.IsVisible = true;
-                btnEntrar.IsEnabled = true;
-                btnEntrar.Text = "Entrar";
-                return;
-            }
-
-            _tcs.TrySetResult(true);
-        };
-
-        var cardLogin = new Border
-        {
-            BackgroundColor = TemaNexus.Painel,
-            Stroke = TemaNexus.Borda,
-            StrokeThickness = 1,
-            StrokeShape = new RoundRectangle { CornerRadius = 14 },
-            Padding = new Thickness(16, 18),
-            Content = new VerticalStackLayout
-            {
-                Spacing = 10,
-                Children =
-                {
-                    Rotulo("E-mail do ERP"),
-                    Caixa(entryEmail),
-                    Rotulo("Senha"),
-                    Caixa(entrySenha),
-                    lblStatus,
-                    btnEntrar
-                }
-            }
-        };
-
-        // Bloco recolhido: "Avançado (só se o ERP for outro)"
-        var blocoAvancado = new VerticalStackLayout
-        {
-            IsVisible = false,
-            Spacing = 10,
-            Padding = new Thickness(14, 4, 14, 14),
-            Children =
-            {
-                Rotulo("Projeto"), Caixa(entryProjeto),
-                Rotulo("Empresa"), Caixa(entryEmpresa),
-                Rotulo("Chave de acesso (deixe em branco para usar a padrão)"), Caixa(entryChave)
-            }
-        };
-
-        var btnToggleAvancado = new Button
-        {
-            Text = "▸ Avançado (só se o ERP for outro)",
-            BackgroundColor = Colors.Transparent,
-            TextColor = TemaNexus.Suave,
-            FontSize = 12.5,
-            FontAttributes = FontAttributes.Bold,
-            HeightRequest = 42,
-            HorizontalOptions = LayoutOptions.Fill
-        };
-        btnToggleAvancado.Clicked += (_, _) =>
-        {
-            blocoAvancado.IsVisible = !blocoAvancado.IsVisible;
-            btnToggleAvancado.Text = blocoAvancado.IsVisible
-                ? "▾ Avançado (só se o ERP for outro)"
-                : "▸ Avançado (só se o ERP for outro)";
-        };
-
-        var painelAvancado = new Border
-        {
-            BackgroundColor = TemaNexus.Painel,
-            Stroke = TemaNexus.Borda,
-            StrokeThickness = 1,
-            StrokeShape = new RoundRectangle { CornerRadius = 12 },
-            Content = new VerticalStackLayout
-            {
-                Spacing = 0,
-                Children = { btnToggleAvancado, blocoAvancado }
-            }
-        };
+        _btnEntrar.Clicked += async (_, _) => await EntrarEquipeAsync();
 
         var btnQr = new Button
         {
-            Text = "Ler QR Code do Nexus no PC",
+            Text = "Ler QR Code do Nexus do PC",
             BackgroundColor = TemaNexus.Painel,
             TextColor = TemaNexus.Texto,
             BorderColor = TemaNexus.BordaCampo,
             BorderWidth = 1,
             CornerRadius = 10,
-            FontSize = 13.5,
-            FontAttributes = FontAttributes.Bold,
-            HeightRequest = 46
-        };
-        btnQr.Clicked += async (_, _) =>
-        {
-            await TemaNexus.AnimarToqueAsync(btnQr);
-            var leitor = new LeitorPage();
-            await Navigation.PushModalAsync(leitor);
-            var texto = await leitor.Resultado;
-            await Navigation.PopModalAsync();
-            if (string.IsNullOrWhiteSpace(texto)) return;
-            var dados = DadosDePareamento.Ler(texto);
-            if (dados is null)
-            {
-                lblStatus.TextColor = TemaNexus.Perigo;
-                lblStatus.Text = "QR não reconhecido. Gere o QR no Nexus do computador.";
-                lblStatus.IsVisible = true;
-                return;
-            }
-            entryProjeto.Text = dados.ProjectId;
-            entryEmpresa.Text = dados.LojaId;
-            chaveAtual = dados.ApiKey;
-            entryChave.Text = "";
-            NuvemDaLoja.Parear(dados);
-            lblStatus.TextColor = TemaNexus.Ok;
-            lblStatus.Text = "QR lido! Agora digite seu e-mail e senha e toque em Entrar.";
-            lblStatus.IsVisible = true;
-        };
-
-        var btnSair = new Button
-        {
-            Text = "Sair desta conta e limpar dados",
-            IsVisible = NuvemDaLoja.Entrou,
-            BackgroundColor = TemaNexus.PerigoSuave,
-            TextColor = TemaNexus.Perigo,
-            CornerRadius = 10,
             FontSize = 13,
-            FontAttributes = FontAttributes.Bold,
-            HeightRequest = 44
-        };
-        btnSair.Clicked += (_, _) =>
-        {
-            NuvemDaLoja.Sair();
-            LeitorErpFirebase.ResetarEstado();
-            DadosLocais.LimparDados();
-            _tcs.TrySetResult(false);
-        };
-
-        var btnVoltar = new Button
-        {
-            Text = "Voltar",
-            BackgroundColor = Colors.Transparent,
-            TextColor = TemaNexus.Suave,
-            FontSize = 13.5,
             FontAttributes = FontAttributes.Bold,
             HeightRequest = 42
         };
-        btnVoltar.Clicked += (_, _) => _tcs.TrySetResult(false);
+        btnQr.Clicked += async (_, _) => await LerQrDoPcAsync();
 
-        Content = new ScrollView
+        _blocoEquipe = new VerticalStackLayout
         {
+            Spacing = 10,
+            Children =
+            {
+                Rotulo("E-mail ou celular"),
+                CaixaCampo(_entEmail),
+                Rotulo("Senha"),
+                caixaSenha,
+                _btnEntrar,
+                btnQr
+            }
+        };
+
+        // Campos Cliente
+        _entTelefoneCliente = CriarCampo("(81) 99999-0000", "", Keyboard.Telephone);
+        _btnEntrarCliente = new Button
+        {
+            Text = "Acessar minha conta de cliente",
+            BackgroundColor = TemaNexus.Ok,
+            TextColor = Colors.White,
+            CornerRadius = 10,
+            FontSize = 14.5,
+            FontAttributes = FontAttributes.Bold,
+            HeightRequest = 48,
+            Margin = new Thickness(0, 4, 0, 0)
+        };
+        _btnEntrarCliente.Clicked += async (_, _) => await EntrarClienteAsync();
+
+        _blocoCliente = new VerticalStackLayout
+        {
+            IsVisible = false,
+            Spacing = 10,
+            Children =
+            {
+                new Label { Text = "Informe o número de WhatsApp cadastrado na loja para consultar seu limite, parcelas e catálogo.", FontSize = 12.5, TextColor = TemaNexus.Suave },
+                Rotulo("Seu WhatsApp"),
+                CaixaCampo(_entTelefoneCliente),
+                _btnEntrarCliente
+            }
+        };
+
+        // Bloco Avançado (fechado por padrão)
+        _entProjeto = CriarCampo(GuardaErp.ProjetoDoErp, projetoInicial, Keyboard.Text);
+        _entEmpresa = CriarCampo(GuardaErp.EmpresaPadrao, empresaInicial, Keyboard.Text);
+        _entChave = CriarCampo("Chave pública do Firebase", chaveInicial, Keyboard.Text);
+
+        var painelAvancado = new VerticalStackLayout
+        {
+            IsVisible = false,
+            Spacing = 8,
+            Padding = new Thickness(0, 8, 0, 0),
+            Children =
+            {
+                Rotulo("Projeto do ERP"),
+                CaixaCampo(_entProjeto),
+                Rotulo("Empresa"),
+                CaixaCampo(_entEmpresa),
+                Rotulo("Chave do projeto"),
+                CaixaCampo(_entChave)
+            }
+        };
+
+        var lblToggleAvancado = new Label
+        {
+            Text = "▸ Avançado (só se o ERP for outro)",
+            FontSize = 12.5,
+            FontAttributes = FontAttributes.Bold,
+            TextColor = TemaNexus.Leve,
+            HorizontalOptions = LayoutOptions.Center,
+            Padding = new Thickness(4, 6)
+        };
+        var tapAvancado = new TapGestureRecognizer();
+        tapAvancado.Tapped += (_, _) =>
+        {
+            painelAvancado.IsVisible = !painelAvancado.IsVisible;
+            lblToggleAvancado.Text = painelAvancado.IsVisible
+                ? "▾ Avançado (só se o ERP for outro)"
+                : "▸ Avançado (só se o ERP for outro)";
+        };
+        lblToggleAvancado.GestureRecognizers.Add(tapAvancado);
+
+        _lblStatus = new Label { FontSize = 12.5, TextColor = TemaNexus.Suave, HorizontalTextAlignment = TextAlignment.Center };
+
+        var cardPrincipal = new Border
+        {
+            BackgroundColor = TemaNexus.Painel,
+            Stroke = TemaNexus.Borda,
+            StrokeThickness = 1,
+            StrokeShape = new RoundRectangle { CornerRadius = 18 },
+            Padding = 18,
+            Margin = new Thickness(16, -18, 16, 16),
             Content = new VerticalStackLayout
             {
-                Padding = new Thickness(18, 28, 18, 24),
-                Spacing = 14,
+                Spacing = 12,
                 Children =
                 {
-                    logo,
-                    new VerticalStackLayout
-                    {
-                        Spacing = 4,
-                        Children =
-                        {
-                            new Label { Text = "Entrar no ERP da loja", FontSize = 22, FontAttributes = FontAttributes.Bold, TextColor = TemaNexus.Texto, HorizontalTextAlignment = TextAlignment.Center },
-                            new Label { Text = "Use seu e-mail e senha do ERP PDV Life para sincronizar vendas e estoque.", FontSize = 13, TextColor = TemaNexus.Leve, HorizontalTextAlignment = TextAlignment.Center }
-                        }
-                    },
-                    cardLogin,
-                    btnQr,
-                    painelAvancado,
-                    btnSair,
-                    btnVoltar
+                    segContainer,
+                    _blocoEquipe,
+                    _blocoCliente,
+                    _lblStatus,
+                    lblToggleAvancado,
+                    painelAvancado
                 }
             }
         };
+
+        var corpo = new VerticalStackLayout
+        {
+            Spacing = 0,
+            Children = { cabecalho, cardPrincipal }
+        };
+
+        if (NuvemDaLoja.Entrou)
+        {
+            var btnSair = new Button
+            {
+                Text = "Sair da conta atual",
+                BackgroundColor = TemaNexus.PerigoSuave,
+                TextColor = TemaNexus.Perigo,
+                CornerRadius = 10,
+                FontSize = 13.5,
+                FontAttributes = FontAttributes.Bold,
+                HeightRequest = 44,
+                Margin = new Thickness(16, 0, 16, 20)
+            };
+            btnSair.Clicked += async (_, _) =>
+            {
+                if (!await DisplayAlertAsync("Sair da conta?", "Você precisará entrar novamente para ver os dados da loja.", "Sair", "Cancelar"))
+                    return;
+                NuvemDaLoja.Sair();
+                SessaoUsuario.Limpar();
+                _tcs.TrySetResult(false);
+            };
+            corpo.Add(btnSair);
+        }
+
+        Content = new ScrollView { Content = corpo };
     }
 
-    private static Label Rotulo(string txt) => new() { Text = txt, FontSize = 12, FontAttributes = FontAttributes.Bold, TextColor = TemaNexus.Suave };
+    private void DefinirModo(bool equipe)
+    {
+        _blocoEquipe.IsVisible = equipe;
+        _blocoCliente.IsVisible = !equipe;
+        _btnAbaEquipe.BackgroundColor = equipe ? TemaNexus.Painel : Colors.Transparent;
+        _btnAbaEquipe.TextColor = equipe ? TemaNexus.Texto : TemaNexus.Suave;
+        _btnAbaCliente.BackgroundColor = !equipe ? TemaNexus.Painel : Colors.Transparent;
+        _btnAbaCliente.TextColor = !equipe ? TemaNexus.Texto : TemaNexus.Suave;
+        _lblStatus.Text = "";
+    }
 
-    private static Entry CriarCampo(string placeholder, string valor, Keyboard? kb = null, bool senha = false) => new()
+    private async Task LerQrDoPcAsync()
+    {
+        var leitor = new LeitorPage();
+        await Navigation.PushModalAsync(leitor);
+        var texto = await leitor.Resultado;
+        await Navigation.PopModalAsync();
+        if (string.IsNullOrWhiteSpace(texto)) return;
+
+        var lido = DadosDePareamento.Ler(texto);
+        if (lido is null)
+        {
+            _lblStatus.TextColor = TemaNexus.Perigo;
+            _lblStatus.Text = "QR Code não reconhecido. Use o QR de pareamento do Nexus do PC.";
+            return;
+        }
+
+        _entProjeto.Text = lido.ProjectId;
+        _entEmpresa.Text = lido.LojaId;
+        _entChave.Text = lido.ApiKey;
+        _lblStatus.TextColor = TemaNexus.Ok;
+        _lblStatus.Text = "QR Code lido! Agora digite e-mail e senha e toque em Entrar.";
+    }
+
+    private async Task EntrarEquipeAsync()
+    {
+        var email = (_entEmail.Text ?? "").Trim();
+        var senha = _entSenha.Text ?? "";
+        var projeto = string.IsNullOrWhiteSpace(_entProjeto.Text) ? GuardaErp.ProjetoDoErp : _entProjeto.Text.Trim();
+        var empresa = string.IsNullOrWhiteSpace(_entEmpresa.Text) ? GuardaErp.EmpresaPadrao : _entEmpresa.Text.Trim();
+        var chave = string.IsNullOrWhiteSpace(_entChave.Text) ? GuardaErp.ChaveApiPadrao : _entChave.Text.Trim();
+
+        if (string.IsNullOrWhiteSpace(email) || string.IsNullOrWhiteSpace(senha))
+        {
+            _lblStatus.TextColor = TemaNexus.Perigo;
+            _lblStatus.Text = "Preencha seu e-mail e sua senha.";
+            return;
+        }
+
+        var ok = await AnimacoesNexus.ExecutarComSpinnerAsync(_btnEntrar, "Entrando...", async () =>
+        {
+            _lblStatus.TextColor = TemaNexus.Suave;
+            _lblStatus.Text = "Verificando conta no Firebase...";
+
+            NuvemDaLoja.Parear(new DadosDePareamento(projeto, chave, empresa));
+            var erroAuth = await NuvemDaLoja.EntrarAsync(email, senha);
+            if (!string.IsNullOrEmpty(erroAuth))
+            {
+                _lblStatus.TextColor = TemaNexus.Perigo;
+                _lblStatus.Text = erroAuth;
+                return false;
+            }
+
+            _lblStatus.Text = "Carregando permissões e dados...";
+            var res = await LeitorErpFirebase.SincronizarAgoraAsync(notificarNovas: false);
+            var (sessaoOk, msgSessao) = await ServicoPerfisFirebase.CarregarSessaoDoUsuarioAsync();
+            if (!sessaoOk)
+            {
+                NuvemDaLoja.Sair();
+                _lblStatus.TextColor = TemaNexus.Perigo;
+                _lblStatus.Text = msgSessao;
+                return false;
+            }
+
+            _lblStatus.TextColor = TemaNexus.Ok;
+            _lblStatus.Text = res.Sucesso ? "Conectado!" : res.Mensagem;
+            return true;
+        });
+
+        if (ok)
+        {
+            await Navigation.PushModalAsync(new RecepcaoPerfilPage(SessaoUsuario.Perfil, SessaoUsuario.Nome), animated: false);
+            _tcs.TrySetResult(true);
+        }
+    }
+
+    private async Task EntrarClienteAsync()
+    {
+        var tel = new string((_entTelefoneCliente.Text ?? "").Where(char.IsDigit).ToArray());
+        if (tel.Length < 8)
+        {
+            _lblStatus.TextColor = TemaNexus.Perigo;
+            _lblStatus.Text = "Digite seu WhatsApp com DDD.";
+            return;
+        }
+
+        var cli = DadosLocais.Clientes.FirstOrDefault(c =>
+            new string((c.Telefone ?? "").Where(char.IsDigit).ToArray()).EndsWith(tel[^8..]));
+
+        if (cli is null)
+        {
+            _lblStatus.TextColor = TemaNexus.Aviso;
+            _lblStatus.Text = "Número não encontrado no cadastro local. Peça na loja para liberar seu acesso.";
+            return;
+        }
+
+        SessaoUsuario.AplicarCliente(cli, _entTelefoneCliente.Text ?? tel);
+        await Navigation.PushModalAsync(new RecepcaoPerfilPage(PerfilApp.Cliente, cli.Nome), animated: false);
+        _tcs.TrySetResult(true);
+    }
+
+    private static Label Rotulo(string texto) => new()
+    {
+        Text = texto,
+        FontSize = 12,
+        FontAttributes = FontAttributes.Bold,
+        TextColor = TemaNexus.Suave,
+        Margin = new Thickness(2, 2, 0, -4)
+    };
+
+    private static Entry CriarCampo(string placeholder, string valor, Keyboard kb, bool senha = false) => new()
     {
         Placeholder = placeholder,
         Text = valor,
-        Keyboard = kb ?? Keyboard.Default,
+        Keyboard = kb,
         IsPassword = senha,
-        BackgroundColor = Colors.Transparent,
+        FontSize = 14.5,
         TextColor = TemaNexus.Texto,
         PlaceholderColor = TemaNexus.Leve,
-        FontSize = 14,
+        BackgroundColor = Colors.Transparent,
         HeightRequest = 44
     };
 
-    private static Border Caixa(Entry inner)
+    private static Border CaixaCampo(Entry entry) => new()
     {
-        var border = new Border
-        {
-            BackgroundColor = TemaNexus.Cab,
-            Stroke = TemaNexus.BordaCampo,
-            StrokeThickness = 1,
-            StrokeShape = new RoundRectangle { CornerRadius = 9 },
-            Padding = new Thickness(12, 0),
-            Content = inner
-        };
-        inner.Focused += (_, _) => { border.Stroke = TemaNexus.Prim; border.StrokeThickness = 1.6; border.BackgroundColor = TemaNexus.Painel; };
-        inner.Unfocused += (_, _) => { border.Stroke = TemaNexus.BordaCampo; border.StrokeThickness = 1; border.BackgroundColor = TemaNexus.Cab; };
-        return border;
-    }
-
-    protected override bool OnBackButtonPressed()
-    {
-        _tcs.TrySetResult(false);
-        return base.OnBackButtonPressed();
-    }
+        BackgroundColor = TemaNexus.Painel,
+        Stroke = TemaNexus.BordaCampo,
+        StrokeThickness = 1,
+        StrokeShape = new RoundRectangle { CornerRadius = 10 },
+        Padding = new Thickness(10, 0),
+        Content = entry
+    };
 }

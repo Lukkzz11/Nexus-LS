@@ -4,9 +4,10 @@ using NexusLS.Android.Dados;
 namespace NexusLS.Android.Views;
 
 /// <summary>
-/// Central de Documentos integrada ao Nexus Mobile + Relatórios oficiais em PDF.
-/// Permite abrir a Central de Documentos (scanner IA + Google Drive), capturar foto/PDF local
-/// e gerar/compartilhar os relatórios oficiais da loja.
+/// Tela de Documentos e PDFs simplificada (aprovada no Antes vs Depois):
+/// - "Vendas do período" e "Resumo de hoje" mostram primeiro SÓ o valor principal;
+/// - Ao tocar no cartão, ele expande mostrando os detalhes e o botão de enviar PDF no WhatsApp;
+/// - Estoque/Reposição e Clientes/Equipe também vêm recolhidos em grupos limpos.
 /// </summary>
 public sealed class DocsView : ContentView
 {
@@ -14,107 +15,104 @@ public sealed class DocsView : ContentView
 
     private readonly Func<RelatorioMobile, Task> _aoCompartilharRelatorio;
     private readonly Action<string> _mostrarToast;
-    private readonly VerticalStackLayout _relatoriosStack;
+
+    private readonly Label _lblPeriodoValor;
+    private readonly Label _lblPeriodoDetalhes;
+    private readonly Label _lblHojeValor;
+    private readonly Label _lblHojeDetalhes;
+    private readonly VerticalStackLayout _grupoEstoqueCorpo;
+    private readonly VerticalStackLayout _grupoPessoasCorpo;
 
     public DocsView(Func<RelatorioMobile, Task> aoCompartilharRelatorio, Action<string> mostrarToast)
     {
         _aoCompartilharRelatorio = aoCompartilharRelatorio;
         _mostrarToast = mostrarToast;
 
+        // 1. Vendas do Período (mostra só o valor; expande ao tocar)
+        _lblPeriodoValor = new Label { Text = "R$ 0,00", FontSize = 26, FontAttributes = FontAttributes.Bold, TextColor = TemaNexus.Texto };
+        _lblPeriodoDetalhes = new Label { FontSize = 12.5, TextColor = TemaNexus.Suave, LineHeight = 1.35 };
+        var btnPdfPeriodo = new Button
+        {
+            Text = "Enviar PDF no WhatsApp",
+            BackgroundColor = TemaNexus.Ok,
+            TextColor = Colors.White,
+            CornerRadius = 10,
+            FontSize = 13.5,
+            FontAttributes = FontAttributes.Bold,
+            HeightRequest = 44
+        };
+        btnPdfPeriodo.Clicked += async (_, _) => await CompartilharPorChaveAsync("vendas-do-periodo");
+
+        var cardPeriodo = CriarCartaoExpansivel(
+            "VENDAS DO PERÍODO",
+            _lblPeriodoValor,
+            new VerticalStackLayout { Spacing = 10, Padding = new Thickness(0, 10, 0, 0), Children = { _lblPeriodoDetalhes, btnPdfPeriodo } },
+            abertoInicial: false);
+
+        // 2. Resumo de Hoje (mostra só o valor; expande ao tocar)
+        _lblHojeValor = new Label { Text = "R$ 0,00", FontSize = 22, FontAttributes = FontAttributes.Bold, TextColor = TemaNexus.Texto };
+        _lblHojeDetalhes = new Label { FontSize = 12.5, TextColor = TemaNexus.Suave, LineHeight = 1.35 };
+        var btnPdfHoje = new Button
+        {
+            Text = "Gerar PDF do resumo de hoje",
+            BackgroundColor = TemaNexus.Prim,
+            TextColor = Colors.White,
+            CornerRadius = 10,
+            FontSize = 13.5,
+            FontAttributes = FontAttributes.Bold,
+            HeightRequest = 44
+        };
+        btnPdfHoje.Clicked += async (_, _) => await CompartilharPorChaveAsync("resumo-do-dia");
+
+        var cardHoje = CriarCartaoExpansivel(
+            "RESUMO DE HOJE",
+            _lblHojeValor,
+            new VerticalStackLayout { Spacing = 10, Padding = new Thickness(0, 10, 0, 0), Children = { _lblHojeDetalhes, btnPdfHoje } },
+            abertoInicial: false);
+
+        // 3. Grupo Estoque e Reposição (recolhido)
+        _grupoEstoqueCorpo = new VerticalStackLayout { Spacing = 8, Padding = new Thickness(0, 10, 0, 0) };
+        var cardEstoque = CriarGrupoExpansivel("Estoque e Reposição", "Posição · Lista de reposição · Folha de inventário", _grupoEstoqueCorpo);
+
+        // 4. Grupo Clientes e Equipe (recolhido)
+        _grupoPessoasCorpo = new VerticalStackLayout { Spacing = 8, Padding = new Thickness(0, 10, 0, 0) };
+        var cardPessoas = CriarGrupoExpansivel("Clientes e Equipe", "Fichas · Extratos · Lembretes · Recibos · Desempenho", _grupoPessoasCorpo);
+
+        // 5. Atalho discreto para Central de Documentos (Scanner IA + Drive)
         var btnCentralWeb = new Button
         {
             Text = "Abrir Central de Documentos (Scanner IA + Drive)",
-            BackgroundColor = TemaNexus.Prim,
-            TextColor = Colors.White,
-            CornerRadius = 8,
-            FontSize = 13.5,
+            BackgroundColor = TemaNexus.Painel,
+            TextColor = TemaNexus.Prim,
+            BorderColor = TemaNexus.Borda,
+            BorderWidth = 1,
+            CornerRadius = 12,
+            FontSize = 13,
             FontAttributes = FontAttributes.Bold,
-            HeightRequest = 46
+            HeightRequest = 46,
+            Margin = new Thickness(0, 6, 0, 0)
         };
         btnCentralWeb.Clicked += async (_, _) =>
         {
-            try
-            {
-                await Browser.Default.OpenAsync(UrlCentralDocumentos, BrowserLaunchMode.SystemPreferred);
-            }
-            catch
-            {
-                _mostrarToast("Não consegui abrir a Central de Documentos.");
-            }
+            try { await Browser.Default.OpenAsync(UrlCentralDocumentos, BrowserLaunchMode.SystemPreferred); }
+            catch { _mostrarToast("Não foi possível abrir a Central de Documentos."); }
         };
-
-        var btnEscanearFoto = new Button
-        {
-            Text = "Tirar foto de documento (Câmera)",
-            BackgroundColor = TemaNexus.Painel,
-            TextColor = TemaNexus.Texto,
-            BorderColor = TemaNexus.BordaCampo,
-            BorderWidth = 1,
-            CornerRadius = 8,
-            FontSize = 13,
-            FontAttributes = FontAttributes.Bold,
-            HeightRequest = 42
-        };
-        btnEscanearFoto.Clicked += async (_, _) =>
-        {
-            try
-            {
-                var foto = await MediaPicker.Default.CapturePhotoAsync();
-                if (foto is null) return;
-                await Share.Default.RequestAsync(new ShareFileRequest
-                {
-                    Title = "Enviar documento escaneado",
-                    File = new ShareFile(foto.FullPath)
-                });
-            }
-            catch
-            {
-                _mostrarToast("Câmera indisponível neste aparelho.");
-            }
-        };
-
-        var painelCentral = new Border
-        {
-            BackgroundColor = TemaNexus.Painel,
-            Stroke = TemaNexus.Borda,
-            StrokeThickness = 1,
-            StrokeShape = new RoundRectangle { CornerRadius = 12 },
-            Padding = new Thickness(14, 14),
-            Content = new VerticalStackLayout
-            {
-                Spacing = 10,
-                Children =
-                {
-                    new Label { Text = "Central de Documentos", FontSize = 15.5, FontAttributes = FontAttributes.Bold, TextColor = TemaNexus.Texto },
-                    new Label { Text = "Escanear notas, boletos e comprovantes com classificação por IA e envio direto para as pastas do Google Drive.", FontSize = 12.5, TextColor = TemaNexus.Suave },
-                    btnCentralWeb,
-                    btnEscanearFoto
-                }
-            }
-        };
-
-        _relatoriosStack = new VerticalStackLayout { Spacing = 10 };
 
         Content = new ScrollView
         {
             Content = new VerticalStackLayout
             {
-                Padding = new Thickness(16, 12, 16, 24),
-                Spacing = 14,
+                Padding = new Thickness(16, 14, 16, 32),
+                Spacing = 12,
                 Children =
                 {
-                    new VerticalStackLayout
-                    {
-                        Spacing = 2,
-                        Children =
-                        {
-                            new Label { Text = "Documentos e Relatórios", FontSize = 20, FontAttributes = FontAttributes.Bold, TextColor = TemaNexus.Texto },
-                            new Label { Text = "Central de Documentos + PDFs oficiais do Nexus", FontSize = 12, TextColor = TemaNexus.Leve }
-                        }
-                    },
-                    painelCentral,
-                    new Label { Text = "Relatórios oficiais em PDF", FontSize = 15, FontAttributes = FontAttributes.Bold, TextColor = TemaNexus.Texto, Margin = new Thickness(0, 4, 0, -4) },
-                    _relatoriosStack
+                    new Label { Text = "Documentos e PDFs", FontSize = 21, FontAttributes = FontAttributes.Bold, TextColor = TemaNexus.Texto },
+                    new Label { Text = "Toque em qualquer cartão para ver os detalhes e compartilhar o PDF oficial.", FontSize = 12.5, TextColor = TemaNexus.Leve, Margin = new Thickness(0, -6, 0, 4) },
+                    cardPeriodo,
+                    cardHoje,
+                    cardEstoque,
+                    cardPessoas,
+                    btnCentralWeb
                 }
             }
         };
@@ -124,60 +122,148 @@ public sealed class DocsView : ContentView
 
     public void Atualizar()
     {
-        _relatoriosStack.Children.Clear();
-        foreach (var r in DadosLocais.Relatorios)
+        var ocultar = AjustesApp.OcultarValores;
+        var hoje = DateTime.Today;
+        var vendasHoje = DadosLocais.Vendas.Where(v => v.DataHora.Date == hoje).ToList();
+        var totalHoje = vendasHoje.Sum(v => v.Total);
+
+        var inicioMes = new DateTime(hoje.Year, hoje.Month, 1);
+        var vendasMes = DadosLocais.Vendas.Where(v => v.DataHora.Date >= inicioMes).ToList();
+        var totalMes = vendasMes.Sum(v => v.Total);
+        var ticketMes = vendasMes.Count > 0 ? totalMes / vendasMes.Count : 0m;
+
+        var pix = vendasMes.Where(v => v.FormaPagamento.Contains("Pix", StringComparison.OrdinalIgnoreCase)).Sum(v => v.Total);
+        var cartao = vendasMes.Where(v => v.FormaPagamento.Contains("Cart", StringComparison.OrdinalIgnoreCase) || v.FormaPagamento.Contains("Créd", StringComparison.OrdinalIgnoreCase) || v.FormaPagamento.Contains("Déb", StringComparison.OrdinalIgnoreCase)).Sum(v => v.Total);
+        var dinheiro = vendasMes.Where(v => v.FormaPagamento.Contains("Dinheiro", StringComparison.OrdinalIgnoreCase)).Sum(v => v.Total);
+        var prazo = vendasMes.Where(v => v.FormaPagamento.Contains("prazo", StringComparison.OrdinalIgnoreCase)).Sum(v => v.Total);
+
+        _lblPeriodoValor.Text = ocultar ? "R$ •••••" : DadosLocais.FormatarMoeda(totalMes);
+        _lblPeriodoDetalhes.Text = ocultar
+            ? $"{vendasMes.Count} vendas no mês · valores ocultos"
+            : $"{vendasMes.Count} vendas no mês · Ticket médio {DadosLocais.FormatarMoeda(ticketMes)}\n" +
+              $"Pix: {DadosLocais.FormatarMoeda(pix)} · Cartão: {DadosLocais.FormatarMoeda(cartao)}\n" +
+              $"Dinheiro: {DadosLocais.FormatarMoeda(dinheiro)} · A prazo: {DadosLocais.FormatarMoeda(prazo)}";
+
+        _lblHojeValor.Text = ocultar ? "R$ •••••" : DadosLocais.FormatarMoeda(totalHoje);
+        var ticketHoje = vendasHoje.Count > 0 ? totalHoje / vendasHoje.Count : 0m;
+        _lblHojeDetalhes.Text = ocultar
+            ? $"{vendasHoje.Count} vendas hoje · valores ocultos"
+            : $"{vendasHoje.Count} vendas hoje · Ticket médio {DadosLocais.FormatarMoeda(ticketHoje)}";
+
+        _grupoEstoqueCorpo.Children.Clear();
+        _grupoPessoasCorpo.Children.Clear();
+
+        foreach (var rel in DadosLocais.Relatorios)
         {
-            var linhas = r.GerarLinhas();
-            var total = r.ObterTotal();
-
-            var linhasStack = new VerticalStackLayout { Spacing = 4, Margin = new Thickness(0, 6, 0, 6) };
-            foreach (var (k, v) in linhas)
+            if (rel.Id is "vendas-do-periodo" or "resumo-do-dia") continue;
+            var btn = new Button
             {
-                var row = new Grid { ColumnDefinitions = { new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto) } };
-                row.Add(new Label { Text = k, FontSize = 12.5, TextColor = TemaNexus.Suave }, 0, 0);
-                row.Add(new Label { Text = v, FontSize = 12.5, FontAttributes = FontAttributes.Bold, TextColor = TemaNexus.Texto }, 1, 0);
-                linhasStack.Children.Add(row);
-            }
-
-            var btnPdf = new Button
-            {
-                Text = "Gerar e compartilhar PDF",
-                BackgroundColor = TemaNexus.Prim,
-                TextColor = Colors.White,
-                CornerRadius = 8,
+                Text = $"{rel.Titulo} (PDF)",
+                BackgroundColor = TemaNexus.Painel,
+                TextColor = TemaNexus.Texto,
+                BorderColor = TemaNexus.BordaCampo,
+                BorderWidth = 1,
+                CornerRadius = 10,
                 FontSize = 13,
                 FontAttributes = FontAttributes.Bold,
-                HeightRequest = 40
+                HeightRequest = 42
             };
-            var relLocal = r;
-            btnPdf.Clicked += async (_, _) => await _aoCompartilharRelatorio(relLocal);
+            var capturado = rel;
+            btn.Clicked += async (_, _) => await _aoCompartilharRelatorio(capturado);
 
-            var totalRow = new Grid { ColumnDefinitions = { new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto) } };
-            totalRow.Add(new Label { Text = "Total", FontSize = 13.5, FontAttributes = FontAttributes.Bold, TextColor = TemaNexus.Texto }, 0, 0);
-            totalRow.Add(new Label { Text = total, FontSize = 14, FontAttributes = FontAttributes.Bold, TextColor = TemaNexus.Prim }, 1, 0);
-
-            _relatoriosStack.Children.Add(new Border
-            {
-                BackgroundColor = TemaNexus.Painel,
-                Stroke = TemaNexus.Borda,
-                StrokeThickness = 1,
-                StrokeShape = new RoundRectangle { CornerRadius = 12 },
-                Padding = new Thickness(14, 12),
-                Content = new VerticalStackLayout
-                {
-                    Spacing = 4,
-                    Children =
-                    {
-                        new Label { Text = r.Titulo, FontSize = 15, FontAttributes = FontAttributes.Bold, TextColor = TemaNexus.Texto },
-                        new Label { Text = r.Subtitulo, FontSize = 12, TextColor = TemaNexus.Leve },
-                        linhasStack,
-                        new BoxView { HeightRequest = 1, Color = TemaNexus.Borda },
-                        totalRow,
-                        new BoxView { HeightRequest = 4, Color = Colors.Transparent },
-                        btnPdf
-                    }
-                }
-            });
+            if (rel.Id.Contains("estoque") || rel.Id.Contains("reposicao") || rel.Id.Contains("inventario"))
+                _grupoEstoqueCorpo.Add(btn);
+            else
+                _grupoPessoasCorpo.Add(btn);
         }
+    }
+
+    private async Task CompartilharPorChaveAsync(string chave)
+    {
+        var rel = DadosLocais.Relatorios.FirstOrDefault(r => r.Id == chave);
+        if (rel is not null)
+            await _aoCompartilharRelatorio(rel);
+    }
+
+    private static Border CriarCartaoExpansivel(string rotulo, Label valorPrincipal, View corpoExpansivel, bool abertoInicial)
+    {
+        corpoExpansivel.IsVisible = abertoInicial;
+        var selo = TemaNexus.CriarSelo(abertoInicial ? "Fechar ▴" : "Ver mais ▾", "info");
+        var lblSelo = (Label)selo.Content!;
+
+        var cab = new Grid
+        {
+            ColumnDefinitions = { new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto) },
+            ColumnSpacing = 10
+        };
+        cab.Add(new VerticalStackLayout
+        {
+            Spacing = 2,
+            Children =
+            {
+                new Label { Text = rotulo, FontSize = 11, FontAttributes = FontAttributes.Bold, TextColor = TemaNexus.Leve },
+                valorPrincipal
+            }
+        }, 0, 0);
+        selo.VerticalOptions = LayoutOptions.Center;
+        cab.Add(selo, 1, 0);
+
+        var tap = new TapGestureRecognizer();
+        tap.Tapped += (_, _) =>
+        {
+            corpoExpansivel.IsVisible = !corpoExpansivel.IsVisible;
+            lblSelo.Text = corpoExpansivel.IsVisible ? "Fechar ▴" : "Ver mais ▾";
+        };
+        cab.GestureRecognizers.Add(tap);
+
+        return new Border
+        {
+            BackgroundColor = TemaNexus.Painel,
+            Stroke = TemaNexus.Borda,
+            StrokeThickness = 1,
+            StrokeShape = new RoundRectangle { CornerRadius = 16 },
+            Padding = 16,
+            Content = new VerticalStackLayout { Spacing = 0, Children = { cab, corpoExpansivel } }
+        };
+    }
+
+    private static Border CriarGrupoExpansivel(string titulo, string subtitulo, View corpoExpansivel)
+    {
+        corpoExpansivel.IsVisible = false;
+        var seta = new Label { Text = "▾", FontSize = 16, FontAttributes = FontAttributes.Bold, TextColor = TemaNexus.Leve, VerticalOptions = LayoutOptions.Center };
+
+        var cab = new Grid
+        {
+            ColumnDefinitions = { new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto) },
+            ColumnSpacing = 10
+        };
+        cab.Add(new VerticalStackLayout
+        {
+            Spacing = 2,
+            Children =
+            {
+                new Label { Text = titulo, FontSize = 14.5, FontAttributes = FontAttributes.Bold, TextColor = TemaNexus.Texto },
+                new Label { Text = subtitulo, FontSize = 11.5, TextColor = TemaNexus.Leve }
+            }
+        }, 0, 0);
+        cab.Add(seta, 1, 0);
+
+        var tap = new TapGestureRecognizer();
+        tap.Tapped += (_, _) =>
+        {
+            corpoExpansivel.IsVisible = !corpoExpansivel.IsVisible;
+            seta.Text = corpoExpansivel.IsVisible ? "▴" : "▾";
+        };
+        cab.GestureRecognizers.Add(tap);
+
+        return new Border
+        {
+            BackgroundColor = TemaNexus.Painel,
+            Stroke = TemaNexus.Borda,
+            StrokeThickness = 1,
+            StrokeShape = new RoundRectangle { CornerRadius = 16 },
+            Padding = 16,
+            Content = new VerticalStackLayout { Spacing = 0, Children = { cab, corpoExpansivel } }
+        };
     }
 }

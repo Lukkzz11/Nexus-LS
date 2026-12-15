@@ -9,6 +9,20 @@ public static class AjustesApp
     private const string ChavePixPref = "ajustes.chave_pix";
     private const string ChaveCidadePref = "ajustes.cidade_loja";
     private const string ChaveOperadorPref = "ajustes.operador";
+    private const string ChaveMetaMensal = "ajustes.meta_mensal";
+    private const string ChaveOcultarValores = "ajustes.ocultar_valores";
+
+    public static bool OcultarValores
+    {
+        get => Preferences.Default.Get(ChaveOcultarValores, false);
+        set => Preferences.Default.Set(ChaveOcultarValores, value);
+    }
+
+    public static decimal MetaMensal
+    {
+        get => (decimal)Preferences.Default.Get(ChaveMetaMensal, 50000.0);
+        set => Preferences.Default.Set(ChaveMetaMensal, (double)Math.Max(0m, value));
+    }
 
     public static bool TemaEscuro
     {
