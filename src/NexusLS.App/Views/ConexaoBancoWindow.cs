@@ -45,6 +45,7 @@ public sealed class ConexaoBancoWindow : Window
         Text = "Atenção: isto grava no banco REAL da loja. Para só testar neste PC, deixe desmarcado ou ligue o Modo teste. O Nexus só cria vendas novas (nunca sobrescreve), baixa o estoque e atualiza só o cadastro de clientes e produtos." };
     private readonly Button _enviarErp = new() { Content = "Enviar tudo ao ERP agora", Padding = new Thickness(16, 8, 16, 8), MinWidth = 140, HorizontalAlignment = HorizontalAlignment.Left };
     private readonly Button _parear = new() { Content = "Parear o celular (QR)", Padding = new Thickness(14, 7, 14, 7), HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 4, 0, 0) };
+    private readonly Button _parearMobile = new() { Content = "Mostrar o QR do celular", Padding = new Thickness(14, 7, 14, 7), HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 4, 0, 10) };
     private readonly Button _parearErp = new() { Content = "Parear o celular (QR)", Padding = new Thickness(14, 7, 14, 7), HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 4, 0, 10) };
     private readonly Button _colar = new() { Content = "Colar configuração do Firebase", Padding = new Thickness(14, 7, 14, 7), HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 0, 0, 14) };
     private readonly TextBlock _aviso = new() { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 10, 0, 0), MinHeight = 20 };
@@ -105,6 +106,7 @@ public sealed class ConexaoBancoWindow : Window
             b.SetResourceReference(StyleProperty, "BotaoSecundario");
             b.Padding = new Thickness(14, 7, 14, 7);
         }
+        _parearMobile.SetResourceReference(StyleProperty, "BotaoPrimario");
         _colar.Margin = new Thickness(0, 0, 0, 4);
         _parear.Margin = new Thickness(0, 4, 0, 0);
         _parearErp.Margin = new Thickness(0, 4, 0, 0);
@@ -152,13 +154,15 @@ public sealed class ConexaoBancoWindow : Window
                 Rotulo("Bucket do Storage (opcional)"), _bucket));
         Preencher(_painelOperacional,
             Cartao(
-                Secao("Nuvem das vendas"),
-                Texto("Para ver as vendas da loja no celular. Usa um projeto só dela. Vazio desliga."),
+                Secao("Nexus Mobile"),
+                Texto("Mostra um QR Code. No celular, toque em \"Ler QR do Nexus\" e pronto: ele já vem com o Firebase da loja. Para o celular entrar sozinho, sem digitar e-mail e senha, preencha o login na janela do QR."),
+                Texto("O celular lê as vendas, os produtos e os clientes do ERP. A venda feita no celular também vai para o ERP."),
+                _parearMobile),
+            Avancado("Avançado · nuvem própria das vendas (antiga, normalmente deixe vazio)", false,
+                Texto("Só preencha se a loja usar um projeto só das vendas do celular. Vazio desliga."),
                 Rotulo("Código da loja"), _opLoja,
-                _parear),
-            Avancado("Avançado · dados do projeto", !o.EstaCompleta,
                 Rotulo("ID do projeto"), _opProjeto,
-                Rotulo("Chave da API"), _opChave));
+                Rotulo("Chave da API"), _opChave, _parear));
 
         // Tela principal: três cartões com a situação de cada conexão; "Conectar/Editar" abre o painel lateral de cadastro.
         var fechar = new Button { Content = "Fechar" };
@@ -172,7 +176,7 @@ public sealed class ConexaoBancoWindow : Window
             Children =
             {
                 Titulo("Conexão com a nuvem"),
-                Suave("Liga o Nexus à internet: ERP, catálogo e celular. Fica guardado só neste computador.", 13)
+                Suave("Liga o Nexus à internet: ERP, catálogo e Nexus Mobile. Fica guardado só neste computador.", 13)
             }
         });
         Grid.SetColumn(fechar, 1);
@@ -182,12 +186,12 @@ public sealed class ConexaoBancoWindow : Window
         {
             (erpConfigurado, !string.IsNullOrWhiteSpace(e.ProjectId)),
             (f.EstaCompleta, !string.IsNullOrWhiteSpace(f.ProjectId) || !string.IsNullOrWhiteSpace(f.ApiKey)),
-            (o.EstaCompleta, !string.IsNullOrWhiteSpace(o.ProjectId) || !string.IsNullOrWhiteSpace(o.ApiKey)),
+            (erpConfigurado, false), // Nexus Mobile: o celular usa o Firebase do ERP, então basta o ERP estar conectado
         };
         var escolhas = new UniformGrid { Columns = 3, Margin = new Thickness(-6, 0, -6, 0) };
         escolhas.Children.Add(Escolha(0, "ERP PDV Life", "Clientes, produtos, estoque e vendas da loja.", "M4,19 V9 L12,4 L20,9 V19 Z M9,19 V13 H15 V19"));
         escolhas.Children.Add(Escolha(1, "Catálogo online", "A vitrine da loja na internet, num projeto só dela.", "M3,5 H21 V16 H3 Z M8,20 H16 M12,16 V20"));
-        escolhas.Children.Add(Escolha(2, "Vendas no celular", "Veja as vendas da loja no Nexus Mobile.", "M7,3 H17 V21 H7 Z M11,18 H13"));
+        escolhas.Children.Add(Escolha(2, "Nexus Mobile", "Conecte o celular lendo um QR Code: já vem com o Firebase.", "M7,3 H17 V21 H7 Z M11,18 H13"));
 
         var principal = new StackPanel { Margin = new Thickness(24, 20, 24, 20), Children = { cab, escolhas } };
 
@@ -226,7 +230,7 @@ public sealed class ConexaoBancoWindow : Window
         Content = new Grid { Children = { new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Content = principal }, _gaveta } };
         MostrarPainel();
         _colar.Click += (_, _) => ColarConfiguracao();
-        _parearErp.Click += (_, _) =>
+        void ParearComErp()
         {
             try
             {
@@ -241,7 +245,9 @@ public sealed class ConexaoBancoWindow : Window
             {
                 CaixaDeMensagem.Mostrar(this, ex.Message, "Parear o celular", MessageBoxButton.OK, MessageBoxImage.Information);
             }
-        };
+        }
+        _parearErp.Click += (_, _) => ParearComErp();
+        _parearMobile.Click += (_, _) => ParearComErp();
         _parear.Click += (_, _) =>
         {
             try
@@ -279,7 +285,7 @@ public sealed class ConexaoBancoWindow : Window
     private bool _salvou;
     private (bool Ligada, bool Parcial)[] _estados = Array.Empty<(bool, bool)>();
     private readonly List<(Border Barra, TextBlock Selo, System.Windows.Shapes.Ellipse Ponto, Button Botao)> _cartoes = new();
-    private static readonly string[] Nomes = { "ERP PDV Life", "Catálogo online", "Vendas no celular" };
+    private static readonly string[] Nomes = { "ERP PDV Life", "Catálogo online", "Nexus Mobile" };
 
     private void AbrirGaveta(int indice)
     {
@@ -310,7 +316,7 @@ public sealed class ConexaoBancoWindow : Window
         {
             (e.EstaCompleta, !string.IsNullOrWhiteSpace(e.ProjectId)),
             (f.EstaCompleta, !string.IsNullOrWhiteSpace(f.ProjectId) || !string.IsNullOrWhiteSpace(f.ApiKey)),
-            (o.EstaCompleta, !string.IsNullOrWhiteSpace(o.ProjectId) || !string.IsNullOrWhiteSpace(o.ApiKey)),
+            (e.EstaCompleta, false),
         };
         for (var i = 0; i < _cartoes.Count; i++) PintarCartao(i);
     }
@@ -318,13 +324,13 @@ public sealed class ConexaoBancoWindow : Window
     private void PintarCartao(int i)
     {
         var (ligada, parcial) = _estados[i];
-        var (cor, texto) = ligada ? ("CorPositivo", "Conectado") : parcial ? ("CorAviso", "Falta preencher") : ("CorTextoSuave", "Desligado");
+        var (cor, texto) = i == 2 ? (ligada ? ("CorPositivo", "Pronto para parear") : ("CorAviso", "Conecte o ERP primeiro")) : ligada ? ("CorPositivo", "Conectado") : parcial ? ("CorAviso", "Falta preencher") : ("CorTextoSuave", "Desligado");
         var c = _cartoes[i];
         c.Selo.Text = texto;
         c.Selo.SetResourceReference(TextBlock.ForegroundProperty, cor);
         c.Ponto.SetResourceReference(System.Windows.Shapes.Shape.FillProperty, cor);
         c.Barra.SetResourceReference(Border.BorderBrushProperty, ligada ? "CorPositivo" : parcial ? "CorAviso" : "CorBorda");
-        c.Botao.Content = ligada ? "Editar" : parcial ? "Continuar" : "Conectar";
+        c.Botao.Content = i == 2 ? "Parear" : ligada ? "Editar" : parcial ? "Continuar" : "Conectar";
         c.Botao.SetResourceReference(StyleProperty, ligada ? "BotaoSecundario" : "BotaoPrimario");
     }
 
