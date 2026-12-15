@@ -40,6 +40,14 @@ public sealed class CapturaFirebaseTela : IDisposable
             Capturador.Rodar(() => NexusLS.App.Aparencia.GerenciadorDeTema.Aplicar(escuro));
             try
             {
+                if (!escuro)
+                    Capturador.Desenhar(() =>
+                    {
+                        var w = new ConexaoBancoWindow(firebase, operacional, erp, conta);
+                        var m = w.GetType().GetMethod("MontarFirebase", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!;
+                        var conteudo = (FrameworkElement)m.Invoke(w, new object[] { new Window() })!;
+                        return new System.Windows.Controls.Viewbox { Stretch = System.Windows.Media.Stretch.Uniform, StretchDirection = System.Windows.Controls.StretchDirection.DownOnly, Child = conteudo };
+                    }, Path.Combine(dir, "firebase-notebook-pequeno.png"), 1280, 640);
                 foreach (var (metodo, nome, larg) in new[] { ("MontarFirebase", "firebase", 1040) })
                 {
                     Capturador.Desenhar(() =>

@@ -65,6 +65,9 @@ public sealed class CapturaCatalogoEtiquetas
                 var janela = new NexusLS.BarTender.Views.MainWindow { DataContext = vm, Width = 1360, Height = 860, ShowInTaskbar = false, ShowActivated = false, Left = -20000, Top = 0, WindowState = WindowState.Normal };
                 NexusLS.BarTender.Aparencia.GerenciadorDeTema.Aplicar(false);
                 janela.Show();
+                // a abertura animada cobre a tela por alguns segundos: nas capturas ela sai do caminho
+                if (janela.Content is System.Windows.Controls.Grid raizCaptura)
+                    foreach (var abertura in raizCaptura.Children.OfType<AberturaEtiquetas>().ToList()) raizCaptura.Children.Remove(abertura);
                 vm.ProdutoSelecionado = vm.TodosProdutos.First();
                 janela.UpdateLayout();
                 Esperar();
@@ -77,9 +80,12 @@ public sealed class CapturaCatalogoEtiquetas
                 Esperar();
                 Salvar(janela, Path.Combine(pasta, "32-fila-claro.png"), 1360, 860);
                 vm.TelaAtiva = "Configuracoes";
+                janela.Height = 1500;
                 janela.UpdateLayout();
                 Esperar();
-                Salvar(janela, Path.Combine(pasta, "33-configuracoes.png"), 1360, 860);
+                Salvar(janela, Path.Combine(pasta, "33-configuracoes.png"), 1360, 1500);
+                janela.Height = 860;
+                janela.UpdateLayout();
                 vm.TelaAtiva = "Estudio";
                 janela.UpdateLayout();
                 Esperar();

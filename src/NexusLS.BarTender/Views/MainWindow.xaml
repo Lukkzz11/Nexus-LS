@@ -934,6 +934,49 @@
                             </StackPanel>
                         </Border>
 
+                        <!-- SEÇÃO 2B: IMPRESSORA (estado e teste) -->
+                        <Border x:Name="CartaoImpressoraEstado" Style="{StaticResource Painel}" Padding="24" Margin="0,0,0,16" Loaded="CartoesConfig_Loaded">
+                            <StackPanel>
+                                <StackPanel Orientation="Horizontal" Margin="0,0,0,14">
+                                    <ui:SymbolIcon Symbol="PlugConnected24" FontSize="18" Foreground="{DynamicResource CorPrimaria}" Margin="0,0,8,0" VerticalAlignment="Center" />
+                                    <TextBlock Text="Impressora de etiquetas" FontWeight="Bold" FontSize="14" Foreground="{DynamicResource CorTexto}" VerticalAlignment="Center" />
+                                </StackPanel>
+                                <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+                                    <Ellipse x:Name="BolaImpressora" Width="10" Height="10" Fill="{DynamicResource CorTextoSuave}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                                    <TextBlock x:Name="TxtEstadoImpressora" Text="Conferindo..." FontWeight="SemiBold" Foreground="{DynamicResource CorTexto}" />
+                                </StackPanel>
+                                <TextBlock x:Name="TxtDetalheImpressora" Style="{StaticResource TextoApoio}" Margin="0,0,0,14" TextWrapping="Wrap" />
+                                <StackPanel Orientation="Horizontal">
+                                    <Button Content="Conferir agora" Click="ConferirImpressora_Click" Padding="14,6" Margin="0,0,10,0" />
+                                    <Button Content="Imprimir teste" Click="ImprimirTeste_Click" Padding="14,6" />
+                                </StackPanel>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- SEÇÃO 2C: APARÊNCIA E DESEMPENHO (mesma escolha do Nexus LS e do Hub) -->
+                        <Border Style="{StaticResource Painel}" Padding="24" Margin="0,0,0,16">
+                            <StackPanel>
+                                <StackPanel Orientation="Horizontal" Margin="0,0,0,14">
+                                    <ui:SymbolIcon Symbol="PaintBrush24" FontSize="18" Foreground="{DynamicResource CorPrimaria}" Margin="0,0,8,0" VerticalAlignment="Center" />
+                                    <TextBlock Text="Aparência e desempenho" FontWeight="Bold" FontSize="14" Foreground="{DynamicResource CorTexto}" VerticalAlignment="Center" />
+                                </StackPanel>
+                                <TextBlock Text="Tema" Style="{StaticResource Rotulo}" Margin="0,0,0,6" />
+                                <StackPanel Orientation="Horizontal" Margin="0,0,0,14">
+                                    <RadioButton x:Name="RbTemaClaro" GroupName="TemaCfg" Tag="Claro" Content="Claro" Checked="TemaCfg_Checked" Margin="0,0,18,0" />
+                                    <RadioButton x:Name="RbTemaEscuro" GroupName="TemaCfg" Tag="Escuro" Content="Escuro" Checked="TemaCfg_Checked" Margin="0,0,18,0" />
+                                    <RadioButton x:Name="RbTemaAuto" GroupName="TemaCfg" Tag="Automatico" Content="Automático (segue o Windows)" Checked="TemaCfg_Checked" Margin="0,0,18,0" />
+                                </StackPanel>
+                                <TextBlock Text="Desempenho (computador fraco)" Style="{StaticResource Rotulo}" Margin="0,0,0,6" />
+                                <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+                                    <RadioButton x:Name="RbDescAuto" GroupName="DescCfg" Tag="Automatico" Content="Automático" Checked="DesempenhoCfg_Checked" Margin="0,0,18,0" />
+                                    <RadioButton x:Name="RbDescCompleto" GroupName="DescCfg" Tag="Completo" Content="Completo" Checked="DesempenhoCfg_Checked" Margin="0,0,18,0" />
+                                    <RadioButton x:Name="RbDescLeve" GroupName="DescCfg" Tag="Leve" Content="Leve" Checked="DesempenhoCfg_Checked" Margin="0,0,18,0" />
+                                    <RadioButton x:Name="RbDescMuitoLeve" GroupName="DescCfg" Tag="MuitoLeve" Content="Muito leve" Checked="DesempenhoCfg_Checked" Margin="0,0,18,0" />
+                                </StackPanel>
+                                <TextBlock Text="A escolha vale para o Nexus LS, o Hub e o Etiquetas. As cores da empresa mudam em Configurações do Nexus LS." Style="{StaticResource TextoApoio}" TextWrapping="Wrap" />
+                            </StackPanel>
+                        </Border>
+
                         <!-- SEÇÃO 3: AVANÇADO -->
                         <Border Style="{StaticResource Painel}" Padding="24" Margin="0,0,0,16">
                             <StackPanel>

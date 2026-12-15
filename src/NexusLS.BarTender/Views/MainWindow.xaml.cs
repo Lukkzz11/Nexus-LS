@@ -195,6 +195,116 @@ public partial class MainWindow : FluentWindow
         catch (Exception erro) { NexusLS.Core.Diagnostico.RegistroDeLog.Falha("guardar o tema", erro); }
     }
 
+    // ---- Configurações: impressora (estado e teste), tema e desempenho ----
+    private bool _carregandoCartoes;
+
+    private void CartoesConfig_Loaded(object sender, RoutedEventArgs e)
+    {
+        _carregandoCartoes = true;
+        try
+        {
+            var prefs = new NexusLS.Core.Services.PreferenciasStore(NexusLS.Core.Services.PreferenciasStore.CaminhoPadrao()).Carregar();
+            RbTemaClaro.IsChecked = prefs.Tema == nameof(NexusLS.Core.Services.ModoTema.Claro);
+            RbTemaEscuro.IsChecked = prefs.Tema == nameof(NexusLS.Core.Services.ModoTema.Escuro);
+            RbTemaAuto.IsChecked = !(RbTemaClaro.IsChecked == true || RbTemaEscuro.IsChecked == true);
+            RbDescCompleto.IsChecked = prefs.Desempenho == nameof(NexusLS.Core.Services.ModoDesempenho.Completo);
+            RbDescLeve.IsChecked = prefs.Desempenho == nameof(NexusLS.Core.Services.ModoDesempenho.Leve);
+            RbDescMuitoLeve.IsChecked = prefs.Desempenho == nameof(NexusLS.Core.Services.ModoDesempenho.MuitoLeve);
+            RbDescAuto.IsChecked = !(RbDescCompleto.IsChecked == true || RbDescLeve.IsChecked == true || RbDescMuitoLeve.IsChecked == true);
+        }
+        catch (Exception erro) { NexusLS.Core.Diagnostico.RegistroDeLog.Falha("ler tema e desempenho nas configurações", erro); }
+        finally { _carregandoCartoes = false; }
+        AtualizarEstadoDaImpressora();
+    }
+
+    private void TemaCfg_Checked(object sender, RoutedEventArgs e)
+    {
+        if (_carregandoCartoes || sender is not System.Windows.Controls.RadioButton { Tag: string nome }) return;
+        if (!Enum.TryParse<NexusLS.Core.Services.ModoTema>(nome, out var modo)) return;
+        Aparencia.GerenciadorDeTema.Definir(modo);
+        GuardarPreferencia(p => p.Tema = modo.ToString());
+    }
+
+    private void DesempenhoCfg_Checked(object sender, RoutedEventArgs e)
+    {
+        if (_carregandoCartoes || sender is not System.Windows.Controls.RadioButton { Tag: string nome }) return;
+        if (!Enum.TryParse<NexusLS.Core.Services.ModoDesempenho>(nome, out var modo)) return;
+        Aparencia.DesempenhoEtiquetas.Aplicar(modo);
+        GuardarPreferencia(p => p.Desempenho = modo.ToString());
+    }
+
+    private static void GuardarPreferencia(Action<NexusLS.Core.Services.Preferencias> mudar)
+    {
+        try
+        {
+            var store = new NexusLS.Core.Services.PreferenciasStore(NexusLS.Core.Services.PreferenciasStore.CaminhoPadrao());
+            var prefs = store.Carregar();
+            mudar(prefs);
+            store.Salvar(prefs);
+        }
+        catch (Exception erro) { NexusLS.Core.Diagnostico.RegistroDeLog.Falha("guardar a preferência", erro); }
+    }
+
+    private void ConferirImpressora_Click(object sender, RoutedEventArgs e) => AtualizarEstadoDaImpressora();
+
+    private void AtualizarEstadoDaImpressora()
+    {
+        var nome = (DataContext as ViewModels.MainViewModel)?.ImpressoraSelecionada;
+        var verde = (System.Windows.Media.Brush)FindResource("CorSucesso");
+        var vermelho = (System.Windows.Media.Brush)FindResource("CorPerigo");
+        if (string.IsNullOrWhiteSpace(nome))
+        {
+            BolaImpressora.Fill = vermelho;
+            TxtEstadoImpressora.Text = "Nenhuma impressora escolhida";
+            TxtDetalheImpressora.Text = "Escolha a impressora em \"Padrões de Impressão\", logo acima.";
+            return;
+        }
+        if (nome == Services.ImpressaoService.ImpressoraPadraoDoWindows)
+        {
+            BolaImpressora.Fill = verde;
+            TxtEstadoImpressora.Text = "Usando a impressora padrão do Windows";
+            TxtDetalheImpressora.Text = "O estado dela só aparece quando você escolhe uma impressora pelo nome.";
+            return;
+        }
+        var desligada = Services.EstadoDaImpressora.EstaDesligada(nome);
+        BolaImpressora.Fill = desligada ? vermelho : verde;
+        TxtEstadoImpressora.Text = desligada ? $"{nome}: desligada ou sem conexão" : $"{nome}: pronta";
+        TxtDetalheImpressora.Text = desligada
+            ? "Ligue a impressora, confira o cabo USB e o papel, e clique em Conferir agora."
+            : "O Windows diz que a impressora está conectada. Use Imprimir teste para ver a etiqueta sair.";
+    }
+
+    private void ImprimirTeste_Click(object sender, RoutedEventArgs e)
+    {
+        var nome = (DataContext as ViewModels.MainViewModel)?.ImpressoraSelecionada;
+        try
+        {
+            var dialogo = new System.Windows.Controls.PrintDialog();
+            if (!string.IsNullOrWhiteSpace(nome) && nome != Services.ImpressaoService.ImpressoraPadraoDoWindows)
+                dialogo.PrintQueue = Services.ImpressaoService.LocalizarFila(nome);
+            var folha = new System.Windows.Controls.Border
+            {
+                Width = 240, Height = 120, Background = System.Windows.Media.Brushes.White, BorderBrush = System.Windows.Media.Brushes.Black, BorderThickness = new Thickness(2),
+                Child = new System.Windows.Controls.TextBlock
+                {
+                    Text = "Nexus Etiquetas\nTeste de impressão\n" + DateTime.Now.ToString("dd/MM/yyyy HH:mm"),
+                    Foreground = System.Windows.Media.Brushes.Black, FontSize = 16, FontWeight = FontWeights.SemiBold, TextAlignment = TextAlignment.Center,
+                    VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Center
+                }
+            };
+            folha.Measure(new Size(240, 120));
+            folha.Arrange(new Rect(0, 0, 240, 120));
+            dialogo.PrintVisual(folha, "Teste Nexus Etiquetas");
+            AvisoFlutuante.Mostrar("Teste enviado", "Mandei uma etiqueta de teste para a impressora.");
+        }
+        catch (Exception erro)
+        {
+            NexusLS.Core.Diagnostico.RegistroDeLog.Falha("imprimir o teste", erro);
+            AvisoFlutuante.Mostrar("Não consegui imprimir", AvisoFlutuante.Limpar(erro.Message));
+        }
+        AtualizarEstadoDaImpressora();
+    }
+
     private void AlternarMenuLateral_Click(object sender, RoutedEventArgs e)
     {
         _menuRecolhido = !_menuRecolhido;

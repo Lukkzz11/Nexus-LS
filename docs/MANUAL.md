@@ -93,6 +93,29 @@ O menu lateral é dividido por assunto. Ctrl+S salva.
 - *Notificações*: avisos reunidos numa janela ao abrir o Nexus (estoque baixo, contas a pagar, crediário vencido). Backup que falhou e nova versão avisam sozinhos.
 - *Várias lojas*: ainda não disponível.
 
+## Conexão com a nuvem (Firebase, Catálogo online e Nexus Mobile)
+
+Fica em **Configurações › Conexão com a nuvem**. São três cartões: **Firebase**, **Catálogo online** e **Nexus Mobile**. Cada um mostra se está conectado.
+
+**Conectar este computador ao Firebase da loja**
+1. Abra o cartão **Firebase**. Abre uma janela com três quadros: Entrar, Sincronização e Conexão.
+2. Em **Entrar**, digite o e-mail e a senha da conta da loja e clique em **Conectar**. A senha é só sua: o Nexus nunca a mostra. (Também dá para entrar com o botão **Entrar com Google**, que abre o navegador; ele precisa do ID e da chave de um "aplicativo para computador" criado no Google Cloud. Se não conseguir, use e-mail e senha.)
+3. Depois de conectar, o Nexus já traz os dados da nuvem. O cartão **Nexus Mobile** passa a mostrar "Conectado" e o celular entra pelo QR Code.
+4. Se o login cair, o cartão mostra **"Desconectado: entre de novo"** em vermelho. É só repetir o passo 2. Ficar sem internet não derruba o login.
+
+**Sincronização (quadro 2)**
+- *Receber*: traz vendas, produtos e clientes feitos em outros computadores e no celular.
+- *Enviar*: manda as vendas e os cadastros deste computador.
+- *Modo teste*: não envia nada (use para treinar sem sujar a nuvem).
+- *Enviar também o histórico deste PC*: manda as vendas antigas, de antes de conectar.
+- *Trazer dados agora* e *Enviar tudo agora* fazem isso na hora e mostram o resultado.
+
+**Atenção:** a janela se ajusta ao tamanho do monitor. Se a conexão não funcionar, anote a mensagem que aparece na janela e fale com o suporte.
+
+## Nexus Etiquetas: Configurações
+
+Em **Configurações** o Nexus Etiquetas tem: nome da loja nas etiquetas, formato de papel e impressora padrão, **Impressora de etiquetas** (mostra se a impressora está pronta ou desligada, e o botão **Imprimir teste** manda uma etiqueta de teste), **Aparência e desempenho** (tema Claro, Escuro ou Automático e o modo Leve; a escolha vale também para o Nexus LS e o Hub) e o código ZPL para impressoras térmicas.
+
 ## Resumo do dia para o celular
 
 Em Configurações > Integrações, clique em **Gerar resumo...** e escolha uma pasta. O Nexus cria uma página HTML única, que não precisa de internet nem de programa extra, e se adapta a tela pequena e ao modo escuro. Ela traz:

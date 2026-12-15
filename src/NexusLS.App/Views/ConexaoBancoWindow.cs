@@ -34,6 +34,8 @@ public sealed class ConexaoBancoWindow : Window
     private readonly PasswordBox _erpChave = Senha(), _erpSenha = Senha();
     private readonly TextBlock _erpChaveEstado = new() { FontSize = 11, Opacity = 0.7, Margin = new Thickness(0, -6, 0, 10), TextWrapping = TextWrapping.Wrap };
     private readonly TextBox _erpGoogleId = Campo(), _erpGoogleSegredo = Campo();
+    private readonly TextBlock _googleTexto = new() { FontSize = 14, FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center };
+    private CancellationTokenSource? _googleCts;
     private readonly Button _erpGoogle = new() { Content = "Entrar com Google", Padding = new Thickness(16, 8, 16, 8), MinWidth = 180, HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 4, 0, 10) };
     private readonly Button _testar = new() { Content = "Conectar", Padding = new Thickness(16, 8, 16, 8), MinWidth = 140, HorizontalAlignment = HorizontalAlignment.Left };
     private readonly TextBlock _erpAviso = new() { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 10, 0, 0), MinHeight = 20 };
@@ -338,8 +340,12 @@ public sealed class ConexaoBancoWindow : Window
 
     private void AbrirFirebase()
     {
-        var janela = NovaJanela("Firebase", 1040);
-        janela.Content = MontarFirebase(janela);
+        // Cabe em qualquer monitor: a janela nunca passa da área útil e, em tela pequena, o conteúdo encolhe junto (sem cortar o rodapé).
+        var area = SystemParameters.WorkArea;
+        var janela = NovaJanela("Firebase", Math.Min(1040, area.Width - 30));
+        janela.SizeToContent = SizeToContent.Manual;
+        janela.Height = Math.Min(790, area.Height - 30);
+        janela.Content = new Viewbox { Stretch = System.Windows.Media.Stretch.Uniform, StretchDirection = StretchDirection.DownOnly, Child = MontarFirebase(janela) };
         janela.ShowDialog();
         AtualizarEstados();
     }
@@ -387,7 +393,8 @@ public sealed class ConexaoBancoWindow : Window
         var conteudoGoogle = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center };
         var g = LogoGoogle(20); ((FrameworkElement)g).Margin = new Thickness(0, 0, 10, 0);
         conteudoGoogle.Children.Add(g);
-        conteudoGoogle.Children.Add(new TextBlock { Text = "Entrar com Google", FontSize = 14, FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center });
+        _googleTexto.Text = _googleCts is null ? "Entrar com Google" : "Cancelar espera";
+        conteudoGoogle.Children.Add(_googleTexto);
         Soltar(_erpGoogle);
         _erpGoogle.Content = conteudoGoogle; _erpGoogle.Height = 46; _erpGoogle.MinWidth = 0; _erpGoogle.Padding = new Thickness(16, 0, 16, 0);
         _erpGoogle.HorizontalAlignment = HorizontalAlignment.Stretch; _erpGoogle.Margin = new Thickness(0, 4, 0, 0);
@@ -437,7 +444,6 @@ public sealed class ConexaoBancoWindow : Window
         var conexao = new StackPanel();
         conexao.Children.Add(Titulinho("3. Conexão"));
         conexao.Children.Add(pe);
-        Por(conexao, Rotulo("Chave de acesso do projeto"), _erpChave);
         var caixaConexao = Caixa(conexao);
         Soltar(_erpChaveEstado); _erpChaveEstado.Visibility = Visibility.Collapsed;
 
@@ -681,17 +687,19 @@ public sealed class ConexaoBancoWindow : Window
     private async Task EntrarComGoogleAsync()
     {
         if (_contaErp is null) { Mensagem(_erpAviso, "O login não está disponível aqui.", erro: true); return; }
+        if (_googleCts is not null) { _googleCts.Cancel(); return; }   // segundo clique: desiste de esperar o Google
         if (string.IsNullOrWhiteSpace(_erpGoogleId.Text))
         {
             Mensagem(_erpAviso, "Falta o ID de cliente do Google: cole em Avançado, mais abaixo (só uma vez).", erro: true);
             return;
         }
-        _erpGoogle.IsEnabled = false;
-        Mensagem(_erpAviso, "Abrindo o Google no navegador... confirme lá e volte.", erro: false);
+        _googleCts = new CancellationTokenSource();
+        _googleTexto.Text = "Cancelar espera";
+        Mensagem(_erpAviso, "Abrindo o Google no navegador... confirme lá e volte. Se der erro lá, clique de novo para cancelar.", erro: false);
         try
         {
             SalvarErp(completarComPadrao: true);
-            var sessao = await _contaErp.EntrarComGoogleAsync();
+            var sessao = await _contaErp.EntrarComGoogleAsync(null, _googleCts.Token);
             _erpEmail.Text = sessao.Email;
             _salvou = true; _sessaoCaida = false; AtualizarEstados();
             Mensagem(_erpAviso, "Conectado. Trazendo os dados...", erro: false);
@@ -703,7 +711,11 @@ public sealed class ConexaoBancoWindow : Window
         {
             Mensagem(_erpAviso, ex.Message, erro: true);
         }
-        finally { _erpGoogle.IsEnabled = true; }
+        catch (OperationCanceledException)
+        {
+            Mensagem(_erpAviso, "Login com o Google cancelado. Pode tentar de novo ou entrar com e-mail e senha.", erro: false);
+        }
+        finally { _googleCts?.Dispose(); _googleCts = null; _googleTexto.Text = "Entrar com Google"; }
     }
 
     private async Task TestarAsync()
