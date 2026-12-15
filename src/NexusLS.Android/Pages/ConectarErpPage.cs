@@ -115,6 +115,17 @@ public sealed class ConectarErpPage : ContentPage
                 return;
             }
 
+            btnEntrar.Text = "Conferindo seu perfil e permissões...";
+            var (permitido, msgPerfil) = await ServicoPerfisFirebase.CarregarSessaoDoUsuarioAsync();
+            if (!permitido)
+            {
+                lblStatus.Text = msgPerfil;
+                lblStatus.IsVisible = true;
+                btnEntrar.IsEnabled = true;
+                btnEntrar.Text = "Entrar";
+                return;
+            }
+
             _tcs.TrySetResult(true);
         };
 

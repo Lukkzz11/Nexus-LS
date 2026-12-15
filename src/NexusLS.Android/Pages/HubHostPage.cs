@@ -18,8 +18,16 @@ public sealed class HubHostPage : ContentPage
     private readonly EstoqueView _estoqueView;
     private readonly DocsView _docsView;
     private readonly AjustesView _ajustesView;
+    private readonly FuncionariosView _funcionariosView;
+    private readonly ClientesView _clientesView;
+    private readonly MeuCaixaView _meuCaixaView;
+    private readonly FabricaView _fabricaView;
+    private readonly ClientePortalView _clientePortalView;
+    private readonly MaisView _maisView;
 
-    private readonly List<(Border Caixa, Microsoft.Maui.Controls.Shapes.Path Icone, Label Rotulo)> _tabItens = [];
+    private readonly Grid _tabGrid;
+    private readonly Border _logoAvatar;
+    private readonly List<(string Chave, Border Caixa, Microsoft.Maui.Controls.Shapes.Path Icone, Label Rotulo)> _tabItens = [];
     private readonly BoxView _pontoUpdateAba;
     private readonly Border _toast;
     private readonly Label _toastTexto;
@@ -45,13 +53,11 @@ public sealed class HubHostPage : ContentPage
     private bool _autenticando;
     private CancellationTokenSource? _toastCts;
 
-    private static readonly (string Chave, string Titulo, string Icone)[] Abas =
+    private static readonly string[] TodasAsChaves =
     [
-        ("inicio", "Início", IconesNexus.Inicio),
-        ("vendas", "Vendas", IconesNexus.Sacola),
-        ("estoque", "Estoque", IconesNexus.Caixa),
-        ("docs", "Docs", IconesNexus.Documento),
-        ("ajustes", "Ajustes", IconesNexus.Engrenagem)
+        "inicio", "vendas", "estoque", "docs", "ajustes",
+        "funcionarios", "clientes", "caixa", "fabrica", "fabrica-mat", "fabrica-perdas",
+        "cli-inicio", "cli-catalogo", "cli-compras", "mais"
     ];
 
     public HubHostPage()
@@ -59,24 +65,20 @@ public sealed class HubHostPage : ContentPage
         Shell.SetNavBarIsVisible(this, false);
         BackgroundColor = TemaNexus.Fundo;
 
-        // Topo limpo estilo Nexus Hub
-        var logo = new Border
+        // Topo limpo estilo Nexus Hub (mostra foto do perfil se escolhida, ou logo N oficial)
+        _logoAvatar = new Border
         {
             WidthRequest = 36,
             HeightRequest = 36,
             BackgroundColor = TemaNexus.Navy,
             StrokeThickness = 0,
-            StrokeShape = new RoundRectangle { CornerRadius = 8 },
-            Content = new Label
-            {
-                Text = "N",
-                FontSize = 18,
-                FontAttributes = FontAttributes.Bold,
-                TextColor = Colors.White,
-                HorizontalTextAlignment = TextAlignment.Center,
-                VerticalTextAlignment = TextAlignment.Center
-            }
+            StrokeShape = new RoundRectangle { CornerRadius = 18 }
         };
+        AtualizarAvatarTopo();
+        var tapLogo = new TapGestureRecognizer();
+        tapLogo.Tapped += async (_, _) => await TrocarFotoPerfilAsync();
+        _logoAvatar.GestureRecognizers.Add(tapLogo);
+        var logo = _logoAvatar;
 
         _lblSync = new Label { Text = "Desconectado · toque em Firebase", FontSize = 11.5, TextColor = TemaNexus.Leve, LineBreakMode = LineBreakMode.TailTruncation };
         _syncDot = new BoxView { WidthRequest = 7, HeightRequest = 7, CornerRadius = 4, Color = TemaNexus.Aviso, VerticalOptions = LayoutOptions.Center };
@@ -149,7 +151,7 @@ public sealed class HubHostPage : ContentPage
         topoGrid.Add(_btnSyncTopo, 2, 0);
         topoGrid.Add(_btnFirebase, 3, 0);
 
-        // 5 telas principais (Estoque e Vendas 100% virtualizadas!)
+        // Telas principais + módulos por perfil (5 perfis: Admin, Gerente, Operador de caixa, Fábrica, Cliente)
         _inicioView = new InicioView(_ => { }, IrParaAba, AbrirNovaVenda, AbrirDetalhesVendaAsync, () => _ = AbrirTelaAtualizacaoAsync());
         _vendasView = new VendasView(AbrirNovaVenda, AbrirDetalhesVendaAsync) { IsVisible = false };
         _estoqueView = new EstoqueView(
@@ -163,27 +165,34 @@ public sealed class HubHostPage : ContentPage
             BloquearEPedirDigital,
             AbrirTelaAtualizacaoAsync,
             (titulo, msg, valorAtual) => DisplayPromptAsync(titulo, msg, "Salvar", "Cancelar", initialValue: valorAtual)) { IsVisible = false };
+        _funcionariosView = new FuncionariosView(CadastrarNovoFuncionarioAsync, AbrirDetalhesFuncionarioAsync) { IsVisible = false };
+        _clientesView = new ClientesView(CadastrarNovoClienteAsync, AbrirDetalhesClienteAsync) { IsVisible = false };
+        _meuCaixaView = new MeuCaixaView(
+            AbrirNovaVenda,
+            (t, m, v) => DisplayPromptAsync(t, m, "Confirmar", "Cancelar", initialValue: v, keyboard: Keyboard.Numeric),
+            MostrarToast) { IsVisible = false };
+        _fabricaView = new FabricaView(
+            (t, m, v) => DisplayPromptAsync(t, m, "Salvar", "Cancelar", initialValue: v),
+            MostrarToast) { IsVisible = false };
+        _clientePortalView = new ClientePortalView(PagarParcelaPixAsync, AbrirDetalhesVendaAsync, MostrarToast) { IsVisible = false };
+        _maisView = new MaisView(dest => IrParaAba(dest, null), TrocarFotoPerfilAsync, MostrarToast) { IsVisible = false };
 
         var conteudoHost = new Grid
         {
-            Children = { _inicioView, _vendasView, _estoqueView, _docsView, _ajustesView }
+            Children =
+            {
+                _inicioView, _vendasView, _estoqueView, _docsView, _ajustesView,
+                _funcionariosView, _clientesView, _meuCaixaView, _fabricaView, _clientePortalView, _maisView
+            }
         };
 
-        // Barra inferior FIXA e ESTÁVEL com ícones vetoriais Nexus (Row 3 do Grid raiz)
-        var tabGrid = new Grid
+        // Barra inferior FIXA e DINÂMICA conforme o perfil e permissões do usuário logado
+        _tabGrid = new Grid
         {
             BackgroundColor = TemaNexus.Painel,
             Padding = new Thickness(6, 5, 6, 8),
             ColumnSpacing = 4,
-            HeightRequest = 62,
-            ColumnDefinitions =
-            {
-                new ColumnDefinition(GridLength.Star),
-                new ColumnDefinition(GridLength.Star),
-                new ColumnDefinition(GridLength.Star),
-                new ColumnDefinition(GridLength.Star),
-                new ColumnDefinition(GridLength.Star)
-            }
+            HeightRequest = 62
         };
 
         _pontoUpdateAba = new BoxView
@@ -198,46 +207,8 @@ public sealed class HubHostPage : ContentPage
             Margin = new Thickness(0, 0, -3, 0)
         };
 
-        for (int i = 0; i < Abas.Length; i++)
-        {
-            var chave = Abas[i].Chave;
-            var ativo = i == 0;
-            var cor = ativo ? TemaNexus.Prim : TemaNexus.Leve;
-            var ico = IconesNexus.Criar(Abas[i].Icone, cor, 19, 1.9);
-            var lbl = new Label
-            {
-                Text = Abas[i].Titulo,
-                FontSize = 10.5,
-                FontAttributes = FontAttributes.Bold,
-                TextColor = cor,
-                HorizontalTextAlignment = TextAlignment.Center
-            };
-
-            View icoHost = chave == "ajustes"
-                ? new Grid { WidthRequest = 24, HeightRequest = 22, HorizontalOptions = LayoutOptions.Center, Children = { ico, _pontoUpdateAba } }
-                : ico;
-
-            var caixa = new Border
-            {
-                BackgroundColor = ativo ? TemaNexus.SelSuave : Colors.Transparent,
-                StrokeThickness = 0,
-                StrokeShape = new RoundRectangle { CornerRadius = 10 },
-                Padding = new Thickness(2, 5),
-                Content = new VerticalStackLayout
-                {
-                    Spacing = 3,
-                    HorizontalOptions = LayoutOptions.Center,
-                    VerticalOptions = LayoutOptions.Center,
-                    Children = { icoHost, lbl }
-                }
-            };
-            var tapAba = new TapGestureRecognizer();
-            tapAba.Tapped += (_, _) => IrParaAba(chave, null);
-            caixa.GestureRecognizers.Add(tapAba);
-
-            _tabItens.Add((caixa, ico, lbl));
-            tabGrid.Add(caixa, i, 0);
-        }
+        ReconstruirBarraDeAbas();
+        var tabGrid = _tabGrid;
 
         // Toast
         _toastTexto = new Label { TextColor = Colors.White, FontSize = 13, FontAttributes = FontAttributes.Bold, VerticalOptions = LayoutOptions.Center };
@@ -332,9 +303,25 @@ public sealed class HubHostPage : ContentPage
         // Só marca abas como sujas e redesenha SOMENTE a aba ativa (performance 120 fps!)
         DadosLocais.DadosAlterados += () => MainThread.BeginInvokeOnMainThread(() =>
         {
-            foreach (var (chave, _, _) in Abas) _abasSujas.Add(chave);
+            foreach (var chave in TodasAsChaves) _abasSujas.Add(chave);
             AtualizarAbaAtivaSeNecessario();
             AtualizarCabecalhoSync();
+        });
+
+        SessaoUsuario.SessaoAlterada += () => MainThread.BeginInvokeOnMainThread(() =>
+        {
+            ReconstruirBarraDeAbas();
+            AtualizarAvatarTopo();
+            var primeira = _tabItens.Count > 0 ? _tabItens[0].Chave : "inicio";
+            foreach (var chave in TodasAsChaves) _abasSujas.Add(chave);
+            IrParaAba(primeira, null);
+            AtualizarCabecalhoSync();
+        });
+
+        SessaoUsuario.FotoAlterada += () => MainThread.BeginInvokeOnMainThread(() =>
+        {
+            AtualizarAvatarTopo();
+            _maisView.Atualizar();
         });
 
         _timerSync = Dispatcher.CreateTimer();
@@ -402,11 +389,140 @@ public sealed class HubHostPage : ContentPage
         MostrarFalhaAnterior();
 
         if (NuvemDaLoja.Entrou)
+        {
+            _ = ServicoPerfisFirebase.CarregarSessaoDoUsuarioAsync();
             _ = SincronizarEmSegundoPlanoAsync();
+        }
 
 #if !DEBUG
         _ = VerificarAtualizacaoAsync(manual: false);
 #endif
+    }
+
+    private void AtualizarAvatarTopo()
+    {
+        var foto = SessaoUsuario.FotoCaminho;
+        if (!string.IsNullOrWhiteSpace(foto) && File.Exists(foto))
+        {
+            _logoAvatar.Content = new Image
+            {
+                Source = ImageSource.FromFile(foto),
+                Aspect = Aspect.AspectFill,
+                WidthRequest = 36,
+                HeightRequest = 36
+            };
+        }
+        else
+        {
+            _logoAvatar.Content = new Label
+            {
+                Text = "N",
+                FontSize = 18,
+                FontAttributes = FontAttributes.Bold,
+                TextColor = Colors.White,
+                HorizontalTextAlignment = TextAlignment.Center,
+                VerticalTextAlignment = TextAlignment.Center
+            };
+        }
+    }
+
+    private void ReconstruirBarraDeAbas()
+    {
+        var abas = new List<(string Chave, string Titulo, string Icone)>();
+        switch (SessaoUsuario.Perfil)
+        {
+            case PerfilApp.Cliente:
+                abas.Add(("cli-inicio", "Início", IconesNexus.Inicio));
+                abas.Add(("cli-catalogo", "Catálogo", IconesNexus.Sacola));
+                abas.Add(("cli-compras", "Compras", IconesNexus.Documento));
+                abas.Add(("mais", "Perfil", IconesNexus.Engrenagem));
+                break;
+
+            case PerfilApp.FuncionarioFabrica:
+                abas.Add(("fabrica", "Ordens", IconesNexus.Caixa));
+                abas.Add(("fabrica-mat", "Material", IconesNexus.Etiqueta));
+                abas.Add(("fabrica-perdas", "Perdas", IconesNexus.Sino));
+                abas.Add(("mais", "Perfil", IconesNexus.Engrenagem));
+                break;
+
+            case PerfilApp.OperadorDeCaixa:
+                if (SessaoUsuario.Tem(PermissaoApp.Caixa))
+                    abas.Add(("caixa", "Meu caixa", IconesNexus.Dinheiro));
+                if (SessaoUsuario.Tem(PermissaoApp.Vender))
+                    abas.Add(("vender", "Vender", IconesNexus.Carrinho));
+                abas.Add(("vendas", "Vendas", IconesNexus.Sacola));
+                if (SessaoUsuario.Tem(PermissaoApp.Clientes))
+                    abas.Add(("clientes", "Clientes", IconesNexus.Etiqueta));
+                abas.Add(("mais", "Mais", IconesNexus.Engrenagem));
+                break;
+
+            default: // Administrador, Gerente, Personalizado
+                abas.Add(("inicio", SessaoUsuario.Perfil == PerfilApp.Gerente ? "Painel" : "Início", IconesNexus.Inicio));
+                if (SessaoUsuario.Tem(PermissaoApp.Vender) || SessaoUsuario.Tem(PermissaoApp.Caixa))
+                    abas.Add(("vendas", "Vendas", IconesNexus.Sacola));
+                if (SessaoUsuario.Tem(PermissaoApp.Estoque))
+                    abas.Add(("estoque", "Estoque", IconesNexus.Caixa));
+                if (SessaoUsuario.EhAdmin || SessaoUsuario.Perfil == PerfilApp.Gerente || SessaoUsuario.Tem(PermissaoApp.Funcionarios))
+                    abas.Add(("funcionarios", "Equipe", IconesNexus.Digital));
+                else if (SessaoUsuario.Tem(PermissaoApp.Relatorios))
+                    abas.Add(("docs", "Docs", IconesNexus.Documento));
+                abas.Add(("mais", "Mais", IconesNexus.Engrenagem));
+                break;
+        }
+
+        if (abas.Count > 5) abas = abas.Take(5).ToList();
+
+        _tabGrid.Children.Clear();
+        _tabGrid.ColumnDefinitions.Clear();
+        _tabItens.Clear();
+
+        for (int i = 0; i < abas.Count; i++)
+        {
+            _tabGrid.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Star));
+            var (chave, titulo, caminhoIco) = abas[i];
+            var ativo = chave == _abaAtual || (i == 0 && !abas.Any(a => a.Chave == _abaAtual));
+            var cor = ativo ? TemaNexus.Prim : TemaNexus.Leve;
+
+            var ico = IconesNexus.Criar(caminhoIco, cor, 20, 2.0);
+            View icoHost = ico;
+            if (chave is "mais" or "ajustes")
+            {
+                icoHost = new Grid { WidthRequest = 24, HeightRequest = 22, HorizontalOptions = LayoutOptions.Center, Children = { ico, _pontoUpdateAba } };
+            }
+
+            var lbl = new Label
+            {
+                Text = titulo,
+                FontSize = 11,
+                FontAttributes = FontAttributes.Bold,
+                TextColor = cor,
+                HorizontalTextAlignment = TextAlignment.Center,
+                LineBreakMode = LineBreakMode.TailTruncation
+            };
+
+            var caixa = new Border
+            {
+                BackgroundColor = ativo ? TemaNexus.SelSuave : Colors.Transparent,
+                StrokeThickness = 0,
+                StrokeShape = new RoundRectangle { CornerRadius = 10 },
+                Padding = new Thickness(4, 5),
+                Content = new VerticalStackLayout
+                {
+                    Spacing = 2,
+                    HorizontalOptions = LayoutOptions.Center,
+                    VerticalOptions = LayoutOptions.Center,
+                    Children = { icoHost, lbl }
+                }
+            };
+
+            var tap = new TapGestureRecognizer();
+            var chaveCapturada = chave;
+            tap.Tapped += (_, _) => IrParaAba(chaveCapturada, null);
+            caixa.GestureRecognizers.Add(tap);
+
+            _tabItens.Add((chave, caixa, ico, lbl));
+            _tabGrid.Add(caixa, i, 0);
+        }
     }
 
     private void AtualizarAbaAtivaSeNecessario()
@@ -419,32 +535,80 @@ public sealed class HubHostPage : ContentPage
             case "estoque": _estoqueView.Atualizar(); break;
             case "docs": _docsView.Atualizar(); break;
             case "ajustes": _ajustesView.Atualizar(); break;
+            case "funcionarios": _funcionariosView.Atualizar(); break;
+            case "clientes": _clientesView.Atualizar(); break;
+            case "caixa": _meuCaixaView.Atualizar(); break;
+            case "fabrica":
+            case "fabrica-mat":
+            case "fabrica-perdas":
+                _fabricaView.Atualizar();
+                break;
+            case "cli-inicio":
+            case "cli-catalogo":
+            case "cli-compras":
+                _clientePortalView.Atualizar();
+                break;
+            case "mais": _maisView.Atualizar(); break;
         }
     }
 
     private void IrParaAba(string chave, string? filtroEstoque)
     {
-        var idx = Array.FindIndex(Abas, a => a.Chave == chave);
-        if (idx < 0) return;
+        if (chave == "vender")
+        {
+            AbrirNovaVenda();
+            return;
+        }
+
+        if (chave == "reservas")
+        {
+            var reservas = ServicoPerfisFirebase.Reservas;
+            var texto = reservas.Count == 0
+                ? "Nenhuma reserva feita por clientes ainda."
+                : string.Join("\n\n", reservas.Select(r => $"• {r.ClienteNome}: {r.ProdutoNome} (Tam {r.Tamanho}) · {DadosLocais.FormatarMoeda(r.Preco)} · {r.Status}"));
+            _ = DisplayAlertAsync("Reservas de clientes", texto, "Fechar");
+            return;
+        }
+
+        if (chave == "dinheiro")
+            chave = "vendas";
 
         _abaAtual = chave;
+
         _inicioView.IsVisible = chave == "inicio";
         _vendasView.IsVisible = chave == "vendas";
         _estoqueView.IsVisible = chave == "estoque";
         _docsView.IsVisible = chave == "docs";
         _ajustesView.IsVisible = chave == "ajustes";
+        _funcionariosView.IsVisible = chave == "funcionarios";
+        _clientesView.IsVisible = chave == "clientes";
+        _meuCaixaView.IsVisible = chave == "caixa";
+        _fabricaView.IsVisible = chave is "fabrica" or "fabrica-mat" or "fabrica-perdas";
+        _clientePortalView.IsVisible = chave is "cli-inicio" or "cli-catalogo" or "cli-compras";
+        _maisView.IsVisible = chave == "mais";
 
+        if (chave == "fabrica") _fabricaView.IrParaSecao("ordens");
+        else if (chave == "fabrica-mat") _fabricaView.IrParaSecao("material");
+        else if (chave == "fabrica-perdas") _fabricaView.IrParaSecao("perdas");
+
+        if (chave == "cli-inicio") _clientePortalView.DefinirSecao("inicio");
+        else if (chave == "cli-catalogo") _clientePortalView.DefinirSecao("catalogo");
+        else if (chave == "cli-compras") _clientePortalView.DefinirSecao("compras");
+
+        // Destaca a aba correspondente na barra inferior (subtelas acessadas por "Mais" mantêm "Mais" aceso)
+        var chaveDestaque = _tabItens.Any(t => t.Chave == chave) ? chave : "mais";
         for (int i = 0; i < _tabItens.Count; i++)
         {
-            var ativo = i == idx;
+            var (tabChave, caixa, ico, lbl) = _tabItens[i];
+            var ativo = tabChave == chaveDestaque;
             var cor = ativo ? TemaNexus.Prim : TemaNexus.Leve;
-            var (caixa, ico, lbl) = _tabItens[i];
             caixa.BackgroundColor = ativo ? TemaNexus.SelSuave : Colors.Transparent;
             ico.Stroke = new SolidColorBrush(cor);
             lbl.TextColor = cor;
             if (ativo) _ = AnimarIconeAbaAsync(ico);
         }
 
+        _abasSujas.Add(chave);
         if (chave == "estoque" && !string.IsNullOrEmpty(filtroEstoque))
         {
             _abasSujas.Remove("estoque");
@@ -565,6 +729,12 @@ public sealed class HubHostPage : ContentPage
 
     private async void AbrirNovaVenda()
     {
+        if (!SessaoUsuario.Tem(PermissaoApp.Vender))
+        {
+            await DisplayAlertAsync("Sem permissão", "Sua conta não tem permissão para registrar vendas. Peça ao administrador para liberar.", "OK");
+            return;
+        }
+
         var modal = new NovaVendaPage();
         await Navigation.PushModalAsync(modal);
         var venda = await modal.Resultado;
@@ -572,30 +742,29 @@ public sealed class HubHostPage : ContentPage
 
         if (venda is null) return;
         MostrarToast($"Venda #{venda.Id} registrada!");
-        var acao = await DisplayActionSheetAsync(
-            $"Venda #{venda.Id} · {DadosLocais.FormatarMoeda(venda.Total)}",
-            "Fechar",
-            null,
-            "Enviar comprovante (PDF + mensagem)",
-            "Comprovante de presente (sem preços)");
 
-        if (acao == "Enviar comprovante (PDF + mensagem)")
-            await EnviarComprovanteVendaAsync(venda);
-        else if (acao == "Comprovante de presente (sem preços)")
-            await EnviarComprovantePresenteAsync(venda);
+        // Tela animada de Venda Concluída (✓ verde, WhatsApp PDF, Presente e + Nova venda)
+        var concluida = new VendaConcluidaPage(venda, AbrirNovaVenda);
+        await Navigation.PushModalAsync(concluida);
     }
 
     private async Task AbrirDetalhesVendaAsync(VendaMobile venda)
     {
         var msg = DadosLocais.MensagemComprovante(venda);
+        var opcoes = new List<string>
+        {
+            "Enviar comprovante (PDF + mensagem)",
+            "Comprovante de presente (sem preços)",
+            "Ver mensagem do comprovante"
+        };
+        if (SessaoUsuario.Tem(PermissaoApp.CancelarVendas))
+            opcoes.Add("Cancelar venda");
+
         var acao = await DisplayActionSheetAsync(
             $"Venda #{venda.Id} · {DadosLocais.FormatarMoeda(venda.Total)}",
             "Fechar",
             null,
-            "Enviar comprovante (PDF + mensagem)",
-            "Comprovante de presente (sem preços)",
-            "Ver mensagem do comprovante",
-            "Cancelar venda");
+            opcoes.ToArray());
 
         if (acao == "Enviar comprovante (PDF + mensagem)")
             await EnviarComprovanteVendaAsync(venda);
@@ -605,6 +774,208 @@ public sealed class HubHostPage : ContentPage
             await DisplayAlertAsync($"Mensagem · Venda #{venda.Id}", msg, "OK");
         else if (acao == "Cancelar venda")
             await CancelarVendaFluxoAsync(venda);
+    }
+
+    private async Task TrocarFotoPerfilAsync()
+    {
+        var temFoto = !string.IsNullOrWhiteSpace(SessaoUsuario.FotoCaminho) && File.Exists(SessaoUsuario.FotoCaminho);
+        var opcoes = temFoto
+            ? new[] { "Escolher da galeria", "Tirar foto agora", "Remover foto" }
+            : new[] { "Escolher da galeria", "Tirar foto agora" };
+
+        var escolha = await DisplayActionSheetAsync("Foto do perfil", "Cancelar", null, opcoes);
+        if (string.IsNullOrWhiteSpace(escolha) || escolha == "Cancelar") return;
+
+        if (escolha == "Remover foto")
+        {
+            try
+            {
+                if (!string.IsNullOrWhiteSpace(SessaoUsuario.FotoCaminho) && File.Exists(SessaoUsuario.FotoCaminho))
+                    File.Delete(SessaoUsuario.FotoCaminho);
+            }
+            catch { }
+            SessaoUsuario.FotoCaminho = "";
+            MostrarToast("Foto removida.");
+            return;
+        }
+
+        try
+        {
+            FileResult? foto = null;
+            if (escolha == "Tirar foto agora" && MediaPicker.Default.IsCaptureSupported)
+                foto = await MediaPicker.Default.CapturePhotoAsync(new MediaPickerOptions { Title = "Foto do perfil" });
+            else
+                foto = await MediaPicker.Default.PickPhotoAsync(new MediaPickerOptions { Title = "Escolher foto do perfil" });
+
+            if (foto is null) return;
+
+            var destino = System.IO.Path.Combine(FileSystem.AppDataDirectory, $"foto_perfil_{DateTime.UtcNow.Ticks}.jpg");
+            await using var origem = await foto.OpenReadAsync();
+            await using var destStream = File.Create(destino);
+            await origem.CopyToAsync(destStream);
+
+            // Limpa foto antiga se existir
+            var antiga = SessaoUsuario.FotoCaminho;
+            SessaoUsuario.FotoCaminho = destino;
+            if (!string.IsNullOrWhiteSpace(antiga) && antiga != destino && File.Exists(antiga))
+            {
+                try { File.Delete(antiga); } catch { }
+            }
+
+            MostrarToast("Foto de perfil atualizada!");
+        }
+        catch (Exception ex)
+        {
+            await DisplayAlertAsync("Foto do perfil", $"Não foi possível carregar a foto: {ex.Message}", "OK");
+        }
+    }
+
+    private async Task CadastrarNovoFuncionarioAsync()
+    {
+        if (!SessaoUsuario.EhAdmin)
+        {
+            await DisplayAlertAsync("Apenas Administrador", "Somente o administrador pode cadastrar novos funcionários.", "OK");
+            return;
+        }
+
+        var nome = await DisplayPromptAsync("Novo funcionário", "Nome completo (obrigatório):", "Continuar", "Cancelar", placeholder: "Ex.: João Silva");
+        if (string.IsNullOrWhiteSpace(nome)) return;
+
+        var celular = await DisplayPromptAsync("Celular / WhatsApp", "Celular (obrigatório):", "Continuar", "Cancelar", placeholder: "(81) 99999-0000", keyboard: Keyboard.Telephone);
+        if (string.IsNullOrWhiteSpace(celular)) return;
+
+        var cargoEsc = await DisplayActionSheetAsync("Cargo do funcionário", "Cancelar", null,
+            "Operador de caixa",
+            "Gerente",
+            "Funcionário da fábrica",
+            "Administrador");
+        if (string.IsNullOrWhiteSpace(cargoEsc) || cargoEsc == "Cancelar") return;
+
+        var perfil = cargoEsc switch
+        {
+            "Administrador" => PerfilApp.Administrador,
+            "Gerente" => PerfilApp.Gerente,
+            "Funcionário da fábrica" => PerfilApp.FuncionarioFabrica,
+            _ => PerfilApp.OperadorDeCaixa
+        };
+
+        var email = await DisplayPromptAsync("E-mail (opcional)", "Não é obrigatório — usado se for entrar com e-mail no app:", "Continuar", "Pular", placeholder: "nome@loja.com", keyboard: Keyboard.Email) ?? "";
+        var cpf = await DisplayPromptAsync("CPF (opcional)", "Não é obrigatório:", "Salvar", "Pular", placeholder: "000.000.000-00", keyboard: Keyboard.Numeric) ?? "";
+
+        var novo = new FuncionarioMobile(
+            "mb-func-" + Guid.NewGuid().ToString("N")[..10],
+            nome.Trim(),
+            celular.Trim(),
+            email.Trim(),
+            cpf.Trim(),
+            perfil,
+            PermissoesAppHelper.PadraoDoPerfil(perfil),
+            false,
+            "");
+
+        var (ok, msg) = await ServicoPerfisFirebase.SalvarFuncionarioAsync(novo, novo: true);
+        if (!ok)
+        {
+            await DisplayAlertAsync("Erro ao salvar", msg, "OK");
+            return;
+        }
+
+        _funcionariosView.Atualizar();
+        MostrarToast($"{novo.Nome} cadastrado como {PermissoesAppHelper.NomePerfil(perfil)}!");
+    }
+
+    private async Task AbrirDetalhesFuncionarioAsync(FuncionarioMobile f)
+    {
+        if (SessaoUsuario.EhAdmin)
+        {
+            var modal = new PermissoesFuncionarioPage(f);
+            await Navigation.PushModalAsync(modal);
+            modal.Disappearing += (_, _) => _funcionariosView.Atualizar();
+            return;
+        }
+
+        var status = f.Suspenso ? "Acesso suspenso" : "Ativo";
+        await DisplayAlertAsync(
+            f.Nome,
+            $"Cargo: {PermissoesAppHelper.NomePerfil(f.Perfil)}\n" +
+            $"Celular: {(string.IsNullOrWhiteSpace(f.Celular) ? "Não informado" : f.Celular)}\n" +
+            $"E-mail: {(string.IsNullOrWhiteSpace(f.Email) ? "Não informado" : f.Email)}\n" +
+            $"Situação: {status}\n\n" +
+            "Somente o administrador pode alterar permissões.",
+            "Fechar");
+    }
+
+    private async Task CadastrarNovoClienteAsync()
+    {
+        var nome = await DisplayPromptAsync("Novo cliente", "Nome completo (obrigatório):", "Continuar", "Cancelar", placeholder: "Ex.: Maria Clara");
+        if (string.IsNullOrWhiteSpace(nome)) return;
+
+        var celular = await DisplayPromptAsync("Celular / WhatsApp", "Celular (obrigatório):", "Continuar", "Cancelar", placeholder: "(81) 99999-0000", keyboard: Keyboard.Telephone);
+        if (string.IsNullOrWhiteSpace(celular)) return;
+
+        // E-mail e CPF são opcionais ("Não é obrigatório")
+        _ = await DisplayPromptAsync("CPF ou E-mail (opcional)", "Não é obrigatório — pode tocar em Pular:", "Salvar", "Pular", placeholder: "Opcional");
+
+        var (ok, msg, _) = await EnviadorDeVenda.CadastrarClienteRapidoAsync(nome.Trim(), celular.Trim());
+        if (!ok)
+        {
+            await DisplayAlertAsync("Não foi possível cadastrar", msg, "OK");
+            return;
+        }
+
+        _clientesView.Atualizar();
+        MostrarToast(msg);
+    }
+
+    private async Task AbrirDetalhesClienteAsync(ClienteMobile c)
+    {
+        var disponivel = Math.Max(0, c.LimiteCredito - c.SaldoDevedor);
+        var resumo = $"Celular: {(string.IsNullOrWhiteSpace(c.Telefone) ? "Não informado" : c.Telefone)}\n" +
+                     $"Tipo: {(c.AtacadoPadrao ? "Atacado" : "Varejo")}\n" +
+                     $"Limite: {DadosLocais.FormatarMoeda(c.LimiteCredito)}\n" +
+                     $"Em aberto: {DadosLocais.FormatarMoeda(c.SaldoDevedor)}\n" +
+                     $"Disponível: {DadosLocais.FormatarMoeda(disponivel)}";
+
+        var opcoes = new List<string> { "Ver resumo" };
+        if (c.SaldoDevedor > 0 && !string.IsNullOrWhiteSpace(c.Telefone))
+            opcoes.Add("Enviar lembrete no WhatsApp");
+        if (SessaoUsuario.Tem(PermissaoApp.Vender))
+            opcoes.Add("Nova venda");
+
+        var acao = await DisplayActionSheetAsync(c.Nome, "Fechar", null, opcoes.ToArray());
+        if (acao == "Ver resumo")
+        {
+            await DisplayAlertAsync(c.Nome, resumo, "OK");
+        }
+        else if (acao == "Enviar lembrete no WhatsApp")
+        {
+            var digits = new string(c.Telefone.Where(char.IsDigit).ToArray());
+            if (digits.Length is 10 or 11) digits = "55" + digits;
+            var msg = Uri.EscapeDataString($"Olá {c.Nome}! Aqui é da {DadosLocais.NomeLoja}. Passando para lembrar do seu saldo em aberto de {DadosLocais.FormatarMoeda(c.SaldoDevedor)}. Se precisar da chave Pix, é só responder por aqui!");
+            try { await Launcher.Default.OpenAsync($"https://wa.me/{digits}?text={msg}"); }
+            catch { MostrarToast("Não foi possível abrir o WhatsApp."); }
+        }
+        else if (acao == "Nova venda")
+        {
+            AbrirNovaVenda();
+        }
+    }
+
+    private async Task PagarParcelaPixAsync(decimal valor)
+    {
+        var chave = AjustesApp.ChavePix;
+        if (string.IsNullOrWhiteSpace(chave))
+        {
+            await DisplayAlertAsync("Pix não configurado", "A loja ainda não cadastrou a chave Pix nos Ajustes.", "OK");
+            return;
+        }
+
+        var modal = new PixQrPage(valor, chave, DadosLocais.NomeLoja, AjustesApp.CidadeLoja);
+        await Navigation.PushModalAsync(modal);
+        var pago = await modal.Confirmado;
+        await Navigation.PopModalAsync();
+        if (pago)
+            MostrarToast("Pagamento Pix informado! A loja vai confirmar em instantes.");
     }
 
     private async Task CancelarVendaFluxoAsync(VendaMobile venda)

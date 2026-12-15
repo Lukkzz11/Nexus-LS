@@ -1,0 +1,188 @@
+namespace NexusLS.Android.Dados;
+
+/// <summary>
+/// Mesmas flags de permissão do Nexus do PC (NexusLS.Core.Models.Permissao).
+/// Os números nunca mudam. O app monta abas e telas lendo estas permissões do Firebase.
+/// </summary>
+[Flags]
+public enum PermissaoApp
+{
+    Nenhuma = 0,
+    Vender = 1,
+    Caixa = 2,
+    CancelarVendas = 4,
+    Estoque = 8,
+    Compras = 16,
+    Clientes = 32,
+    Financeiro = 64,
+    Relatorios = 128,
+    Configuracoes = 256,
+    Funcionarios = 512,
+    Producao = 1024
+}
+
+/// <summary>5 perfis finais do Nexus Mobile (sem perfil Vendedor).</summary>
+public enum PerfilApp
+{
+    Administrador = 1,
+    Gerente = 2,
+    OperadorDeCaixa = 3,
+    FuncionarioFabrica = 4,
+    Cliente = 5,
+    Personalizado = 6
+}
+
+public sealed record FuncionarioMobile(
+    string Id,
+    string Nome,
+    string Celular,
+    string Email,
+    string Cpf,
+    PerfilApp Perfil,
+    PermissaoApp Permissoes,
+    bool Suspenso = false,
+    string? UidAuth = null);
+
+public sealed record OrdemProducaoMobile(
+    string Id,
+    string Codigo,
+    string ProdutoNome,
+    int Quantidade,
+    int EtapaIndex, // 0=Corte, 1=Costura, 2=Acabamento, 3=Pronta
+    string Responsavel,
+    bool Transferida = false);
+
+public sealed record ReservaClienteMobile(
+    string Id,
+    string ClienteNome,
+    string ClienteTelefone,
+    string ProdutoNome,
+    string Tamanho,
+    decimal Preco,
+    DateTime DataHora,
+    string Status = "pendente");
+
+public static class PermissoesAppHelper
+{
+    public const PermissaoApp Todas =
+        PermissaoApp.Vender | PermissaoApp.Caixa | PermissaoApp.CancelarVendas | PermissaoApp.Estoque |
+        PermissaoApp.Compras | PermissaoApp.Clientes | PermissaoApp.Financeiro | PermissaoApp.Relatorios |
+        PermissaoApp.Configuracoes | PermissaoApp.Funcionarios | PermissaoApp.Producao;
+
+    public static PermissaoApp PadraoDoPerfil(PerfilApp perfil) => perfil switch
+    {
+        PerfilApp.Administrador => Todas,
+        PerfilApp.Gerente => Todas & ~(PermissaoApp.Configuracoes | PermissaoApp.Funcionarios),
+        PerfilApp.OperadorDeCaixa => PermissaoApp.Vender | PermissaoApp.Caixa | PermissaoApp.Clientes,
+        PerfilApp.FuncionarioFabrica => PermissaoApp.Estoque | PermissaoApp.Producao,
+        PerfilApp.Cliente => PermissaoApp.Nenhuma,
+        _ => PermissaoApp.Nenhuma
+    };
+
+    public static string NomePerfil(PerfilApp perfil) => perfil switch
+    {
+        PerfilApp.Administrador => "Administrador",
+        PerfilApp.Gerente => "Gerente",
+        PerfilApp.OperadorDeCaixa => "Operador de caixa",
+        PerfilApp.FuncionarioFabrica => "Funcionário da fábrica",
+        PerfilApp.Cliente => "Cliente",
+        PerfilApp.Personalizado => "Personalizado",
+        _ => "Usuário"
+    };
+
+    public static readonly (PermissaoApp Flag, string Nome, string Descricao)[] ListaPermissoes =
+    [
+        (PermissaoApp.Vender, "Vender", "Fazer vendas no PDV do celular"),
+        (PermissaoApp.Caixa, "Caixa", "Abrir, sangria, suprimento e fechar o caixa"),
+        (PermissaoApp.CancelarVendas, "Cancelar vendas", "Cancelar uma venda já registrada"),
+        (PermissaoApp.Estoque, "Estoque", "Consultar estoque, contagem e imprimir etiquetas"),
+        (PermissaoApp.Compras, "Compras", "Ver compras e fornecedores"),
+        (PermissaoApp.Clientes, "Clientes", "Ver ficha de clientes, limite e cadastrar cliente"),
+        (PermissaoApp.Financeiro, "Financeiro", "Ver dinheiro, contas a pagar e a receber"),
+        (PermissaoApp.Relatorios, "Relatórios", "Ver faturamento, meta do mês, custo e lucro"),
+        (PermissaoApp.Configuracoes, "Configurações", "Mudar Pix, dados da loja e ajustes do sistema"),
+        (PermissaoApp.Funcionarios, "Funcionários", "Cadastrar equipe, ajustar permissões e suspender acesso")
+    ];
+}
+
+/// <summary>Sessão do usuário logado no celular (sem seletor manual: sempre vinda do cadastro no Firebase).</summary>
+public static class SessaoUsuario
+{
+    private const string ChaveFoto = "perfil.foto_caminho";
+
+    public static string Nome { get; private set; } = "Lucas";
+    public static string Email { get; private set; } = "";
+    public static string? FuncionarioId { get; private set; }
+    public static ClienteMobile? ClienteLogado { get; private set; }
+    public static PerfilApp Perfil { get; private set; } = PerfilApp.Administrador;
+    public static PermissaoApp Permissoes { get; private set; } = PermissoesAppHelper.Todas;
+    public static bool Suspenso { get; private set; }
+
+    public static string? FotoCaminho
+    {
+        get => Preferences.Default.Get(ChaveFoto, (string?)null);
+        set
+        {
+            if (string.IsNullOrWhiteSpace(value)) Preferences.Default.Remove(ChaveFoto);
+            else Preferences.Default.Set(ChaveFoto, value);
+            FotoAlterada?.Invoke();
+        }
+    }
+
+    public static event Action? SessaoAlterada;
+    public static event Action? FotoAlterada;
+
+    public static bool Tem(PermissaoApp p) => Perfil != PerfilApp.Cliente && (Permissoes & p) == p;
+
+    public static bool EhCliente => Perfil == PerfilApp.Cliente;
+
+    public static bool EhAdmin => Perfil == PerfilApp.Administrador || Tem(PermissaoApp.Funcionarios);
+
+    public static void AplicarFuncionario(FuncionarioMobile func)
+    {
+        FuncionarioId = func.Id;
+        ClienteLogado = null;
+        Nome = string.IsNullOrWhiteSpace(func.Nome) ? "Operador" : func.Nome;
+        Email = func.Email;
+        Perfil = func.Perfil;
+        Permissoes = func.Permissoes;
+        Suspenso = func.Suspenso;
+        AjustesApp.Operador = Nome;
+        SessaoAlterada?.Invoke();
+    }
+
+    public static void AplicarCliente(ClienteMobile cli, string emailOuTel)
+    {
+        FuncionarioId = null;
+        ClienteLogado = cli;
+        Nome = cli.Nome;
+        Email = emailOuTel;
+        Perfil = PerfilApp.Cliente;
+        Permissoes = PermissaoApp.Nenhuma;
+        Suspenso = false;
+        SessaoAlterada?.Invoke();
+    }
+
+    public static void AplicarDonoPadrao(string email)
+    {
+        FuncionarioId = null;
+        ClienteLogado = null;
+        Nome = string.IsNullOrWhiteSpace(AjustesApp.Operador) || AjustesApp.Operador == "Celular" ? "Lucas" : AjustesApp.Operador;
+        Email = email;
+        Perfil = PerfilApp.Administrador;
+        Permissoes = PermissoesAppHelper.Todas;
+        Suspenso = false;
+        SessaoAlterada?.Invoke();
+    }
+
+    public static void Limpar()
+    {
+        FuncionarioId = null;
+        ClienteLogado = null;
+        Email = "";
+        Perfil = PerfilApp.Administrador;
+        Permissoes = PermissoesAppHelper.Todas;
+        Suspenso = false;
+        SessaoAlterada?.Invoke();
+    }
+}
