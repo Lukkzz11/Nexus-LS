@@ -267,6 +267,18 @@ public sealed class ContainerDeServicos
             }, EnvioErpAuto, ImportacaoErpAuto);
         _ = Task.Run(async () =>
         {
+            // PC que já estava conectado antes desta versão: liga o envio agora (só com o login ainda válido).
+            try
+            {
+                var c = ErpConfig.Carregar();
+                if (c.EstaCompleta && !c.GravacaoAtivada && !c.EnvioDesligado && await ContaErp.RestaurarAsync() && c.LigarEnvioAoConectar())
+                {
+                    ErpConfig.Salvar(c);
+                    RegistroDeLog.Info("Envio à nuvem ligado neste computador (já estava conectado).");
+                }
+            }
+            catch (Exception erro) { RegistroDeLog.Falha("ligar o envio deste computador", erro); }
+
             using var relogio = new PeriodicTimer(TimeSpan.FromSeconds(30));
             while (await relogio.WaitForNextTickAsync())
             {

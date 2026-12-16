@@ -48,6 +48,25 @@ public class ConfiguracaoErp
     public bool BuscarSozinho { get; set; }
     public DateTime? ModoTesteDesde { get; set; }
 
+    /// <summary>Verdadeiro só quando alguém desmarcou de propósito o envio neste PC.</summary>
+    public bool EnvioDesligado { get; set; }
+
+    /// <summary>Data de partida de um PC que passa a enviar sozinho: as vendas feitas de 16/12/2026 em diante sobem, mesmo as de antes de ligar.</summary>
+    public static readonly DateTime InicioDoEnvioAutomatico = new(2026, 12, 16);
+
+    /// <summary>
+    /// PC conectado (login feito) envia e recebe sem precisar marcar nada. Antes o "Conectar" só fazia o login: o PC aparecia
+    /// conectado e as vendas ficavam paradas nele. Devolve verdadeiro se ligou agora. Não mexe no modo teste.
+    /// </summary>
+    public bool LigarEnvioAoConectar()
+    {
+        if (GravacaoAtivada || EnvioDesligado || !EstaCompleta) return false;
+        GravacaoAtivada = true;
+        ReceberDoErp = true;
+        EnviarAPartirDe ??= InicioDoEnvioAutomatico;
+        return true;
+    }
+
     /// <summary>Períodos (hora local) em que o modo teste esteve ligado: vendas, clientes e ajustes desse período não vão ao ERP.</summary>
     public List<IntervaloDeTeste> IntervalosDeTeste { get; set; } = new();
 

@@ -600,6 +600,8 @@ public sealed class ConexaoBancoWindow : Window
         var quer = _erpGravar.IsChecked == true;
         // Com "histórico" marcado, tudo o que já existe aqui sobe (sem data de início). Sem ele, só o que for feito daqui para frente.
         if (quer) atual.EnviarAPartirDe = _erpHistorico.IsChecked == true ? null : (atual.EnviarAPartirDe ?? agora);
+        if (quer) atual.EnvioDesligado = false;
+        else if (atual.GravacaoAtivada) atual.EnvioDesligado = true; // estava enviando e a pessoa desmarcou
         atual.GravacaoAtivada = quer;
         atual.ReceberDoErp = _erpReceber.IsChecked == true;
         var teste = _erpTeste.IsChecked == true;
@@ -707,6 +709,7 @@ public sealed class ConexaoBancoWindow : Window
             SalvarErp(completarComPadrao: true);
             var sessao = await _contaErp.EntrarComGoogleAsync(null, _googleCts.Token);
             _erpEmail.Text = sessao.Email;
+            LigarEnvioDesteComputador();
             _salvou = true; _sessaoCaida = false; AtualizarEstados();
             Mensagem(_erpAviso, "Conectado. Trazendo os dados...", erro: false);
             Activate();
@@ -724,6 +727,17 @@ public sealed class ConexaoBancoWindow : Window
         finally { _googleCts?.Dispose(); _googleCts = null; _googleTexto.Text = "Entrar com Google"; }
     }
 
+    /// <summary>Depois do login, liga o envio e o recebimento e marca as caixas (senão o próximo salvar desligaria de novo).</summary>
+    private void LigarEnvioDesteComputador()
+    {
+        if (_erp is null) return;
+        var c = _erp.Carregar();
+        if (!c.LigarEnvioAoConectar()) return;
+        _erp.Salvar(c);
+        _erpGravar.IsChecked = true;
+        _erpReceber.IsChecked = true;
+    }
+
     private async Task TestarAsync()
     {
         if (_contaErp is null) { Mensagem(_erpAviso, "O teste não está disponível aqui.", erro: true); return; }
@@ -734,6 +748,7 @@ public sealed class ConexaoBancoWindow : Window
             SalvarErp(completarComPadrao: true);
             var r = await _contaErp.TestarConexaoAsync(_erpEmail.Text, _erpSenha.Password);
             _erpSenha.Clear();
+            LigarEnvioDesteComputador();
             _salvou = true;
             AtualizarEstados();
             _sessaoCaida = false; AtualizarEstados();
