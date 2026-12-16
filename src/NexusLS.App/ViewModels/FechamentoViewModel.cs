@@ -388,6 +388,7 @@ public partial class FechamentoViewModel : ViewModelBase
             : $"Caixa nº {id} conferido com diferença de {Dinheiro.Formatar(f.DiferencaTotalCentavos)} (versão {f.Versao}).";
         MostrarSucesso(fechado);
         EnvioEmAndamento = EnviarNuvemAsync(fechado);
+        Views.SincronizarNuvem.EnviarAgora(); // o PC costuma ser desligado logo depois: manda já para a nuvem
         CaixaFechado?.Invoke();
     });
 
@@ -441,6 +442,7 @@ public partial class FechamentoViewModel : ViewModelBase
             : $"Caixa nº {id} fechado com diferença de {Dinheiro.Formatar(f.DiferencaTotalCentavos)}.";
         MostrarSucesso(fechado);
         EnvioEmAndamento = EnviarNuvemAsync(fechado);
+        Views.SincronizarNuvem.EnviarAgora(); // o PC costuma ser desligado logo depois: manda já para a nuvem
         CaixaFechado?.Invoke();
     });
 

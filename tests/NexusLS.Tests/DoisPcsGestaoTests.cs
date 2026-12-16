@@ -1,0 +1,61 @@
+using Microsoft.EntityFrameworkCore;
+using NexusLS.Core.Importacao.Erp;
+using NexusLS.Core.Models;
+using NexusLS.Tests.Infra;
+
+namespace NexusLS.Tests;
+
+public class DoisPcsGestaoTests
+{
+    private static ConfiguracaoErp Config() => new() { ProjectId = "projeto-teste", ApiKey = "x", EmpresaId = FirestoreSimulado.EmpresaSim, GravacaoAtivada = true };
+
+    [Fact]
+    public async Task Caixa_financeiro_pedido_e_fabrica_chegam_no_outro_pc_sem_repetir()
+    {
+        var nuvem = new FirestoreSimulado();
+        using var loja = new BancoDeTeste();
+        using var casa = new BancoDeTeste();
+        var agora = DateTime.Now;
+
+        await using (var db = loja.CriarContexto())
+        {
+            var turno = new TurnoCaixa { DataAbertura = agora.AddHours(-8), TrocoInicialCentavos = 5000, Operador = "Ana", DataFechamento = agora };
+            var aberto = new TurnoCaixa { DataAbertura = agora, Operador = "Ana" };
+            db.TurnosCaixa.AddRange(turno, aberto);
+            await db.SaveChangesAsync();
+            db.Set<FechamentoCaixa>().Add(new FechamentoCaixa { TurnoId = turno.Id, DataHora = agora, EsperadoDinheiroCentavos = 8000, ConferidoDinheiroCentavos = 7900 });
+            db.MovimentosCaixa.Add(new MovimentoCaixa { TurnoId = turno.Id, DataHora = agora, Tipo = TipoMovimentoCaixa.Sangria, ValorCentavos = 1000, Descricao = "banco" });
+            db.Lancamentos.Add(new Lancamento { Tipo = TipoLancamento.Despesa, Descricao = "Energia", ValorCentavos = 20000, Vencimento = agora.Date, CriadoEm = agora });
+            db.Pedidos.Add(new Pedido { Numero = "P1", ClienteNome = "João", Origem = OrigemPedido.WhatsApp, TotalCentavos = 9000, CriadoEm = agora, AtualizadoEm = agora,
+                Itens = { new ItemPedido { Nome = "Camisa", Tamanho = "M", Quantidade = 2, PrecoUnitarioCentavos = 4500 } } });
+            db.MateriasPrimas.Add(new MateriaPrima { Nome = "Malha", Unidade = "kg", EstoqueAtual = 12.5m, CustoUnitarioCentavos = 3000 });
+            db.OrdensProducao.Add(new OrdemProducao { Codigo = "OP1", Modelo = "Regata", CriadoEm = agora, Grade = { new OrdemProducaoGrade { Tamanho = "G", Quantidade = 30 } } });
+            db.PerdasProducao.Add(new PerdaProducao { DataHora = agora, MaterialNome = "Malha", Quantidade = 1, Unidade = "kg", Motivo = MotivoPerda.FalhaNoCorte });
+            await db.SaveChangesAsync();
+        }
+
+        var envio = await new EnviadorErp(loja.Fabrica, Config(), nuvem).EnviarAsync();
+        Assert.Empty(envio.Falhas);
+        Assert.Equal(7, envio.Outros);
+        Assert.Equal(0, (await new EnviadorErp(loja.Fabrica, Config(), nuvem).EnviarAsync()).Outros); // nada mudou: nada sobe
+
+        for (var vez = 0; vez < 2; vez++)
+            await new ImportadorErp(casa.Fabrica, nuvem).ImportarAsync();
+        await new ImportadorErp(loja.Fabrica, nuvem).ImportarAsync(); // a loja não duplica o que ela mesma mandou
+
+        foreach (var banco in new[] { casa, loja })
+        {
+            await using var db = banco.CriarContexto();
+            Assert.Equal(banco == casa ? 1 : 2, await db.TurnosCaixa.CountAsync()); // caixa aberto não vai
+            Assert.Equal(1, await db.Set<FechamentoCaixa>().CountAsync());
+            Assert.Equal(1, await db.MovimentosCaixa.CountAsync());
+            Assert.Equal(20000, (await db.Lancamentos.SingleAsync()).ValorCentavos);
+            Assert.Equal(9000, (await db.Pedidos.SingleAsync()).TotalCentavos);
+            Assert.Equal(12.5m, (await db.MateriasPrimas.SingleAsync()).EstoqueAtual);
+            Assert.Equal(30, (await db.OrdensProducao.Include(o => o.Grade).SingleAsync()).TotalPlanejado);
+            Assert.Equal(1, await db.PerdasProducao.CountAsync());
+        }
+
+        Assert.Equal(0, (await new EnviadorErp(casa.Fabrica, Config(), nuvem).EnviarAsync()).Outros); // o que veio não volta
+    }
+}

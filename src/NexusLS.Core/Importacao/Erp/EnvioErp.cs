@@ -143,11 +143,12 @@ public sealed class FirestoreErpDestino : IDestinoErp
 }
 
 /// <summary>O que um envio ao ERP fez.</summary>
-public sealed record ResultadoEnvioErp(int Vendas, int Clientes, int Produtos, int JaExistiam, IReadOnlyList<string> Falhas, int Cancelamentos = 0)
+public sealed record ResultadoEnvioErp(int Vendas, int Clientes, int Produtos, int JaExistiam, IReadOnlyList<string> Falhas, int Cancelamentos = 0, int Outros = 0)
 {
     public string Resumo =>
         $"Enviado: {Vendas} venda(s), {Clientes} cliente(s), {Produtos} produto(s)."
         + (Cancelamentos > 0 ? $" {Cancelamentos} cancelamento(s)." : (Vendas + Clientes + Produtos == 0 && Falhas.Count == 0 ? " Nada de novo para enviar." : ""))
+        + (Outros > 0 ? $" {Outros} registro(s) de caixa, pedidos, financeiro e fábrica." : "")
         + (JaExistiam > 0 ? $" {JaExistiam} já estavam lá." : "")
         + (Falhas.Count > 0 ? $" {Falhas.Count} falha(s): {Falhas[0]}" : "");
 }
@@ -159,7 +160,7 @@ public sealed record ResultadoEnvioErp(int Vendas, int Clientes, int Produtos, i
 /// tem só têm os campos da máscara atualizados (nunca estoque, fotos, descrição nem cores do ERP).
 /// O que já foi enviado fica anotado (<c>enviado_*</c> em ImportacaoErp), então repetir o envio não duplica nada.
 /// </summary>
-public sealed class EnviadorErp
+public sealed partial class EnviadorErp
 {
     private const string EnvVendas = "enviado_vendas", EnvClientes = "enviado_clientes", EnvProdutos = "enviado_produtos", EnvMov = "enviado_movimentos", EnvCancel = "enviado_cancelamentos";
 
@@ -279,7 +280,10 @@ public sealed class EnviadorErp
         // ---- 4) Cancelamentos: venda que já está na nuvem e foi cancelada aqui (o cancelamento vindo da nuvem já vem anotado) ----
         cancelamentos = await EnviarCancelamentosAsync(db, enviados, idErp, produtosPorId, empresa, agora, IdDe, falhas, ct);
         await db.SaveChangesAsync(ct);
-        return new ResultadoEnvioErp(vendas, clientes, produtos, ja, falhas, cancelamentos);
+
+        // ---- 5) Caixa, financeiro, pedidos e fábrica ----
+        var outros = await EnviarGestaoAsync(db, empresa, agora, falhas, ct);
+        return new ResultadoEnvioErp(vendas, clientes, produtos, ja, falhas, cancelamentos, outros);
     }
 
     /// <summary>

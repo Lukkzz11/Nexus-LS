@@ -66,7 +66,7 @@ public sealed class SincronizadorNuvem
                 {
                     var r = await enviador.EnviarAsync(ct);
                     _envio.Registrar(r.Resumo, r.Falhas.Count > 0);
-                    enviados = r.Vendas + r.Clientes + r.Produtos + r.Cancelamentos;
+                    enviados = r.Vendas + r.Clientes + r.Produtos + r.Cancelamentos + r.Outros;
                     partes.Add(r.Falhas.Count > 0 ? $"envio com problema: {r.Falhas[0]}" : enviados == 0 ? "nada de novo para enviar" : $"{enviados} enviado(s)");
                     falhou |= r.Falhas.Count > 0;
                 }

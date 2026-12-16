@@ -171,6 +171,8 @@ public sealed class ImportadorErp
             ligacoes.TryGetValue(doc.Id, out var ligacao);
             var hash = Hash(doc.Campos);
             if (ligacao is not null && ligacao.Hash == hash) { resumo.SemMudanca++; continue; }
+            // O que este PC mesmo enviou (caixa, financeiro, pedidos, fábrica) não entra de novo como se fosse de outro.
+            if (ligacao is null && EnviadorErp.ColecoesDeGestao.Contains(colecao) && await GuidEnviadoAsync(db, colecao, doc.Id) is not null) { resumo.SemMudanca++; continue; }
 
             bool? novo;
             try { novo = await aplicar(db, doc, ligacao, r); }
@@ -351,6 +353,20 @@ public sealed class ImportadorErp
         t.TrocoInicialCentavos = Centavos(c, "trocoInicial");
         t.Operador = Texto(c, "operador");
         t.DataFechamento = Texto(c, "status") == "aberto" ? null : DataLocal(c, "fechadoEm");
+
+        // A conferência do fechamento (vem de outro Nexus): entra uma vez.
+        if (c["conferencia"] is JsonObject f && t.DataFechamento is { } fechado)
+        {
+            await db.SaveChangesAsync(); // precisa do Id do turno
+            if (!await db.Set<FechamentoCaixa>().AnyAsync(x => x.TurnoId == t.Id))
+                db.Set<FechamentoCaixa>().Add(new FechamentoCaixa
+                {
+                    TurnoId = t.Id, DataHora = DataLocal(f, "quando") ?? fechado, Operador = Texto(f, "operador"), Observacao = Texto(f, "observacao"),
+                    EsperadoDinheiroCentavos = Centavos(f, "esperadoDinheiro"), ConferidoDinheiroCentavos = Centavos(f, "conferidoDinheiro"),
+                    EsperadoCartaoCentavos = Centavos(f, "esperadoCartao"), ConferidoCartaoCentavos = Centavos(f, "conferidoCartao"),
+                    EsperadoPixCentavos = Centavos(f, "esperadoPix"), ConferidoPixCentavos = Centavos(f, "conferidoPix")
+                });
+        }
 
         UltimoGuid = t.Guid;
         return novo;
@@ -713,7 +729,9 @@ public sealed class ImportadorErp
         l.Contraparte = Texto(c, "fornecedorOuCliente");
         l.ValorCentavos = valor;
         l.Vencimento = dia.Date;
-        l.PagoEm = status is "pendente" ? null : dia.Date;
+        l.PagoEm = status is "pendente" ? null
+            : Texto(c, "pagoEm") is { } pg && DateTime.TryParse(pg, CultureInfo.InvariantCulture, DateTimeStyles.None, out var dp) ? dp : dia.Date;
+        if (c["classificacao"] is not null) l.Classificacao = (ClassificacaoLancamento)(int)Numero(c["classificacao"]);
         l.FormaPagamento = Texto(c, "formaPagamento")?.ToLowerInvariant() switch
         {
             "dinheiro" => FormaPagamento.Dinheiro,
@@ -815,7 +833,7 @@ public sealed class ImportadorErp
         var c = doc.Campos;
         var perda = ligacao is null ? null : await db.PerdasProducao.FirstOrDefaultAsync(x => x.Guid == ligacao.EntidadeGuid);
         var novo = perda is null;
-        if (novo) { perda = new PerdaProducao { DataHora = DataLocal(c, "criadoEm") ?? _agora().ToLocalTime() }; db.PerdasProducao.Add(perda); }
+        if (novo) { perda = new PerdaProducao { DataHora = DataLocal(c, "dataHora") ?? DataLocal(c, "criadoEm") ?? _agora().ToLocalTime() }; db.PerdasProducao.Add(perda); }
 
         var codigo = Texto(c, "opCodigo");
         var material = Texto(c, "materialNome") ?? "Material";
