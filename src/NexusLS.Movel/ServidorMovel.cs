@@ -10,6 +10,7 @@ using Microsoft.Extensions.Logging;
 using NexusLS.Core.Atualizacao;
 using NexusLS.Core.Data;
 using NexusLS.Core.Diagnostico;
+using NexusLS.Core.Documentos;
 using NexusLS.Core.Services;
 
 namespace NexusLS.Movel;
@@ -49,6 +50,7 @@ public static class ServidorMovel
         builder.Services.AddSingleton(new InicioService(fabrica));
         builder.Services.AddSingleton(new AutenticacaoMovel(pin));
         builder.Services.AddSingleton(new ContagemMovel(fabrica, pastaDosDados));
+        builder.Services.AddSingleton(new ArmazemDocumentosCelular(pastaDosDados is null ? null : Path.Combine(pastaDosDados, "documentos-celular")));
 
         var app = builder.Build();
 
@@ -179,6 +181,7 @@ public static class ServidorMovel
         VendasMovel.Mapear(app);
         PainelDonoMovel.Mapear(app);
         ContagemMovel.Mapear(app);
+        DocumentosMovel.Mapear(app);
 
         app.MapGet("/api/foto/{id:int}", async (int id, ProdutoService produtos) =>
         {

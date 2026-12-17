@@ -1,0 +1,154 @@
+<UserControl x:Class="NexusLS.App.Views.DocumentosCelularView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+             Foreground="{DynamicResource CorTexto}"
+             Loaded="AoCarregar" Unloaded="AoDescarregar">
+
+    <UserControl.Resources>
+        <!-- Linha escolhida: fundo de seleção do tema e barra azul à esquerda, texto continua legível. -->
+        <Style x:Key="LinhaDocumento" TargetType="ListBoxItem">
+            <Setter Property="Foreground" Value="{DynamicResource CorTexto}" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="3,0,0,0" />
+            <Setter Property="BorderBrush" Value="Transparent" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ListBoxItem">
+                        <Border x:Name="Fundo" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}" Padding="8,2">
+                            <ContentPresenter />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Fundo" Property="Background" Value="{DynamicResource CorSelecao}" />
+                            </Trigger>
+                            <Trigger Property="IsSelected" Value="True">
+                                <Setter TargetName="Fundo" Property="Background" Value="{DynamicResource CorSelecao}" />
+                                <Setter TargetName="Fundo" Property="BorderBrush" Value="{DynamicResource CorPrimaria}" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </UserControl.Resources>
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <StackPanel Margin="0,0,0,12">
+            <StackPanel Orientation="Horizontal">
+                <TextBlock Text="Documentos do celular" Style="{StaticResource TituloTela}" VerticalAlignment="Center" />
+                <TextBlock Text="{Binding Resumo}" Foreground="{DynamicResource CorTextoSuave}" FontSize="13.5"
+                           VerticalAlignment="Center" Margin="12,4,0,0" />
+            </StackPanel>
+            <TextBlock Foreground="{DynamicResource CorTextoSuave}" FontSize="13" Margin="0,3,0,0" TextWrapping="Wrap"
+                       Text="Folhas escaneadas pelo Nexus Mobile. Cada uma vira um PDF com o texto lido, e você busca por qualquer palavra." />
+        </StackPanel>
+
+        <WrapPanel Grid.Row="1" Margin="0,0,0,10">
+            <Grid Width="320" Margin="0,0,10,4">
+                <TextBox x:Name="CampoBusca" Text="{Binding Busca, UpdateSourceTrigger=PropertyChanged}" Padding="30,0,10,0"
+                         AutomationProperties.Name="Buscar documento" ToolTip="Busca no nome e no texto lido da folha" />
+                <ui:SymbolIcon Symbol="Search16" FontSize="14" Foreground="{DynamicResource CorTextoSuave}"
+                               HorizontalAlignment="Left" Margin="9,0,0,0" VerticalAlignment="Center" IsHitTestVisible="False" />
+                <TextBlock Text="Buscar no nome ou no texto" Foreground="{DynamicResource CorTextoSuave}" FontSize="12"
+                           Margin="30,0,8,0" VerticalAlignment="Center" IsHitTestVisible="False"
+                           Visibility="{Binding Text, ElementName=CampoBusca, Converter={StaticResource TextoVis}, ConverterParameter=vazio}" />
+            </Grid>
+            <Button Content="Atualizar" Style="{StaticResource BotaoSecundario}" Command="{Binding AtualizarCommand}" Margin="0,0,8,4" />
+            <Button Content="Abrir o Nexus Móvel" Style="{StaticResource BotaoSecundario}" Command="{Binding AbrirNexusMovelCommand}" Margin="0,0,8,4"
+                    ToolTip="É o Nexus Móvel aberto neste computador que recebe os documentos do celular" />
+        </WrapPanel>
+
+        <Grid Grid.Row="2">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" MinWidth="280" />
+                <ColumnDefinition Width="14" />
+                <ColumnDefinition Width="1.4*" MinWidth="320" />
+            </Grid.ColumnDefinitions>
+
+            <Border Style="{StaticResource Painel}" Padding="0">
+                <Grid>
+                    <ListBox ItemsSource="{Binding Linhas}" SelectedItem="{Binding Selecionada}" BorderThickness="0" Background="Transparent" ItemContainerStyle="{StaticResource LinhaDocumento}"
+                             AutomationProperties.Name="Lista de documentos do celular"
+                             Visibility="{Binding ListaVazia, Converter={StaticResource BoolInverso}}">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate>
+                                <StackPanel Margin="6,6">
+                                    <TextBlock Text="{Binding Titulo}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Text="{Binding Detalhe}" FontSize="12" Foreground="{DynamicResource CorTextoSuave}" />
+                                </StackPanel>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                    <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Margin="22,30"
+                                Visibility="{Binding ListaVazia, Converter={StaticResource BoolVis}}">
+                        <TextBlock Text="Nenhum documento ainda." FontWeight="SemiBold" HorizontalAlignment="Center" />
+                        <TextBlock TextWrapping="Wrap" TextAlignment="Center" Margin="0,8,0,0" Foreground="{DynamicResource CorTextoSuave}"
+                                   Text="1) Abra o Nexus Móvel neste computador.&#x0a;2) No celular, no mesmo Wi-Fi: Docs › Escanear documento.&#x0a;3) Aponte a câmera, confira e toque em Enviar." />
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <Border Grid.Column="2" Style="{StaticResource Painel}" Padding="16"
+                    Visibility="{Binding TemSelecao, Converter={StaticResource BoolVis}}">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+
+                    <StackPanel>
+                        <TextBlock Text="Nome" Foreground="{DynamicResource CorTextoSuave}" FontSize="12" />
+                        <TextBox Text="{Binding TituloEdit, UpdateSourceTrigger=PropertyChanged}" Margin="0,3,0,10" AutomationProperties.Name="Nome do documento" />
+                        <Grid Margin="0,0,0,10">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="200" />
+                                <ColumnDefinition Width="10" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel>
+                                <TextBlock Text="Tipo" Foreground="{DynamicResource CorTextoSuave}" FontSize="12" />
+                                <ComboBox ItemsSource="{Binding Tipos}" SelectedItem="{Binding TipoEdit}" Margin="0,3,0,0" AutomationProperties.Name="Tipo do documento" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="2">
+                                <TextBlock Text="Observação" Foreground="{DynamicResource CorTextoSuave}" FontSize="12" />
+                                <TextBox Text="{Binding ObservacaoEdit, UpdateSourceTrigger=PropertyChanged}" Margin="0,3,0,0" AutomationProperties.Name="Observação" />
+                            </StackPanel>
+                        </Grid>
+                    </StackPanel>
+
+                    <WrapPanel Grid.Row="1" Margin="0,0,0,10">
+                        <Button Content="Abrir PDF" Style="{StaticResource BotaoPrimario}" Command="{Binding AbrirPdfCommand}" Margin="0,0,8,4" />
+                        <Button Content="Salvar alterações" Style="{StaticResource BotaoSecundario}" Command="{Binding SalvarCommand}" Margin="0,0,8,4" />
+                        <Button Content="Copiar texto" Style="{StaticResource BotaoSecundario}" Command="{Binding CopiarTextoCommand}" Margin="0,0,8,4" />
+                        <Button Content="Mostrar na pasta" Style="{StaticResource BotaoSecundario}" Command="{Binding MostrarNaPastaCommand}" Margin="0,0,8,4" />
+                        <Button Content="Apagar" Style="{StaticResource BotaoSecundario}" Command="{Binding ExcluirCommand}" Margin="0,0,8,4" />
+                    </WrapPanel>
+
+                    <Grid Grid.Row="2">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="*" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+                        <TextBlock Text="Texto lido da folha" Foreground="{DynamicResource CorTextoSuave}" FontSize="12" />
+                        <TextBox Grid.Row="1" Text="{Binding TextoLido, Mode=OneWay}" IsReadOnly="True" TextWrapping="Wrap" AcceptsReturn="True"
+                                 VerticalScrollBarVisibility="Auto" Margin="0,3,0,0" VerticalContentAlignment="Top"
+                                 AutomationProperties.Name="Texto lido do documento" />
+                        <TextBlock Grid.Row="2" Text="{Binding Mensagem}" Style="{StaticResource TextoMensagem}" Margin="0,8,0,0"
+                                   Visibility="{Binding Mensagem, Converter={StaticResource TextoVis}}" />
+                    </Grid>
+                </Grid>
+            </Border>
+        </Grid>
+    </Grid>
+</UserControl>

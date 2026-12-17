@@ -212,7 +212,7 @@ public sealed class HubHostPage : ContentPage
             AbrirDetalhesProdutoAsync,
             LerCodigoBarrasParaEstoqueAsync,
             () => _ = Navigation.PushModalAsync(new ContagemEstoquePage())) { IsVisible = false };
-        _docsView = new DocsView(EnviarRelatorioAsync, MostrarToast) { IsVisible = false };
+        _docsView = new DocsView(EnviarRelatorioAsync, MostrarToast, () => _ = Navigation.PushModalAsync(new EscanearDocumentoPage())) { IsVisible = false };
         _ajustesView = new AjustesView(
             AbrirConectarErpAsync,
             SincronizarManualAsync,

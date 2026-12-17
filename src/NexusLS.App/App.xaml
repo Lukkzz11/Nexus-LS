@@ -123,6 +123,9 @@
     <DataTemplate DataType="{x:Type vm:ChequesEmitidosViewModel}">
         <views:ChequesEmitidosView />
     </DataTemplate>
+    <DataTemplate DataType="{x:Type vm:DocumentosCelularViewModel}">
+        <views:DocumentosCelularView />
+    </DataTemplate>
     <DataTemplate DataType="{x:Type vm:AtividadesViewModel}">
         <views:AtividadesView />
     </DataTemplate>

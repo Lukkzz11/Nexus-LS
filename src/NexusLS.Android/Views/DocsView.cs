@@ -23,7 +23,7 @@ public sealed class DocsView : ContentView
     private readonly VerticalStackLayout _grupoEstoqueCorpo;
     private readonly VerticalStackLayout _grupoPessoasCorpo;
 
-    public DocsView(Func<RelatorioMobile, Task> aoCompartilharRelatorio, Action<string> mostrarToast)
+    public DocsView(Func<RelatorioMobile, Task> aoCompartilharRelatorio, Action<string> mostrarToast, Action? aoEscanear = null)
     {
         _aoCompartilharRelatorio = aoCompartilharRelatorio;
         _mostrarToast = mostrarToast;
@@ -98,6 +98,20 @@ public sealed class DocsView : ContentView
             catch { _mostrarToast("Não foi possível abrir a Central de Documentos."); }
         };
 
+        // 0. Escanear documento com a câmera: vira PDF com o texto lido e vai para o computador da loja.
+        var btnEscanear = new Button
+        {
+            Text = "Escanear documento",
+            BackgroundColor = TemaNexus.Prim,
+            TextColor = Colors.White,
+            CornerRadius = 12,
+            FontSize = 15,
+            FontAttributes = FontAttributes.Bold,
+            HeightRequest = 52,
+            IsVisible = aoEscanear is not null
+        };
+        btnEscanear.Clicked += (_, _) => aoEscanear?.Invoke();
+
         Content = new ScrollView
         {
             Content = new VerticalStackLayout
@@ -108,6 +122,7 @@ public sealed class DocsView : ContentView
                 {
                     new Label { Text = "Documentos e PDFs", FontSize = 21, FontAttributes = FontAttributes.Bold, TextColor = TemaNexus.Texto },
                     new Label { Text = "Toque em qualquer cartão para ver os detalhes e compartilhar o PDF oficial.", FontSize = 12.5, TextColor = TemaNexus.Leve, Margin = new Thickness(0, -6, 0, 4) },
+                    btnEscanear,
                     cardPeriodo,
                     cardHoje,
                     cardEstoque,

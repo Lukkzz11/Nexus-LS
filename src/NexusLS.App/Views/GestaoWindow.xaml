@@ -143,6 +143,12 @@
                                 <TextBlock Text="Funcionários" VerticalAlignment="Center" />
                             </StackPanel>
                         </Button>
+                        <Button Tag="DocumentosCelular" Visibility="{Binding VerDocumentosCelular, Converter={StaticResource BoolVis}}" AutomationProperties.Name="Documentos do celular" ToolTip="Folhas escaneadas pelo Nexus Mobile" Style="{StaticResource ItemDoMenu}" Command="{Binding IrParaDocumentosCelularCommand}">
+                            <StackPanel Orientation="Horizontal">
+                                <ui:SymbolIcon Symbol="DocumentPdf24" Style="{StaticResource IconeDoMenu}" />
+                                <TextBlock Text="Documentos do celular" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Button>
                         <Button Tag="Atividades" Visibility="{Binding VerConfiguracoes, Converter={StaticResource BoolVis}}" AutomationProperties.Name="Atividades" Style="{StaticResource ItemDoMenu}" Command="{Binding IrParaAtividadesCommand}">
                             <StackPanel Orientation="Horizontal">
                                 <ui:SymbolIcon Symbol="History24" Style="{StaticResource IconeDoMenu}" />

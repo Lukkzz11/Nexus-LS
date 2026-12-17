@@ -110,7 +110,7 @@ public sealed class GestaoJanelaTests : IDisposable
             "Secretaria", "Agenda", "Clientes", "WhatsApp",
             "Financeiro",
             "EstoqueDaLoja", "Compras", "Fornecedores", "CalculadoraPrecos",
-            "Relatorios", "Funcionarios", "Atividades",
+            "Relatorios", "Funcionarios", "DocumentosCelular", "Atividades",
             "GestaoEmpresa", "AbrirNexusCatalogo", "Configuracoes"
         }, tags);
         Assert.Equal("ok", botaoFechar);
