@@ -23,8 +23,9 @@ public sealed class DocumentoJaExisteNoErpException : Exception
 /// <summary>Atualizar um documento que não existe na nuvem (o Firestore responde 404). Não é projeto errado nem para o envio todo.</summary>
 public sealed class DocumentoNaoExisteNoErpException : FalhaDestinoException
 {
+    public string Caminho { get; }
     public DocumentoNaoExisteNoErpException(string caminho)
-        : base($"o documento {caminho} não existe na nuvem", GravidadeFalha.DadosRecusados) { }
+        : base($"o documento {caminho} não existe na nuvem", GravidadeFalha.DadosRecusados) => Caminho = caminho;
 }
 
 /// <summary>
@@ -103,9 +104,14 @@ public sealed class FirestoreErpDestino : IDestinoErp
                 if (resposta.StatusCode == HttpStatusCode.Conflict || texto.Contains("ALREADY_EXISTS", StringComparison.Ordinal))
                     throw new DocumentoJaExisteNoErpException(documentos[0].Caminho);
                 // 404 com "No document to update" não é projeto errado: é atualizar um documento que não existe na nuvem.
-                if (resposta.StatusCode == HttpStatusCode.NotFound && texto.Contains("No document to update", StringComparison.OrdinalIgnoreCase))
+                // (o projeto está certo: o commit só chega aqui depois do login e da leitura, que funcionam)
+                if (resposta.StatusCode == HttpStatusCode.NotFound
+                    && !(texto.Contains("database", StringComparison.OrdinalIgnoreCase) && texto.Contains("does not exist", StringComparison.OrdinalIgnoreCase)))
                 {
-                    var achado = System.Text.RegularExpressions.Regex.Match(texto, @"documents/([^\s""',}]+)");
+                    var achado = System.Text.RegularExpressions.Regex.Match(texto, @"documents/([^\s""',}\\]+/[^\s""',}\\]+)");
+                    var detalhe = "";
+                    try { detalhe = System.Text.Json.Nodes.JsonNode.Parse(texto)?["error"]?["message"]?.GetValue<string>() ?? ""; } catch (System.Text.Json.JsonException) { }
+                    NexusLS.Core.Diagnostico.RegistroDeLog.Aviso("ERP 404 ao gravar: " + (detalhe.Length > 0 ? detalhe : texto.Length > 300 ? texto[..300] : texto));
                     throw new DocumentoNaoExisteNoErpException(achado.Success ? achado.Groups[1].Value : documentos[0].Caminho);
                 }
                 throw FirestoreRestDestino.TraduzirErro(resposta.StatusCode, texto);
@@ -276,7 +282,33 @@ public sealed partial class EnviadorErp
             var docs = MontarVendaCompleta(empresa, v, produtosPorId, c => IdDe("clientes", c.Guid), g => IdDe("produtos", g), agora);
             try
             {
-                await _gravador.GravarAsync(docs, ct);
+                for (var rodada = 0; ; rodada++)
+                {
+                    try { await _gravador.GravarAsync(docs, ct); break; }
+                    catch (DocumentoNaoExisteNoErpException falta) when (rodada < 6)
+                    {
+                        // um produto (ou cliente) que esta venda usa sumiu da nuvem: cria de novo e repete a venda
+                        var partes = falta.Caminho.Split('/');
+                        var recriou = false;
+                        if (partes.Length == 2 && partes[0] == "produtos")
+                        {
+                            var p = await db.Produtos.AsNoTracking().Include(x => x.Tamanhos).ToListAsync(ct);
+                            var prod = p.FirstOrDefault(x => string.Equals(IdDe("produtos", x.Guid), partes[1], StringComparison.OrdinalIgnoreCase));
+                            if (prod is not null)
+                            {
+                                var tam = prod.Tamanhos.Select(t => new ProdutoTamanho { Tamanho = t.Tamanho, Estoque = t.Estoque + (aBaixar.TryGetValue((prod.Id, t.Tamanho), out var q3) ? q3 : 0) }).ToList();
+                                await _gravador.GravarAsync(new[] { MontadorErp.Produto(empresa, prod, tam, agora, partes[1], novo: true, incluirEstoque: true) }, ct);
+                                recriou = true;
+                            }
+                        }
+                        else if (partes.Length == 2 && partes[0] == "clientes")
+                        {
+                            var cli = (await db.Clientes.AsNoTracking().ToListAsync(ct)).FirstOrDefault(x => string.Equals(IdDe("clientes", x.Guid), partes[1], StringComparison.OrdinalIgnoreCase));
+                            if (cli is not null) { await _gravador.GravarAsync(new[] { MontadorErp.Cliente(empresa, cli, agora, partes[1], novo: true) }, ct); recriou = true; }
+                        }
+                        if (!recriou) throw;
+                    }
+                }
                 vendas++;
             }
             catch (DocumentoJaExisteNoErpException)
