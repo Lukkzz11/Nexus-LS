@@ -199,7 +199,18 @@ public sealed partial class EnviadorErp
         _agora = agora ?? (() => DateTime.UtcNow);
     }
 
+    // O envio automático (a cada 30 s) e o "Sincronizar" do usuário têm travas próprias e podiam rodar juntos: os dois
+    // anotavam a mesma venda e o banco recusava (UNIQUE em ImportacaoErp). Agora todo envio, de onde vier, entra numa fila só.
+    private static readonly SemaphoreSlim FilaDeEnvio = new(1, 1);
+
     public async Task<ResultadoEnvioErp> EnviarAsync(CancellationToken ct = default)
+    {
+        await FilaDeEnvio.WaitAsync(ct);
+        try { return await EnviarSemFilaAsync(ct); }
+        finally { FilaDeEnvio.Release(); }
+    }
+
+    private async Task<ResultadoEnvioErp> EnviarSemFilaAsync(CancellationToken ct)
     {
         if (!_config.GravacaoAtivada)
             throw new RegraDeNegocioException("A gravação no ERP está desligada. Marque \"Manter este PC e o ERP da loja sincronizados\" na Conexão com a nuvem.");

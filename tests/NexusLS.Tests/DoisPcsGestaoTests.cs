@@ -134,3 +134,19 @@ public class AnotacaoDuplicadaTests
         Assert.NotNull(r);
     }
 }
+
+public class EnvioSimultaneoTests
+{
+    [Fact]
+    public async Task Dois_envios_ao_mesmo_tempo_nao_estouram_a_regra_unica()
+    {
+        var nuvem = new FirestoreSimulado();
+        using var pc = new BancoDeTeste();
+        var cfg = new ConfiguracaoErp { ProjectId = "p", ApiKey = "x", EmpresaId = FirestoreSimulado.EmpresaSim, GravacaoAtivada = true };
+        var p = await new NexusLS.Core.Services.ProdutoService(pc.Fabrica).CadastrarAsync(new NexusLS.Core.Services.DadosProduto("Camisa", "111", 5000, 2000, 1, Referencia: "R1"), 5);
+        await new NexusLS.Core.Services.VendaService(pc.Fabrica).FinalizarAsync(new NexusLS.Core.Services.PedidoVenda(new[] { new NexusLS.Core.Services.ItemCarrinho(p.Id, 1, "Sem tamanho") }, 0, FormaPagamento.Pix));
+        var tarefas = Enumerable.Range(0, 4).Select(_ => Task.Run(() => new EnviadorErp(pc.Fabrica, cfg, nuvem).EnviarAsync())).ToArray();
+        var rs = await Task.WhenAll(tarefas);
+        Assert.Equal(1, rs.Sum(r => r.Vendas));
+    }
+}
