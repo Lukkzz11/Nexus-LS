@@ -106,3 +106,31 @@ public class DocumentoSumidoDaNuvemTests
         Assert.Contains(nuvem.Docs.Keys, k => k.Contains("/produtos/"));
     }
 }
+
+public class AnotacaoDuplicadaTests
+{
+    [Fact]
+    public async Task Dois_produtos_ligados_ao_mesmo_documento_da_nuvem_nao_derrubam_o_envio()
+    {
+        var nuvem = new FirestoreSimulado();
+        using var pc = new BancoDeTeste();
+        var cfg = new ConfiguracaoErp { ProjectId = "p", ApiKey = "x", EmpresaId = FirestoreSimulado.EmpresaSim, GravacaoAtivada = true };
+        var svc = new NexusLS.Core.Services.ProdutoService(pc.Fabrica);
+        var a = await svc.CadastrarAsync(new NexusLS.Core.Services.DadosProduto("Camisa A", "111", 5000, 2000, 1, Referencia: "RA"), 5);
+        var b = await svc.CadastrarAsync(new NexusLS.Core.Services.DadosProduto("Camisa B", "222", 5000, 2000, 1, Referencia: "RB"), 5);
+        await using (var db = pc.CriarContexto())
+        {
+            var ga = (await db.Produtos.SingleAsync(x => x.Id == a.Id)).Guid;
+            var gb = (await db.Produtos.SingleAsync(x => x.Id == b.Id)).Guid;
+            // os dois já estão ligados ao MESMO documento da nuvem
+            db.ImportacaoErp.Add(new ImportacaoErpItem { Colecao = "produtos", ErpId = "doc-unico", EntidadeGuid = ga, Hash = "x" });
+            db.ImportacaoErp.Add(new ImportacaoErpItem { Colecao = "enviado_produtos", ErpId = "doc-unico", EntidadeGuid = ga, Hash = "x" });
+            await db.SaveChangesAsync();
+            db.ImportacaoErp.Add(new ImportacaoErpItem { Colecao = "produtos", ErpId = "doc-unico-b", EntidadeGuid = gb, Hash = "x" });
+            await db.SaveChangesAsync();
+        }
+        // o segundo produto aponta para o mesmo id ao ser anotado: não pode estourar a regra única
+        var r = await new EnviadorErp(pc.Fabrica, cfg, nuvem).EnviarAsync();
+        Assert.NotNull(r);
+    }
+}

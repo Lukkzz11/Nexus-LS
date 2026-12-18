@@ -441,7 +441,10 @@ public sealed partial class EnviadorErp
 
     private static void Anotar(PdvDbContext db, List<ImportacaoErpItem> enviados, string colecao, Guid guid, string erpId, string hash, DateTime agora)
     {
-        var item = enviados.FirstOrDefault(e => e.Colecao == colecao && e.EntidadeGuid == guid);
+        // O banco só aceita uma anotação por (coleção, id na nuvem). Dois registros daqui ligados ao mesmo documento da nuvem
+        // (cadastro duplicado) dividem a mesma anotação em vez de derrubar o envio inteiro.
+        var item = enviados.FirstOrDefault(e => e.Colecao == colecao && e.EntidadeGuid == guid)
+                   ?? enviados.FirstOrDefault(e => e.Colecao == colecao && e.ErpId == erpId);
         if (item is null)
         {
             item = new ImportacaoErpItem { Colecao = colecao, ErpId = erpId, EntidadeGuid = guid };
