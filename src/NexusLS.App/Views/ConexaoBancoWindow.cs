@@ -129,7 +129,7 @@ public sealed class ConexaoBancoWindow : Window
                 Texto("A vitrine da loja na internet. Usa um projeto só dela, nunca o do Firebase."),
                 Rotulo("E-mail do login do catálogo"), _email,
                 Rotulo(f.SenhaProtegida is null ? "Senha" : "Senha (em branco mantém a salva)"), _senha),
-            Avancado("Avançado · dados do projeto", !f.EstaCompleta,
+            Avancado("Avançado · dados do projeto", true,
                 Rotulo("ID do projeto (ex.: minha-loja-1a2b3)"), _projeto,
                 Rotulo("Chave da API (Web API Key)"), _chave,
                 Rotulo("Bucket do Storage (opcional)"), _bucket));
@@ -139,7 +139,7 @@ public sealed class ConexaoBancoWindow : Window
                 Texto("Mostra um QR Code. No celular, toque em \"Ler QR do Nexus\" e pronto: ele já vem com o Firebase da loja. Para o celular entrar sozinho, sem digitar e-mail e senha, preencha o login na janela do QR."),
                 Texto("O celular lê as vendas, os produtos e os clientes do ERP. A venda feita no celular também vai para o ERP."),
                 _parearMobile),
-            Avancado("Avançado · nuvem própria das vendas (antiga, normalmente deixe vazio)", false,
+            Avancado("Avançado · nuvem própria das vendas (antiga, normalmente deixe vazio)", true,
                 Texto("Só preencha se a loja usar um projeto só das vendas do celular. Vazio desliga."),
                 Rotulo("Código da loja"), _opLoja,
                 Rotulo("ID do projeto"), _opProjeto,

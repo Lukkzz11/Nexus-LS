@@ -98,6 +98,15 @@ public partial class ConfiguracoesWindow : Window
         config.UsarSeguranca(servicos.Seguranca);
         config.SenhaBackups = servicos.SenhaDosBackups;
         config.UsarNuvem(servicos.NuvemLoja);
+        config.UsarBuscaDaNuvem(
+            () => servicos.ErpConfig.Carregar() is { Recebe: true, BuscarSozinho: true },
+            ligar =>
+            {
+                var c = servicos.ErpConfig.Carregar();
+                c.BuscarSozinho = ligar;
+                if (ligar) c.ReceberDoErp = true; // olhar a nuvem sozinho só faz sentido recebendo
+                servicos.ErpConfig.Salvar(c);
+            });
         config.UsarComissoes(servicos.Comissoes, servicos.Funcionarios);
         config.UsarEstoque(servicos.Estoque);
         config.UsarNotificacoes();

@@ -13,6 +13,31 @@ public partial class ConfiguracoesViewModel
 
     public bool TemNuvem => _nuvem is not null;
 
+    // ----- Receber da nuvem sozinho (a cada 1 minuto) -----
+    private Func<bool>? _lerBuscaSozinha;
+    private Action<bool>? _gravarBuscaSozinha;
+    private bool _carregandoBusca;
+
+    public bool TemBuscaDaNuvem => _lerBuscaSozinha is not null;
+
+    [ObservableProperty] private bool _buscarNuvemSozinho;
+
+    /// <summary>Liga a caixinha ao arquivo de conexão (erp.json): ler o valor atual e gravar na hora que mudar.</summary>
+    public void UsarBuscaDaNuvem(Func<bool> ler, Action<bool> gravar)
+    {
+        _lerBuscaSozinha = ler;
+        _gravarBuscaSozinha = gravar;
+        _carregandoBusca = true;
+        try { BuscarNuvemSozinho = ler(); }
+        finally { _carregandoBusca = false; }
+        OnPropertyChanged(nameof(TemBuscaDaNuvem));
+    }
+
+    partial void OnBuscarNuvemSozinhoChanged(bool value)
+    {
+        if (!_carregandoBusca) _gravarBuscaSozinha?.Invoke(value);
+    }
+
     [ObservableProperty] private bool _ocupadoPrecosNuvem;
     [ObservableProperty] private string _mensagemPrecosNuvem = "";
     [ObservableProperty] private bool _mensagemPrecosNuvemEhErro;
