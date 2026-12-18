@@ -52,7 +52,7 @@ public static class SincronizarNuvem
         catch (Exception erro) when (erro is not OutOfMemoryException)
         {
             RegistroDeLog.Falha("sincronizar com a nuvem", erro);
-            Avisos.Mostrar(TipoAviso.Erro, "Não consegui sincronizar: " + erro.Message, janela);
+            Avisos.Mostrar(TipoAviso.Erro, "Não consegui sincronizar: " + NexusLS.Core.Importacao.Erp.SincronizadorNuvem.MotivoReal(erro), janela);
         }
         finally { _rodando = false; }
     }

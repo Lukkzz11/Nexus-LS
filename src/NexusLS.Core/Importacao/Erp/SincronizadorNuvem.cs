@@ -76,6 +76,15 @@ public sealed class SincronizadorNuvem
                     partes.Add("não consegui enviar: " + ex.Message);
                     falhou = true;
                 }
+                catch (Exception ex) when (ex is Microsoft.EntityFrameworkCore.DbUpdateException or InvalidOperationException)
+                {
+                    // erro ao gravar no banco daqui: mostra o motivo de verdade (o texto padrão só manda "ver a exceção interna") e deixa o receber seguir
+                    var motivo = MotivoReal(ex);
+                    NexusLS.Core.Diagnostico.RegistroDeLog.Falha("enviar à nuvem (banco local)", ex);
+                    _envio.Registrar("Não consegui enviar: " + motivo, true);
+                    partes.Add("não consegui enviar (banco): " + motivo);
+                    falhou = true;
+                }
             }
             else if (enviar && cfg.ModoTeste) partes.Add("modo teste ligado: nada foi enviado");
 
@@ -108,6 +117,14 @@ public sealed class SincronizadorNuvem
                         partes.Add("não consegui buscar: " + ex.Message);
                         falhou = true;
                     }
+                    catch (Exception ex) when (ex is Microsoft.EntityFrameworkCore.DbUpdateException or InvalidOperationException)
+                    {
+                        var motivo = MotivoReal(ex);
+                        NexusLS.Core.Diagnostico.RegistroDeLog.Falha("buscar na nuvem (banco local)", ex);
+                        _busca.Registrar("Não consegui buscar: " + motivo, true);
+                        partes.Add("não consegui buscar (banco): " + motivo);
+                        falhou = true;
+                    }
                     finally { ImportadorErp.TravaImportacao.Release(); }
                 }
                 else partes.Add("já há uma busca em andamento");
@@ -117,5 +134,13 @@ public sealed class SincronizadorNuvem
 
         var texto = partes.Count == 0 ? "Nada a sincronizar." : "Sincronizado: " + string.Join("; ", partes) + ".";
         return new(texto, falhou, enviados, recebidos);
+    }
+
+    /// <summary>A causa de verdade: desce até a exceção mais interna (o texto do Entity Framework só manda "ver a exceção interna").</summary>
+    public static string MotivoReal(Exception ex)
+    {
+        var e = ex;
+        while (e.InnerException is not null) e = e.InnerException;
+        return e.Message.Length > 220 ? e.Message[..220] : e.Message;
     }
 }
