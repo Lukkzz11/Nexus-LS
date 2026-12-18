@@ -28,7 +28,7 @@ public sealed partial class EnviadorErp
         var anotados = await db.ImportacaoErp.Where(l => marcas.Contains(l.Colecao)).ToListAsync(ct);
         var vindos = (await db.ImportacaoErp.AsNoTracking().Where(l => ColecoesDeGestao.Contains(l.Colecao)).Select(l => l.EntidadeGuid).ToListAsync(ct)).ToHashSet();
         var outras = await db.ImportacaoErp.AsNoTracking().Where(l => l.Colecao == "clientes" || l.Colecao == "produtos" || l.Colecao == "vendas").ToListAsync(ct);
-        var idNaNuvem = outras.ToDictionary(l => (l.Colecao, l.EntidadeGuid), l => l.ErpId);
+        var idNaNuvem = outras.OrderBy(l => l.Id).GroupBy(l => (l.Colecao, l.EntidadeGuid)).ToDictionary(g => g.Key, g => g.First().ErpId);
         string Id(Guid g) => g.ToString("D").ToLowerInvariant();
         string Ref(string colecao, Guid g) => idNaNuvem.TryGetValue((colecao, g), out var id) ? id : Id(g);
         var total = 0;

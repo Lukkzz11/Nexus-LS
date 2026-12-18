@@ -197,7 +197,8 @@ public sealed partial class EnviadorErp
         var ligacoes = await db.ImportacaoErp.AsNoTracking()
             .Where(l => l.Colecao == "produtos" || l.Colecao == "clientes" || l.Colecao == "vendas")
             .ToListAsync(ct);
-        var idErp = ligacoes.ToDictionary(l => (l.Colecao, l.EntidadeGuid), l => l.ErpId);
+        // o mesmo registro pode estar ligado duas vezes (importado em momentos diferentes): vale a primeira ligação, sem travar o envio
+        var idErp = ligacoes.OrderBy(l => l.Id).GroupBy(l => (l.Colecao, l.EntidadeGuid)).ToDictionary(g => g.Key, g => g.First().ErpId);
         var enviados = await db.ImportacaoErp.Where(l => l.Colecao == EnvVendas || l.Colecao == EnvClientes || l.Colecao == EnvProdutos || l.Colecao == EnvMov || l.Colecao == EnvCancel).ToListAsync(ct);
         var produtosNovosNoErp = new HashSet<Guid>();
         string IdDe(string colecao, Guid guid) => idErp.TryGetValue((colecao, guid), out var id) ? id : guid.ToString("D").ToLowerInvariant();

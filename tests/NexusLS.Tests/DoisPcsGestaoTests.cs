@@ -59,3 +59,24 @@ public class DoisPcsGestaoTests
         Assert.Equal(0, (await new EnviadorErp(casa.Fabrica, Config(), nuvem).EnviarAsync()).Outros); // o que veio não volta
     }
 }
+
+public class LigacaoDuplicadaTests
+{
+    [Fact]
+    public async Task Produto_ligado_duas_vezes_a_nuvem_nao_trava_o_envio()
+    {
+        var nuvem = new FirestoreSimulado();
+        using var pc = new BancoDeTeste();
+        var cfg = new ConfiguracaoErp { ProjectId = "p", ApiKey = "x", EmpresaId = FirestoreSimulado.EmpresaSim, GravacaoAtivada = true };
+        var p = await new NexusLS.Core.Services.ProdutoService(pc.Fabrica).CadastrarAsync(new NexusLS.Core.Services.DadosProduto("Camisa", "111", 5000, 2000, 1, Referencia: "R1"), 5);
+        await using (var db = pc.CriarContexto())
+        {
+            var guid = (await db.Produtos.SingleAsync(x => x.Id == p.Id)).Guid;
+            db.ImportacaoErp.Add(new ImportacaoErpItem { Colecao = "produtos", ErpId = "abc", EntidadeGuid = guid, Hash = "1" });
+            db.ImportacaoErp.Add(new ImportacaoErpItem { Colecao = "produtos", ErpId = "def", EntidadeGuid = guid, Hash = "2" });
+            await db.SaveChangesAsync();
+        }
+        var r = await new EnviadorErp(pc.Fabrica, cfg, nuvem).EnviarAsync();
+        Assert.Empty(r.Falhas);
+    }
+}
