@@ -48,7 +48,9 @@ public sealed partial class EnviadorErp
             var doc = new DocumentoGravacaoErp($"empresas/{empresa}/{colecao}/{Id(guid)}", campos, campos.Keys.ToList(), item is null);
             try
             {
-                if (!await TentarAsync(new[] { doc }, nome, falhas, ct)) return;
+                // registro que já subiu e sumiu da nuvem: cria de novo em vez de ficar recusando a atualização
+                var recriar = item is null ? null : new[] { new DocumentoGravacaoErp(doc.Caminho, new Dictionary<string, object?>(campos) { ["criadoEm"] = criadoEm }, campos.Keys.Append("criadoEm").Distinct().ToList(), true) };
+                if (!await TentarAsync(new[] { doc }, nome, falhas, ct, recriar)) return;
             }
             catch (FalhaDestinoException) { parar = true; return; } // já está anotado em falhas; o resto tenta no próximo envio
             Anotar(db, anotados, marca, guid, Id(guid), hash, agora);
