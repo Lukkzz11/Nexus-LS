@@ -20,6 +20,13 @@ public sealed class DocumentoJaExisteNoErpException : Exception
     public DocumentoJaExisteNoErpException(string caminho) : base($"O documento {caminho} já existe no ERP.") { }
 }
 
+/// <summary>Atualizar um documento que não existe na nuvem (o Firestore responde 404). Não é projeto errado nem para o envio todo.</summary>
+public sealed class DocumentoNaoExisteNoErpException : FalhaDestinoException
+{
+    public DocumentoNaoExisteNoErpException(string caminho)
+        : base($"o documento {caminho} não existe na nuvem", GravidadeFalha.DadosRecusados) { }
+}
+
 /// <summary>
 /// Grava no Firestore do ERP por REST, com o login do usuário (as regras do ERP valem normalmente). Todos os documentos
 /// de uma chamada vão em UMA operação <c>commit</c>: ou entram todos, ou nenhum. Criação usa <c>exists=false</c> (nunca
@@ -95,6 +102,12 @@ public sealed class FirestoreErpDestino : IDestinoErp
                 if (resposta.IsSuccessStatusCode) return;
                 if (resposta.StatusCode == HttpStatusCode.Conflict || texto.Contains("ALREADY_EXISTS", StringComparison.Ordinal))
                     throw new DocumentoJaExisteNoErpException(documentos[0].Caminho);
+                // 404 com "No document to update" não é projeto errado: é atualizar um documento que não existe na nuvem.
+                if (resposta.StatusCode == HttpStatusCode.NotFound && texto.Contains("No document to update", StringComparison.OrdinalIgnoreCase))
+                {
+                    var achado = System.Text.RegularExpressions.Regex.Match(texto, @"documents/([^\s""',}]+)");
+                    throw new DocumentoNaoExisteNoErpException(achado.Success ? achado.Groups[1].Value : documentos[0].Caminho);
+                }
                 throw FirestoreRestDestino.TraduzirErro(resposta.StatusCode, texto);
             }
             catch (HttpRequestException ex)
@@ -212,7 +225,8 @@ public sealed partial class EnviadorErp
             if (!existe && !_config.DeveEnviar(c.DataCadastro)) continue; // cliente de teste (ou de antes da sincronização): não cria no ERP
             var doc = MontadorErp.Cliente(empresa, c, agora, IdDe("clientes", c.Guid), novo: !existe);
             if (await JaEnviadoIgualAsync(enviados, EnvClientes, c.Guid, doc)) continue;
-            if (await TentarAsync(new[] { doc }, $"cliente {c.Nome}", falhas, ct))
+            var recriarCliente = existe ? MontadorErp.Cliente(empresa, c, agora, IdDe("clientes", c.Guid), novo: true) : null;
+            if (await TentarAsync(new[] { doc }, $"cliente {c.Nome}", falhas, ct, recriarCliente is null ? null : new[] { recriarCliente }))
             {
                 Anotar(db, enviados, EnvClientes, c.Guid, IdDe("clientes", c.Guid), Hash(doc), agora);
                 clientes++;
@@ -239,7 +253,9 @@ public sealed partial class EnviadorErp
                 : p.Tamanhos.Select(t => new ProdutoTamanho { Tamanho = t.Tamanho, Estoque = t.Estoque + (aBaixar.TryGetValue((p.Id, t.Tamanho), out var q) ? q : 0) }).ToList();
             var doc = MontadorErp.Produto(empresa, p, tamanhosParaEnviar, agora, IdDe("produtos", p.Guid), novo: !existe, incluirEstoque: !existe);
             if (await JaEnviadoIgualAsync(enviados, EnvProdutos, p.Guid, doc)) continue;
-            if (await TentarAsync(new[] { doc }, $"produto {p.Nome}", falhas, ct))
+            var recriar = existe ? MontadorErp.Produto(empresa, p, p.Tamanhos.Select(t => new ProdutoTamanho { Tamanho = t.Tamanho, Estoque = t.Estoque + (aBaixar.TryGetValue((p.Id, t.Tamanho), out var q2) ? q2 : 0) }).ToList(),
+                agora, IdDe("produtos", p.Guid), novo: true, incluirEstoque: true) : null;
+            if (await TentarAsync(new[] { doc }, $"produto {p.Nome}", falhas, ct, recriar is null ? null : new[] { recriar }))
             {
                 Anotar(db, enviados, EnvProdutos, p.Guid, IdDe("produtos", p.Guid), Hash(doc), agora);
                 produtos++;
@@ -367,9 +383,15 @@ public sealed partial class EnviadorErp
         }
     }
 
-    private async Task<bool> TentarAsync(IReadOnlyList<DocumentoGravacaoErp> docs, string quem, List<string> falhas, CancellationToken ct)
+    private async Task<bool> TentarAsync(IReadOnlyList<DocumentoGravacaoErp> docs, string quem, List<string> falhas, CancellationToken ct,
+        IReadOnlyList<DocumentoGravacaoErp>? seNaoExistirNaNuvem = null)
     {
-        try { await _gravador.GravarAsync(docs, ct); return true; }
+        try
+        {
+            try { await _gravador.GravarAsync(docs, ct); }
+            catch (DocumentoNaoExisteNoErpException) when (seNaoExistirNaNuvem is not null) { await _gravador.GravarAsync(seNaoExistirNaNuvem, ct); } // some da nuvem: cria de novo
+            return true;
+        }
         catch (DocumentoJaExisteNoErpException) { return true; }
         catch (Exception ex) when (ex is FalhaDestinoException or RegraDeNegocioException)
         {

@@ -80,3 +80,29 @@ public class LigacaoDuplicadaTests
         Assert.Empty(r.Falhas);
     }
 }
+
+public class DocumentoSumidoDaNuvemTests
+{
+    [Fact]
+    public async Task Produto_que_sumiu_da_nuvem_e_recriado_e_a_venda_sobe_mesmo_assim()
+    {
+        var nuvem = new FirestoreSimulado();
+        nuvem.FalhaNaGravacao = docs => docs.Where(d => !d.Criar && d.Incrementos is null || !d.Criar && d.Incrementos is not null)
+            .Any(d => !nuvem.Docs.ContainsKey(d.Caminho)) ? new DocumentoNaoExisteNoErpException(docs.First(d => !d.Criar && !nuvem.Docs.ContainsKey(d.Caminho)).Caminho) : null;
+        using var pc = new BancoDeTeste();
+        var cfg = new ConfiguracaoErp { ProjectId = "p", ApiKey = "x", EmpresaId = FirestoreSimulado.EmpresaSim, GravacaoAtivada = true };
+        var p = await new NexusLS.Core.Services.ProdutoService(pc.Fabrica).CadastrarAsync(new NexusLS.Core.Services.DadosProduto("Camisa", "111", 5000, 2000, 1, Referencia: "R1"), 5);
+        await using (var db = pc.CriarContexto())
+        {
+            var guid = (await db.Produtos.SingleAsync(x => x.Id == p.Id)).Guid;
+            db.ImportacaoErp.Add(new ImportacaoErpItem { Colecao = "produtos", ErpId = guid.ToString("D"), EntidadeGuid = guid, Hash = "x" }); // "já existe" na nuvem, mas não existe
+            await db.SaveChangesAsync();
+        }
+        await new NexusLS.Core.Services.VendaService(pc.Fabrica).FinalizarAsync(new NexusLS.Core.Services.PedidoVenda(new[] { new NexusLS.Core.Services.ItemCarrinho(p.Id, 1, "Sem tamanho") }, 0, FormaPagamento.Pix));
+
+        var r = await new EnviadorErp(pc.Fabrica, cfg, nuvem).EnviarAsync();
+        Assert.Empty(r.Falhas);
+        Assert.Equal(1, r.Vendas);
+        Assert.Contains(nuvem.Docs.Keys, k => k.Contains("/produtos/"));
+    }
+}
