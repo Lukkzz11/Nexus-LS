@@ -253,6 +253,17 @@ public partial class EtiquetasViewModel : ViewModelBase
         AvisarSeCodigoNaoCabe(_produtoAtual);
     }
 
+    /// <summary>Põe o produto na fila: uma linha por tamanho, com tantas cópias quantas peças há no estoque (no mínimo 1).</summary>
+    public async Task AdicionarDoEstoqueAsync(Produto produto)
+    {
+        var grade = (await _produtos.ListarTamanhosAsync(produto.Id)).Where(t => !t.EhSemTamanho).ToList();
+        _codigosPorTamanho = grade.Where(t => t.CodigoBarras is not null).ToDictionary(t => t.Tamanho, t => t.CodigoBarras!);
+        if (grade.Count == 0) AdicionarLinha(produto, Tamanhos.SemTamanho, Math.Max(1, produto.EstoqueAtual));
+        else foreach (var t in grade) AdicionarLinha(produto, t.Tamanho, Math.Max(1, t.Estoque));
+        AvisarSeCodigoNaoCabe(produto);
+        AtualizarResumo();
+    }
+
     [RelayCommand]
     private void Remover(LinhaEtiquetaViewModel? linha)
     {

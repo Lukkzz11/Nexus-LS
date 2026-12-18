@@ -592,6 +592,12 @@ public partial class EstoqueLojaViewModel : ViewModelBase
     /// <summary>A View abre a tela de cadastro (modal) e devolve o produto criado, ou nulo se o operador cancelou.</summary>
     public Func<ProdutoService, EstoqueService, int, int, bool, Produto?> AbrirNovoProduto { get; set; } = (_, _, _, _, _) => null;
 
+    /// <summary>A tela de cadastro marca aqui quando o operador escolheu "Salvar e imprimir etiquetas".</summary>
+    public bool ImprimirDepoisDoCadastro { get; set; }
+
+    /// <summary>A janela principal define: abre as etiquetas já com este produto na fila.</summary>
+    public Action<Produto>? AbrirEtiquetasDoProduto { get; set; }
+
     [RelayCommand]
     private Task NovoProdutoTelaAsync() => AbrirTelaDeNovoAsync(false);
 
@@ -607,6 +613,7 @@ public partial class EstoqueLojaViewModel : ViewModelBase
         var atual = await _produtos.ObterAsync(criado.Id);
         if (atual is not null) await AbrirProdutoAsync(atual);
         MostrarSucesso($"Produto {criado.Nome} cadastrado.");
+        if (ImprimirDepoisDoCadastro && atual is not null) { ImprimirDepoisDoCadastro = false; AbrirEtiquetasDoProduto?.Invoke(atual); }
     });
 
     // ----- Nova referência a partir de uma base -----

@@ -297,6 +297,20 @@ public sealed class EtiquetasTelaTests : IDisposable
 
     public void Dispose() => _banco.Dispose();
 
+    [Fact]
+    public async Task Produto_novo_entra_na_fila_com_uma_linha_por_tamanho_e_as_copias_do_estoque()
+    {
+        await PrepararAsync();
+        foreach (var (t, q) in new[] { ("P", 4), ("M", 6), ("G", 0) })
+            if (q > 0) await new EstoqueService(_banco.Fabrica).AjustarAsync(_camisetaId, TipoMovimentacao.Entrada, q, "Estoque inicial", t);
+        var camiseta = (await _produtos.ObterAsync(_camisetaId))!;
+
+        await _vm.AdicionarDoEstoqueAsync(camiseta);
+
+        Assert.Equal(3, _vm.Fila.Count);
+        Assert.Equal(new[] { 4, 6, 1 }, _vm.Fila.Select(l => l.Quantidade).ToArray()); // tamanho sem estoque sai com 1 cópia
+    }
+
     private async Task PrepararAsync()
     {
         _camisetaId = (await _produtos.CadastrarAsync(

@@ -36,6 +36,9 @@ public sealed class NovoProdutoWindow : Window
     /// <summary>O produto criado (nulo se o operador fechou sem salvar).</summary>
     public Produto? Criado { get; private set; }
 
+    /// <summary>Verdadeiro quando o operador usou "Salvar e imprimir etiquetas": a tela de Estoque abre as etiquetas já com o produto.</summary>
+    public bool ImprimirEtiquetas { get; private set; }
+
     public NovoProdutoWindow(ProdutoService produtos, EstoqueService estoque, int margemPadrao, int minimoPadrao, bool sobra)
     {
         _produtos = produtos; _estoque = estoque; _margemPadrao = margemPadrao;
@@ -55,6 +58,17 @@ public sealed class NovoProdutoWindow : Window
         foreach (var t in new[] { _nome, _custo, _varejo, _atacado, _margem, _minimo, _barras, _referencia, _base, _cores, _ncm, _cfop })
             t.Padding = new Thickness(6);
         _categoria.Padding = new Thickness(6);
+        // Enter passa de campo em campo (EnterAvanca). Só o que é preciso preencher entra na fila: o resto fica para o mouse.
+        foreach (var t in new Control[] { _margem, _base, _minimo, _semBaixa, _sobra }) t.IsTabStop = false;
+        // Enter no preço de varejo vazio calcula pela margem; Enter no código de barras vazio gera o código (o Enter já andou para o próximo campo).
+        _varejo.AddHandler(KeyDownEvent, new System.Windows.Input.KeyEventHandler((_, e) =>
+        {
+            if (e.Key == System.Windows.Input.Key.Enter && string.IsNullOrWhiteSpace(_varejo.Text) && !string.IsNullOrWhiteSpace(_custo.Text)) CalcularPreco();
+        }), true);
+        _barras.AddHandler(KeyDownEvent, new System.Windows.Input.KeyEventHandler(async (_, e) =>
+        {
+            if (e.Key == System.Windows.Input.Key.Enter && string.IsNullOrWhiteSpace(_barras.Text)) await GerarCodigoAsync();
+        }), true);
         // 8.37: ao escolher a categoria, a Referência já vem com o início certo do modelo e o próximo número livre (só se estiver vazia).
         _categoria.SelectionChanged += async (_, _) => await SugerirReferenciaDaCategoriaAsync();
         _categoria.LostKeyboardFocus += async (_, _) => await SugerirReferenciaDaCategoriaAsync();
@@ -72,17 +86,19 @@ public sealed class NovoProdutoWindow : Window
         raiz.Children.Add(topo);
 
         var pilha = new StackPanel();
-        pilha.Children.Add(Cartao("Identificação e preços", MontarIdentificacao()));
-        pilha.Children.Add(Cartao("Códigos", MontarCodigos()));
-        pilha.Children.Add(Cartao("Dados fiscais", new FiscalProdutoControl { DataContext = _fiscal }));
-        pilha.Children.Add(Cartao("Tamanhos, cores e quantidades", MontarTamanhos()));
+        // Ordem pensada para o Enter: produto e preços, tamanhos, código de barras e, por último, o fiscal (opcional e recolhido).
+        pilha.Children.Add(Cartao("Produto e preços", MontarIdentificacao()));
+        pilha.Children.Add(Cartao("Tamanhos e quantidades", MontarTamanhos()));
+        pilha.Children.Add(Cartao("Código de barras", MontarCodigos()));
+        pilha.Children.Add(Cartao("Dados fiscais (opcional)", MontarFiscal()));
         var rolagem = new ScrollViewer { Content = pilha, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
         Grid.SetRow(rolagem, 1);
         raiz.Children.Add(rolagem);
 
         var rodape = new StackPanel { Margin = new Thickness(0, 10, 0, 0) };
         var botoes = new StackPanel { Orientation = Orientation.Horizontal };
-        botoes.Children.Add(Botao("Salvar produto", async (_, _) => await SalvarAsync(), true));
+        botoes.Children.Add(Botao("Salvar produto", async (_, _) => await SalvarAsync(false), true));
+        botoes.Children.Add(Botao("Salvar e imprimir etiquetas", async (_, _) => await SalvarAsync(true), false));
         botoes.Children.Add(Botao("Cancelar", (_, _) => Close(), false));
         rodape.Children.Add(botoes);
         rodape.Children.Add(_aviso);
@@ -145,8 +161,11 @@ public sealed class NovoProdutoWindow : Window
             (Rotulado("Preço de varejo (R$) *", _varejo), 1),
             (Rotulado("Preço de atacado (R$)", _atacado, "Opcional. Usado nas vendas de atacado."), 1)));
         var calc = new StackPanel { Orientation = Orientation.Horizontal };
-        calc.Children.Add(Botao("Calcular preço de venda", (_, _) => CalcularPreco(), false));
-        calc.Children.Add(Botao("Calculadora de custo", (_, _) => AbrirCalculadoraCusto(), false));
+        var calcular = Botao("Calcular preço de venda", (_, _) => CalcularPreco(), false);
+        var calculadora = Botao("Calculadora de custo", (_, _) => AbrirCalculadoraCusto(), false);
+        calcular.IsTabStop = false; calculadora.IsTabStop = false;
+        calc.Children.Add(calcular);
+        calc.Children.Add(calculadora);
         calc.Children.Add(new TextBlock { Text = "Margem (%)", VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(6, 0, 6, 0) });
         calc.Children.Add(_margem);
         p.Children.Add(calc);
@@ -156,9 +175,10 @@ public sealed class NovoProdutoWindow : Window
     private UIElement MontarCodigos()
     {
         var p = new StackPanel();
-        p.Children.Add(new TextBlock { Text = "Use o código de barras da etiqueta do fabricante quando existir (digite ou passe o leitor). Sem ele, gere um código pelo modelo.",
+        p.Children.Add(new TextBlock { Text = "Use o código de barras da etiqueta do fabricante quando existir (digite ou passe o leitor). Sem ele, é só dar Enter: o código é gerado pelo modelo.",
             Opacity = .8, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 10) });
         var gerar = Botao("Gerar código de barras", async (_, _) => await GerarCodigoAsync(), false);
+        gerar.IsTabStop = false;
         var esq = new StackPanel(); esq.Children.Add(Rotulado("Código de barras", _barras)); esq.Children.Add(gerar);
         p.Children.Add(Colunas((esq, 1), (Rotulado("Referência / código interno", _referencia, "Se deixar vazio e não houver código de barras, o código interno é criado ao salvar."), 1)));
 
@@ -168,6 +188,7 @@ public sealed class NovoProdutoWindow : Window
         baseLinha.Children.Add(_base);
         var copiar = Botao("Copiar da base", async (_, _) => await CopiarDaBaseAsync(), false);
         copiar.Margin = new Thickness(8, 0, 0, 0);
+        copiar.IsTabStop = false;
         baseLinha.Children.Add(copiar);
         p.Children.Add(baseLinha);
         return p;
@@ -178,8 +199,6 @@ public sealed class NovoProdutoWindow : Window
         var p = new StackPanel();
         p.Children.Add(new TextBlock { Text = "Tudo opcional. O estoque guarda a quantidade por tamanho; as cores servem para identificar o produto.", Opacity = .8, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 10) });
         p.Children.Add(Rotulado("Cores (opcional, separadas por vírgula)", _cores));
-        p.Children.Add(Rotulado("NCM (8 números; vazio = padrão da página Fiscal)", _ncm));
-        p.Children.Add(Rotulado("CFOP (4 números; vazio = padrão da página Fiscal)", _cfop));
 
         var abas = new StackPanel { Orientation = Orientation.Horizontal };
         foreach (var (rotulo, chave) in new[] { ("Letras", "Letras"), ("Números", "Números"), ("Tamanho único", "Único") })
@@ -187,6 +206,7 @@ public sealed class NovoProdutoWindow : Window
             var r = new RadioButton { Content = rotulo, GroupName = "abas", Margin = new Thickness(0, 0, 14, 0), IsChecked = chave == "Letras", Tag = chave };
             if (Application.Current.TryFindResource("BotaoOpcao") is Style estilo) r.Style = estilo;
             r.Checked += (_, _) => MostrarAba(chave);
+            r.IsTabStop = false;
             _abas.Add(r);
             abas.Children.Add(r);
         }
@@ -208,6 +228,15 @@ public sealed class NovoProdutoWindow : Window
         return p;
     }
 
+    private UIElement MontarFiscal()
+    {
+        var p = new StackPanel();
+        p.Children.Add(Rotulado("NCM (8 números; vazio = padrão da página Fiscal)", _ncm));
+        p.Children.Add(Rotulado("CFOP (4 números; vazio = padrão da página Fiscal)", _cfop));
+        p.Children.Add(new FiscalProdutoControl { DataContext = _fiscal });
+        return new Expander { Header = "Mostrar dados fiscais (NCM, CFOP, NFC-e)", IsExpanded = false, Content = p, IsTabStop = false };
+    }
+
     private void MostrarAba(string aba)
     {
         _aba = aba;
@@ -224,6 +253,8 @@ public sealed class NovoProdutoWindow : Window
             foreach (var t in tamanhos)
             {
                 var caixa = new TextBox { Width = 70, Padding = new Thickness(6), HorizontalContentAlignment = HorizontalAlignment.Center, ToolTip = $"Quantidade do tamanho {t}" };
+                // O Enter passa só pelos tamanhos de sempre (P, M, G, GG); os outros ficam para o mouse.
+                if (aba == "Letras") caixa.IsTabStop = t is "P" or "M" or "G" or "GG";
                 if (_copiar.Contains(t)) caixa.Text = "0";
                 caixa.TextChanged += AoMudarQuantidade;
                 _quantidades[t] = caixa;
@@ -343,7 +374,7 @@ public sealed class NovoProdutoWindow : Window
         catch (RegraDeNegocioException ex) { Avisar(ex.Message, true); }
     }
 
-    private async Task SalvarAsync()
+    private async Task SalvarAsync(bool imprimir)
     {
         Produto? produto = null;
         try
@@ -357,6 +388,8 @@ public sealed class NovoProdutoWindow : Window
                 : int.TryParse(_minimo.Text.Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out var m) ? m
                 : throw new RegraDeNegocioException("Estoque mínimo inválido. Use um número inteiro.");
 
+            // Sem código de barras nem referência: o código já sai gerado (o operador só deu Enter).
+            if (string.IsNullOrWhiteSpace(_barras.Text) && string.IsNullOrWhiteSpace(_referencia.Text)) await GerarCodigoAsync();
             var unico = _aba == "Único" ? Quantidade(_unico) : 0;
             var dados = new DadosProduto(_nome.Text, _barras.Text, venda, custo, minimo, _referencia.Text, atacado, _categoria.Text,
                 _semBaixa.IsChecked == true, _sobra.IsChecked == true, _cores.Text, _ncm.Text, _cfop.Text, _fiscal.ParaDados());
@@ -372,6 +405,7 @@ public sealed class NovoProdutoWindow : Window
                     await _estoque.AjustarAsync(produto.Id, TipoMovimentacao.Entrada, qtd, "Estoque inicial", tamanho);
             }
             Criado = produto;
+            ImprimirEtiquetas = imprimir;
             DialogResult = true;
             SincronizarNuvem.EnviarAgora(); // produto novo vai para a nuvem na hora (só com a nuvem ligada)
         }
