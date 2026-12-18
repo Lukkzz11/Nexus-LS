@@ -343,7 +343,8 @@ public sealed class TarefaInstalacao : IDisposable
         bola.BorderBrush = Brushes.Transparent;
         bola.Child = new Path
         {
-            Data = Geometry.Parse("M1.3,5 A3.7,3.7 0 1 0 5,1.3"), Stroke = new SolidColorBrush(_cor), StrokeThickness = 1.5,
+            // Centro (6,5; 6,5) = centro da rotação da bolinha de 13 px; raio 5,75 = raio do aro. Arco de 270°.
+            Data = Geometry.Parse("M0.75,6.5 A5.75,5.75 0 1 0 6.5,0.75"), Stroke = new SolidColorBrush(_cor), StrokeThickness = 1.5,
             Stretch = Stretch.None, Margin = new Thickness(-1.5),
         };
         if (PainelInstalacoes.Animado && bola.RenderTransform is TransformGroup { Children: [_, RotateTransform giro] })
