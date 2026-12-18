@@ -11,16 +11,12 @@ public partial class FuncionariosView : UserControl
     {
         InitializeComponent();
 
-        // O PasswordBox não aceita binding (de propósito, por segurança): o PIN passa para o ViewModel por aqui,
-        // e as caixas se esvaziam quando o ViewModel zera os PINs (depois de salvar).
-        CaixaPin.PasswordChanged += (_, _) => { if (DataContext is FuncionariosViewModel vm && vm.PinNovo != CaixaPin.Password) vm.PinNovo = CaixaPin.Password; };
-        CaixaPinConfirmacao.PasswordChanged += (_, _) => { if (DataContext is FuncionariosViewModel vm && vm.PinConfirmacao != CaixaPinConfirmacao.Password) vm.PinConfirmacao = CaixaPinConfirmacao.Password; };
         DataContextChanged += (_, e) =>
         {
-            if (e.OldValue is INotifyPropertyChanged antigo) antigo.PropertyChanged -= AoMudar;
+            if (e.OldValue is FuncionariosViewModel antigo) antigo.PedirAbrirFormulario -= AbrirFormulario;
             if (e.NewValue is FuncionariosViewModel vm)
             {
-                vm.PropertyChanged += AoMudar;
+                vm.PedirAbrirFormulario += AbrirFormulario;
                 vm.EscolherArquivoParaSalvar = nome =>
                 {
                     var dialogo = new Microsoft.Win32.SaveFileDialog { FileName = nome, DefaultExt = ".csv", Filter = "Planilha CSV (Excel)|*.csv|Relatório em PDF (padrão Nexus)|*.pdf" };
@@ -38,11 +34,9 @@ public partial class FuncionariosView : UserControl
         };
     }
 
-    private void AoMudar(object? remetente, PropertyChangedEventArgs e)
+    private void AbrirFormulario()
     {
-        if (remetente is not FuncionariosViewModel vm) return;
-        if (e.PropertyName == nameof(FuncionariosViewModel.PinNovo) && CaixaPin.Password != vm.PinNovo) CaixaPin.Password = vm.PinNovo;
-        if (e.PropertyName == nameof(FuncionariosViewModel.PinConfirmacao) && CaixaPinConfirmacao.Password != vm.PinConfirmacao) CaixaPinConfirmacao.Password = vm.PinConfirmacao;
+        if (DataContext is FuncionariosViewModel vm) FuncionarioFormWindow.Abrir(Window.GetWindow(this), vm);
     }
 
     private void PdfDoFuncionario_Click(object sender, RoutedEventArgs e)

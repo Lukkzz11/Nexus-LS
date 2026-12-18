@@ -102,7 +102,7 @@
                 </Button>
                 <Button Content="Exportar CSV" Style="{StaticResource BotaoSecundario}" Margin="0,0,8,0"
                         Command="{Binding ExportarCommand}" AutomationProperties.Name="Exportar funcionários para CSV" />
-                <Button Style="{StaticResource BotaoPrimario}" Command="{Binding NovoCommand}"
+                <Button Style="{StaticResource BotaoPrimario}" Command="{Binding NovoFuncionarioCommand}"
                         AutomationProperties.Name="Novo funcionário">
                     <StackPanel Orientation="Horizontal">
                         <ui:SymbolIcon Symbol="Add16" FontSize="15" Margin="0,0,6,0" VerticalAlignment="Center" />
@@ -113,19 +113,16 @@
         </Grid>
 
         <Grid Grid.Row="1">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="16" />
-                <ColumnDefinition Width="460" />
-            </Grid.ColumnDefinitions>
-
-            <!-- Coluna esquerda: lista + matriz "O que cada perfil pode" -->
+            <!-- Lista + matriz "O que cada perfil pode" na largura toda; o formulário abre numa janela -->
             <ScrollViewer VerticalScrollBarVisibility="Auto">
                 <StackPanel Margin="0,0,4,0">
                     <Border Style="{StaticResource AvisoLogin}"
                             Visibility="{Binding LoginDesligado, Converter={StaticResource BoolVis}}">
+                        <StackPanel>
                         <TextBlock TextWrapping="Wrap" FontWeight="SemiBold"
-                                   Text="O login está desligado: qualquer pessoa que abrir o programa pode tudo. Para ligar, crie o primeiro administrador no painel ao lado. Depois disso o programa passa a pedir o PIN ao abrir e cada funcionário só vê o que o perfil permite." />
+                                   Text="O login está desligado: qualquer pessoa que abrir o programa pode tudo. Para ligar, crie o primeiro administrador. Depois disso o programa passa a pedir o PIN ao abrir e cada funcionário só vê o que o perfil permite." />
+                        <Button Content="Criar o primeiro administrador" Style="{StaticResource BotaoPrimario}" Command="{Binding NovoFuncionarioCommand}" HorizontalAlignment="Left" Margin="0,8,0,0" />
+                        </StackPanel>
                     </Border>
 
                     <CheckBox Content="Mostrar desativados" Margin="0,0,0,10" IsChecked="{Binding MostrarInativos}"
@@ -275,155 +272,6 @@
                 </StackPanel>
             </ScrollViewer>
 
-            <!-- Coluna direita: ficha completa (todos os campos e automações preservados) -->
-            <Border Grid.Column="2" Style="{StaticResource Painel}" Padding="0" VerticalAlignment="Top">
-                <Grid>
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="*" />
-                    </Grid.RowDefinitions>
-                    <Border Style="{StaticResource BarraTitulo}">
-                        <TextBlock Text="{Binding TituloFormulario}" Style="{StaticResource TituloPainel}" TextWrapping="Wrap" />
-                    </Border>
-                    <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" MaxHeight="720">
-                        <StackPanel Margin="16,6,16,16">
-                            <TextBlock Text="Nome" Style="{StaticResource RotuloCampo}" />
-                            <TextBox Text="{Binding Nome, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Nome do funcionário" />
-
-                            <StackPanel Visibility="{Binding LoginAtivo, Converter={StaticResource BoolVis}}">
-                                <Grid>
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="*" />
-                                        <ColumnDefinition Width="10" />
-                                        <ColumnDefinition Width="*" />
-                                    </Grid.ColumnDefinitions>
-                                    <StackPanel>
-                                        <TextBlock Text="Cargo (opcional)" Style="{StaticResource RotuloCampo}" />
-                                        <TextBox Text="{Binding Cargo, UpdateSourceTrigger=PropertyChanged}" />
-                                    </StackPanel>
-                                    <StackPanel Grid.Column="2">
-                                        <TextBlock Text="Perfil" Style="{StaticResource RotuloCampo}" />
-                                        <ComboBox ItemsSource="{Binding Perfis}" DisplayMemberPath="Nome" SelectedItem="{Binding PerfilSelecionado}"
-                                                  AutomationProperties.Name="Perfil" />
-                                    </StackPanel>
-                                </Grid>
-
-                                <TextBlock Text="Telefone (opcional)" Style="{StaticResource RotuloCampo}" />
-                                <TextBox Text="{Binding Telefone, UpdateSourceTrigger=PropertyChanged}" />
-
-                                <TextBlock Text="Ao entrar, abrir" Style="{StaticResource RotuloCampo}" />
-                                <ComboBox ItemsSource="{x:Static vm:FuncionariosViewModel.Entradas}" DisplayMemberPath="Nome" SelectedItem="{Binding EntradaSelecionada}"
-                                          AutomationProperties.Name="Ao entrar, abrir" />
-
-                                <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
-                                    <Border Width="72" Height="72" CornerRadius="8" BorderThickness="1"
-                                            BorderBrush="{DynamicResource CorBorda}" Background="{DynamicResource CorCabecalho}" ClipToBounds="True">
-                                        <Grid>
-                                            <TextBlock Text="Sem foto" FontSize="11" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{DynamicResource CorTextoSuave}" />
-                                            <Image Source="{Binding FotoImagem}" Stretch="UniformToFill" AutomationProperties.Name="Foto do funcionário" />
-                                        </Grid>
-                                    </Border>
-                                    <StackPanel VerticalAlignment="Center" Margin="12,0,0,0">
-                                        <Button Content="Escolher foto..." Style="{StaticResource BotaoSecundario}" Command="{Binding EscolherFotoCommand}" />
-                                        <Button Content="Remover" Style="{StaticResource BotaoFantasma}" Margin="0,4,0,0" HorizontalAlignment="Left"
-                                                Command="{Binding RemoverFotoCommand}" Visibility="{Binding TemFoto, Converter={StaticResource BoolVis}}" />
-                                    </StackPanel>
-                                </StackPanel>
-
-                                <TextBlock Text="Pode acessar" Style="{StaticResource RotuloCampo}" Margin="0,12,0,4" />
-                                <ItemsControl ItemsSource="{Binding PermissoesLista}">
-                                    <ItemsControl.ItemTemplate>
-                                        <DataTemplate>
-                                            <CheckBox Content="{Binding Nome}" IsChecked="{Binding Marcada}" Margin="0,2"
-                                                      IsEnabled="{Binding DataContext.PerfilPersonalizado, RelativeSource={RelativeSource AncestorType=UserControl}}" />
-                                        </DataTemplate>
-                                    </ItemsControl.ItemTemplate>
-                                </ItemsControl>
-
-                                <Expander Header="Ficha pessoal, endereço e salário" Margin="0,12,0,0" IsExpanded="False">
-                                    <StackPanel Margin="0,4,0,6">
-                                        <Grid>
-                                            <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="10" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
-                                            <StackPanel><TextBlock Text="CPF (opcional)" Style="{StaticResource RotuloCampo}" /><TextBox Text="{Binding Cpf, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="CPF (opcional)" /></StackPanel>
-                                            <StackPanel Grid.Column="2"><TextBlock Text="RG (opcional)" Style="{StaticResource RotuloCampo}" /><TextBox Text="{Binding Rg, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="RG (opcional)" /></StackPanel>
-                                        </Grid>
-                                        <Grid>
-                                            <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="10" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
-                                            <StackPanel><TextBlock Text="Data de nascimento" Style="{StaticResource RotuloCampo}" /><DatePicker SelectedDateFormat="Short" SelectedDate="{Binding DataNascimento}" AutomationProperties.Name="Data de nascimento" /></StackPanel>
-                                            <StackPanel Grid.Column="2"><TextBlock Text="Data de admissão" Style="{StaticResource RotuloCampo}" /><DatePicker SelectedDateFormat="Short" SelectedDate="{Binding DataAdmissao}" AutomationProperties.Name="Data de admissão" /></StackPanel>
-                                        </Grid>
-                                        <TextBlock Text="E-mail (opcional)" Style="{StaticResource RotuloCampo}" />
-                                        <TextBox Text="{Binding Email, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="E-mail (opcional)" />
-                                        <Grid>
-                                            <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="10" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
-                                            <StackPanel><TextBlock Text="CEP" Style="{StaticResource RotuloCampo}" /><TextBox Text="{Binding Cep, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="CEP" /></StackPanel>
-                                            <StackPanel Grid.Column="2"><TextBlock Text="Salário combinado (opcional)" Style="{StaticResource RotuloCampo}" /><TextBox Text="{Binding SalarioTexto, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Salário combinado (opcional)" /></StackPanel>
-                                        </Grid>
-                                        <TextBlock Text="Endereço" Style="{StaticResource RotuloCampo}" />
-                                        <TextBox Text="{Binding Endereco, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Endereço" />
-                                        <Grid>
-                                            <Grid.ColumnDefinitions><ColumnDefinition Width="90" /><ColumnDefinition Width="10" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
-                                            <StackPanel><TextBlock Text="Número" Style="{StaticResource RotuloCampo}" /><TextBox Text="{Binding Numero, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Número" /></StackPanel>
-                                            <StackPanel Grid.Column="2"><TextBlock Text="Complemento" Style="{StaticResource RotuloCampo}" /><TextBox Text="{Binding Complemento, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Complemento" /></StackPanel>
-                                        </Grid>
-                                        <Grid>
-                                            <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="10" /><ColumnDefinition Width="*" /><ColumnDefinition Width="10" /><ColumnDefinition Width="64" /></Grid.ColumnDefinitions>
-                                            <StackPanel><TextBlock Text="Bairro" Style="{StaticResource RotuloCampo}" /><TextBox Text="{Binding Bairro, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Bairro" /></StackPanel>
-                                            <StackPanel Grid.Column="2"><TextBlock Text="Cidade" Style="{StaticResource RotuloCampo}" /><TextBox Text="{Binding Cidade, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Cidade" /></StackPanel>
-                                            <StackPanel Grid.Column="4"><TextBlock Text="UF" Style="{StaticResource RotuloCampo}" /><TextBox Text="{Binding Estado, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Estado (sigla, ex.: SP)" MaxLength="2" /></StackPanel>
-                                        </Grid>
-                                        <Grid>
-                                            <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="10" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
-                                            <StackPanel><TextBlock Text="Contato de emergência: nome" Style="{StaticResource RotuloCampo}" /><TextBox Text="{Binding ContatoEmergenciaNome, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Contato de emergência: nome" /></StackPanel>
-                                            <StackPanel Grid.Column="2"><TextBlock Text="Contato de emergência: telefone" Style="{StaticResource RotuloCampo}" /><TextBox Text="{Binding ContatoEmergenciaTelefone, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Contato de emergência: telefone" /></StackPanel>
-                                        </Grid>
-                                        <TextBlock Text="Observações" Style="{StaticResource RotuloCampo}" />
-                                        <TextBox Text="{Binding Observacao, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Observações" TextWrapping="Wrap" AcceptsReturn="True" MinHeight="60" MaxLength="500" />
-                                    </StackPanel>
-                                </Expander>
-                            </StackPanel>
-
-                            <Grid>
-                                <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="10" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
-                                <StackPanel>
-                                    <TextBlock Text="PIN (3 a 8 números, pode ser simples)" Style="{StaticResource RotuloCampo}" />
-                                    <PasswordBox PasswordChar="●" x:Name="CaixaPin" MaxLength="8" AutomationProperties.Name="PIN" />
-                                </StackPanel>
-                                <StackPanel Grid.Column="2">
-                                    <TextBlock Text="Repita o PIN" Style="{StaticResource RotuloCampo}" />
-                                    <PasswordBox PasswordChar="●" x:Name="CaixaPinConfirmacao" MaxLength="8" AutomationProperties.Name="Repita o PIN" />
-                                </StackPanel>
-                            </Grid>
-
-                            <StackPanel Orientation="Horizontal" Margin="0,16,0,0">
-                                <Button Style="{StaticResource BotaoPrimario}" Command="{Binding SalvarCommand}">
-                                    <TextBlock>
-                                        <TextBlock.Style>
-                                            <Style TargetType="TextBlock">
-                                                <Setter Property="Text" Value="Salvar" />
-                                                <Style.Triggers>
-                                                    <DataTrigger Binding="{Binding LoginDesligado}" Value="True">
-                                                        <Setter Property="Text" Value="Ativar o login" />
-                                                    </DataTrigger>
-                                                </Style.Triggers>
-                                            </Style>
-                                        </TextBlock.Style>
-                                    </TextBlock>
-                                </Button>
-                                <Button Content="Novo" Style="{StaticResource BotaoSecundario}" Margin="8,0,0,0" Command="{Binding NovoCommand}"
-                                        Visibility="{Binding LoginAtivo, Converter={StaticResource BoolVis}}" />
-                                <Button Content="{Binding TextoAtivar}" Style="{StaticResource BotaoSecundario}" Margin="8,0,0,0" Command="{Binding AlternarAtivoCommand}"
-                                        Visibility="{Binding Editando, Converter={StaticResource BoolVis}}" />
-                            </StackPanel>
-                            <Button Content="Gerar novo código de recuperação" Style="{StaticResource BotaoSecundario}" Margin="0,8,0,0" HorizontalAlignment="Left"
-                                    Command="{Binding NovoCodigoCommand}"
-                                    Visibility="{Binding EhAdministradorEditado, Converter={StaticResource BoolVis}}" />
-                            <TextBlock Text="{Binding Mensagem}" Style="{StaticResource TextoMensagem}" Margin="0,8,0,0"
-                                       Visibility="{Binding Mensagem, Converter={StaticResource TextoVis}}" />
-                        </StackPanel>
-                    </ScrollViewer>
-                </Grid>
-            </Border>
         </Grid>
     </Grid>
 </UserControl>

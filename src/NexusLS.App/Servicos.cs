@@ -53,6 +53,7 @@ public sealed class ContainerDeServicos
     public PedidoService Pedidos { get; }
     public OrcamentoService Orcamentos { get; }
     public FuncionarioService Funcionarios { get; }
+    public FuncionarioExtrasService FuncionarioExtras { get; }
     public AtividadeService Atividades { get; }
     public ContaFinanceiraService ContasFinanceiras { get; }
     public LiquidacaoCartaoService Cartoes { get; }
@@ -157,6 +158,7 @@ public sealed class ContainerDeServicos
         Pedidos = new(fabrica);
         Orcamentos = new(fabrica);
         Funcionarios = new(fabrica);
+        FuncionarioExtras = new(fabrica);
         Comissoes = new(fabrica);
         Contador = new(fabrica);
         Atividades = new(fabrica);

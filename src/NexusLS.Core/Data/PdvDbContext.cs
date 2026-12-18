@@ -43,6 +43,9 @@ public class PdvDbContext : DbContext
     public DbSet<OrdemProducaoGrade> GradesOrdemProducao => Set<OrdemProducaoGrade>();
     public DbSet<PerdaProducao> PerdasProducao => Set<PerdaProducao>();
     public DbSet<Funcionario> Funcionarios => Set<Funcionario>();
+    public DbSet<FuncionarioPagamento> FuncionarioPagamentos => Set<FuncionarioPagamento>();
+    public DbSet<FuncionarioLancamento> FuncionarioLancamentos => Set<FuncionarioLancamento>();
+    public DbSet<FuncionarioArquivo> FuncionarioArquivos => Set<FuncionarioArquivo>();
     public DbSet<Orcamento> Orcamentos => Set<Orcamento>();
     public DbSet<ItemOrcamento> ItensOrcamento => Set<ItemOrcamento>();
     public DbSet<Pedido> Pedidos => Set<Pedido>();
@@ -391,6 +394,33 @@ public class PdvDbContext : DbContext
             e.Ignore(f => f.PermissoesEfetivas);
             e.Ignore(f => f.PerfilTexto);
             e.HasIndex(f => f.Nome);
+        });
+
+        modelBuilder.Entity<FuncionarioPagamento>(e =>
+        {
+            e.Property(p => p.Frequencia).IsRequired().HasMaxLength(20);
+            e.Property(p => p.Tipo).IsRequired().HasMaxLength(30);
+            e.Property(p => p.DiaPagamento).HasMaxLength(30);
+            e.Property(p => p.FormaRecebimento).IsRequired().HasMaxLength(20);
+            e.Property(p => p.ChavePix).HasMaxLength(120);
+            e.HasIndex(p => p.FuncionarioId).IsUnique();
+        });
+
+        modelBuilder.Entity<FuncionarioLancamento>(e =>
+        {
+            e.Property(l => l.Motivo).HasMaxLength(200);
+            e.Property(l => l.Periodo).HasMaxLength(60);
+            e.Ignore(l => l.EhCredito);
+            e.HasIndex(l => new { l.FuncionarioId, l.Data });
+        });
+
+        modelBuilder.Entity<FuncionarioArquivo>(e =>
+        {
+            e.Property(a => a.Nome).IsRequired().HasMaxLength(200);
+            e.Property(a => a.Tipo).IsRequired().HasMaxLength(40);
+            e.Ignore(a => a.Extensao);
+            e.Ignore(a => a.TamanhoTexto);
+            e.HasIndex(a => a.FuncionarioId);
         });
 
         modelBuilder.Entity<Fornecedor>(e =>

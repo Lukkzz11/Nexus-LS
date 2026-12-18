@@ -60,7 +60,14 @@ public partial class FuncionariosViewModel : ViewModelBase
     [ObservableProperty] private IReadOnlyDictionary<string, string> _vendidoNoMesTexto = new Dictionary<string, string>();
 
     /// <summary>Botão "Editar" da linha: abre o funcionário no painel da direita.</summary>
-    [RelayCommand] private void Editar(Funcionario? f) { if (f is not null) Selecionado = f; }
+    [RelayCommand] private void Editar(Funcionario? f) { if (f is null) return; Selecionado = f; PedirAbrirFormulario?.Invoke(); }
+
+    /// <summary>"Novo funcionário": limpa o formulário e abre a janela.</summary>
+    [RelayCommand] private void NovoFuncionario() { Novo(); PedirAbrirFormulario?.Invoke(); }
+
+    /// <summary>A tela abre a janela do formulário (modal) / fecha depois de salvar.</summary>
+    public event Action? PedirAbrirFormulario;
+    public event Action? PedirFecharFormulario;
     [ObservableProperty] private Funcionario? _selecionado;
 
     // ----- Formulário -----
@@ -211,6 +218,7 @@ public partial class FuncionariosViewModel : ViewModelBase
             foreach (var i in PermissoesLista) i.Marcada = (value.PermissoesPersonalizadas & i.Permissao) == i.Permissao;
         OnPropertyChanged(nameof(EhAdministradorEditado));
         Mensagem = "";
+        _ = CarregarExtrasAsync();
     }
 
     [RelayCommand]
@@ -227,6 +235,7 @@ public partial class FuncionariosViewModel : ViewModelBase
         Selecionado = null;
         _silenciar = false;
         OnPropertyChanged(nameof(EhAdministradorEditado));
+        _ = CarregarExtrasAsync();
     }
 
     [RelayCommand]
@@ -340,6 +349,7 @@ public partial class FuncionariosViewModel : ViewModelBase
         Novo();
         await CarregarAsync();
         MostrarSucesso("Login ativado. Agora o programa pede o PIN ao abrir.");
+        PedirFecharFormulario?.Invoke();
     });
 
     // ================= cadastro =================
@@ -355,10 +365,12 @@ public partial class FuncionariosViewModel : ViewModelBase
             ConferirPin(obrigatorio: false);
             await _servico.EditarAsync(id, dados);
             if (PinNovo.Length > 0) await _servico.DefinirPinAsync(id, PinNovo);
+            if (AbasLiberadas) await SalvarPagamentoDoFuncionarioAsync(id);
             await AtualizarSessaoSeForOUsuarioAsync(id);
             Limpar(id);
             await CarregarAsync();
             MostrarSucesso("Funcionário atualizado.");
+            PedirFecharFormulario?.Invoke();
         }
         else
         {
@@ -367,6 +379,7 @@ public partial class FuncionariosViewModel : ViewModelBase
             Novo();
             await CarregarAsync();
             MostrarSucesso($"Funcionário \"{novo.Nome}\" cadastrado.");
+            PedirFecharFormulario?.Invoke();
         }
     });
 
@@ -393,6 +406,7 @@ public partial class FuncionariosViewModel : ViewModelBase
         EditandoAtivo = !EditandoAtivo;
         await CarregarAsync();
         MostrarSucesso(EditandoAtivo ? "Funcionário reativado." : "Funcionário desativado (não consegue mais entrar).");
+        PedirFecharFormulario?.Invoke();
     });
 
     [RelayCommand]
