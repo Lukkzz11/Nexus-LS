@@ -8,6 +8,8 @@
     <EmbeddedResource Include="Web\catalogo.zip" LogicalName="catalogo.zip" />
     <Resource Include="Assets\logo.png" />
     <Resource Include="Assets\firebase.png" />
+    <Resource Include="Assets\firebase-logo.png" />
+    <Resource Include="Assets\mercadopago-logo.png" />
     <Resource Include="Assets\icone.png" />
     <Resource Include="Assets\logo-pdv.png" />
     <Resource Include="Assets\logo-gestao.png" />
