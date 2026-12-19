@@ -41,6 +41,7 @@ public sealed class ConexaoBancoWindow : Window
     private readonly TextBlock _erpAviso = new() { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 10, 0, 0), MinHeight = 20 };
     private readonly CheckBox _erpReceber = new() { Content = new TextBlock { Text = "Receber o que os outros PCs e o celular fizerem", TextWrapping = TextWrapping.Wrap }, Margin = new Thickness(0, 4, 0, 6) };
     private readonly CheckBox _erpGravar = new() { Content = new TextBlock { Text = "Enviar o que for feito neste PC", TextWrapping = TextWrapping.Wrap }, Margin = new Thickness(0, 4, 0, 6) };
+    private readonly CheckBox _erpBuscar = new() { Content = new TextBlock { Text = "Buscar a nuvem sozinho a cada 1 minuto", TextWrapping = TextWrapping.Wrap }, Margin = new Thickness(0, 0, 0, 6) };
     private readonly CheckBox _erpHistorico = new() { Content = new TextBlock { Text = "Enviar também o histórico deste PC", TextWrapping = TextWrapping.Wrap }, Margin = new Thickness(0, 0, 0, 6) };
     private readonly Button _importarErp = new() { Content = "Trazer dados agora", Padding = new Thickness(16, 8, 16, 8), MinWidth = 140, HorizontalAlignment = HorizontalAlignment.Left };
     private readonly TextBlock _importarAviso = new() { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 10, 0, 0), MinHeight = 20 };
@@ -87,6 +88,7 @@ public sealed class ConexaoBancoWindow : Window
         _erpGoogleId.Text = e.GoogleClientId; _erpGoogleSegredo.Text = e.GoogleClientSecret;
         _erpGravar.IsChecked = e.GravacaoAtivada;
         _erpReceber.IsChecked = e.Recebe;
+        _erpBuscar.IsChecked = e.BuscarSozinho;
         _erpTeste.IsChecked = e.ModoTeste;
         _erpHistorico.IsChecked = e.GravacaoAtivada && e.EnviarAPartirDe is null; // sem data de início = tudo vai
         _erpEmail.Text = _contaErp?.Email ?? "";
@@ -375,55 +377,40 @@ public sealed class ConexaoBancoWindow : Window
         Grid.SetColumn(titulos, 1); cab.Children.Add(titulos);
         Grid.SetColumn(chip, 2); cab.Children.Add(chip);
 
-        // ---- Cartão 1: entrar ----
-        var idLinha = new Grid();
-        idLinha.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1.6, GridUnitType.Star) });
-        idLinha.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        var cId = new StackPanel { Margin = new Thickness(0, 0, 10, 0) }; Por(cId, Rotulo("ID de cliente do Google"), _erpGoogleId);
-        var cSegredo = new StackPanel(); Por(cSegredo, Rotulo("Chave secreta"), _erpGoogleSegredo);
-        Grid.SetColumn(cSegredo, 1);
-        idLinha.Children.Add(cId); idLinha.Children.Add(cSegredo);
-
+        // ---- Cartão 1: conta Google (sem e-mail/senha nem chaves: isso fica em "Editar conexão…") ----
         var conteudoGoogle = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center };
         var g = LogoGoogle(20); ((FrameworkElement)g).Margin = new Thickness(0, 0, 10, 0);
         conteudoGoogle.Children.Add(g);
-        _googleTexto.Text = _googleCts is null ? "Entrar com Google" : "Cancelar espera";
+        var temConta = !string.IsNullOrWhiteSpace(_contaErp?.Email);
+        _googleTexto.Text = _googleCts is not null ? "Cancelar espera" : temConta ? "Trocar de conta" : "Entrar com Google";
         conteudoGoogle.Children.Add(_googleTexto);
         Soltar(_erpGoogle);
         _erpGoogle.Content = conteudoGoogle; _erpGoogle.Height = 46; _erpGoogle.MinWidth = 0; _erpGoogle.Padding = new Thickness(16, 0, 16, 0);
-        _erpGoogle.HorizontalAlignment = HorizontalAlignment.Stretch; _erpGoogle.Margin = new Thickness(0, 4, 0, 0);
+        _erpGoogle.HorizontalAlignment = HorizontalAlignment.Stretch; _erpGoogle.Margin = new Thickness(0, 14, 0, 0);
         _erpGoogle.SetResourceReference(StyleProperty, "BotaoSecundario");
 
-        var ou = new Grid { Margin = new Thickness(0, 20, 0, 18) };
-        ou.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        ou.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-        ou.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        Border Linha() { var l = new Border { Height = 1, VerticalAlignment = VerticalAlignment.Center }; l.SetResourceReference(Border.BackgroundProperty, "CorBorda"); return l; }
-        var l1 = Linha(); var l2 = Linha(); Grid.SetColumn(l2, 2);
-        var tOu = Suave("ou com e-mail e senha", 12, new Thickness(12, 0, 12, 0)); Grid.SetColumn(tOu, 1);
-        ou.Children.Add(l1); ou.Children.Add(tOu); ou.Children.Add(l2);
-
-        Soltar(_testar); _testar.MinWidth = 0; _testar.HorizontalAlignment = HorizontalAlignment.Stretch; _testar.Margin = new Thickness(0, 6, 0, 0); _testar.Height = 42;
         Soltar(_erpAviso); _erpAviso.Margin = new Thickness(0, 12, 0, 0); _erpAviso.MinHeight = 0;
+        _contaTexto.Text = temConta ? _contaErp!.Email : "Nenhuma conta conectada";
+        var contaAtual = Cor(_contaTexto, "CorTexto");
         var topoEntrar = new StackPanel();
-        topoEntrar.Children.Add(Titulinho("1. Entrar"));
-        topoEntrar.Children.Add(idLinha);
+        topoEntrar.Children.Add(Titulinho("Conta"));
+        topoEntrar.Children.Add(Suave("Conta Google conectada", 12, new Thickness(0, 0, 0, 2)));
+        topoEntrar.Children.Add(contaAtual);
         topoEntrar.Children.Add(_erpGoogle);
-        topoEntrar.Children.Add(ou);
-        Por(topoEntrar, Rotulo("E-mail"), _erpEmail, Rotulo("Senha"), _erpSenha, _testar, _erpAviso);
+        topoEntrar.Children.Add(_erpAviso);
         var caixaEntrar = Caixa(topoEntrar);
 
         // ---- Cartão 2: sincronização ----
         _erpReceber.Margin = new Thickness(0, 0, 0, 10); _erpGravar.Margin = new Thickness(0, 0, 0, 10);
-        _erpTeste.Margin = new Thickness(0, 0, 0, 10); _erpHistorico.Margin = new Thickness(0, 0, 0, 10);
+        _erpTeste.Margin = new Thickness(0, 0, 0, 10); _erpHistorico.Margin = new Thickness(0, 0, 0, 10); _erpBuscar.Margin = new Thickness(0, 0, 0, 10);
         var botoes = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 8, 0, 0) };
         _importarErp.MinWidth = 0; _enviarErp.MinWidth = 0; _importarErp.Margin = new Thickness(0, 0, 10, 0); _enviarErp.Margin = new Thickness(0);
         _importarErp.Padding = new Thickness(14, 8, 14, 8); _enviarErp.Padding = new Thickness(14, 8, 14, 8);
         Por(botoes, _importarErp, _enviarErp);
         Soltar(_importarAviso); _importarAviso.Margin = new Thickness(0, 10, 0, 0); _importarAviso.MinHeight = 0;
         var sync = new StackPanel();
-        sync.Children.Add(Titulinho("2. Sincronização"));
-        Por(sync, _erpReceber, _erpGravar, _erpTeste, _erpHistorico);
+        sync.Children.Add(Titulinho("Sincronização"));
+        Por(sync, _erpReceber, _erpGravar, _erpBuscar, _erpTeste, _erpHistorico);
         sync.Children.Add(botoes);
         sync.Children.Add(_importarAviso);
         var automatica = new StackPanel { Margin = new Thickness(0, 14, 0, 0) };
@@ -438,30 +425,34 @@ public sealed class ConexaoBancoWindow : Window
         janela.Closed += (_, _) => relogioEstado.Stop();
         var caixaSync = Caixa(sync);
 
-        // ---- Cartão 3: conexão ----
-        var pe = new Grid();
-        pe.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        pe.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        var cProj = new StackPanel { Margin = new Thickness(0, 0, 10, 0) }; Por(cProj, Rotulo("Projeto"), _erpProjeto);
-        var cEmp = new StackPanel(); Por(cEmp, Rotulo("Empresa"), _erpEmpresa); Grid.SetColumn(cEmp, 1);
-        pe.Children.Add(cProj); pe.Children.Add(cEmp);
+        // ---- Cartão 3: conexão (só um resumo) e celular ----
+        _resumoConexao.Text = ResumoDaConexao();
+        _resumoConexao.FontSize = 13.5; _resumoConexao.TextWrapping = TextWrapping.Wrap;
+        _resumoConexao.SetResourceReference(TextBlock.ForegroundProperty, "CorTexto");
+        var editarConexao = new Button { Content = "Editar conexão…", HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 12, 0, 0), Padding = new Thickness(14, 7, 14, 7) };
+        editarConexao.SetResourceReference(StyleProperty, "BotaoSecundario");
+        editarConexao.Click += (_, _) => { AbrirEditarConexao(); _resumoConexao.Text = ResumoDaConexao(); };
+        Soltar(_parearErp); _parearErp.Margin = new Thickness(0, 12, 0, 0);
         var conexao = new StackPanel();
-        conexao.Children.Add(Titulinho("3. Conexão"));
-        conexao.Children.Add(pe);
+        conexao.Children.Add(Titulinho("Conexão"));
+        conexao.Children.Add(_resumoConexao);
+        conexao.Children.Add(editarConexao);
+        conexao.Children.Add(Suave("Celular: mostra um QR; no Nexus Mobile toque em \"Ler QR do Nexus\".", 12, new Thickness(0, 14, 0, 0)));
+        conexao.Children.Add(_parearErp);
         var caixaConexao = Caixa(conexao);
         Soltar(_erpChaveEstado); _erpChaveEstado.Visibility = Visibility.Collapsed;
 
-        // ---- Grade: esquerda um cartão alto; direita dois cartões, com a mesma altura total ----
+        // ---- Grade: esquerda Conta e Conexão; direita a Sincronização ----
         var colunas = new Grid();
         colunas.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         colunas.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(20) });
-        colunas.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        colunas.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1.15, GridUnitType.Star) });
         colunas.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         colunas.RowDefinitions.Add(new RowDefinition { Height = new GridLength(20) });
         colunas.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
-        Grid.SetRowSpan(caixaEntrar, 3);
-        Grid.SetColumn(caixaSync, 2); Grid.SetRow(caixaSync, 0);
-        Grid.SetColumn(caixaConexao, 2); Grid.SetRow(caixaConexao, 2);
+        Grid.SetRow(caixaEntrar, 0);
+        Grid.SetRow(caixaConexao, 2);
+        Grid.SetColumn(caixaSync, 2); Grid.SetRowSpan(caixaSync, 3);
         colunas.Children.Add(caixaEntrar); colunas.Children.Add(caixaSync); colunas.Children.Add(caixaConexao);
 
         // ---- Rodapé ----
@@ -476,6 +467,38 @@ public sealed class ConexaoBancoWindow : Window
         var raiz = new StackPanel { Margin = new Thickness(32, 28, 32, 26) };
         raiz.Children.Add(cab); raiz.Children.Add(colunas); raiz.Children.Add(rodape);
         return raiz;
+    }
+
+    private readonly TextBlock _resumoConexao = new();
+    private readonly TextBlock _contaTexto = new() { FontSize = 15, FontWeight = FontWeights.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis };
+
+    private string ResumoDaConexao()
+    {
+        var p = string.IsNullOrWhiteSpace(_erpProjeto.Text) ? "—" : _erpProjeto.Text.Trim();
+        var e = string.IsNullOrWhiteSpace(_erpEmpresa.Text) ? "—" : _erpEmpresa.Text.Trim();
+        return $"Projeto: {p}\nEmpresa: {e}";
+    }
+
+    /// <summary>Projeto e empresa, mais o que quase ninguém mexe: chaves do Google e login por e-mail e senha.</summary>
+    private void AbrirEditarConexao()
+    {
+        var w = NovaJanela("Editar conexão", 560);
+        var corpo = new StackPanel { Margin = new Thickness(26, 22, 26, 22) };
+        corpo.Children.Add(Titulo("Editar conexão"));
+        corpo.Children.Add(Suave("Normalmente não precisa mexer aqui: o Nexus já vem com o projeto da loja.", 12.5, new Thickness(0, 2, 0, 12)));
+        Por(corpo, Rotulo("Projeto"), _erpProjeto, Rotulo("Empresa"), _erpEmpresa);
+        corpo.Children.Add(Titulinho("Outras formas de entrar"));
+        Por(corpo, Rotulo("ID de cliente do Google"), _erpGoogleId, Rotulo("Chave secreta do Google"), _erpGoogleSegredo,
+            Rotulo("E-mail"), _erpEmail, Rotulo("Senha"), _erpSenha);
+        Soltar(_testar); _testar.MinWidth = 0; _testar.HorizontalAlignment = HorizontalAlignment.Left; _testar.Margin = new Thickness(0, 4, 0, 0);
+        corpo.Children.Add(_testar);
+        var ok = new Button { Content = "Fechar", HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 16, 0, 0) };
+        ok.SetResourceReference(StyleProperty, "BotaoPrimario");
+        ok.Click += (_, _) => w.Close();
+        corpo.Children.Add(ok);
+        w.Content = new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Content = corpo };
+        w.SizeToContent = SizeToContent.Manual; w.Height = Math.Min(720, SystemParameters.WorkArea.Height - 30);
+        w.ShowDialog();
     }
 
     private void AbrirGaveta(int indice)
@@ -604,6 +627,7 @@ public sealed class ConexaoBancoWindow : Window
         else if (atual.GravacaoAtivada) atual.EnvioDesligado = true; // estava enviando e a pessoa desmarcou
         atual.GravacaoAtivada = quer;
         atual.ReceberDoErp = _erpReceber.IsChecked == true;
+        atual.BuscarSozinho = _erpBuscar.IsChecked == true;
         var teste = _erpTeste.IsChecked == true;
         if (teste && !atual.ModoTeste) { atual.ModoTeste = true; atual.ModoTesteDesde = agora; }
         else if (!teste && atual.ModoTeste)
@@ -698,7 +722,7 @@ public sealed class ConexaoBancoWindow : Window
         if (_googleCts is not null) { _googleCts.Cancel(); return; }   // segundo clique: desiste de esperar o Google
         if (string.IsNullOrWhiteSpace(_erpGoogleId.Text))
         {
-            Mensagem(_erpAviso, "Falta o ID de cliente do Google: cole em Avançado, mais abaixo (só uma vez).", erro: true);
+            Mensagem(_erpAviso, "Falta o ID de cliente do Google: cole em \"Editar conexão…\" (só uma vez).", erro: true);
             return;
         }
         _googleCts = new CancellationTokenSource();
@@ -724,7 +748,7 @@ public sealed class ConexaoBancoWindow : Window
         {
             Mensagem(_erpAviso, "Login com o Google cancelado. Pode tentar de novo ou entrar com e-mail e senha.", erro: false);
         }
-        finally { _googleCts?.Dispose(); _googleCts = null; _googleTexto.Text = "Entrar com Google"; }
+        finally { _googleCts?.Dispose(); _googleCts = null; _googleTexto.Text = string.IsNullOrWhiteSpace(_erpEmail.Text) ? "Entrar com Google" : "Trocar de conta"; _contaTexto.Text = string.IsNullOrWhiteSpace(_erpEmail.Text) ? "Nenhuma conta conectada" : _erpEmail.Text; }
     }
 
     /// <summary>Depois do login, liga o envio e o recebimento e marca as caixas (senão o próximo salvar desligaria de novo).</summary>

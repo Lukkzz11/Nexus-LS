@@ -52,7 +52,7 @@ public sealed class ConexaoBancoWindowTests : IDisposable
         var rede = new SemRede();
         var conta = new ContaErp(erp, new HttpClient(rede), new Protetor(), Path.Combine(_pasta, "sessao_erp.json"));
 
-        var selos = new List<string>(); var textos = new List<string>(); var senhas = new List<string>(); string? estadoChave = null;
+        var selos = new List<string>(); var textos = new List<string>(); var senhas = new List<string>(); string? estadoChave = null; var resumo = "";
         Capturador.Rodar(() =>
         {
             var janela = new ConexaoBancoWindow(
@@ -63,13 +63,16 @@ public sealed class ConexaoBancoWindowTests : IDisposable
             var tela = (FrameworkElement)janela.GetType().GetMethod("MontarFirebase", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!
                 .Invoke(janela, new object[] { new Window() })!;
             textos.AddRange(Todos<TextBox>(tela).Select(t => t.Text));
+            textos.AddRange(Todos<TextBlock>(tela).Select(t => t.Text));   // o resumo "Projeto: … / Empresa: …"
+            resumo = string.Join(" ", textos);
             senhas.AddRange(Todos<PasswordBox>(tela).Select(p => p.Password));
             estadoChave = "ok";
         });
 
         Assert.Equal(new[] { "Desconectado: entre de novo", "Desligado", "Entre no Firebase primeiro" }, selos);   // ERP configurado mas sem login salvo; catálogo desligado
-        Assert.Contains("pdv---lifesurf", textos);
-        Assert.Contains("lifesurf-principal", textos);
+        Assert.Contains("pdv---lifesurf", resumo);
+        Assert.Contains("lifesurf-principal", resumo);
+        Assert.DoesNotContain("ID de cliente do Google", textos);   // chaves do Google e e-mail/senha só em "Editar conexão…"
         Assert.DoesNotContain(textos, t => t.Contains(ChaveSecreta));
         Assert.All(senhas, s => Assert.Equal("", s));
         Assert.NotNull(estadoChave);
