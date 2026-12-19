@@ -1306,6 +1306,20 @@
             </Border>
         </Grid>
 
+        <!-- Abertura rápida: enquanto a lista está escondida, mostra o símbolo do estoque e o botão que carrega -->
+        <Border Grid.Row="1" Grid.RowSpan="3" Background="{DynamicResource CorPainel}" BorderBrush="{DynamicResource CorBorda}" BorderThickness="1" CornerRadius="12"
+                Visibility="{Binding EstoqueEscondido, Converter={StaticResource BoolVis}}">
+            <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+                <ui:SymbolIcon Symbol="Box24" FontSize="56" Foreground="{DynamicResource CorTextoSuave}" HorizontalAlignment="Center" />
+                <TextBlock Text="Estoque da loja" FontSize="16" FontWeight="SemiBold" Margin="0,12,0,4" HorizontalAlignment="Center" />
+                <TextBlock Text="Toque para ver os produtos" Foreground="{DynamicResource CorTextoSuave}" Margin="0,0,0,16" HorizontalAlignment="Center" />
+                <Button Style="{StaticResource BotaoPrimario}" Command="{Binding MostrarEstoqueCommand}" HorizontalAlignment="Center" Padding="22,8"
+                        AutomationProperties.Name="Mostrar estoque">
+                    <TextBlock Text="Mostrar estoque" />
+                </Button>
+            </StackPanel>
+        </Border>
+
         <TextBlock Grid.Row="4" Text="{Binding Mensagem}" Style="{StaticResource TextoMensagem}" />
     </Grid>
 </UserControl>

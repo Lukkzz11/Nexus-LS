@@ -85,6 +85,19 @@ public sealed class CapturaEstoqueCaixaNovo : IDisposable
     }
 
     [Fact]
+    public async Task Gera_o_estoque_abertura_rapida()
+    {
+        var saida = Saida();
+        if (saida is null) return;
+        await CadastrarLojaAsync();
+        var vm = new EstoqueLojaViewModel(new ProdutoService(_banco.Fabrica), new EstoqueService(_banco.Fabrica), carregarAoAbrir: false);
+        Capturador.SalvarEstoque(vm, Path.Combine(saida, "estoque-abertura-escondido.png"), 0, largura: 1100, altura: 700);
+        Capturador.Rodar(() => vm.MostrarEstoqueCommand.Execute(null));
+        await AteAsync(() => vm.Produtos.Count == 11);
+        Capturador.SalvarEstoque(vm, Path.Combine(saida, "estoque-abertura-carregado.png"), 0, largura: 1100, altura: 700);
+    }
+
+    [Fact]
     public async Task Gera_o_csv_do_estoque()
     {
         var saida = Saida();

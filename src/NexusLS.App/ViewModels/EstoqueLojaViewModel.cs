@@ -36,8 +36,9 @@ public partial class EstoqueLojaViewModel : ViewModelBase
 
     private readonly TrocaService? _trocas;
 
-    public EstoqueLojaViewModel(ProdutoService produtos, EstoqueService estoque, FotoProdutoService? fotos = null, ConfiguracaoService? configuracao = null, Func<DateTime>? relogio = null, NexusLS.Core.Vitrine.AjustesProdutoStore? ajustesCatalogo = null, TrocaService? trocas = null, VendaService? vendas = null)
+    public EstoqueLojaViewModel(ProdutoService produtos, EstoqueService estoque, FotoProdutoService? fotos = null, ConfiguracaoService? configuracao = null, Func<DateTime>? relogio = null, NexusLS.Core.Vitrine.AjustesProdutoStore? ajustesCatalogo = null, TrocaService? trocas = null, VendaService? vendas = null, bool carregarAoAbrir = true)
     {
+        EstoqueEscondido = !carregarAoAbrir;
         _trocas = trocas;
         _vendas = vendas;
         _ajustesCatalogo = ajustesCatalogo;
@@ -48,8 +49,18 @@ public partial class EstoqueLojaViewModel : ViewModelBase
         _estoque = estoque;
         _tipoSelecionado = Opcoes[0];
         Novo();
-        _ = CarregarTelaAsync(BuscarAsync);
+        if (carregarAoAbrir) _ = CarregarTelaAsync(BuscarAsync);
         _ = CarregarPadroesAsync();
+    }
+
+    /// <summary>Abertura rápida: a tela aparece na hora com a lista escondida e só carrega o estoque quando a pessoa pede (ou filtra/busca).</summary>
+    [ObservableProperty] private bool _estoqueEscondido;
+
+    [RelayCommand]
+    private Task MostrarEstoqueAsync()
+    {
+        EstoqueEscondido = false;
+        return CarregarTelaAsync(BuscarAsync);
     }
 
     /// <summary>Lê o estoque mínimo e a margem sugeridos nas Configurações e aplica se o formulário ainda é um produto novo em branco.</summary>
@@ -428,6 +439,7 @@ public partial class EstoqueLojaViewModel : ViewModelBase
     [RelayCommand]
     private Task BuscarAsync() => ExecutarAsync(async () =>
     {
+        EstoqueEscondido = false; // qualquer busca/filtro (ou vindo de outra tela) já mostra a lista
         var versao = ++_versaoBusca; // se o operador digita rápido, só a busca mais recente atualiza a lista
         var lista = await _produtos.BuscarAsync(Busca, MostrarInativos);
         var abaixo = await _estoque.ListarAbaixoDoMinimoAsync();

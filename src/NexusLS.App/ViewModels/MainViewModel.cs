@@ -185,7 +185,7 @@ public partial class MainViewModel : ObservableObject
         VerAbaixoDoMinimo = () => { IrParaEstoque(); if (TelaAtual is EstoqueLojaViewModel e) e.SomenteAbaixoDoMinimo = true; }
     }, ItemMenu.ResumoEstoque);
     [RelayCommand] private void IrParaEstoque() => Abrir(new EstoqueLojaViewModel(_servicos.Produtos, _servicos.Estoque, _servicos.Fotos, _servicos.Configuracao,
-        ajustesCatalogo: new NexusLS.Core.Vitrine.AjustesProdutoStore(NexusLS.Core.Vitrine.AjustesProdutoStore.CaminhoPadrao()), trocas: _servicos.Trocas, vendas: _servicos.Vendas)
+        ajustesCatalogo: new NexusLS.Core.Vitrine.AjustesProdutoStore(NexusLS.Core.Vitrine.AjustesProdutoStore.CaminhoPadrao()), trocas: _servicos.Trocas, vendas: _servicos.Vendas, carregarAoAbrir: false)
         { AbrirEtiquetas = () => IrParaEtiquetasCommand.Execute(null) }, ItemMenu.EstoqueDaLoja);
     [RelayCommand] private void IrParaFabrica() => Abrir(new FabricaViewModel(_servicos.Producao), ItemMenu.Fabrica);
     [RelayCommand] private void IrParaEtiquetas()
