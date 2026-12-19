@@ -74,7 +74,7 @@ public partial class GestaoViewModel : ObservableObject
     public bool VerEstoque => Sessao.Pode(Permissao.Estoque);
     public bool VerFuncionarios => Sessao.Pode(Permissao.Funcionarios);
     public bool VerPlanilhas => Permitido(ItemMenu.Planilhas);
-    public bool VerCarteira => false; // Carteira escondida até o visual ser aprovado (Permitido(ItemMenu.Carteira))
+    public bool VerCarteira => Permitido(ItemMenu.Carteira);
     public bool VerComprovantes => Permitido(ItemMenu.Comprovantes);
     public bool VerDocumentosCelular => Permitido(ItemMenu.DocumentosCelular);
     public string UsuarioTexto => Sessao.Atual is { } f ? $"{f.Nome} · {Permissoes.Nome(f.Perfil)}" : "Sem login (acesso total)";
