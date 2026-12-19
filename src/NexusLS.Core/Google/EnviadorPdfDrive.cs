@@ -48,7 +48,7 @@ public sealed class EnviadorPdfDrive
         if (!_ligado() || conteudo.Length == 0) return;
         try
         {
-            var dir = Path.Combine(_fila, Guid.NewGuid().ToString("N"));
+            var dir = Path.Combine(_fila, DateTime.UtcNow.Ticks.ToString("D20") + "-" + Guid.NewGuid().ToString("N")[..8]);
             Directory.CreateDirectory(dir);
             File.WriteAllBytes(Path.Combine(dir, Limpar(Path.GetFileNameWithoutExtension(nomeArquivo)) + Path.GetExtension(nomeArquivo)), conteudo);
             File.WriteAllText(Path.Combine(dir, "destino.json"), JsonSerializer.Serialize(pastas.Select(Limpar).ToArray()));
@@ -71,7 +71,7 @@ public sealed class EnviadorPdfDrive
         var enviados = 0;
         try
         {
-            foreach (var dir in Directory.GetDirectories(_fila).OrderBy(d => Directory.GetCreationTimeUtc(d)))
+            foreach (var dir in Directory.GetDirectories(_fila).OrderBy(d => Path.GetFileName(d), StringComparer.Ordinal))
             {
                 try
                 {
