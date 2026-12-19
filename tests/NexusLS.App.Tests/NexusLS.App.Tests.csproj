@@ -37,4 +37,8 @@
   <ItemGroup>
     <Compile Include="..\..\src\NexusLS.App\Aparencia\AjusteDeTela.cs" Link="AjusteDeTela.cs" />
   </ItemGroup>
+
+  <ItemGroup>
+    <None Include="Fixtures\*.jpg" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
 </Project>

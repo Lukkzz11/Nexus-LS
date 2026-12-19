@@ -122,4 +122,19 @@ public class RecorteDeDocumentoTests
         }
         finally { try { Directory.Delete(pasta, true); } catch (IOException) { } }
     }
+
+    /// <summary>A foto de verdade do cupom (tira de papel sobre o notebook): tem que sobrar só o cupom, em pé.</summary>
+    [Fact]
+    public void Foto_real_do_cupom_sobre_o_notebook_fica_so_o_cupom()
+    {
+        var entrada = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Fixtures", "cupom-sobre-notebook.jpg"));
+        var saida = RecorteDeDocumento.Recortar(entrada);
+        var guardar = Environment.GetEnvironmentVariable("NEXUS_SAIDA_RECORTE");
+        if (!string.IsNullOrEmpty(guardar)) File.WriteAllBytes(guardar, saida);
+
+        Assert.NotSame(entrada, saida);
+        var (w0, h0) = Tamanho(entrada); var (w, h) = Tamanho(saida);
+        Assert.True(w < w0 * 0.6, $"largura {w} ainda tem o notebook (foto tinha {w0})");
+        Assert.True(h > w * 2, $"o cupom é uma tira em pé, mas saiu {w}x{h}");
+    }
 }

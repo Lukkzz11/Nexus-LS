@@ -47,33 +47,74 @@ public static class RecorteDeDocumento
         var escala = Math.Min(1.0, (double)LadoDeAnalise / Math.Max(w, h));
         var aw = Math.Max(8, (int)Math.Round(w * escala));
         var ah = Math.Max(8, (int)Math.Round(h * escala));
-        var cinza = Reduzir(bgra, w, h, aw, ah);
+        var cinza = FecharCinza(Reduzir(bgra, w, h, aw, ah), aw, ah, 3);   // apaga as letras: o papel vira uma mancha clara só
 
-        var limiar = EscolherLimiar(cinza);
+        // Testa cortes cada vez mais claros: o primeiro em que sobra uma mancha BEM retangular é o papel
+        // (cortes baixos misturam o papel com a mesa clara; os altos já separam).
+        var baseLimiar = EscolherLimiar(cinza);
+        Quadro? achado = null;
+        for (var limiar = baseLimiar; limiar <= Math.Min(250, baseLimiar + 72); limiar += 8)
+        {
+            var q = TentarCorte(cinza, aw, ah, limiar);
+            if (q is not null) { achado = q; break; }
+        }
+        if (achado is null) return null;
+        var quad = achado.Value;
+
+        double s = 1 / escala;
+        Ponto Ampliar(Ponto p) => new(Math.Clamp((p.X + 0.5) * s, 0, w - 1), Math.Clamp((p.Y + 0.5) * s, 0, h - 1));
+        return new Quadro(Ampliar(quad.Ce), Ampliar(quad.Cd), Ampliar(quad.Bd), Ampliar(quad.Be));
+    }
+
+    /// <summary>Corta no tom dado e vê se a maior mancha clara é um retângulo (papel). Devolve os cantos, ou nulo.</summary>
+    private static Quadro? TentarCorte(byte[] cinza, int aw, int ah, int limiar)
+    {
         var mascara = new bool[aw * ah];
         for (var i = 0; i < mascara.Length; i++) mascara[i] = cinza[i] > limiar;
 
-        // abre (tira fiapos que ligam o papel ao resto) e depois pega o maior pedaço claro
-        mascara = Dilatar(Erodir(mascara, aw, ah, 2), aw, ah, 2);
+        // abre (tira fiapos que ligam o papel ao resto) e pega o maior pedaço claro
+        mascara = Dilatar(Erodir(mascara, aw, ah, 3), aw, ah, 3);
         var pedaco = MaiorPedaco(mascara, aw, ah);
-        if (pedaco.Count < aw * ah * AreaMinima / 2) return null;
+        if (pedaco.Count < aw * ah * AreaMinima) return null;
 
         var casco = CascoConvexo(pedaco.Pontos);
         if (casco.Count < 3) return null;
-        var areaCasco = AreaDoPoligono(casco);
-        var fracao = areaCasco / (aw * (double)ah);
+        var fracao = AreaDoPoligono(casco) / (aw * (double)ah);
         if (fracao < AreaMinima || fracao > AreaMaxima) return null;
 
         var quad = QuatroCantos(casco);
         if (quad is null) return null;
 
-        // o papel é um retângulo: o quadrilátero tem que preencher bem o casco, senão é outra coisa (sombra, mesa...)
+        // o papel é um retângulo: a mancha tem que encher o quadrilátero (se sobra vazio, ainda tem mesa grudada)
         var areaQuad = AreaDoPoligono(new List<Ponto> { quad.Value.Ce, quad.Value.Cd, quad.Value.Bd, quad.Value.Be });
-        if (areaQuad < areaCasco * 0.85 || areaQuad > areaCasco * 1.25) return null;
+        if (areaQuad <= 0 || pedaco.Count < areaQuad * 0.88 || pedaco.Count > areaQuad * 1.1) return null;
+        return quad;
+    }
 
-        double s = 1 / escala;
-        Ponto Ampliar(Ponto p) => new(Math.Clamp((p.X + 0.5) * s, 0, w - 1), Math.Clamp((p.Y + 0.5) * s, 0, h - 1));
-        return new Quadro(Ampliar(quad.Value.Ce), Ampliar(quad.Value.Cd), Ampliar(quad.Value.Bd), Ampliar(quad.Value.Be));
+    /// <summary>Fechamento em tons de cinza (máximo e depois mínimo): some com o que é escuro e fino, como as letras do papel.</summary>
+    private static byte[] FecharCinza(byte[] c, int w, int h, int r)
+    {
+        byte[] Filtro(byte[] a, bool maximo)
+        {
+            // separado em horizontal e vertical (equivale ao quadrado, bem mais rápido)
+            var t = new byte[a.Length]; var o = new byte[a.Length];
+            for (var y = 0; y < h; y++)
+                for (var x = 0; x < w; x++)
+                {
+                    int v = maximo ? 0 : 255;
+                    for (var d = -r; d <= r; d++) { var xx = x + d; if (xx < 0 || xx >= w) continue; var q = a[y * w + xx]; v = maximo ? Math.Max(v, q) : Math.Min(v, q); }
+                    t[y * w + x] = (byte)v;
+                }
+            for (var y = 0; y < h; y++)
+                for (var x = 0; x < w; x++)
+                {
+                    int v = maximo ? 0 : 255;
+                    for (var d = -r; d <= r; d++) { var yy = y + d; if (yy < 0 || yy >= h) continue; var q = t[yy * w + x]; v = maximo ? Math.Max(v, q) : Math.Min(v, q); }
+                    o[y * w + x] = (byte)v;
+                }
+            return o;
+        }
+        return Filtro(Filtro(c, true), false);
     }
 
     private static byte[] Reduzir(byte[] bgra, int w, int h, int aw, int ah)
