@@ -108,7 +108,7 @@ public sealed class GestaoJanelaTests : IDisposable
         Assert.Equal(new[]
         {
             "Secretaria", "Agenda", "Clientes", "WhatsApp",
-            "Financeiro",
+            "Carteira", "Financeiro", "Comprovantes",
             "EstoqueDaLoja", "Compras", "Fornecedores", "CalculadoraPrecos",
             "Relatorios", "Funcionarios", "DocumentosCelular", "Atividades",
             "GestaoEmpresa", "AbrirNexusCatalogo", "Configuracoes"
