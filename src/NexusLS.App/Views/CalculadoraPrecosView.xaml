@@ -177,7 +177,7 @@
                         <Expander IsExpanded="True">
                             <Expander.Header>
                                 <Grid>
-                                    <TextBlock Text="Custo da peça" FontWeight="SemiBold" Foreground="{DynamicResource CorTexto}" />
+                                    <TextBlock Text="1 · Custo da peça" FontWeight="SemiBold" Foreground="{DynamicResource CorTexto}" />
                                     <TextBlock Text="{Binding TotalCustoTexto}" Style="{StaticResource TotalGrupo}" />
                                 </Grid>
                             </Expander.Header>
@@ -204,7 +204,7 @@
                         <Expander IsExpanded="True" Margin="0,8,0,0">
                             <Expander.Header>
                                 <Grid>
-                                    <TextBlock Text="Despesas na venda" FontWeight="SemiBold" Foreground="{DynamicResource CorTexto}" />
+                                    <TextBlock Text="2 · Despesas na venda" FontWeight="SemiBold" Foreground="{DynamicResource CorTexto}" />
                                     <TextBlock Text="{Binding TotalVendaTexto}" Style="{StaticResource TotalGrupo}" />
                                 </Grid>
                             </Expander.Header>
@@ -235,7 +235,7 @@
                         <Expander IsExpanded="False" Margin="0,8,0,0">
                             <Expander.Header>
                                 <Grid>
-                                    <TextBlock Text="Despesas fixas da loja" FontWeight="SemiBold" Foreground="{DynamicResource CorTexto}" />
+                                    <TextBlock Text="3 · Despesas fixas da loja" FontWeight="SemiBold" Foreground="{DynamicResource CorTexto}" />
                                     <TextBlock Text="{Binding TotalFixasTexto}" Style="{StaticResource TotalGrupo}" />
                                 </Grid>
                             </Expander.Header>
@@ -258,6 +258,8 @@
                         <Button Content="Salvar como padrão da loja" Command="{Binding SalvarParametrosCommand}"
                                 Style="{StaticResource BotaoFantasma}" HorizontalAlignment="Left" Margin="0,12,0,0"
                                 ToolTip="A calculadora abre com estes valores (o custo e o frete não são guardados)" />
+                        <TextBlock Text="Enter passa para a próxima caixa. Shift+Enter volta. Na última, o Enter vai para &quot;Quanto quer lucrar&quot;."
+                                   Style="{StaticResource TextoApoio}" TextWrapping="Wrap" Margin="2,10,0,0" />
                     </StackPanel>
                 </ScrollViewer>
             </Border>
@@ -284,7 +286,7 @@
                                     <Slider Grid.Column="1" Minimum="0" Maximum="90" TickFrequency="1" IsSnapToTickEnabled="True"
                                             Value="{Binding MargemSlider, Mode=TwoWay}" VerticalAlignment="Center" />
                                     <Grid Grid.Column="2" Margin="12,0,0,0">
-                                        <TextBox Style="{StaticResource Campo}" Text="{Binding MargemPct, UpdateSourceTrigger=PropertyChanged}" />
+                                        <TextBox x:Name="CaixaLucro" Style="{StaticResource Campo}" Text="{Binding MargemPct, UpdateSourceTrigger=PropertyChanged}" />
                                         <TextBlock Text="%" Style="{StaticResource Sufixo}" />
                                     </Grid>
                                     <CheckBox Grid.Column="3" Content="Terminar em ,90" IsChecked="{Binding TerminarEm90}" Margin="16,0,0,0" VerticalAlignment="Center" />
