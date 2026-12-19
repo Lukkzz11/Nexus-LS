@@ -74,33 +74,89 @@
                             <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
-                                    <Border Width="270" Height="158" CornerRadius="14" Margin="0,0,14,14" Padding="18,14" Background="{Binding Cor}">
-                                        <Grid TextElement.Foreground="White">
-                                            <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="*" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
-                                            <DockPanel>
-                                                <TextBlock DockPanel.Dock="Right" Text="{Binding Tipo}" FontSize="11" Opacity="0.85" VerticalAlignment="Center" />
-                                                <TextBlock Text="{Binding Titulo}" FontSize="15" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
-                                            </DockPanel>
-                                            <StackPanel Grid.Row="1" VerticalAlignment="Center">
-                                                <TextBlock Text="{Binding Valor}" FontSize="24" FontWeight="Bold" />
-                                                <TextBlock Text="{Binding Rodape}" FontSize="11" Opacity="0.85" TextWrapping="Wrap" />
-                                            </StackPanel>
-                                            <DockPanel Grid.Row="2">
-                                                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-                                                    <Button Content="Compra" Tag="{Binding Chave}" Click="CompraCartao_Click" Padding="8,2" Margin="0,0,4,0" Visibility="{Binding EhCredito, Converter={StaticResource BoolVis}}" />
-                                                    <Button Content="Pagar fatura" Tag="{Binding Chave}" Click="PagarFatura_Click" Padding="8,2" Visibility="{Binding EhCredito, Converter={StaticResource BoolVis}}" />
-                                                </StackPanel>
-                                                <TextBlock Text="{Binding Final}" FontSize="12" Opacity="0.9" VerticalAlignment="Center" />
-                                            </DockPanel>
+                                    <StackPanel Width="300" Margin="0,0,16,16">
+<Border Height="189" CornerRadius="16" Background="{Binding Cor}" ClipToBounds="True">
+                                        <Border.Effect><DropShadowEffect BlurRadius="14" ShadowDepth="3" Opacity="0.28" /></Border.Effect>
+                                        <Grid>
+                                            <!-- brilho do cartão: faixa clara na diagonal e sombra embaixo -->
+                                            <Border CornerRadius="16"><Border.Background>
+                                                <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                                    <GradientStop Color="#40FFFFFF" Offset="0" /><GradientStop Color="#00FFFFFF" Offset="0.5" /><GradientStop Color="#55000000" Offset="1" />
+                                                </LinearGradientBrush></Border.Background></Border>
+                                            <Ellipse Width="230" Height="230" Fill="#14FFFFFF" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,-90,-70,0" />
+                                            <Grid Margin="20,16" TextElement.Foreground="White">
+                                                <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="*" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
+                                                <DockPanel>
+                                                    <TextBlock DockPanel.Dock="Right" Text="{Binding Tipo}" FontSize="10.5" Opacity="0.85" VerticalAlignment="Center" />
+                                                    <TextBlock Text="{Binding Titulo}" FontSize="16" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                                                </DockPanel>
+                                                <Grid Grid.Row="1">
+                                                    <StackPanel VerticalAlignment="Center">
+                                                        <StackPanel Orientation="Horizontal" Margin="0,0,0,8" Visibility="{Binding TemChip, Converter={StaticResource BoolVis}}">
+                                                            <Border Width="40" Height="30" CornerRadius="6" BorderBrush="#99000000" BorderThickness="0.8">
+                                                                <Border.Background><LinearGradientBrush StartPoint="0,0" EndPoint="1,1"><GradientStop Color="#F3D98B" Offset="0" /><GradientStop Color="#C9A24A" Offset="1" /></LinearGradientBrush></Border.Background>
+                                                                <Grid><Rectangle Width="1" Fill="#66000000" /><Rectangle Height="1" Fill="#66000000" /><Border Width="16" Height="12" CornerRadius="3" BorderBrush="#66000000" BorderThickness="0.8" /></Grid>
+                                                            </Border>
+                                                        </StackPanel>
+                                                        <TextBlock Text="{Binding Valor}" FontSize="25" FontWeight="Bold" />
+                                                    </StackPanel>
+                                                </Grid>
+                                                <Grid Grid.Row="2">
+                                                    <StackPanel VerticalAlignment="Bottom" HorizontalAlignment="Left">
+                                                        <TextBlock Text="{Binding Final}" FontSize="13" FontFamily="Consolas" Opacity="0.95" />
+                                                    </StackPanel>
+                                                    <!-- bandeira desenhada -->
+                                                    <ContentControl HorizontalAlignment="Right" VerticalAlignment="Bottom" Content="{Binding Bandeira}">
+                                                        <ContentControl.ContentTemplate>
+                                                            <DataTemplate>
+                                                                <ContentControl x:Name="Logo" />
+                                                                <DataTemplate.Triggers>
+                                                                    <DataTrigger Binding="{Binding}" Value="Mastercard">
+                                                                        <Setter TargetName="Logo" Property="Content">
+                                                                            <Setter.Value><Grid Width="46" Height="30"><Ellipse Width="28" Height="28" Fill="#EB001B" HorizontalAlignment="Left" /><Ellipse Width="28" Height="28" Fill="#F79E1B" HorizontalAlignment="Right" Opacity="0.92" /></Grid></Setter.Value>
+                                                                        </Setter>
+                                                                    </DataTrigger>
+                                                                    <DataTrigger Binding="{Binding}" Value="Visa">
+                                                                        <Setter TargetName="Logo" Property="Content">
+                                                                            <Setter.Value><TextBlock Text="VISA" FontSize="24" FontWeight="ExtraBold" FontStyle="Italic" Foreground="White" /></Setter.Value>
+                                                                        </Setter>
+                                                                    </DataTrigger>
+                                                                    <DataTrigger Binding="{Binding}" Value="Elo">
+                                                                        <Setter TargetName="Logo" Property="Content">
+                                                                            <Setter.Value><TextBlock Text="elo" FontSize="26" FontWeight="ExtraBold" Foreground="White" /></Setter.Value>
+                                                                        </Setter>
+                                                                    </DataTrigger>
+                                                                    <DataTrigger Binding="{Binding}" Value="American Express">
+                                                                        <Setter TargetName="Logo" Property="Content">
+                                                                            <Setter.Value><Border Background="#2E77BC" Padding="5,2" CornerRadius="3"><TextBlock Text="AMEX" FontSize="12" FontWeight="ExtraBold" Foreground="White" /></Border></Setter.Value>
+                                                                        </Setter>
+                                                                    </DataTrigger>
+                                                                    <DataTrigger Binding="{Binding}" Value="Hipercard">
+                                                                        <Setter TargetName="Logo" Property="Content">
+                                                                            <Setter.Value><TextBlock Text="Hipercard" FontSize="15" FontWeight="ExtraBold" Foreground="White" /></Setter.Value>
+                                                                        </Setter>
+                                                                    </DataTrigger>
+                                                                </DataTemplate.Triggers>
+                                                            </DataTemplate>
+                                                        </ContentControl.ContentTemplate>
+                                                    </ContentControl>
+                                                </Grid>
+                                            </Grid>
                                         </Grid>
                                     </Border>
+                                    <TextBlock Text="{Binding Rodape}" FontSize="11.5" Foreground="{DynamicResource CorTextoSuave}" Margin="4,6,0,0" TextWrapping="Wrap" />
+                                    <StackPanel Orientation="Horizontal" Margin="0,6,0,0" Visibility="{Binding EhCredito, Converter={StaticResource BoolVis}}">
+                                        <Button Content="Lançar compra" Tag="{Binding Chave}" Click="CompraCartao_Click" Style="{StaticResource BotaoSecundario}" Margin="0,0,6,0" />
+                                        <Button Content="Pagar fatura" Tag="{Binding Chave}" Click="PagarFatura_Click" Style="{StaticResource BotaoSecundario}" />
+                                    </StackPanel>
+                                    </StackPanel>
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
                             <ItemsControl.Template>
                                 <ControlTemplate TargetType="ItemsControl">
                                     <WrapPanel>
                                         <ItemsPresenter />
-                                        <Button Width="270" Height="158" Margin="0,0,14,14" Style="{StaticResource BotaoSecundario}" Click="NovoCartao_Click" ToolTip="Adicionar conta de banco ou cartão de crédito">
+                                        <Button Width="300" Height="189" Margin="0,0,16,16" Style="{StaticResource BotaoSecundario}" Click="NovoCartao_Click" ToolTip="Adicionar conta de banco ou cartão de crédito">
                                             <StackPanel><ui:SymbolIcon Symbol="Add24" FontSize="26" HorizontalAlignment="Center" /><TextBlock Text="Adicionar cartão ou conta" Margin="0,6,0,0" /></StackPanel>
                                         </Button>
                                     </WrapPanel>

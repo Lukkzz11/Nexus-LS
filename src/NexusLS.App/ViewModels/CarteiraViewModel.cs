@@ -8,7 +8,7 @@ using NexusLS.Core.Services;
 namespace NexusLS.App.ViewModels;
 
 /// <summary>Um cartãozinho da Carteira (conta ou cartão de crédito) com o texto pronto.</summary>
-public sealed record CartaoVisual(string Chave, string Nome, string Tipo, string Cor, string Final, string Titulo, string Valor, string Rodape, bool EhCredito);
+public sealed record CartaoVisual(string Chave, string Nome, string Tipo, string Cor, string Final, string Titulo, string Valor, string Rodape, bool EhCredito, string Bandeira, bool TemChip, string Sigla);
 public sealed record LinhaMovimento(string Quando, string Descricao, string Detalhe, string Valor, bool Entrada);
 public sealed record BarraMes(string Rotulo, double AlturaEntrou, double AlturaSaiu, string Entrou, string Saiu);
 public sealed record LinhaVendedor(string Nome, string Vendido, string Meta, double Fracao, string Percentual);
@@ -63,10 +63,10 @@ public partial class CarteiraViewModel : ViewModelBase
 
         Cartoes.Clear();
         foreach (var c in r.Contas)
-            Cartoes.Add(new CartaoVisual("c" + c.Id, c.Nome, c.EhCaixa ? "Caixa" : "Conta", c.Cor, c.Final is { Length: > 0 } f ? "•••• " + f : "", c.Nome, V(c.SaldoCentavos), c.EhCaixa ? "Dinheiro da loja" : "Conta de banco", false));
+            Cartoes.Add(new CartaoVisual("c" + c.Id, c.Nome, c.EhCaixa ? "Caixa" : "Conta", c.Cor, c.Final is { Length: > 0 } f ? "•••• " + f : "", c.Nome, V(c.SaldoCentavos), c.EhCaixa ? "Dinheiro da loja" : "Conta de banco", false, "", !c.EhCaixa, Sigla(c.Nome)));
         foreach (var c in r.Cartoes)
             Cartoes.Add(new CartaoVisual("k" + c.Id, c.Nome, "Crédito", c.Cor, c.Final is { Length: > 0 } f ? "•••• " + f : "", c.Nome, V(c.FaturaCentavos),
-                $"Fatura · vence {c.Vencimento:dd/MM} · limite livre {V(c.DisponivelCentavos)}", true));
+                $"Fatura · vence {c.Vencimento:dd/MM} · limite livre {V(c.DisponivelCentavos)}", true, c.Bandeira ?? "", true, Sigla(c.Nome)));
 
         Avisos.Clear();
         foreach (var a in r.Avisos) Avisos.Add(a.Texto);
@@ -96,6 +96,8 @@ public partial class CarteiraViewModel : ViewModelBase
             Fixas.Add(new LinhaFixa(f.Id, f.Nome, V(f.ValorCentavos), $"dia {f.Dia}", f.LancarSozinho ? "Lança sozinho" : "Manual"));
         OnPropertyChanged(nameof(SemFixas));
     }
+
+    private static string Sigla(string nome) => string.Concat(nome.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(p => char.ToUpperInvariant(p[0])));
 
     private LinhaMovimento Linha(MovimentoDaCarteira m) =>
         new(m.Data.ToString("dd/MM"), m.Descricao, m.Detalhe, (m.Entrada ? "+ " : "− ") + V(m.ValorCentavos), m.Entrada);

@@ -38,6 +38,27 @@ public partial class ConfiguracoesViewModel
         if (!_carregandoBusca) _gravarBuscaSozinha?.Invoke(value);
     }
 
+    // ----- Enviar PDFs ao Google Drive -----
+    private Func<bool>? _lerPdfsDrive;
+    private Action<bool>? _gravarPdfsDrive;
+    private bool _carregandoPdfsDrive;
+    public bool TemPdfsNoDrive => _lerPdfsDrive is not null;
+    [ObservableProperty] private bool _enviarPdfsAoDrive;
+
+    public void UsarPdfsNoDrive(Func<bool> ler, Action<bool> gravar)
+    {
+        _lerPdfsDrive = ler; _gravarPdfsDrive = gravar;
+        _carregandoPdfsDrive = true;
+        try { EnviarPdfsAoDrive = ler(); }
+        finally { _carregandoPdfsDrive = false; }
+        OnPropertyChanged(nameof(TemPdfsNoDrive));
+    }
+
+    partial void OnEnviarPdfsAoDriveChanged(bool value)
+    {
+        if (!_carregandoPdfsDrive) _gravarPdfsDrive?.Invoke(value);
+    }
+
     [ObservableProperty] private bool _ocupadoPrecosNuvem;
     [ObservableProperty] private string _mensagemPrecosNuvem = "";
     [ObservableProperty] private bool _mensagemPrecosNuvemEhErro;

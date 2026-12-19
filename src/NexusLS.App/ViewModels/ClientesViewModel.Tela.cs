@@ -273,4 +273,48 @@ public partial class ClientesViewModel
         AbrirLink(link);
         return Task.CompletedTask;
     });
+
+    // ----- PDF da ficha: Google Drive e WhatsApp (um cliente por vez) -----
+    /// <summary>Texto do problema que impede o envio ao Drive (desligado, sem conta Google), ou nulo se está tudo certo. A tela liga.</summary>
+    public Func<string?> ProblemaDoDrive { get; set; } = () => null;
+
+    /// <summary>Abre o WhatsApp do Nexus com telefone, mensagem e o PDF já anexado. A tela liga; nada é enviado sozinho.</summary>
+    public Action<string, string, string> AbrirWhatsAppComPdf { get; set; } = (_, _, _) => { };
+
+    private async Task<(Cliente Cliente, byte[] Pdf, string Nome)> GerarFichaAsync()
+    {
+        if (IdEditando is not int id) throw new RegraDeNegocioException("Abra um cliente primeiro.");
+        var cliente = (await _clientes.BuscarAsync("", incluirInativos: true)).FirstOrDefault(x => x.Id == id)
+            ?? throw new RegraDeNegocioException("Cliente não encontrado.");
+        var loja = ObterLoja is null ? new NexusLS.Core.Models.ConfiguracaoLoja() : await ObterLoja();
+        var pdf = NexusLS.Core.Pdf.PdfsDoNexus.Padrao is { } pdfs ? await pdfs.FichaDoClienteAsync(cliente.Id, loja)
+            : NexusLS.Core.Pdf.DocumentosPdf.FichaDoCliente(cliente, await _clientes.HistoricoAsync(cliente.Id), await _clientes.ContaAsync(cliente.Id), loja, _hoje());
+        return (cliente, pdf, NexusLS.Core.Pdf.DocumentosPdf.NomeDoArquivoDoCliente("ficha", cliente));
+    }
+
+    /// <summary>Gera a ficha em PDF e manda para a pasta Nexus › Clientes › nome no Google Drive.</summary>
+    [RelayCommand]
+    private Task SalvarPdfNoDriveAsync() => ExecutarAsync(async () =>
+    {
+        if (ProblemaDoDrive() is { } problema) throw new RegraDeNegocioException(problema);
+        var (cliente, pdf, nome) = await GerarFichaAsync();
+        NexusLS.Core.Pdf.DocumentosPdf.Registrar(nome, pdf, "Clientes", cliente.Nome);
+        MostrarSucesso($"PDF de {cliente.Nome} indo para o Drive (Nexus › Clientes › {cliente.Nome}). Sem internet, ele espera e sobe depois.");
+    });
+
+    /// <summary>Gera a ficha em PDF e abre o WhatsApp com ela anexada, para o operador conferir e enviar.</summary>
+    [RelayCommand]
+    private Task EnviarPdfNoWhatsAppAsync() => ExecutarAsync(async () =>
+    {
+        var telefone = NexusLS.Core.Comunicacao.RegrasWhatsApp.NormalizarTelefone(Telefone)
+            ?? throw new RegraDeNegocioException("Este cliente não tem um telefone válido. Cadastre o número com DDD (ex.: 11 91234-5678).");
+        var (cliente, pdf, nome) = await GerarFichaAsync();
+        var pasta = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "NexusLS-whatsapp");
+        System.IO.Directory.CreateDirectory(pasta);
+        var caminho = System.IO.Path.Combine(pasta, nome);
+        await System.IO.File.WriteAllBytesAsync(caminho, pdf);
+        var loja = string.IsNullOrWhiteSpace(NomeLoja) ? "nossa loja" : NomeLoja;
+        AbrirWhatsAppComPdf(telefone, NexusLS.Core.Comunicacao.RegrasWhatsApp.MensagemDocumento(nome, loja), caminho);
+        MostrarSucesso($"WhatsApp aberto para {cliente.Nome} com o PDF anexado. Confira e envie.");
+    });
 }

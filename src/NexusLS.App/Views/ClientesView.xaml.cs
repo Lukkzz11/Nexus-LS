@@ -36,6 +36,13 @@ public partial class ClientesView : UserControl
                 return dialogo.ShowDialog(Window.GetWindow(this)) == true ? dialogo.FileName : null;
             };
             vm.ObterLoja = () => App.Servicos.Configuracao.ObterAsync();
+            vm.ProblemaDoDrive = () =>
+            {
+                var g = App.Servicos.GoogleArmazem.Carregar();
+                if (!g.Conectado) return "O Google não está conectado. Conecte em Configurações > Backup e nuvem.";
+                return g.EnviarPdfs ? null : "O envio de PDFs ao Drive está desligado em Configurações > Backup e nuvem.";
+            };
+            vm.AbrirWhatsAppComPdf = (tel, msg, anexo) => WhatsAppWindow.Abrir(Window.GetWindow(this), tel, msg, anexo);
             vm.EscolherPdfParaSalvar = nome =>
             {
                 var dialogo = new Microsoft.Win32.SaveFileDialog { FileName = nome, DefaultExt = ".pdf", Filter = "Documento PDF|*.pdf" };

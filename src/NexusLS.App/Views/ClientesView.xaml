@@ -831,6 +831,10 @@
                                             Command="{Binding VenderDaFichaGrandeCommand}" Visibility="{Binding PodeVender, Converter={StaticResource BoolVis}}" />
                                     <Button Content="Relatório do cliente (PDF)" Style="{StaticResource BotaoSecundario}" HorizontalAlignment="Stretch" Margin="0,0,0,8"
                                             Command="{Binding FichaPdfCommand}" />
+                                    <Button Content="Salvar PDF no Drive" Style="{StaticResource BotaoSecundario}" HorizontalAlignment="Stretch" Margin="0,0,0,8"
+                                            Command="{Binding SalvarPdfNoDriveCommand}" />
+                                    <Button Content="Enviar PDF no WhatsApp" Style="{StaticResource BotaoSecundario}" HorizontalAlignment="Stretch" Margin="0,0,0,8"
+                                            Command="{Binding EnviarPdfNoWhatsAppCommand}" />
                                     <Button Content="Cobrar no WhatsApp" Style="{StaticResource BotaoSecundario}" HorizontalAlignment="Stretch" Margin="0,0,0,8"
                                             Command="{Binding CobrarWhatsAppCommand}" Visibility="{Binding PodeCobrar, Converter={StaticResource BoolVis}}" />
                                     <Button Content="WhatsApp" Style="{StaticResource BotaoSecundario}" HorizontalAlignment="Stretch" Margin="0,0,0,8" Command="{Binding WhatsAppCommand}" />

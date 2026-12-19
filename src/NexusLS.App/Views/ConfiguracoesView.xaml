@@ -1974,6 +1974,17 @@
                             </StackPanel>
                         </Border>
 
+                        <Border Style="{StaticResource Painel}" Margin="0,0,0,12" Visibility="{Binding TemPdfsNoDrive, Converter={StaticResource BoolVis}}">
+                            <StackPanel>
+                                <TextBlock Text="PDFs no Google Drive" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource CorTexto}" />
+                                <CheckBox IsChecked="{Binding EnviarPdfsAoDrive}" Margin="0,10,0,0" AutomationProperties.Name="Enviar PDFs ao Drive">
+                                    <TextBlock Text="Enviar os PDFs ao Google Drive" FontWeight="SemiBold" Foreground="{DynamicResource CorTexto}" />
+                                </CheckBox>
+                                <TextBlock Text="Ligado, o PDF do fechamento de caixa sobe sozinho (pasta Nexus › Caixa › mês) e o PDF da ficha do cliente vai para Nexus › Clientes › nome. Sem internet, ele espera numa fila e sobe depois. Precisa da conta Google conectada aqui em Backup e nuvem."
+                                           Foreground="{DynamicResource CorTextoSuave}" FontSize="12.5" TextWrapping="Wrap" Margin="0,6,0,0" />
+                            </StackPanel>
+                        </Border>
+
                         <Expander IsExpanded="True" Margin="0,2,0,0" Visibility="{Binding TemBackup, Converter={StaticResource BoolVis}}">
                             <Expander.Header>
                                 <TextBlock Text="Avançado · Segunda cópia, senha e backup completo" FontSize="13.5" FontWeight="SemiBold"

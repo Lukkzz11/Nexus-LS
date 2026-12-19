@@ -88,7 +88,7 @@ internal static class CarteiraDialogos
         }
     }
 
-    private static UIElement Cores(out Func<string> cor)
+    private static UIElement Cores(out Func<string> cor, out Action<string> definir)
     {
         var escolhida = CarteiraService.Cores[0];
         var painel = new WrapPanel();
@@ -102,6 +102,14 @@ internal static class CarteiraDialogos
         }
         botoes[0].BorderBrush = Brushes.DimGray;
         cor = () => escolhida;
+        definir = hex =>
+        {
+            escolhida = hex;
+            var b = new Border { Width = 30, Height = 30, CornerRadius = new CornerRadius(15), Margin = new Thickness(0, 0, 8, 0), BorderThickness = new Thickness(3), BorderBrush = Brushes.DimGray, Background = (Brush)new BrushConverter().ConvertFromString(hex)!, Tag = hex };
+            foreach (var x in botoes) x.BorderBrush = Brushes.Transparent;
+            if (painel.Children.Count > CarteiraService.Cores.Length) painel.Children.RemoveAt(painel.Children.Count - 1);
+            painel.Children.Add(b);
+        };
         return painel;
     }
 
@@ -113,7 +121,17 @@ internal static class CarteiraDialogos
         foreach (var b in new[] { "Visa", "Mastercard", "Elo", "American Express", "Hipercard", "Outra" }) bandeira.Items.Add(b);
         bandeira.SelectedIndex = 0;
         var saldo = Caixa(); var limite = Caixa(); var fecha = Caixa("1"); var vence = Caixa("10");
-        var seletorCor = Cores(out var cor);
+        var seletorCor = Cores(out var cor, out var definirCor);
+        var banco = new ComboBox { MinHeight = 34 };
+        var bancos = new (string Nome, string Cor)[] { ("Nubank", "#8A05BE"), ("Itaú", "#EC7000"), ("Bradesco", "#CC092F"), ("Santander", "#EC0000"), ("Inter", "#FF7A00"), ("C6 Bank", "#242424"), ("Banco do Brasil", "#0038A8"), ("Caixa", "#005CA9"), ("Mercado Pago", "#009EE3"), ("PicPay", "#11C76F"), ("Outro", "") };
+        foreach (var b in bancos) banco.Items.Add(b.Nome);
+        banco.SelectedIndex = bancos.Length - 1;
+        banco.SelectionChanged += (_, _) =>
+        {
+            var b = bancos[Math.Max(0, banco.SelectedIndex)];
+            if (b.Cor.Length == 0) return;
+            nome.Text = b.Nome; definirCor(b.Cor);
+        };
         var camposConta = new StackPanel { Children = { Campo("Saldo de hoje (R$)", saldo) } };
         var camposCartao = new StackPanel { Visibility = Visibility.Collapsed, Children = { Campo("Bandeira", bandeira), Campo("Limite (R$)", limite), new Grid { ColumnDefinitions = { new ColumnDefinition(), new ColumnDefinition { Width = new GridLength(10) }, new ColumnDefinition() } } } };
         var grade = (Grid)camposCartao.Children[2];
@@ -123,7 +141,7 @@ internal static class CarteiraDialogos
         long s = 0, lim = 0; int dF = 1, dV = 10;
         var ok = Janela(dono, "Adicionar cartão ou conta", "Adicionar", 460, new UIElement[]
         {
-            Campo("O que é", tipo), Campo("Nome (ex.: Nubank, Itaú Black)", nome), Campo("Últimos 4 números (opcional)", final), Campo("Cor", seletorCor), camposConta, camposCartao
+            Campo("O que é", tipo), Campo("Banco (já coloca a cor certa)", banco), Campo("Nome (ex.: Nubank, Itaú Black)", nome), Campo("Últimos 4 números (opcional)", final), Campo("Cor", seletorCor), camposConta, camposCartao
         }, () =>
         {
             if (string.IsNullOrWhiteSpace(nome.Text)) return "Dê um nome.";

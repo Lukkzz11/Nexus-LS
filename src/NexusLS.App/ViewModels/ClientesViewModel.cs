@@ -335,7 +335,7 @@ public partial class ClientesViewModel : ViewModelBase
         var loja = ObterLoja is null ? new NexusLS.Core.Models.ConfiguracaoLoja() : await ObterLoja();
         var bytes = await gerar(cliente, loja, _hoje());
         await System.IO.File.WriteAllBytesAsync(caminho, bytes);
-        NexusLS.Core.Pdf.DocumentosPdf.Registrar(System.IO.Path.GetFileName(caminho), bytes);
+        NexusLS.Core.Pdf.DocumentosPdf.Registrar(System.IO.Path.GetFileName(caminho), bytes, "Clientes", cliente.Nome);
         MostrarSucesso($"PDF salvo: {caminho}");
     });
 

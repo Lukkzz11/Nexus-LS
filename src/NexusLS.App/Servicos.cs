@@ -85,6 +85,8 @@ public sealed class ContainerDeServicos
     public NexusLS.Core.Sincronizacao.SincronizadorCatalogo Sincronizador { get; }
     public FotoProdutoService Fotos { get; }
     public NexusLS.Core.Google.GoogleDriveBackup Google { get; }
+    public NexusLS.Core.Google.EnviadorPdfDrive PdfsNoDrive { get; }
+    public NexusLS.Core.Google.GoogleStore GoogleArmazem { get; }
     public NexusLS.Core.Google.AgendaGoogle AgendaNoGoogle { get; }
     public PreferenciasStore Preferencias { get; }
     public NexusLS.Core.Vitrine.VitrineStore Vitrine { get; }
@@ -225,6 +227,10 @@ public sealed class ContainerDeServicos
         var httpDrive = new System.Net.Http.HttpClient { Timeout = TimeSpan.FromMinutes(30) };
         var googleAuth = new NexusLS.Core.Google.GoogleOAuth(_httpFirebase, googleStore);
         Google = new(googleStore, googleAuth, new NexusLS.Core.Google.DriveRest(httpDrive, googleAuth));
+        GoogleArmazem = googleStore;
+        PdfsNoDrive = new(NexusLS.Core.Google.EnviadorPdfDrive.PastaPadrao(), () => googleStore.Carregar().EnviarPdfs, () => googleStore.Carregar().Conectado,
+            NexusLS.Core.Google.EnviadorPdfDrive.ViaDrive(new NexusLS.Core.Google.DriveRest(httpDrive, googleAuth)));
+        NexusLS.Core.Pdf.DocumentosPdf.AoEnviarAoDrive = (pastas, nome, bytes) => PdfsNoDrive.Enfileirar(pastas, nome, bytes);
         AgendaNoGoogle = new(googleStore, new NexusLS.Core.Google.CalendarRest(_httpFirebase, googleAuth));
         Fotos = new(fabrica, new NexusLS.App.Imagens.ProcessadorImagemWpf(), FotoProdutoService.PastaPadrao(),
             new NexusLS.Core.Sincronizacao.Firebase.EnviadorFotoConfiguravel(Firebase, _httpFirebase));
@@ -285,9 +291,18 @@ public sealed class ContainerDeServicos
             }
             catch (Exception erro) { RegistroDeLog.Falha("ligar o envio deste computador", erro); }
 
+            try { await PdfsNoDrive.ProcessarAsync(); }
+            catch (Exception erro) { RegistroDeLog.Falha("enviar PDFs pendentes ao Drive", erro); }
+
             using var relogio = new PeriodicTimer(TimeSpan.FromSeconds(30));
+            var voltas = 0;
             while (await relogio.WaitForNextTickAsync())
             {
+                if (++voltas % 10 == 0)
+                {
+                    try { await PdfsNoDrive.ProcessarAsync(); }
+                    catch (Exception erro) { RegistroDeLog.Falha("enviar PDFs pendentes ao Drive", erro); }
+                }
                 if (NexusLS.App.Aparencia.GerenciadorDeDesempenho.AdiarTarefaDeFundo("envio-erp")) continue;   // muito leve: espera a venda acabar
                 try { await EnvioErpAuto.TentarAsync(); }
                 catch (Exception erro) { /* o envio automático nunca derruba o programa; a próxima volta tenta de novo */ RegistroDeLog.Falha("envio automático ao ERP", erro); }

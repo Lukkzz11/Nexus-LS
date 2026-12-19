@@ -107,6 +107,9 @@ public partial class ConfiguracoesWindow : Window
                 if (ligar) c.ReceberDoErp = true; // olhar a nuvem sozinho só faz sentido recebendo
                 servicos.ErpConfig.Salvar(c);
             });
+        config.UsarPdfsNoDrive(
+            () => servicos.GoogleArmazem.Carregar().EnviarPdfs,
+            ligar => { var g = servicos.GoogleArmazem.Carregar(); g.EnviarPdfs = ligar; servicos.GoogleArmazem.Salvar(g); });
         config.UsarComissoes(servicos.Comissoes, servicos.Funcionarios);
         config.UsarEstoque(servicos.Estoque);
         config.UsarNotificacoes();

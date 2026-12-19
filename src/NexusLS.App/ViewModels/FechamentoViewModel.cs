@@ -465,7 +465,7 @@ public partial class FechamentoViewModel : ViewModelBase
             var relatorio = await _relatorioPeriodo.GerarAsync(hoje, hoje);
             var loja = _configuracao is null ? new NexusLS.Core.Models.ConfiguracaoLoja() : await _configuracao.ObterAsync();
             var pdf = NexusLS.Core.Pdf.DocumentosPdf.RelatorioCaixa(relatorio, loja);
-            NexusLS.Core.Pdf.DocumentosPdf.Registrar(RelatorioCaixaPdf.NomeDoArquivo(relatorio), pdf);
+            NexusLS.Core.Pdf.DocumentosPdf.Registrar(RelatorioCaixaPdf.NomeDoArquivo(relatorio), pdf, "Caixa", hoje.ToString("yyyy-MM"));
         }
         catch (Exception)
         {

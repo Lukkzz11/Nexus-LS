@@ -33,6 +33,8 @@ public class ConfiguracaoGoogle
     public string? ClientSecretProtegido { get; set; }
     public string? RefreshTokenProtegido { get; set; }
     public string? NomeDaPasta { get; set; }
+    /// <summary>Enviar sozinho para o Drive os PDFs que o Nexus gera (fechamento de caixa, ficha do cliente…). Ligado por padrão.</summary>
+    public bool EnviarPdfs { get; set; } = true;
     public bool Conectado => !string.IsNullOrEmpty(RefreshTokenProtegido);
     public bool TemCredenciais => !string.IsNullOrWhiteSpace(ClientId) && !string.IsNullOrEmpty(ClientSecretProtegido);
 }
@@ -316,6 +318,19 @@ public class DriveRest
 
         await ChamarAsync(() => new HttpRequestMessage(HttpMethod.Delete, $"{Api}/files/{Uri.EscapeDataString(arquivoId)}"), ct, aoNaoEncontrado: () => sumiu = true);
         return !sumiu;
+    }
+
+    /// <summary>A subpasta <paramref name="nome"/> dentro de <paramref name="paiId"/> (cria se não existir).</summary>
+    public async Task<string> ObterOuCriarPastaFilhaAsync(string nome, string paiId, CancellationToken ct = default)
+    {
+        var q = $"name='{nome.Replace("\\", "\\\\").Replace("'", "\\'")}' and mimeType='application/vnd.google-apps.folder' and trashed=false and '{paiId}' in parents";
+        var achou = await ChamarAsync(() => new HttpRequestMessage(HttpMethod.Get, $"{Api}/files?q={Uri.EscapeDataString(q)}&fields=files(id)&spaces=drive"), ct);
+        if (JsonNode.Parse(achou)?["files"]?.AsArray().FirstOrDefault()?["id"]?.GetValue<string>() is { } existente) return existente;
+        var criado = await ChamarAsync(() => new HttpRequestMessage(HttpMethod.Post, $"{Api}/files?fields=id")
+        {
+            Content = new StringContent(new JsonObject { ["name"] = nome, ["mimeType"] = "application/vnd.google-apps.folder", ["parents"] = new JsonArray(paiId) }.ToJsonString(), Encoding.UTF8, "application/json")
+        }, ct);
+        return JsonNode.Parse(criado)?["id"]?.GetValue<string>() ?? throw new RegraDeNegocioException("O Google Drive não devolveu a pasta criada.");
     }
 
     public async Task<string> ObterOuCriarPastaAsync(string nome, CancellationToken ct = default)

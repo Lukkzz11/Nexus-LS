@@ -16,11 +16,18 @@ public static class DocumentosPdf
     /// </summary>
     public static Func<byte[], byte[]?>? ConversorLogo { get; set; }
 
+    /// <summary>O programa liga aqui o envio ao Google Drive: recebe as pastas (dentro de "Nexus"), o nome e o PDF.</summary>
+    public static Action<IReadOnlyList<string>, string, byte[]>? AoEnviarAoDrive { get; set; }
+
     /// <summary>Avisa o programa que um PDF foi gerado para o usuário (ele guarda uma cópia na gaveta). Nunca falha.</summary>
-    public static void Registrar(string nomeArquivo, byte[] bytes)
+    /// <param name="pastasDrive">Se informado (ex.: "Caixa", "2026-12"), o PDF também vai sozinho para Nexus/Caixa/2026-12 no Google Drive.</param>
+    public static void Registrar(string nomeArquivo, byte[] bytes, params string[] pastasDrive)
     {
         try { CsvParaPdf.AoGerar?.Invoke(nomeArquivo, bytes); }
         catch (Exception erro) { RegistroDeLog.Falha("guardar a cópia do PDF na gaveta", erro); }
+        if (pastasDrive.Length == 0) return;
+        try { AoEnviarAoDrive?.Invoke(pastasDrive, nomeArquivo, bytes); }
+        catch (Exception erro) { RegistroDeLog.Falha("enviar o PDF ao Drive", erro); }
     }
 
     public const string DeclaracaoRecebimento =
