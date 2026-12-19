@@ -22,6 +22,7 @@ public partial class FuncionarioFormWindow : Window
         Ligar(CaixaPinPrimeiro, CaixaPinPrimeiroConfirmacao);
         vm.PropertyChanged += AoMudar;
         vm.PedirFecharFormulario += FecharAoSalvar;
+        vm.PedirEscanear += Escanear;
         vm.EscolherArquivosParaAnexar = () =>
         {
             var dialogo = new Microsoft.Win32.OpenFileDialog { Multiselect = true, Title = "Escolha os arquivos do funcionário" };
@@ -37,6 +38,7 @@ public partial class FuncionarioFormWindow : Window
         {
             vm.PropertyChanged -= AoMudar;
             vm.PedirFecharFormulario -= FecharAoSalvar;
+            vm.PedirEscanear -= Escanear;
             vm.EscolherArquivosParaAnexar = () => null;
             vm.AbrirArquivoExterno = _ => { };
         };
@@ -60,6 +62,12 @@ public partial class FuncionarioFormWindow : Window
     private void FecharAoSalvar()
     {
         if (IsVisible) Close();
+    }
+
+    private async void Escanear()
+    {
+        var w = new EscanearCelularWindow($"Arquivo do funcionário · {_vm.Nome}") { Owner = this };
+        if (w.ShowDialog() == true && w.Pdf is { Length: > 0 } pdf) await _vm.GuardarEscaneadoAsync(pdf);
     }
 
     private void Cancelar_Click(object sender, RoutedEventArgs e) => Close();

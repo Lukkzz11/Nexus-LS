@@ -280,4 +280,17 @@ public partial class FuncionariosViewModel
         await _extras.RemoverArquivoAsync(linha.Id);
         await RecarregarListasAsync(id);
     });
+
+    /// <summary>A janela abre o QR do celular; o PDF montado volta por GuardarEscaneadoAsync.</summary>
+    public event Action? PedirEscanear;
+    [RelayCommand] private void EscanearComCelular() => PedirEscanear?.Invoke();
+
+    public Task GuardarEscaneadoAsync(byte[] pdf) => ExecutarAsync(async () =>
+    {
+        if (_extras is null || EditandoId is not int id) return;
+        await _extras.AdicionarArquivoAsync(id, $"escaneado-{DateTime.Now:yyyyMMdd-HHmmss}.pdf", TipoArquivoNovo, pdf);
+        await RecarregarListasAsync(id);
+        MostrarSucesso("Documento recebido do celular.");
+    });
+
 }

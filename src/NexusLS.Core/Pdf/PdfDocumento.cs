@@ -516,6 +516,36 @@ public sealed class PdfDocumento
         return Montar(objetos, infoId);
     }
 
+    /// <summary>PDF só com fotos (uma por página A4, ajustada e centralizada), para documentos escaneados pelo celular. Fotos que não são JPEG colorido são ignoradas.</summary>
+    public static byte[] DeFotos(IReadOnlyList<byte[]> jpegs, string titulo)
+    {
+        var fotos = new List<(byte[] Jpg, int W, int H)>();
+        foreach (var j in jpegs) if (TentarLerJpeg(j, out var w, out var h)) fotos.Add((j, w, h));
+        if (fotos.Count == 0) throw new InvalidOperationException("Nenhuma foto válida para montar o PDF.");
+        var n = fotos.Count;
+        var objetos = new List<byte[]>
+        {
+            Ascii("<< /Type /Catalog /Pages 2 0 R >>"),
+            Ascii("<< /Type /Pages /Kids [" + string.Join(" ", Enumerable.Range(0, n).Select(i => $"{4 + 3 * i} 0 R")) + $"] /Count {n} >>")
+        };
+        for (var i = 0; i < n; i++)
+        {
+            var (jpg, w, h) = fotos[i];
+            var margem = 24.0;
+            var esc = Math.Min((Largura - 2 * margem) / w, (Altura - 2 * margem) / h);
+            var pw = w * esc; var ph = h * esc;
+            var x = (Largura - pw) / 2; var y = (Altura - ph) / 2;
+            objetos.Add(ObjetoImagem(jpg, w, h)); // 3 + 3i
+            objetos.Add(Ascii(string.Create(CultureInfo.InvariantCulture,
+                $"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 {Largura} {Altura}] /Resources << /XObject << /Im0 {3 + 3 * i} 0 R >> >> /Contents {5 + 3 * i} 0 R >>"))); // 4 + 3i
+            var conteudo = string.Create(CultureInfo.InvariantCulture, $"q {pw:0.##} 0 0 {ph:0.##} {x:0.##} {y:0.##} cm /Im0 Do Q");
+            objetos.Add(Concat(Ascii($"<< /Length {conteudo.Length} >>\nstream\n"), Ascii(conteudo), Ascii("\nendstream"))); // 5 + 3i
+        }
+        var infoId = objetos.Count + 1;
+        objetos.Add(Ascii($"<< /Title ({Escapar(titulo)}) /Producer (Nexus LS) /CreationDate (D:{DateTime.Now:yyyyMMddHHmmss}) >>"));
+        return Montar(objetos, infoId);
+    }
+
     internal static byte[] ObjetoImagem(byte[] jpg, int w, int h) =>
         Concat(Ascii($"<< /Type /XObject /Subtype /Image /Width {w} /Height {h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length {jpg.Length} >>\nstream\n"), jpg, Ascii("\nendstream"));
 

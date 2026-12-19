@@ -1,0 +1,109 @@
+<UserControl x:Class="NexusLS.App.Views.ComprovantesView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+             Foreground="{DynamicResource CorTexto}"
+             Loaded="AoCarregar" Unloaded="AoDescarregar">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <Grid Margin="0,0,0,12">
+            <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+            <StackPanel>
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock Text="Comprovantes" Style="{StaticResource TituloTela}" VerticalAlignment="Center" />
+                    <TextBlock Text="{Binding Resumo}" Foreground="{DynamicResource CorTextoSuave}" FontSize="13.5" VerticalAlignment="Center" Margin="12,4,0,0" />
+                </StackPanel>
+                <TextBlock Foreground="{DynamicResource CorTextoSuave}" FontSize="13" Margin="0,3,0,0" TextWrapping="Wrap"
+                           Text="A pasta de documentos da loja: notas, boletos, contratos e pagamentos, tudo num lugar só." />
+            </StackPanel>
+            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                <Button Content="Escanear com o celular" Style="{StaticResource BotaoSecundario}" Command="{Binding EscanearComCelularCommand}" Margin="0,0,8,0" />
+                <Button Style="{StaticResource BotaoPrimario}" Command="{Binding AdicionarArquivoCommand}">
+                    <StackPanel Orientation="Horizontal"><ui:SymbolIcon Symbol="Add16" FontSize="15" Margin="0,0,6,0" /><TextBlock Text="Adicionar arquivo" /></StackPanel>
+                </Button>
+            </StackPanel>
+        </Grid>
+
+        <Grid Grid.Row="1" Margin="0,0,0,12">
+            <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+            <Grid Width="300" Margin="0,0,14,0">
+                <TextBox x:Name="CampoBusca" Text="{Binding Busca, UpdateSourceTrigger=PropertyChanged}" Padding="30,0,10,0" AutomationProperties.Name="Buscar comprovante" />
+                <ui:SymbolIcon Symbol="Search16" FontSize="14" Foreground="{DynamicResource CorTextoSuave}" HorizontalAlignment="Left" Margin="9,0,0,0" VerticalAlignment="Center" IsHitTestVisible="False" />
+                <TextBlock Text="Buscar por nome, fornecedor, observação" Foreground="{DynamicResource CorTextoSuave}" FontSize="12" Margin="30,0,8,0" VerticalAlignment="Center" IsHitTestVisible="False"
+                           Visibility="{Binding Text, ElementName=CampoBusca, Converter={StaticResource TextoVis}, ConverterParameter=vazio}" />
+            </Grid>
+            <ScrollViewer Grid.Column="1" HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled">
+                <StackPanel Orientation="Horizontal">
+                    <ListBox ItemsSource="{Binding Pastas}" SelectedItem="{Binding PastaAtual}" BorderThickness="0" Background="Transparent" ScrollViewer.VerticalScrollBarVisibility="Disabled">
+                        <ListBox.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate></ListBox.ItemsPanel>
+                        <ListBox.ItemContainerStyle>
+                            <Style TargetType="ListBoxItem">
+                                <Setter Property="Template">
+                                    <Setter.Value>
+                                        <ControlTemplate TargetType="ListBoxItem">
+                                            <Border x:Name="Pilula" CornerRadius="16" Padding="14,6" Margin="0,0,6,0" BorderThickness="1" BorderBrush="{DynamicResource CorBorda}" Background="{DynamicResource CorPainel}" Cursor="Hand">
+                                                <TextBlock Text="{Binding Rotulo}" FontSize="13" />
+                                            </Border>
+                                            <ControlTemplate.Triggers>
+                                                <Trigger Property="IsSelected" Value="True">
+                                                    <Setter TargetName="Pilula" Property="Background" Value="{DynamicResource CorPrimaria}" />
+                                                    <Setter TargetName="Pilula" Property="BorderBrush" Value="{DynamicResource CorPrimaria}" />
+                                                    <Setter Property="Foreground" Value="White" />
+                                                </Trigger>
+                                            </ControlTemplate.Triggers>
+                                        </ControlTemplate>
+                                    </Setter.Value>
+                                </Setter>
+                            </Style>
+                        </ListBox.ItemContainerStyle>
+                    </ListBox>
+                    <Button Content="+ Nova pasta" Style="{StaticResource BotaoFantasma}" Command="{Binding NovaPastaCommand}" />
+                </StackPanel>
+            </ScrollViewer>
+        </Grid>
+
+        <Grid Grid.Row="2">
+            <StackPanel VerticalAlignment="Top" HorizontalAlignment="Center" Margin="0,50,0,0" Visibility="{Binding Vazio, Converter={StaticResource BoolVis}}">
+                <ui:SymbolIcon Symbol="FolderOpen24" FontSize="44" Foreground="{DynamicResource CorTextoSuave}" HorizontalAlignment="Center" />
+                <TextBlock Text="Nenhum documento aqui ainda" FontSize="16" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,10,0,2" />
+                <TextBlock Text="Adicione um arquivo ou escaneie uma folha com o celular." Foreground="{DynamicResource CorTextoSuave}" HorizontalAlignment="Center" />
+            </StackPanel>
+            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                <ItemsControl ItemsSource="{Binding Itens}">
+                    <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Border Width="270" Margin="0,0,14,14" Padding="14" CornerRadius="10" BorderThickness="1" BorderBrush="{DynamicResource CorBorda}" Background="{DynamicResource CorPainel}">
+                                <StackPanel>
+                                    <Grid>
+                                        <Grid.ColumnDefinitions><ColumnDefinition Width="46" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+                                        <Border Width="38" Height="46" CornerRadius="6" Background="{DynamicResource CorCabecalho}" BorderBrush="{DynamicResource CorBorda}" BorderThickness="1" HorizontalAlignment="Left">
+                                            <TextBlock Text="{Binding Extensao}" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource CorPrimaria}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                        </Border>
+                                        <StackPanel Grid.Column="1">
+                                            <TextBlock Text="{Binding Nome}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                                            <TextBlock Text="{Binding Pasta}" Foreground="{DynamicResource CorTextoSuave}" FontSize="12" />
+                                            <TextBlock Text="{Binding Detalhe}" Foreground="{DynamicResource CorTextoSuave}" FontSize="12" />
+                                        </StackPanel>
+                                    </Grid>
+                                    <TextBlock Text="{Binding Ligacao}" FontSize="12" Foreground="{DynamicResource CorPrimaria}" Margin="0,8,0,0" TextTrimming="CharacterEllipsis"
+                                               Visibility="{Binding TemLigacao, Converter={StaticResource BoolVis}}" />
+                                    <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                                        <Button Content="Abrir" Style="{StaticResource BotaoSecundario}" Height="30" Command="{Binding DataContext.AbrirCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" />
+                                        <Button Content="Ficha" Style="{StaticResource BotaoSecundario}" Height="30" Margin="6,0,0,0" Command="{Binding DataContext.EditarCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" />
+                                        <Button Content="Excluir" Style="{StaticResource BotaoFantasma}" Height="30" Margin="6,0,0,0" Command="{Binding DataContext.ExcluirCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" />
+                                    </StackPanel>
+                                </StackPanel>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
+        </Grid>
+    </Grid>
+</UserControl>

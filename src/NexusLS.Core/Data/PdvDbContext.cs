@@ -43,6 +43,8 @@ public class PdvDbContext : DbContext
     public DbSet<OrdemProducaoGrade> GradesOrdemProducao => Set<OrdemProducaoGrade>();
     public DbSet<PerdaProducao> PerdasProducao => Set<PerdaProducao>();
     public DbSet<Funcionario> Funcionarios => Set<Funcionario>();
+    public DbSet<Comprovante> Comprovantes => Set<Comprovante>();
+    public DbSet<ComprovantePasta> ComprovantePastas => Set<ComprovantePasta>();
     public DbSet<FuncionarioPagamento> FuncionarioPagamentos => Set<FuncionarioPagamento>();
     public DbSet<FuncionarioLancamento> FuncionarioLancamentos => Set<FuncionarioLancamento>();
     public DbSet<FuncionarioArquivo> FuncionarioArquivos => Set<FuncionarioArquivo>();
@@ -394,6 +396,24 @@ public class PdvDbContext : DbContext
             e.Ignore(f => f.PermissoesEfetivas);
             e.Ignore(f => f.PerfilTexto);
             e.HasIndex(f => f.Nome);
+        });
+
+        modelBuilder.Entity<Comprovante>(e =>
+        {
+            e.Property(c => c.Nome).IsRequired().HasMaxLength(200);
+            e.Property(c => c.Categoria).IsRequired().HasMaxLength(80);
+            e.Property(c => c.LigadoTipo).HasMaxLength(40);
+            e.Property(c => c.LigadoTexto).HasMaxLength(200);
+            e.Property(c => c.Observacao).HasMaxLength(1000);
+            e.Property(c => c.ArquivoNome).IsRequired().HasMaxLength(260);
+            e.Ignore(c => c.Extensao);
+            e.HasIndex(c => c.Categoria);
+            e.HasIndex(c => c.Data);
+        });
+        modelBuilder.Entity<ComprovantePasta>(e =>
+        {
+            e.Property(p => p.Nome).IsRequired().HasMaxLength(80);
+            e.HasIndex(p => p.Nome).IsUnique();
         });
 
         modelBuilder.Entity<FuncionarioPagamento>(e =>

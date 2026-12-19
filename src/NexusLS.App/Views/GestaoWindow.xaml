@@ -105,6 +105,12 @@
                                 <TextBlock Text="Financeiro" VerticalAlignment="Center" />
                             </StackPanel>
                         </Button>
+                        <Button Tag="Comprovantes" Visibility="{Binding VerComprovantes, Converter={StaticResource BoolVis}}" AutomationProperties.Name="Comprovantes" ToolTip="Pasta de documentos: notas, boletos, contratos, pagamentos" Style="{StaticResource ItemDoMenu}" Command="{Binding IrParaComprovantesCommand}">
+                            <StackPanel Orientation="Horizontal">
+                                <ui:SymbolIcon Symbol="FolderOpen24" Style="{StaticResource IconeDoMenu}" />
+                                <TextBlock Text="Comprovantes" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Button>
                         <TextBlock Text="Estoque e compras" Style="{StaticResource SecaoMenuEscuro}" Margin="20,14,18,6" Visibility="{Binding VerGrupoEstoque, Converter={StaticResource BoolVis}}" />
                         <Button Tag="EstoqueDaLoja" Visibility="{Binding VerEstoque, Converter={StaticResource BoolVis}}" AutomationProperties.Name="Produtos e estoque" ToolTip="Cadastrar produtos, ajustar estoque, preços e fotos" Style="{StaticResource ItemDoMenu}" Command="{Binding IrParaEstoqueGestaoCommand}">
                             <StackPanel Orientation="Horizontal">

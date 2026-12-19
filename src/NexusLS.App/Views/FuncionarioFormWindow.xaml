@@ -319,12 +319,13 @@
                         <StackPanel Margin="0,12,0,12">
                             <Border Style="{StaticResource Painel}" Padding="16,12" BorderBrush="{DynamicResource CorBorda}">
                                 <Grid>
-                                    <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /><ColumnDefinition Width="Auto" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
                                     <StackPanel>
                                         <TextBlock Text="Arquivos do funcionário" FontWeight="SemiBold" />
                                         <TextBlock Text="Folha de pagamento assinada, contrato, documentos e atestados. Ficam guardados no Nexus (e entram no backup)." Foreground="{DynamicResource CorTextoSuave}" FontSize="12" TextWrapping="Wrap" Margin="0,2,16,0" />
                                     </StackPanel>
                                     <ComboBox Grid.Column="1" Width="190" ItemsSource="{x:Static vm:FuncionariosViewModel.TiposDeArquivo}" SelectedItem="{Binding TipoArquivoNovo}" VerticalAlignment="Center" AutomationProperties.Name="Tipo do arquivo" />
+                                    <Button Grid.Column="3" Content="Escanear com o celular" Style="{StaticResource BotaoSecundario}" Margin="10,0,0,0" Command="{Binding EscanearComCelularCommand}" VerticalAlignment="Center" />
                                     <Button Grid.Column="2" Style="{StaticResource BotaoPrimario}" Margin="10,0,0,0" Command="{Binding AdicionarArquivosCommand}" VerticalAlignment="Center">
                                         <StackPanel Orientation="Horizontal"><ui:SymbolIcon Symbol="Add16" FontSize="15" Margin="0,0,6,0" /><TextBlock Text="Adicionar arquivo" /></StackPanel>
                                     </Button>
