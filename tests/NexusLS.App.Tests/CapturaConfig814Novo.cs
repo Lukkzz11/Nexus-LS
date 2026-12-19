@@ -124,6 +124,11 @@ public sealed class CapturaConfig814Novo : IDisposable
         var config = new ConfiguracaoService(_banco.Fabrica);
         var vm = new ConfiguracoesViewModel(config, new CupomService(_banco.Fabrica, config, new ImpressoraDeMentira()), gestor);
         vm.SenhaBackups = new NexusLS.Core.Backup.SenhaDosBackups(Path.Combine(_pastaTmp, "senha.json"), new ProtetorFalso());
+        vm.UsarBuscaDaNuvem(() => true, _ => { });
+        vm.UsarPdfsNoDrive(() => true, _ => { });
+        var gs = new NexusLS.Core.Google.GoogleStore(Path.Combine(_pastaTmp, "g.json"), new ProtetorFalso());
+        var ga = new NexusLS.Core.Google.GoogleOAuth(new System.Net.Http.HttpClient(), gs);
+        vm.UsarGoogle(new NexusLS.Core.Google.GoogleDriveBackup(gs, ga, new NexusLS.Core.Google.DriveRest(new System.Net.Http.HttpClient(), ga)), _ => { });
 
         var firebase = new ConfiguracaoFirebaseStore(Path.Combine(_pastaTmp, "firebase.json"), new ProtetorFalso());
         var operacional = new NexusLS.Core.Sincronizacao.Operacional.ConfiguracaoOperacionalStore(Path.Combine(_pastaTmp, "operacional.json"));
@@ -136,7 +141,7 @@ public sealed class CapturaConfig814Novo : IDisposable
                 var v = new ConfiguracoesView { DataContext = vm };
                 v.Ir("backup");
                 return v;
-            }, Path.Combine(saida, $"cfg-814-backup-{sufixo}.png"), 1440, 860);
+            }, Path.Combine(saida, $"cfg-814-backup-{sufixo}.png"), 1440, 1800);
             Capturador.Desenhar(() =>
             {
                 var w = new ConexaoBancoWindow(firebase, operacional, erp, null);

@@ -59,17 +59,16 @@ public sealed class CapturaConfigA9Novo : IDisposable
         var contador = new PacoteContador(_banco.Fabrica);
         vm.UsarIntegracoes(contador, () => new[]
         {
-            ("Nexus Catálogo", "Ligado · sincronizado hoje às 14:20"),
-            ("Nexus Etiquetas", "Ligado · impressora Zebra ZD220"),
-            ("Google Drive", "Não conectado"),
-            ("Mercado Pago (Pix)", "Ligado · taxa 0,99%")
+            ("Google Drive (backup e agenda)", "Ainda não configurado."),
+            ("Nuvem Firebase (catálogo e sincronização)", "Configurada."),
+            ("Mercado Pago (Pix)", "Ativo.")
         });
 
         var gs = new GoogleStore(Path.Combine(_pastaTmp, "google.json"), new ProtetorFalso());
         var ga = new GoogleOAuth(new HttpClient(), gs);
         vm.UsarGoogle(new GoogleDriveBackup(gs, ga, new DriveRest(new HttpClient(), ga)), _ => { });
 
-        var paginas = new[] { "seguranca", "backup", "integracoes", "comunicacao", "dados", "sistema", "atalhos", "avisos" };
+        var paginas = new[] { "lojas", "caixa", "crediario", "seguranca", "backup", "integracoes", "comunicacao", "dados", "sistema", "atalhos", "avisos" };
 
         void CapturarTudo(string sufixo)
         {
@@ -80,7 +79,7 @@ public sealed class CapturaConfigA9Novo : IDisposable
                     var v = new ConfiguracoesView { DataContext = vm };
                     v.Ir(p);
                     return v;
-                }, Path.Combine(saida, $"cfg-a9-{p}-{sufixo}.png"), 1440, 860);
+                }, Path.Combine(saida, $"cfg-a9-{p}-{sufixo}.png"), 1440, p == "backup" ? 1900 : 860);
             }
         }
 

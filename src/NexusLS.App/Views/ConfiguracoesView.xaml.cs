@@ -90,8 +90,7 @@ public partial class ConfiguracoesView : UserControl
             new Entrada("sistema", "Sistema e licença", SymbolRegular.Settings24, "PgSistema"),
             new Entrada("atalhos", "Atalhos do teclado", SymbolRegular.Keyboard24, "PgAtalhos"),
             new Entrada("avisos", "Notificações", SymbolRegular.Alert24, "PgNotificacoes"),
-            new Entrada("lojas", "Várias lojas", SymbolRegular.BuildingMultiple24, null, "Quando houver mais de uma unidade.",
-                new[] { "Escolher a loja ativa", "Relatórios consolidados" }),
+            new Entrada("lojas", "Várias lojas", SymbolRegular.BuildingMultiple24, "PgLojas"),
         }),
     };
 
@@ -121,12 +120,12 @@ public partial class ConfiguracoesView : UserControl
     };
 
     // Estas páginas já trazem o próprio cabeçalho (com o Salvar que grava o que é delas).
-    private static readonly HashSet<string> ComCabecalhoProprio = new() { "fiscal", "seguranca", "backup", "integracoes", "comunicacao", "dados", "sistema", "atalhos", "avisos" };
+    private static readonly HashSet<string> ComCabecalhoProprio = new() { "fiscal", "seguranca", "backup", "integracoes", "comunicacao", "dados", "sistema", "atalhos", "avisos", "lojas" };
 
     private readonly Dictionary<string, System.Windows.Controls.Button> _botoesMenu = new();
 
     private IEnumerable<FrameworkElement> Paginas() =>
-        new FrameworkElement[] { PgLoja, PgAparencia, PgVendas, PgParametros, PgBackup, PgSistema, PgAtalhos, PgDados, PgSeguranca, PgCaixa, PgCrediario, PgComissoes, PgEstoque, PgNotificacoes, PgIntegracoes, PgComunicacao, PgFiscal, PgImpressora, PgDocumentos, PgBreve };
+        new FrameworkElement[] { PgLoja, PgAparencia, PgVendas, PgParametros, PgBackup, PgSistema, PgAtalhos, PgDados, PgSeguranca, PgCaixa, PgCrediario, PgComissoes, PgEstoque, PgNotificacoes, PgLojas, PgIntegracoes, PgComunicacao, PgFiscal, PgImpressora, PgDocumentos, PgBreve };
 
     private void MontarMenu()
     {

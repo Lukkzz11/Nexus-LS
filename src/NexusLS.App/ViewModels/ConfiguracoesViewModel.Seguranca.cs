@@ -26,22 +26,43 @@ public partial class ConfiguracoesViewModel
     [ObservableProperty] private bool _mensagemLojaIdEhErro;
 
     // Caixa
-    [ObservableProperty] private string _sangriaMaximaTexto = "";
-    [ObservableProperty] private bool _pinGerenteParaCancelar;
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(ResumoPinSangria))] private string _sangriaMaximaTexto = "";
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(ResumoPinCancelar))] private bool _pinGerenteParaCancelar;
     [ObservableProperty] private string _mensagemCaixaRegras = "";
     [ObservableProperty] private bool _mensagemCaixaRegrasEhErro;
 
     // Descontos (página Vendas)
-    [ObservableProperty] private string _descontoMaximoTexto = "0";
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(ResumoPinDesconto))] private string _descontoMaximoTexto = "0";
     [ObservableProperty] private string _mensagemDescontoRegras = "";
     [ObservableProperty] private bool _mensagemDescontoRegrasEhErro;
 
     // Crediário
-    [ObservableProperty] private string _multaAtrasoTexto = "0";
-    [ObservableProperty] private string _jurosMesTexto = "0";
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(SimulacaoCrediario))] private string _multaAtrasoTexto = "0";
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(SimulacaoCrediario))] private string _jurosMesTexto = "0";
     [ObservableProperty] private string _limiteCreditoPadraoTexto = "";
     [ObservableProperty] private string _mensagemCrediario = "";
     [ObservableProperty] private bool _mensagemCrediarioEhErro;
+
+    // Resumo, na página Segurança, de quando o programa pede o PIN do gerente (quem muda é a página Caixa e a Vendas).
+    public string ResumoPinSangria => string.IsNullOrWhiteSpace(SangriaMaximaTexto) ? "Sem limite: retirada livre" : $"Retirada acima de R$ {SangriaMaximaTexto.Trim()}";
+    public string ResumoPinCancelar => PinGerenteParaCancelar ? "Cancelar uma venda pede o PIN" : "Cancelar uma venda é livre";
+    public string ResumoPinDesconto => int.TryParse(DescontoMaximoTexto, out var d) && d > 0 ? $"Desconto acima de {d}% da venda" : "Sem limite: desconto livre";
+
+    /// <summary>Conta de exemplo com os números digitados: R$ 100,00 vencidos há 10 dias.</summary>
+    public string SimulacaoCrediario
+    {
+        get
+        {
+            try
+            {
+                var m = LerPercentual(MultaAtrasoTexto, "Multa por atraso"); var j = LerPercentual(JurosMesTexto, "Juros ao mês");
+                var multa = (long)Math.Round(10000m * m / 100m, MidpointRounding.AwayFromZero);
+                var juros = (long)Math.Round(10000m * (j / 100m) * 10 / EncargosAtraso.DiasNoMes, MidpointRounding.AwayFromZero);
+                return $"Exemplo: R$ 100,00 vencidos há 10 dias → multa {Dinheiro.Formatar(multa)} + juros {Dinheiro.Formatar(juros)} = cobrar {Dinheiro.Formatar(10000 + multa + juros)}";
+            }
+            catch (RegraDeNegocioException) { return "Digite só números nos campos para ver um exemplo."; }
+        }
+    }
 
     public string LimiteDePinTexto { get; } =
         $"Depois de {FuncionarioService.MaxTentativas} PINs errados seguidos, o funcionário fica bloqueado por {(int)FuncionarioService.TempoDeBloqueio.TotalSeconds} segundos (mesmo se o programa for fechado e aberto). Cada entrada e cada erro ficam registrados em Atividades.";

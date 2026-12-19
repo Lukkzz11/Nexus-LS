@@ -128,7 +128,6 @@ public partial class ConfiguracoesWindow : Window
             ("Google Drive (backup e agenda)", servicos.Google.Situacao()),
             ("Nuvem Firebase (catálogo e sincronização)", servicos.Firebase.Carregar().EstaCompleta ? "Configurada." : "Ainda não configurada."),
             ("Mercado Pago (Pix)", servicos.PagamentosConfig.Ler() is { MercadoPagoAtivo: true, TemToken: true } ? "Ativo." : "Desligado ou sem token."),
-            ("ERP (importação e envio)", servicos.ErpConfig.Carregar().EstaCompleta ? "Configurado." : "Ainda não configurado."),
         });
         config.UsarGoogle(servicos.Google, url => System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(url) { UseShellExecute = true }));
         return config;
