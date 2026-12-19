@@ -226,6 +226,69 @@ namespace NexusLS.Core.Migrations
                     b.ToTable("Atividades");
                 });
 
+            modelBuilder.Entity("NexusLS.Core.Models.CartaoCredito", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("Ativo")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Bandeira")
+                        .HasMaxLength(30)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Cor")
+                        .IsRequired()
+                        .HasMaxLength(9)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("DiaFechamento")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("DiaVencimento")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Final")
+                        .HasMaxLength(4)
+                        .HasColumnType("TEXT");
+
+                    b.Property<long>("LimiteCentavos")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Nome")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("CartoesCredito");
+                });
+
+            modelBuilder.Entity("NexusLS.Core.Models.CarteiraMeta", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Escopo")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("TEXT");
+
+                    b.Property<long>("MetaCentavos")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Escopo")
+                        .IsUnique();
+
+                    b.ToTable("CarteiraMetas");
+                });
+
             modelBuilder.Entity("NexusLS.Core.Models.CategoriaFinanceira", b =>
                 {
                     b.Property<int>("Id")
@@ -554,6 +617,36 @@ namespace NexusLS.Core.Migrations
                     b.ToTable("Compras");
                 });
 
+            modelBuilder.Entity("NexusLS.Core.Models.CompraCartao", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("CartaoId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("Data")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Descricao")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("PagaEm")
+                        .HasColumnType("TEXT");
+
+                    b.Property<long>("ValorCentavos")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CartaoId", "Data");
+
+                    b.ToTable("ComprasCartao");
+                });
+
             modelBuilder.Entity("NexusLS.Core.Models.Compromisso", b =>
                 {
                     b.Property<int>("Id")
@@ -860,10 +953,18 @@ namespace NexusLS.Core.Migrations
                     b.Property<DateTime>("AtualizadoEm")
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("Cor")
+                        .HasMaxLength(9)
+                        .HasColumnType("TEXT");
+
                     b.Property<DateTime>("CriadaEm")
                         .HasColumnType("TEXT");
 
                     b.Property<DateTime?>("DataSaldoInicial")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Final")
+                        .HasMaxLength(4)
                         .HasColumnType("TEXT");
 
                     b.Property<Guid>("Guid")
@@ -889,6 +990,42 @@ namespace NexusLS.Core.Migrations
                         .IsUnique();
 
                     b.ToTable("ContasFinanceiras");
+                });
+
+            modelBuilder.Entity("NexusLS.Core.Models.DespesaFixa", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("Ativa")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Categoria")
+                        .HasMaxLength(80)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("Dia")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("LancarSozinho")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Nome")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("UltimoMes")
+                        .HasMaxLength(7)
+                        .HasColumnType("TEXT");
+
+                    b.Property<long>("ValorCentavos")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("DespesasFixas");
                 });
 
             modelBuilder.Entity("NexusLS.Core.Models.Devolucao", b =>

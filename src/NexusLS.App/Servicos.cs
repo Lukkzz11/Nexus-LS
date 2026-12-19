@@ -55,6 +55,7 @@ public sealed class ContainerDeServicos
     public FuncionarioService Funcionarios { get; }
     public FuncionarioExtrasService FuncionarioExtras { get; }
     public ComprovanteService Comprovantes { get; }
+    public CarteiraService Carteira { get; }
     public AtividadeService Atividades { get; }
     public ContaFinanceiraService ContasFinanceiras { get; }
     public LiquidacaoCartaoService Cartoes { get; }
@@ -162,6 +163,7 @@ public sealed class ContainerDeServicos
         FuncionarioExtras = new(fabrica);
         Comprovantes = new(fabrica);
         Comissoes = new(fabrica);
+        Carteira = new(fabrica, null, (de, ate) => Comissoes.VendidoPorVendedorAsync(de, ate));
         Contador = new(fabrica);
         Atividades = new(fabrica);
         ContasFinanceiras = new(fabrica);

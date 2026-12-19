@@ -20,6 +20,10 @@ public class ContaFinanceira : EntidadeSincronizavel
     public bool Padrao { get; set; }
     public bool Ativa { get; set; } = true;
     public DateTime CriadaEm { get; set; }
+
+    /// <summary>Só visual (Carteira): cor do cartãozinho da conta (#RRGGBB) e os últimos dígitos.</summary>
+    public string? Cor { get; set; }
+    public string? Final { get; set; }
 }
 
 /// <summary>Dinheiro que mudou de uma conta para outra. Não é receita nem despesa. Nunca é apagada: cancela-se com motivo.</summary>

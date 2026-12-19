@@ -43,6 +43,10 @@ public class PdvDbContext : DbContext
     public DbSet<OrdemProducaoGrade> GradesOrdemProducao => Set<OrdemProducaoGrade>();
     public DbSet<PerdaProducao> PerdasProducao => Set<PerdaProducao>();
     public DbSet<Funcionario> Funcionarios => Set<Funcionario>();
+    public DbSet<CartaoCredito> CartoesCredito => Set<CartaoCredito>();
+    public DbSet<CompraCartao> ComprasCartao => Set<CompraCartao>();
+    public DbSet<CarteiraMeta> CarteiraMetas => Set<CarteiraMeta>();
+    public DbSet<DespesaFixa> DespesasFixas => Set<DespesaFixa>();
     public DbSet<Comprovante> Comprovantes => Set<Comprovante>();
     public DbSet<ComprovantePasta> ComprovantePastas => Set<ComprovantePasta>();
     public DbSet<FuncionarioPagamento> FuncionarioPagamentos => Set<FuncionarioPagamento>();
@@ -73,6 +77,8 @@ public class PdvDbContext : DbContext
         modelBuilder.Entity<ContaFinanceira>(e =>
         {
             e.Property(c => c.Nome).IsRequired().HasMaxLength(80);
+            e.Property(c => c.Cor).HasMaxLength(9);
+            e.Property(c => c.Final).HasMaxLength(4);
         });
 
         modelBuilder.Entity<TransferenciaConta>(e =>
@@ -396,6 +402,30 @@ public class PdvDbContext : DbContext
             e.Ignore(f => f.PermissoesEfetivas);
             e.Ignore(f => f.PerfilTexto);
             e.HasIndex(f => f.Nome);
+        });
+
+        modelBuilder.Entity<CartaoCredito>(e =>
+        {
+            e.Property(c => c.Nome).IsRequired().HasMaxLength(80);
+            e.Property(c => c.Bandeira).HasMaxLength(30);
+            e.Property(c => c.Final).HasMaxLength(4);
+            e.Property(c => c.Cor).IsRequired().HasMaxLength(9);
+        });
+        modelBuilder.Entity<CompraCartao>(e =>
+        {
+            e.Property(c => c.Descricao).IsRequired().HasMaxLength(200);
+            e.HasIndex(c => new { c.CartaoId, c.Data });
+        });
+        modelBuilder.Entity<CarteiraMeta>(e =>
+        {
+            e.Property(m => m.Escopo).IsRequired().HasMaxLength(120);
+            e.HasIndex(m => m.Escopo).IsUnique();
+        });
+        modelBuilder.Entity<DespesaFixa>(e =>
+        {
+            e.Property(d => d.Nome).IsRequired().HasMaxLength(120);
+            e.Property(d => d.Categoria).HasMaxLength(80);
+            e.Property(d => d.UltimoMes).HasMaxLength(7);
         });
 
         modelBuilder.Entity<Comprovante>(e =>

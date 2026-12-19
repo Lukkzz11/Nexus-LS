@@ -43,7 +43,7 @@ public partial class GestaoViewModel : ObservableObject
         ItemMenu.Planilhas or ItemMenu.DocumentosCelular => Sessao.Pode(Permissao.Estoque) || Sessao.Pode(Permissao.Relatorios)
             || Sessao.Pode(Permissao.Financeiro) || Sessao.Pode(Permissao.Clientes),
         ItemMenu.Clientes or ItemMenu.MensagensClientes => Sessao.Pode(Permissao.Clientes),
-        ItemMenu.Financeiro or ItemMenu.ContasESaldos or ItemMenu.Comprovantes => Sessao.Pode(Permissao.Financeiro),
+        ItemMenu.Financeiro or ItemMenu.ContasESaldos or ItemMenu.Comprovantes or ItemMenu.Carteira => Sessao.Pode(Permissao.Financeiro),
         ItemMenu.EntradasESaidas or ItemMenu.RelatorioFinanceiro => Sessao.Pode(Permissao.Financeiro),
         ItemMenu.Relatorios or ItemMenu.RelatorioProdutos or ItemMenu.Gaveta or ItemMenu.Desempenho => Sessao.Pode(Permissao.Relatorios),
         ItemMenu.Compras or ItemMenu.Fornecedores => Sessao.Pode(Permissao.Compras),
@@ -58,7 +58,7 @@ public partial class GestaoViewModel : ObservableObject
     public static bool EhDaGestao(ItemMenu item) => item is ItemMenu.Agenda or ItemMenu.Secretaria or ItemMenu.Clientes or ItemMenu.MensagensClientes or ItemMenu.Financeiro or ItemMenu.ContasESaldos
         or ItemMenu.Relatorios or ItemMenu.Funcionarios or ItemMenu.Configuracoes or ItemMenu.CatalogoOnline or ItemMenu.Atividades
         or ItemMenu.Compras or ItemMenu.Fornecedores or ItemMenu.CalculadoraPrecos
-        or ItemMenu.RelatorioFinanceiro or ItemMenu.RelatorioProdutos or ItemMenu.GestaoEmpresa or ItemMenu.EntradasESaidas or ItemMenu.Gaveta or ItemMenu.Planilhas or ItemMenu.DocumentosCelular or ItemMenu.Comprovantes;
+        or ItemMenu.RelatorioFinanceiro or ItemMenu.RelatorioProdutos or ItemMenu.GestaoEmpresa or ItemMenu.EntradasESaidas or ItemMenu.Gaveta or ItemMenu.Planilhas or ItemMenu.DocumentosCelular or ItemMenu.Comprovantes or ItemMenu.Carteira;
 
     public bool VerClientes => Sessao.Pode(Permissao.Clientes);
     public bool VerFinanceiro => Sessao.Pode(Permissao.Financeiro);
@@ -74,13 +74,14 @@ public partial class GestaoViewModel : ObservableObject
     public bool VerEstoque => Sessao.Pode(Permissao.Estoque);
     public bool VerFuncionarios => Sessao.Pode(Permissao.Funcionarios);
     public bool VerPlanilhas => Permitido(ItemMenu.Planilhas);
+    public bool VerCarteira => Permitido(ItemMenu.Carteira);
     public bool VerComprovantes => Permitido(ItemMenu.Comprovantes);
     public bool VerDocumentosCelular => Permitido(ItemMenu.DocumentosCelular);
     public string UsuarioTexto => Sessao.Atual is { } f ? $"{f.Nome} · {Permissoes.Nome(f.Perfil)}" : "Sem login (acesso total)";
 
     private void AtualizarPermissoes()
     {
-        foreach (var nome in new[] { nameof(VerClientes), nameof(VerGrupoClientes), nameof(VerFinanceiro), nameof(VerRelatorios), nameof(VerGrupoAnalises), nameof(VerConfiguracoes), nameof(VerCompras), nameof(VerEstoque), nameof(VerGrupoEstoque), nameof(VerGrupoPessoas), nameof(VerGrupoEmpresa), nameof(VerFuncionarios), nameof(VerPlanilhas), nameof(VerDocumentosCelular), nameof(VerComprovantes), nameof(UsuarioTexto) })
+        foreach (var nome in new[] { nameof(VerClientes), nameof(VerGrupoClientes), nameof(VerFinanceiro), nameof(VerRelatorios), nameof(VerGrupoAnalises), nameof(VerConfiguracoes), nameof(VerCompras), nameof(VerEstoque), nameof(VerGrupoEstoque), nameof(VerGrupoPessoas), nameof(VerGrupoEmpresa), nameof(VerFuncionarios), nameof(VerPlanilhas), nameof(VerDocumentosCelular), nameof(VerComprovantes), nameof(VerCarteira), nameof(UsuarioTexto) })
             OnPropertyChanged(nome);
     }
 
@@ -105,6 +106,7 @@ public partial class GestaoViewModel : ObservableObject
             case ItemMenu.Atividades: IrParaAtividades(); break;
             case ItemMenu.DocumentosCelular: IrParaDocumentosCelular(); break;
             case ItemMenu.Comprovantes: IrParaComprovantes(); break;
+            case ItemMenu.Carteira: IrParaCarteira(); break;
             case ItemMenu.Configuracoes: IrParaConfiguracoes(); break;
             case ItemMenu.CatalogoOnline: IrParaCatalogoOnline(); break;
             case ItemMenu.Compras: IrParaCompras(); break;
@@ -335,6 +337,7 @@ public partial class GestaoViewModel : ObservableObject
         vm.UsarExtras(_servicos.FuncionarioExtras);
         Abrir(vm, ItemMenu.Funcionarios);
     }
+    [RelayCommand] private void IrParaCarteira() => Abrir(new CarteiraViewModel(_servicos.Carteira, _servicos.Funcionarios), ItemMenu.Carteira);
     [RelayCommand] private void IrParaComprovantes() => Abrir(new ComprovantesViewModel(_servicos.Comprovantes), ItemMenu.Comprovantes);
     [RelayCommand] private void IrParaDocumentosCelular() => Abrir(new DocumentosCelularViewModel(new NexusLS.Core.Documentos.ArmazemDocumentosCelular()), ItemMenu.DocumentosCelular);
 

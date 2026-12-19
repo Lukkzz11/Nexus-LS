@@ -99,6 +99,12 @@
                             </StackPanel>
                         </Button>
                         <TextBlock Text="Financeiro" Style="{StaticResource SecaoMenuEscuro}" Margin="20,14,18,6" Visibility="{Binding VerFinanceiro, Converter={StaticResource BoolVis}}" />
+                        <Button Tag="Carteira" Visibility="{Binding VerCarteira, Converter={StaticResource BoolVis}}" AutomationProperties.Name="Carteira" ToolTip="Contas, cartões, o que entra e sai, lucro e metas" Style="{StaticResource ItemDoMenu}" Command="{Binding IrParaCarteiraCommand}">
+                            <StackPanel Orientation="Horizontal">
+                                <ui:SymbolIcon Symbol="Wallet24" Style="{StaticResource IconeDoMenu}" />
+                                <TextBlock Text="Carteira" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Button>
                         <Button Tag="Financeiro" Visibility="{Binding VerFinanceiro, Converter={StaticResource BoolVis}}" AutomationProperties.Name="Financeiro" ToolTip="Contas a pagar/receber, contas e saldos, entradas e saídas e relatório financeiro" Style="{StaticResource ItemDoMenu}" Command="{Binding IrParaFinanceiroCommand}">
                             <StackPanel Orientation="Horizontal">
                                 <ui:SymbolIcon Symbol="Wallet24" Style="{StaticResource IconeDoMenu}" />
