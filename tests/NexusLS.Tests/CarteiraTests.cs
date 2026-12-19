@@ -97,4 +97,46 @@ public class CarteiraTests : IDisposable
         await _svc.RemoverFixaAsync(lista[0].Id);
         Assert.Single(await _svc.ListarFixasAsync());
     }
+
+    // ----- dados do cartão: sempre criptografados -----
+    private sealed class ProtetorTeste : NexusLS.Core.Sincronizacao.Firebase.IProtetorSegredo
+    {
+        public string Proteger(string t) => "PROT:" + Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes(t));
+        public string? Desproteger(string p) => p.StartsWith("PROT:") ? System.Text.Encoding.UTF8.GetString(Convert.FromBase64String(p[5..])) : null;
+    }
+
+    [Fact]
+    public async Task Numero_do_cartao_fica_criptografado_no_banco_e_so_aparece_ao_pedir()
+    {
+        var svc = new CarteiraService(_banco.Fabrica, () => _agora, null, new ProtetorTeste());
+        var c = await svc.NovoCartaoAsync("Nubank Roxinho", null, null, "#8A05BE", 300000, 5, 12,
+            new CarteiraService.DadosDoCartao("5555 4444 3333 1111", "09/30", "LUCAS"));
+        await using (var db = _banco.Fabrica.CreateDbContext())
+        {
+            var linha = await Microsoft.EntityFrameworkCore.EntityFrameworkQueryableExtensions.FirstAsync(Microsoft.EntityFrameworkCore.EntityFrameworkQueryableExtensions.AsNoTracking(db.CartoesCredito), x => x.Id == c.Id);
+            Assert.Equal("1111", linha.Final);                       // só os 4 últimos ficam à vista
+            Assert.Equal("Mastercard", linha.Bandeira);              // bandeira descoberta pelo número
+            Assert.NotNull(linha.DadosProtegidos);
+            Assert.DoesNotContain("5555", linha.DadosProtegidos!);   // nada do número em texto claro
+            Assert.DoesNotContain("4444", linha.DadosProtegidos!);
+            Assert.DoesNotContain("LUCAS", linha.DadosProtegidos!);
+        }
+        var d = await svc.RevelarDadosAsync(c.Id);
+        Assert.Equal("5555444433331111", d!.Numero);
+        Assert.Equal("09/30", d.Validade);
+        Assert.True(await svc.TemDadosGuardadosAsync(c.Id));
+    }
+
+    [Fact]
+    public async Task Sem_criptografia_ou_com_numero_errado_o_cartao_com_numero_nao_e_guardado()
+    {
+        var semProtetor = new CarteiraService(_banco.Fabrica, () => _agora);
+        await Assert.ThrowsAsync<NexusLS.Core.Services.RegraDeNegocioException>(() => semProtetor.NovoCartaoAsync("X", null, null, "#000000", 0, 1, 10, new CarteiraService.DadosDoCartao("4111111111111111", "08/29", "A")));
+        var svc = new CarteiraService(_banco.Fabrica, () => _agora, null, new ProtetorTeste());
+        await Assert.ThrowsAsync<NexusLS.Core.Services.RegraDeNegocioException>(() => svc.NovoCartaoAsync("X", null, null, "#000000", 0, 1, 10, new CarteiraService.DadosDoCartao("4111111111111112", "08/29", "A")));
+        Assert.Equal("Visa", CarteiraService.BandeiraDoNumero("4111111111111111"));
+        Assert.Equal("American Express", CarteiraService.BandeiraDoNumero("378282246310005"));
+        Assert.True(CarteiraService.NumeroValido("4111 1111 1111 1111"));
+        Assert.False(CarteiraService.NumeroValido("1234"));
+    }
 }

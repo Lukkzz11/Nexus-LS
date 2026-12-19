@@ -120,7 +120,7 @@ internal static class CarteiraDialogos
         var nome = Caixa(); var final = Caixa(); var bandeira = new ComboBox { MinHeight = 34 };
         foreach (var b in new[] { "Visa", "Mastercard", "Elo", "American Express", "Hipercard", "Outra" }) bandeira.Items.Add(b);
         bandeira.SelectedIndex = 0;
-        var saldo = Caixa(); var limite = Caixa(); var fecha = Caixa("1"); var vence = Caixa("10");
+        var saldo = Caixa(); var numero = Caixa(); var validade = Caixa(); var titular = Caixa(); var limite = Caixa(); var fecha = Caixa("1"); var vence = Caixa("10");
         var seletorCor = Cores(out var cor, out var definirCor);
         var banco = new ComboBox { MinHeight = 34 };
         var bancos = new (string Nome, string Cor)[] { ("Nubank", "#8A05BE"), ("Itaú", "#EC7000"), ("Bradesco", "#CC092F"), ("Santander", "#EC0000"), ("Inter", "#FF7A00"), ("C6 Bank", "#242424"), ("Banco do Brasil", "#0038A8"), ("Caixa", "#005CA9"), ("Mercado Pago", "#009EE3"), ("PicPay", "#11C76F"), ("Outro", "") };
@@ -133,7 +133,7 @@ internal static class CarteiraDialogos
             nome.Text = b.Nome; definirCor(b.Cor);
         };
         var camposConta = new StackPanel { Children = { Campo("Saldo de hoje (R$)", saldo) } };
-        var camposCartao = new StackPanel { Visibility = Visibility.Collapsed, Children = { Campo("Bandeira", bandeira), Campo("Limite (R$)", limite), new Grid { ColumnDefinitions = { new ColumnDefinition(), new ColumnDefinition { Width = new GridLength(10) }, new ColumnDefinition() } } } };
+        var camposCartao = new StackPanel { Visibility = Visibility.Collapsed, Children = { Campo("Número do cartão (opcional · fica criptografado)", numero), Campo("Validade (MM/AA)", validade), Campo("Nome impresso no cartão", titular), Campo("Bandeira", bandeira), Campo("Limite (R$)", limite), new Grid { ColumnDefinitions = { new ColumnDefinition(), new ColumnDefinition { Width = new GridLength(10) }, new ColumnDefinition() } } } };
         var grade = (Grid)camposCartao.Children[2];
         var cf = Campo("Dia que a fatura fecha", fecha); var cv = Campo("Dia do vencimento", vence); Grid.SetColumn(cv, 2);
         grade.Children.Add(cf); grade.Children.Add(cv);
@@ -149,14 +149,34 @@ internal static class CarteiraDialogos
             else
             {
                 if (!string.IsNullOrWhiteSpace(limite.Text) && !Dinheiro.TentarConverter(limite.Text, out lim)) return "O limite não parece um valor.";
+                if (!string.IsNullOrWhiteSpace(numero.Text))
+                {
+                    if (!CarteiraService.NumeroValido(numero.Text)) return "O número do cartão não confere. Confira os dígitos.";
+                    if (!System.Text.RegularExpressions.Regex.IsMatch(validade.Text.Trim(), @"^(0[1-9]|1[0-2])/\d{2}$")) return "Validade no formato MM/AA (ex.: 08/29).";
+                }
                 if (!int.TryParse(fecha.Text, out dF) || !int.TryParse(vence.Text, out dV)) return "Dias de fechamento e vencimento: números de 1 a 28.";
             }
             return null;
         });
         if (!ok) return;
         if (tipo.SelectedIndex == 0) await vm.NovaContaAsync(nome.Text, s, cor(), final.Text);
-        else await vm.NovoCartaoAsync(nome.Text, bandeira.SelectedItem as string, final.Text, cor(), lim, dF, dV);
+        else await vm.NovoCartaoAsync(nome.Text, string.IsNullOrWhiteSpace(numero.Text) ? bandeira.SelectedItem as string : null, final.Text, cor(), lim, dF, dV,
+            string.IsNullOrWhiteSpace(numero.Text) ? null : new CarteiraService.DadosDoCartao(numero.Text, validade.Text, titular.Text));
         await Task.CompletedTask;
+    }
+
+    /// <summary>Mostra o número completo do cartão (só quando o usuário clica). O código de segurança nunca é guardado.</summary>
+    public static async Task VerDadosDoCartaoAsync(Window? dono, CarteiraViewModel vm, int cartaoId)
+    {
+        var d = await vm.RevelarDadosAsync(cartaoId);
+        if (d is null) { MessageBox.Show(dono, "Não consegui abrir os dados deste cartão neste computador.", "Cartão", MessageBoxButton.OK, MessageBoxImage.Information); return; }
+        var formatado = string.Join(" ", Enumerable.Range(0, (d.Numero.Length + 3) / 4).Select(i => d.Numero.Substring(i * 4, Math.Min(4, d.Numero.Length - i * 4))));
+        var numero = new TextBox { Text = formatado, IsReadOnly = true, FontFamily = new FontFamily("Consolas"), FontSize = 20, MinHeight = 38, Padding = new Thickness(8, 4, 8, 4) };
+        var info = new TextBlock { Text = $"Validade {d.Validade}   ·   {d.Titular}", Margin = new Thickness(0, 8, 0, 0), Opacity = 0.8 };
+        var aviso = new TextBlock { Text = "Estes dados ficam criptografados neste computador (só o seu usuário do Windows abre). O código de segurança (CVV) não é guardado.", TextWrapping = TextWrapping.Wrap, FontSize = 12, Opacity = 0.7, Margin = new Thickness(0, 10, 0, 0) };
+        var copiar = new Button { Content = "Copiar número", Margin = new Thickness(0, 10, 0, 0), HorizontalAlignment = HorizontalAlignment.Left, Padding = new Thickness(12, 6, 12, 6) };
+        copiar.Click += (_, _) => { try { Clipboard.SetText(d.Numero); } catch (System.Runtime.InteropServices.COMException) { } };
+        Janela(dono, "Dados do cartão", "Fechar", 440, new UIElement[] { numero, info, copiar, aviso }, () => null);
     }
 
     public static async Task CompraNoCartaoAsync(Window? dono, CarteiraViewModel vm, int cartaoId)

@@ -36,9 +36,13 @@ public class CarteiraService
     private readonly Func<DateTime> _agora;
     private readonly Func<DateTime, DateTime, Task<Dictionary<string, long>>> _vendidoPorVendedor;
 
+    private readonly NexusLS.Core.Sincronizacao.Firebase.IProtetorSegredo? _protetor;
+
     public CarteiraService(IDbContextFactory<PdvDbContext> fabrica, Func<DateTime>? agora = null,
-        Func<DateTime, DateTime, Task<Dictionary<string, long>>>? vendidoPorVendedor = null)
+        Func<DateTime, DateTime, Task<Dictionary<string, long>>>? vendidoPorVendedor = null,
+        NexusLS.Core.Sincronizacao.Firebase.IProtetorSegredo? protetor = null)
     {
+        _protetor = protetor;
         _fabrica = fabrica;
         _agora = agora ?? (() => DateTime.Now);
         _vendidoPorVendedor = vendidoPorVendedor ?? ((_, _) => Task.FromResult(new Dictionary<string, long>()));
@@ -97,6 +101,23 @@ public class CarteiraService
         return lista.OrderByDescending(x => x.Data).Take(quantidade).ToList();
     }
 
+    /// <summary>Movimentos de UMA conta (os lançamentos pagos que passaram por ela).</summary>
+    public async Task<List<MovimentoDaCarteira>> MovimentosDaContaAsync(int contaId, int quantidade = 8)
+    {
+        await using var db = await _fabrica.CreateDbContextAsync();
+        var pagos = await db.Lancamentos.AsNoTracking().Where(l => l.PagoEm != null && !l.Cancelado && l.ContaId == contaId)
+            .OrderByDescending(l => l.PagoEm).Take(quantidade).ToListAsync();
+        return pagos.Select(l => new MovimentoDaCarteira(l.PagoEm!.Value, l.Descricao, l.Categoria ?? (l.Tipo == TipoLancamento.Receita ? "Entrada" : "Saída"), l.ValorCentavos, l.Tipo == TipoLancamento.Receita)).ToList();
+    }
+
+    /// <summary>Compras da fatura aberta de um cartão de crédito.</summary>
+    public async Task<List<MovimentoDaCarteira>> ComprasDoCartaoAsync(int cartaoId, int quantidade = 8)
+    {
+        await using var db = await _fabrica.CreateDbContextAsync();
+        var compras = await db.ComprasCartao.AsNoTracking().Where(c => c.CartaoId == cartaoId && c.PagaEm == null).OrderByDescending(c => c.Data).Take(quantidade).ToListAsync();
+        return compras.Select(c => new MovimentoDaCarteira(c.Data, c.Descricao, "Fatura aberta", c.ValorCentavos, false)).ToList();
+    }
+
     // ----------------------------- operações -----------------------------
 
     private async Task LancarPagoAsync(TipoLancamento tipo, string descricao, long valor, string? categoria, int? contaId, ClassificacaoLancamento classe, FormaPagamento? forma)
@@ -153,12 +174,73 @@ public class CarteiraService
     private static string ValidarCor(string? cor) => cor is { Length: 7 } && cor[0] == '#' && cor.Skip(1).All(Uri.IsHexDigit) ? cor : Cores[0];
     private static string? LimparFinal(string? f) { var d = new string((f ?? "").Where(char.IsDigit).ToArray()); return d.Length == 0 ? null : d[^Math.Min(4, d.Length)..]; }
 
-    public async Task<CartaoCredito> NovoCartaoAsync(string nome, string? bandeira, string? final, string cor, long limiteCentavos, int diaFechamento, int diaVencimento)
+    /// <summary>Dados sensíveis do cartão: ficam só criptografados no banco. O CVV não entra aqui de propósito.</summary>
+    public sealed record DadosDoCartao(string Numero, string Validade, string Titular);
+
+    public static string SoDigitos(string? s) => new((s ?? "").Where(char.IsDigit).ToArray());
+
+    /// <summary>Confere o número do cartão (13 a 19 dígitos, dígito verificador) para pegar erro de digitação.</summary>
+    public static bool NumeroValido(string? numero)
     {
+        var d = SoDigitos(numero);
+        if (d.Length is < 13 or > 19) return false;
+        var soma = 0; var dobra = false;
+        for (var i = d.Length - 1; i >= 0; i--) { var n = d[i] - '0'; if (dobra) { n *= 2; if (n > 9) n -= 9; } soma += n; dobra = !dobra; }
+        return soma % 10 == 0;
+    }
+
+    /// <summary>Descobre a bandeira pelo começo do número (Visa, Mastercard, Elo, Amex, Hipercard).</summary>
+    public static string? BandeiraDoNumero(string? numero)
+    {
+        var d = SoDigitos(numero);
+        if (d.Length < 2) return null;
+        var n2 = int.Parse(d[..2]); var n4 = d.Length >= 4 ? int.Parse(d[..4]) : 0; var n6 = d.Length >= 6 ? int.Parse(d[..6]) : 0;
+        if (n6 is 636368 or 438935 or 504175 or 451416 or 636297 or 506699 || n4 is 5067 or 4576 or 4011 or 6277 or 6362 or 6504 or 6505 or 6516) return "Elo";
+        if (d.StartsWith("606282") || d.StartsWith("3841")) return "Hipercard";
+        if (n2 is 34 or 37) return "American Express";
+        if (d[0] == '4') return "Visa";
+        if (n2 is >= 51 and <= 55 || n4 is >= 2221 and <= 2720) return "Mastercard";
+        return null;
+    }
+
+    private string? Proteger(DadosDoCartao? dados)
+    {
+        if (dados is null) return null;
+        if (_protetor is null) throw new RegraDeNegocioException("Não consegui ligar a criptografia do Windows, então o número do cartão não foi guardado.");
+        if (!NumeroValido(dados.Numero)) throw new RegraDeNegocioException("O número do cartão não confere. Confira os dígitos.");
+        var json = System.Text.Json.JsonSerializer.Serialize(new[] { SoDigitos(dados.Numero), dados.Validade.Trim(), dados.Titular.Trim() });
+        return _protetor.Proteger(json);
+    }
+
+    public async Task<bool> TemDadosGuardadosAsync(int cartaoId)
+    {
+        await using var db = await _fabrica.CreateDbContextAsync();
+        return await db.CartoesCredito.AsNoTracking().AnyAsync(x => x.Id == cartaoId && x.DadosProtegidos != null);
+    }
+
+    /// <summary>Mostra o número completo, a validade e o titular (descriptografa). Só quando o usuário pede.</summary>
+    public async Task<DadosDoCartao?> RevelarDadosAsync(int cartaoId)
+    {
+        await using var db = await _fabrica.CreateDbContextAsync();
+        var c = await db.CartoesCredito.AsNoTracking().FirstOrDefaultAsync(x => x.Id == cartaoId);
+        if (c?.DadosProtegidos is null || _protetor is null) return null;
+        var claro = _protetor.Desproteger(c.DadosProtegidos);
+        if (claro is null) return null;
+        var v = System.Text.Json.JsonSerializer.Deserialize<string[]>(claro);
+        return v is { Length: 3 } ? new DadosDoCartao(v[0], v[1], v[2]) : null;
+    }
+
+    public async Task<CartaoCredito> NovoCartaoAsync(string nome, string? bandeira, string? final, string cor, long limiteCentavos, int diaFechamento, int diaVencimento, DadosDoCartao? dados = null)
+    {
+        if (dados is not null)
+        {
+            final = SoDigitos(dados.Numero) is { Length: >= 4 } dg ? dg[^4..] : final;
+            bandeira ??= BandeiraDoNumero(dados.Numero);
+        }
         if (string.IsNullOrWhiteSpace(nome)) throw new RegraDeNegocioException("Dê um nome ao cartão.");
         if (limiteCentavos < 0) throw new RegraDeNegocioException("O limite não pode ser negativo.");
         if (diaFechamento is < 1 or > 28 || diaVencimento is < 1 or > 28) throw new RegraDeNegocioException("Os dias de fechamento e vencimento ficam entre 1 e 28.");
-        var c = new CartaoCredito { Nome = nome.Trim(), Bandeira = string.IsNullOrWhiteSpace(bandeira) ? null : bandeira.Trim(), Final = LimparFinal(final), Cor = ValidarCor(cor), LimiteCentavos = limiteCentavos, DiaFechamento = diaFechamento, DiaVencimento = diaVencimento };
+        var c = new CartaoCredito { Nome = nome.Trim(), Bandeira = string.IsNullOrWhiteSpace(bandeira) ? null : bandeira.Trim(), Final = LimparFinal(final), Cor = ValidarCor(cor), LimiteCentavos = limiteCentavos, DiaFechamento = diaFechamento, DiaVencimento = diaVencimento, DadosProtegidos = Proteger(dados) };
         await using var db = await _fabrica.CreateDbContextAsync();
         db.CartoesCredito.Add(c);
         await db.SaveChangesAsync();

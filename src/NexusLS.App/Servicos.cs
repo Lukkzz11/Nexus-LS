@@ -165,7 +165,7 @@ public sealed class ContainerDeServicos
         FuncionarioExtras = new(fabrica);
         Comprovantes = new(fabrica);
         Comissoes = new(fabrica);
-        Carteira = new(fabrica, null, (de, ate) => Comissoes.VendidoPorVendedorAsync(de, ate));
+        Carteira = new(fabrica, null, (de, ate) => Comissoes.VendidoPorVendedorAsync(de, ate), new NexusLS.App.Seguranca.ProtetorDpapi());
         Contador = new(fabrica);
         Atividades = new(fabrica);
         ContasFinanceiras = new(fabrica);

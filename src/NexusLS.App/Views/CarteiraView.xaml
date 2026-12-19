@@ -32,50 +32,8 @@
                 </Grid>
             </Border>
         </DataTemplate>
-    </UserControl.Resources>
-
-    <ScrollViewer VerticalScrollBarVisibility="Auto">
-        <StackPanel Margin="0,0,10,20">
-            <Grid Margin="0,0,0,14">
-                <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
-                <StackPanel>
-                    <TextBlock Text="Carteira" Style="{StaticResource TituloTela}" />
-                    <TextBlock Foreground="{DynamicResource CorTextoSuave}" FontSize="13" Margin="0,3,0,0" Text="Todo o dinheiro da loja num lugar só: contas, cartões, o que entra e o que sai." />
-                </StackPanel>
-                <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                    <TextBlock Text="{Binding Mensagem}" Style="{StaticResource TextoMensagem}" HorizontalAlignment="Right" Margin="0,0,0,4" Visibility="{Binding Mensagem, Converter={StaticResource TextoVis}}" />
-                </StackPanel>
-            </Grid>
-
-            <Border Style="{StaticResource Painel}" Padding="20,16">
-                <Grid>
-                    <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
-                    <StackPanel Margin="0,0,30,0" VerticalAlignment="Center">
-                        <TextBlock Text="Saldo total" Style="{StaticResource Legenda}" />
-                        <TextBlock Text="{Binding SaldoTotal}" FontSize="32" FontWeight="Bold" />
-                        <TextBlock Style="{StaticResource Legenda}"><Run Text="Entrou no mês " /><Run Text="{Binding EntrouNoMes, Mode=OneWay}" /><Run Text="  ·  Saiu " /><Run Text="{Binding SaiuNoMes, Mode=OneWay}" /></TextBlock>
-                    </StackPanel>
-                    <WrapPanel Grid.Column="1" VerticalAlignment="Center" HorizontalAlignment="Right">
-                        <Button Content="Entrada" Style="{StaticResource BotaoPrimario}" Margin="0,4,8,4" Click="Entrada_Click" />
-                        <Button Content="Saída" Style="{StaticResource BotaoSecundario}" Margin="0,4,8,4" Click="Saida_Click" />
-                        <Button Content="Transferir" Style="{StaticResource BotaoSecundario}" Margin="0,4,8,4" Click="Transferir_Click" />
-                        <Button Content="Retirada do dono" Style="{StaticResource BotaoSecundario}" Margin="0,4,8,4" Click="Retirada_Click" />
-                        <Button Content="Pagar salário" Style="{StaticResource BotaoSecundario}" Margin="0,4,8,4" Click="Salario_Click" />
-                        <Button Content="Esconder valores" Style="{StaticResource BotaoFantasma}" Margin="0,4,0,4" Command="{Binding AlternarOcultarCommand}" />
-                    </WrapPanel>
-                </Grid>
-            </Border>
-
-            <TabControl Style="{StaticResource AbasSublinhadas}" SelectedIndex="{Binding Aba}" Margin="0,16,0,0">
-                <!-- Visão geral -->
-                <TabItem Header="Visão geral">
-                    <StackPanel Margin="0,14,0,0">
-                        <ItemsControl ItemsSource="{Binding Cartoes}">
-                            <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate>
-                                    <StackPanel Width="300" Margin="0,0,16,16">
-<Border Height="189" CornerRadius="16" Background="{Binding Cor}" ClipToBounds="True">
+        <DataTemplate x:Key="FaceDoCartao">
+            <Border Width="340" Height="214" CornerRadius="18" Background="{Binding Cor}" ClipToBounds="True">
                                         <Border.Effect><DropShadowEffect BlurRadius="14" ShadowDepth="3" Opacity="0.28" /></Border.Effect>
                                         <Grid>
                                             <!-- brilho do cartão: faixa clara na diagonal e sombra embaixo -->
@@ -144,25 +102,81 @@
                                             </Grid>
                                         </Grid>
                                     </Border>
-                                    <TextBlock Text="{Binding Rodape}" FontSize="11.5" Foreground="{DynamicResource CorTextoSuave}" Margin="4,6,0,0" TextWrapping="Wrap" />
-                                    <StackPanel Orientation="Horizontal" Margin="0,6,0,0" Visibility="{Binding EhCredito, Converter={StaticResource BoolVis}}">
-                                        <Button Content="Lançar compra" Tag="{Binding Chave}" Click="CompraCartao_Click" Style="{StaticResource BotaoSecundario}" Margin="0,0,6,0" />
-                                        <Button Content="Pagar fatura" Tag="{Binding Chave}" Click="PagarFatura_Click" Style="{StaticResource BotaoSecundario}" />
-                                    </StackPanel>
-                                    </StackPanel>
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                            <ItemsControl.Template>
-                                <ControlTemplate TargetType="ItemsControl">
-                                    <WrapPanel>
-                                        <ItemsPresenter />
-                                        <Button Width="300" Height="189" Margin="0,0,16,16" Style="{StaticResource BotaoSecundario}" Click="NovoCartao_Click" ToolTip="Adicionar conta de banco ou cartão de crédito">
-                                            <StackPanel><ui:SymbolIcon Symbol="Add24" FontSize="26" HorizontalAlignment="Center" /><TextBlock Text="Adicionar cartão ou conta" Margin="0,6,0,0" /></StackPanel>
-                                        </Button>
+        </DataTemplate>
+    </UserControl.Resources>
+
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="0,0,10,20">
+            <Grid Margin="0,0,0,14">
+                <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                <StackPanel>
+                    <TextBlock Text="Carteira" Style="{StaticResource TituloTela}" />
+                    <TextBlock Foreground="{DynamicResource CorTextoSuave}" FontSize="13" Margin="0,3,0,0" Text="Todo o dinheiro da loja num lugar só: contas, cartões, o que entra e o que sai." />
+                </StackPanel>
+                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                    <TextBlock Text="{Binding Mensagem}" Style="{StaticResource TextoMensagem}" HorizontalAlignment="Right" Margin="0,0,0,4" Visibility="{Binding Mensagem, Converter={StaticResource TextoVis}}" />
+                </StackPanel>
+            </Grid>
+
+            <Border Style="{StaticResource Painel}" Padding="20,16">
+                <Grid>
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+                    <StackPanel Margin="0,0,30,0" VerticalAlignment="Center">
+                        <TextBlock Text="Saldo total" Style="{StaticResource Legenda}" />
+                        <TextBlock Text="{Binding SaldoTotal}" FontSize="32" FontWeight="Bold" />
+                        <TextBlock Style="{StaticResource Legenda}"><Run Text="Entrou no mês " /><Run Text="{Binding EntrouNoMes, Mode=OneWay}" /><Run Text="  ·  Saiu " /><Run Text="{Binding SaiuNoMes, Mode=OneWay}" /></TextBlock>
+                    </StackPanel>
+                    <WrapPanel Grid.Column="1" VerticalAlignment="Center" HorizontalAlignment="Right">
+                        <Button Content="Entrada" Style="{StaticResource BotaoPrimario}" Margin="0,4,8,4" Click="Entrada_Click" />
+                        <Button Content="Saída" Style="{StaticResource BotaoSecundario}" Margin="0,4,8,4" Click="Saida_Click" />
+                        <Button Content="Transferir" Style="{StaticResource BotaoSecundario}" Margin="0,4,8,4" Click="Transferir_Click" />
+                        <Button Content="Retirada do dono" Style="{StaticResource BotaoSecundario}" Margin="0,4,8,4" Click="Retirada_Click" />
+                        <Button Content="Pagar salário" Style="{StaticResource BotaoSecundario}" Margin="0,4,8,4" Click="Salario_Click" />
+                        <Button Content="Esconder valores" Style="{StaticResource BotaoFantasma}" Margin="0,4,0,4" Command="{Binding AlternarOcultarCommand}" />
+                    </WrapPanel>
+                </Grid>
+            </Border>
+
+            <TabControl Style="{StaticResource AbasSublinhadas}" SelectedIndex="{Binding Aba}" Margin="0,16,0,0">
+                <!-- Visão geral -->
+                <TabItem Header="Visão geral">
+                    <StackPanel Margin="0,14,0,0">
+                        <Grid>
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="380" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+                            <StackPanel>
+                                <Canvas x:Name="Pilha" Width="360" Height="440" HorizontalAlignment="Left" />
+                                <TextBlock Text="Passe o mouse e clique num cartão para trazê-lo para a frente" Style="{StaticResource Legenda}" Margin="0,2,0,8" TextWrapping="Wrap" />
+                                <Button Style="{StaticResource BotaoSecundario}" HorizontalAlignment="Left" Click="NovoCartao_Click" ToolTip="Adicionar conta de banco ou cartão de crédito">
+                                    <StackPanel Orientation="Horizontal"><ui:SymbolIcon Symbol="Add24" FontSize="16" Margin="0,0,8,0" /><TextBlock Text="Adicionar cartão ou conta" /></StackPanel>
+                                </Button>
+                            </StackPanel>
+                            <Border Grid.Column="1" Style="{StaticResource Painel}" Padding="20,16" Margin="0,0,0,10" Visibility="{Binding TemSelecionado, Converter={StaticResource BoolVis}}">
+                                <StackPanel>
+                                    <TextBlock Text="{Binding Selecionado.Nome}" FontSize="20" FontWeight="SemiBold" />
+                                    <TextBlock Text="{Binding Selecionado.Rodape}" Style="{StaticResource Legenda}" TextWrapping="Wrap" Margin="0,2,0,10" />
+                                    <ItemsControl ItemsSource="{Binding InfoDoSelecionado}">
+                                        <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Rows="1" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Border Style="{StaticResource Painel}" Margin="0,0,8,8" Padding="12,10">
+                                                    <StackPanel><TextBlock Text="{Binding Rotulo}" Style="{StaticResource Legenda}" /><TextBlock Text="{Binding Valor}" FontSize="17" FontWeight="Bold" Margin="0,3,0,0" TextWrapping="Wrap" /></StackPanel>
+                                                </Border>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                    <WrapPanel Margin="0,4,0,12">
+                                        <Button Content="Lançar compra" Tag="{Binding Selecionado.Chave}" Click="CompraCartao_Click" Style="{StaticResource BotaoPrimario}" Margin="0,0,8,0" Visibility="{Binding Selecionado.EhCredito, Converter={StaticResource BoolVis}}" />
+                                        <Button Content="Pagar fatura" Tag="{Binding Selecionado.Chave}" Click="PagarFatura_Click" Style="{StaticResource BotaoSecundario}" Margin="0,0,8,0" Visibility="{Binding Selecionado.EhCredito, Converter={StaticResource BoolVis}}" />
+                                        <Button Content="Ver dados do cartão" Tag="{Binding Selecionado.Chave}" Click="VerDados_Click" Style="{StaticResource BotaoSecundario}" Margin="0,0,8,0" Visibility="{Binding TemDadosGuardados, Converter={StaticResource BoolVis}}" ToolTip="Mostra o número completo (guardado criptografado)" />
+                                        <Button Content="Entrada" Click="Entrada_Click" Style="{StaticResource BotaoSecundario}" Margin="0,0,8,0" Visibility="{Binding SelecionadoEhConta, Converter={StaticResource BoolVis}}" />
+                                        <Button Content="Saída" Click="Saida_Click" Style="{StaticResource BotaoSecundario}" Margin="0,0,8,0" Visibility="{Binding SelecionadoEhConta, Converter={StaticResource BoolVis}}" />
                                     </WrapPanel>
-                                </ControlTemplate>
-                            </ItemsControl.Template>
-                        </ItemsControl>
+                                    <TextBlock Text="Movimentos" FontSize="14" FontWeight="SemiBold" />
+                                    <TextBlock Text="Nada por aqui ainda." Style="{StaticResource Legenda}" Margin="0,8,0,0" Visibility="{Binding SemMovimentosDoSelecionado, Converter={StaticResource BoolVis}}" />
+                                    <ItemsControl ItemsSource="{Binding MovimentosDoSelecionado}" ItemTemplate="{StaticResource ModeloMovimento}" />
+                                </StackPanel>
+                            </Border>
+                        </Grid>
 
                         <ItemsControl ItemsSource="{Binding Avisos}" Margin="0,0,0,10">
                             <ItemsControl.ItemTemplate>

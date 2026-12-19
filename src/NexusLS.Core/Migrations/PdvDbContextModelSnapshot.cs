@@ -244,6 +244,9 @@ namespace NexusLS.Core.Migrations
                         .HasMaxLength(9)
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("DadosProtegidos")
+                        .HasColumnType("TEXT");
+
                     b.Property<int>("DiaFechamento")
                         .HasColumnType("INTEGER");
 

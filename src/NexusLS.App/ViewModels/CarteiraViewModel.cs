@@ -9,6 +9,7 @@ namespace NexusLS.App.ViewModels;
 
 /// <summary>Um cartãozinho da Carteira (conta ou cartão de crédito) com o texto pronto.</summary>
 public sealed record CartaoVisual(string Chave, string Nome, string Tipo, string Cor, string Final, string Titulo, string Valor, string Rodape, bool EhCredito, string Bandeira, bool TemChip, string Sigla);
+public sealed record InfoPar(string Rotulo, string Valor);
 public sealed record LinhaMovimento(string Quando, string Descricao, string Detalhe, string Valor, bool Entrada);
 public sealed record BarraMes(string Rotulo, double AlturaEntrou, double AlturaSaiu, string Entrou, string Saiu);
 public sealed record LinhaVendedor(string Nome, string Vendido, string Meta, double Fracao, string Percentual);
@@ -36,6 +37,51 @@ public partial class CarteiraViewModel : ViewModelBase
     public ObservableCollection<BarraMes> Barras { get; } = new();
     public ObservableCollection<LinhaVendedor> Vendedores { get; } = new();
     public ObservableCollection<LinhaFixa> Fixas { get; } = new();
+
+    public ObservableCollection<LinhaMovimento> MovimentosDoSelecionado { get; } = new();
+    public ObservableCollection<InfoPar> InfoDoSelecionado { get; } = new();
+    [ObservableProperty] private CartaoVisual? _selecionado;
+    [ObservableProperty] private bool _temDadosGuardados;
+    public bool TemSelecionado => Selecionado is not null;
+    public bool SelecionadoEhConta => Selecionado is { EhCredito: false } s && s.Chave.StartsWith('c');
+    public bool SemMovimentosDoSelecionado => MovimentosDoSelecionado.Count == 0;
+    /// <summary>Quem está na frente da pilha (a tela guarda a chave para manter depois de recarregar).</summary>
+    public string? ChaveSelecionada { get; private set; }
+
+    partial void OnSelecionadoChanged(CartaoVisual? value)
+    {
+        OnPropertyChanged(nameof(TemSelecionado)); OnPropertyChanged(nameof(SelecionadoEhConta));
+        ChaveSelecionada = value?.Chave;
+        _ = CarregarDetalheAsync(value);
+    }
+
+    private async Task CarregarDetalheAsync(CartaoVisual? c)
+    {
+        MovimentosDoSelecionado.Clear(); InfoDoSelecionado.Clear(); TemDadosGuardados = false;
+        if (c is not null && int.TryParse(c.Chave[1..], out var id))
+        {
+            if (c.EhCredito && _resumo?.Cartoes.FirstOrDefault(x => x.Id == id) is { } k)
+            {
+                InfoDoSelecionado.Add(new("Fatura atual", V(k.FaturaCentavos)));
+                InfoDoSelecionado.Add(new("Limite total", k.LimiteCentavos > 0 ? V(k.LimiteCentavos) : "Sem limite"));
+                InfoDoSelecionado.Add(new("Vence em", $"{k.Vencimento:dd/MM} ({k.DiasParaVencer} dias)"));
+                foreach (var m in await _servico.ComprasDoCartaoAsync(id)) MovimentosDoSelecionado.Add(Linha(m));
+                TemDadosGuardados = await _servico.TemDadosGuardadosAsync(id);
+            }
+            else if (_resumo?.Contas.FirstOrDefault(x => x.Id == id) is { } conta)
+            {
+                InfoDoSelecionado.Add(new("Saldo", V(conta.SaldoCentavos)));
+                InfoDoSelecionado.Add(new("Tipo", conta.EhCaixa ? "Dinheiro da loja" : "Conta de banco"));
+                foreach (var m in await _servico.MovimentosDaContaAsync(id)) MovimentosDoSelecionado.Add(Linha(m));
+            }
+        }
+        OnPropertyChanged(nameof(SemMovimentosDoSelecionado));
+    }
+
+    /// <summary>Traz o cartão para a frente (a pilha anima e o painel ao lado troca).</summary>
+    public void Selecionar(string chave) => Selecionado = Cartoes.FirstOrDefault(c => c.Chave == chave);
+
+    public Task<CarteiraService.DadosDoCartao?> RevelarDadosAsync(int cartaoId) => _servico.RevelarDadosAsync(cartaoId);
 
     [ObservableProperty] private bool _ocultarValores;
     [ObservableProperty] private int _aba;
@@ -65,8 +111,10 @@ public partial class CarteiraViewModel : ViewModelBase
         foreach (var c in r.Contas)
             Cartoes.Add(new CartaoVisual("c" + c.Id, c.Nome, c.EhCaixa ? "Caixa" : "Conta", c.Cor, c.Final is { Length: > 0 } f ? "•••• " + f : "", c.Nome, V(c.SaldoCentavos), c.EhCaixa ? "Dinheiro da loja" : "Conta de banco", false, "", !c.EhCaixa, Sigla(c.Nome)));
         foreach (var c in r.Cartoes)
-            Cartoes.Add(new CartaoVisual("k" + c.Id, c.Nome, "Crédito", c.Cor, c.Final is { Length: > 0 } f ? "•••• " + f : "", c.Nome, V(c.FaturaCentavos),
+            Cartoes.Add(new CartaoVisual("k" + c.Id, c.Nome, "Crédito", c.Cor, c.Final is { Length: > 0 } f ? "•••• •••• •••• " + f : "", c.Nome, V(c.FaturaCentavos),
                 $"Fatura · vence {c.Vencimento:dd/MM} · limite livre {V(c.DisponivelCentavos)}", true, c.Bandeira ?? "", true, Sigla(c.Nome)));
+
+        Selecionado = Cartoes.FirstOrDefault(c => c.Chave == ChaveSelecionada) ?? Cartoes.LastOrDefault();
 
         Avisos.Clear();
         foreach (var a in r.Avisos) Avisos.Add(a.Texto);
@@ -111,7 +159,7 @@ public partial class CarteiraViewModel : ViewModelBase
     public Task SalarioAsync(string nome, long valor, int? conta) => Fazer(() => _servico.PagarSalarioAsync(nome, valor, conta), "Salário pago.");
     public Task TransferirAsync(int origem, int destino, long valor) => Fazer(() => _servico.TransferirAsync(origem, destino, valor), "Transferência feita.");
     public Task NovaContaAsync(string nome, long saldo, string cor, string? final) => Fazer(async () => { await _servico.NovaContaAsync(nome, saldo, cor, final); }, "Conta adicionada.");
-    public Task NovoCartaoAsync(string nome, string? bandeira, string? final, string cor, long limite, int fecha, int vence) => Fazer(async () => { await _servico.NovoCartaoAsync(nome, bandeira, final, cor, limite, fecha, vence); }, "Cartão adicionado.");
+    public Task NovoCartaoAsync(string nome, string? bandeira, string? final, string cor, long limite, int fecha, int vence, CarteiraService.DadosDoCartao? dados = null) => Fazer(async () => { await _servico.NovoCartaoAsync(nome, bandeira, final, cor, limite, fecha, vence, dados); }, dados is null ? "Cartão adicionado." : "Cartão adicionado. O número ficou guardado criptografado.");
     public Task CompraNoCartaoAsync(int cartao, string desc, long valor) => Fazer(() => _servico.AdicionarCompraNoCartaoAsync(cartao, desc, valor), "Compra lançada na fatura.");
     public Task PagarFaturaAsync(int cartao, int? conta) => Fazer(() => _servico.PagarFaturaAsync(cartao, conta), "Fatura paga.");
     public Task SalvarMetaAsync(string escopo, long valor) => Fazer(() => _servico.SalvarMetaAsync(escopo, valor), "Meta salva.");

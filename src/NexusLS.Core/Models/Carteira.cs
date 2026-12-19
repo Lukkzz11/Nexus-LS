@@ -14,6 +14,8 @@ public class CartaoCredito
     public int DiaFechamento { get; set; } = 1;
     public int DiaVencimento { get; set; } = 10;
     public bool Ativo { get; set; } = true;
+    /// <summary>Número completo, validade e nome impresso, SEMPRE criptografados (DPAPI do Windows: só este usuário, neste PC, lê). O código de segurança (CVV) nunca é guardado.</summary>
+    public string? DadosProtegidos { get; set; }
 }
 
 /// <summary>Uma compra feita no cartão de crédito (entra na fatura do ciclo).</summary>
