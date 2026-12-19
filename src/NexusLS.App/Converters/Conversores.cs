@@ -153,3 +153,21 @@ public sealed class ComecaComOkConverter : IValueConverter
         value is string s && s.StartsWith('✔');
     public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) => Binding.DoNothing;
 }
+
+/// <summary>"#RRGGBB" → pincel dessa cor (os quadradinhos de cor em Aparência). Texto que não é cor fica transparente.</summary>
+public class HexParaPincelConverter : IValueConverter
+{
+    public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
+    {
+        try
+        {
+            if (value is string hex && System.Windows.Media.ColorConverter.ConvertFromString(hex) is System.Windows.Media.Color cor)
+            {
+                var p = new System.Windows.Media.SolidColorBrush(cor); p.Freeze(); return p;
+            }
+        }
+        catch (FormatException) { }
+        return System.Windows.Media.Brushes.Transparent;
+    }
+    public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) => System.Windows.Data.Binding.DoNothing;
+}

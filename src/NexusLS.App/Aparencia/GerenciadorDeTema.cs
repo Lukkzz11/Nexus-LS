@@ -86,6 +86,7 @@ public static class GerenciadorDeTema
     };
 
     private static readonly Dictionary<string, Color> _claras = new();
+    private static readonly HashSet<string> _chavesDaEmpresa = new();
     private static ModoTema _modo = ModoTema.Automatico;
     private static CoresDaEmpresa _cores = CoresDaEmpresa.Padrao;
 
@@ -193,7 +194,10 @@ public static class GerenciadorDeTema
     {
         // Cada pincel: cor clara original → (escuro, se houver) → (cor da empresa, se houver). A da empresa vence.
         var empresa = TemaDaEmpresa.Derivar(_cores, escuro);
-        foreach (var chave in PaletaEscura.Keys.Concat(empresa.Keys).Distinct())
+        // Guarda toda chave que alguma vez recebeu cor da empresa: ao voltar para o padrão ela precisa ser restaurada
+        // (senão a barrinha do menu e outros itens ficavam com a cor do tema anterior).
+        foreach (var k in empresa.Keys) _chavesDaEmpresa.Add(k);
+        foreach (var chave in PaletaEscura.Keys.Concat(_chavesDaEmpresa).Distinct().ToList())
         {
             if (!_claras.ContainsKey(chave))
             {

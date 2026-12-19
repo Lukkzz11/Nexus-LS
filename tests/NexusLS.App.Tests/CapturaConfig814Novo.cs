@@ -70,6 +70,18 @@ public sealed class CapturaConfig814Novo : IDisposable
     }
 
     [Fact]
+    public void Gera_aparencia_cores_da_empresa()
+    {
+        var saida = Saida();
+        if (saida is null) return;
+        Directory.CreateDirectory(_pastaTmp);
+        var config = new ConfiguracaoService(_banco.Fabrica);
+        var vm = new ConfiguracoesViewModel(config, new CupomService(_banco.Fabrica, config, new ImpressoraDeMentira()));
+        vm.UsarPreferencias(new PreferenciasStore(Path.Combine(_pastaTmp, "pref.json")), _ => { }, null, _pastaTmp);
+        Capturador.Desenhar(() => { var v = new ConfiguracoesView { DataContext = vm }; v.Ir("aparencia"); return v; }, Path.Combine(saida, "aparencia-cores.png"), 1300, 1500);
+    }
+
+    [Fact]
     public void Gera_configuracoes_814_pagamentos()
     {
         var saida = Saida();

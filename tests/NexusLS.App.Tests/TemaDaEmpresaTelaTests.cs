@@ -29,7 +29,7 @@ public sealed class TemaDaEmpresaTelaTests : IDisposable
         Capturador.Rodar(() =>
         {
             GerenciadorDeTema.Aplicar(false);
-            var primariaPadrao = Cor("CorPrimaria"); var menuPadrao = Cor("CorMenu");
+            var primariaPadrao = Cor("CorPrimaria"); var menuPadrao = Cor("CorMenu"); var pilarPadrao = Cor("CorMenuPilar"); var ativoPadrao = Cor("CorMenuAtivoTexto");
 
             GerenciadorDeTema.DefinirCores(new CoresDaEmpresa("#DB2777", "#0B1F3F", ""));
             Assert.Equal("#DB2777", Cor("CorPrimaria"));
@@ -44,6 +44,8 @@ public sealed class TemaDaEmpresaTelaTests : IDisposable
             GerenciadorDeTema.DefinirCores(CoresDaEmpresa.Padrao);
             Assert.Equal(primariaPadrao, Cor("CorPrimaria"));
             Assert.Equal(menuPadrao, Cor("CorMenu"));
+            Assert.Equal(pilarPadrao, Cor("CorMenuPilar"));      // a barrinha do menu volta ao azul (antes ficava na cor do tema anterior)
+            Assert.Equal(ativoPadrao, Cor("CorMenuAtivoTexto"));
         });
     }
 
