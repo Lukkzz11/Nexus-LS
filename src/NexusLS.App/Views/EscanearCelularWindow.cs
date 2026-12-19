@@ -60,7 +60,8 @@ public sealed class EscanearCelularWindow : Window
     {
         try
         {
-            Pdf = PdfDocumento.DeFotos(fotos, _servidor.Titulo);
+            // cada foto vira só o papel: recorta, endireita e clareia (se não achar o papel, fica a foto como veio)
+            Pdf = PdfDocumento.DeFotos(fotos.Select(Escaneamento.RecorteDeDocumento.Recortar).ToList(), _servidor.Titulo);
             DialogResult = true;
         }
         catch (InvalidOperationException ex)

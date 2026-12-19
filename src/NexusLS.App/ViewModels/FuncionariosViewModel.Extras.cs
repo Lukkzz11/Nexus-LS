@@ -267,9 +267,7 @@ public partial class FuncionariosViewModel
         var bytes = await _extras.LerArquivoAsync(linha.Id);
         if (bytes is null) throw new RegraDeNegocioException("Não achei o conteúdo deste arquivo.");
         var pasta = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "NexusLS-arquivos");
-        System.IO.Directory.CreateDirectory(pasta);
-        var destino = System.IO.Path.Combine(pasta, $"{linha.Id}-{linha.Nome}");
-        await System.IO.File.WriteAllBytesAsync(destino, bytes);
+        var destino = await Escaneamento.ArquivoTemporario.GravarAsync(pasta, $"{linha.Id}-{linha.Nome}", bytes);
         AbrirArquivoExterno(destino);
     });
 

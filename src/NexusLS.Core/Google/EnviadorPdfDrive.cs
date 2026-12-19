@@ -43,7 +43,7 @@ public sealed class EnviadorPdfDrive
     }
 
     /// <summary>Guarda o PDF na fila e já tenta mandar. <paramref name="pastas"/> é o caminho dentro de "Nexus" (ex.: "Caixa", "2026-12").</summary>
-    public void Enfileirar(IReadOnlyList<string> pastas, string nomeArquivo, byte[] conteudo)
+    public void Enfileirar(IReadOnlyList<string> pastas, string nomeArquivo, byte[] conteudo, bool enviarAgora = true)
     {
         if (!_ligado() || conteudo.Length == 0) return;
         try
@@ -58,7 +58,7 @@ public sealed class EnviadorPdfDrive
             RegistroDeLog.Falha("guardar o PDF na fila do Drive", ex);
             return;
         }
-        _ = ProcessarAsync();
+        if (enviarAgora) _ = ProcessarAsync();
     }
 
     public int Pendentes => Directory.Exists(_fila) ? Directory.GetDirectories(_fila).Length : 0;

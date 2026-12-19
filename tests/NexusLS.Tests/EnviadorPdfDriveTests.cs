@@ -14,7 +14,7 @@ public class EnviadorPdfDriveTests : IDisposable
     {
         var enviados = new List<(string Pastas, string Arquivo, int Bytes)>();
         var e = new EnviadorPdfDrive(_fila, () => true, () => true, (p, caminho, _) => { enviados.Add((string.Join("/", p), Path.GetFileName(caminho), File.ReadAllBytes(caminho).Length)); return Task.CompletedTask; });
-        e.Enfileirar(new[] { "Caixa", "2026-12" }, "caixa_2026-12-18.pdf", new byte[] { 1, 2, 3 });
+        e.Enfileirar(new[] { "Caixa", "2026-12" }, "caixa_2026-12-18.pdf", new byte[] { 1, 2, 3 }, enviarAgora: false);
         await e.ProcessarAsync();
         Assert.Equal(new[] { ("Caixa/2026-12", "caixa_2026-12-18.pdf", 3) }, enviados);
         Assert.Equal(0, e.Pendentes);
@@ -29,9 +29,9 @@ public class EnviadorPdfDriveTests : IDisposable
             if (!online) throw new HttpRequestException("sem rede");
             ordem.Add(Path.GetFileName(caminho)); return Task.CompletedTask;
         });
-        e.Enfileirar(new[] { "Clientes", "Rogério" }, "ficha-1.pdf", new byte[] { 1 });
+        e.Enfileirar(new[] { "Clientes", "Rogério" }, "ficha-1.pdf", new byte[] { 1 }, enviarAgora: false);
         await Task.Delay(50);
-        e.Enfileirar(new[] { "Clientes", "Rogério" }, "ficha-2.pdf", new byte[] { 2 });
+        e.Enfileirar(new[] { "Clientes", "Rogério" }, "ficha-2.pdf", new byte[] { 2 }, enviarAgora: false);
         Assert.Equal(0, await e.ProcessarAsync());
         Assert.Equal(2, e.Pendentes);
         online = true;
@@ -45,10 +45,10 @@ public class EnviadorPdfDriveTests : IDisposable
     {
         var chamou = false;
         var desligado = new EnviadorPdfDrive(_fila, () => false, () => true, (_, _, _) => { chamou = true; return Task.CompletedTask; });
-        desligado.Enfileirar(new[] { "Caixa" }, "a.pdf", new byte[] { 1 });
+        desligado.Enfileirar(new[] { "Caixa" }, "a.pdf", new byte[] { 1 }, enviarAgora: false);
         Assert.Equal(0, desligado.Pendentes);
         var semConta = new EnviadorPdfDrive(_fila, () => true, () => false, (_, _, _) => { chamou = true; return Task.CompletedTask; });
-        semConta.Enfileirar(new[] { "Caixa" }, "a.pdf", new byte[] { 1 });
+        semConta.Enfileirar(new[] { "Caixa" }, "a.pdf", new byte[] { 1 }, enviarAgora: false);
         await semConta.ProcessarAsync();
         Assert.False(chamou);
         Assert.Equal(1, semConta.Pendentes);   // espera a conta ser conectada

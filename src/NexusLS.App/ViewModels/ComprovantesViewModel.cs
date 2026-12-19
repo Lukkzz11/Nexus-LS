@@ -135,9 +135,7 @@ public partial class ComprovantesViewModel : ViewModelBase
     {
         var c = await _servico.LerAsync(id) ?? throw new RegraDeNegocioException("Não achei este comprovante.");
         var pasta = Path.Combine(Path.GetTempPath(), "NexusLS-comprovantes");
-        Directory.CreateDirectory(pasta);
-        var destino = Path.Combine(pasta, $"{c.Id}-{c.ArquivoNome}");
-        await File.WriteAllBytesAsync(destino, c.Conteudo);
+        var destino = await Escaneamento.ArquivoTemporario.GravarAsync(pasta, $"{c.Id}-{c.ArquivoNome}", c.Conteudo);
         AbrirArquivoExterno(destino);
     }
 
