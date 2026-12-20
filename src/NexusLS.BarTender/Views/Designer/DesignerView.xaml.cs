@@ -204,6 +204,7 @@ public partial class DesignerView : UserControl
 
         foreach (var el in vm.Modelo.Elementos)
         {
+            if (!el.Visivel) continue; // camada escondida (olho apagado) some da bancada, como some da impressão
             var elementoVisual = CriarVisualElemento(el);
             EditorCanvas.Children.Add(elementoVisual);
 
