@@ -1,4 +1,4 @@
-using System.Text;
+﻿using System.Text;
 using System.Text.Json;
 using Microsoft.Maui.Controls.Shapes;
 using NexusLS.Android.Dados;
@@ -344,7 +344,12 @@ public sealed class ContagemEstoquePage : ContentPage
     private void Salvar()
     {
         try { File.WriteAllText(CaminhoSalvo, JsonSerializer.Serialize(_linhas)); }
-        catch { }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or NotSupportedException)
+        {
+            // Antes o erro sumia calado e a contagem se perdia ao fechar o app.
+            RegistroDeFalhas.Gravar("guardar a contagem de estoque", ex);
+            _ = DisplayAlertAsync("Contagem", "Não consegui guardar a contagem no celular (pouco espaço?). Exporte o CSV antes de fechar.", "OK");
+        }
     }
 
     private void CarregarSalvo()
@@ -355,6 +360,9 @@ public sealed class ContagemEstoquePage : ContentPage
             var dados = JsonSerializer.Deserialize<List<LinhaContagem>>(File.ReadAllText(CaminhoSalvo));
             if (dados is not null) _linhas.AddRange(dados);
         }
-        catch { }
+        catch (Exception ex) when (ex is IOException or JsonException or UnauthorizedAccessException)
+        {
+            RegistroDeFalhas.Gravar("ler a contagem de estoque guardada", ex);
+        }
     }
 }

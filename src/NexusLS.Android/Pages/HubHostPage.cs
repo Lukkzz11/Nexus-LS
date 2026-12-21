@@ -350,34 +350,50 @@ public sealed class HubHostPage : ContentPage
 
         Content = new Grid { Children = { appGrid, _telaBloqueio } };
 
+        // Os avisos dos serviços (estáticos) ficam em campos para serem desligados em Desligar():
+        // ao trocar o tema o app cria outra tela, e a antiga não pode continuar sincronizando e avisando.
         // Só marca abas como sujas e redesenha SOMENTE a aba ativa (performance 120 fps!)
-        DadosLocais.DadosAlterados += () => MainThread.BeginInvokeOnMainThread(() =>
+        _aoMudarDados = () => MainThread.BeginInvokeOnMainThread(() =>
         {
             foreach (var chave in TodasAsChaves) _abasSujas.Add(chave);
             AtualizarAbaAtivaSeNecessario();
             AtualizarCabecalhoSync();
         });
+        DadosLocais.DadosAlterados += _aoMudarDados;
 
-        SessaoUsuario.SessaoAlterada += () => MainThread.BeginInvokeOnMainThread(() =>
+        _ultimoAcesso = (SessaoUsuario.Perfil, SessaoUsuario.Permissoes);
+        _aoMudarSessao = () => MainThread.BeginInvokeOnMainThread(() =>
         {
             ReconstruirBarraDeAbas();
             AtualizarAvatarTopo();
-            var primeira = _tabItens.Count > 0 ? _tabItens[0].Chave : "inicio";
             foreach (var chave in TodasAsChaves) _abasSujas.Add(chave);
-            IrParaAba(primeira, null);
+            // Só volta para a primeira aba se o acesso mudou de verdade (a sessão é conferida de novo ao voltar de outras telas).
+            var acesso = (SessaoUsuario.Perfil, SessaoUsuario.Permissoes);
+            if (acesso != _ultimoAcesso)
+            {
+                _ultimoAcesso = acesso;
+                var primeira = _tabItens.Count > 0 ? _tabItens[0].Chave : "inicio";
+                IrParaAba(primeira, null);
+            }
+            else
+            {
+                AtualizarAbaAtivaSeNecessario();
+            }
             AtualizarCabecalhoSync();
         });
+        SessaoUsuario.SessaoAlterada += _aoMudarSessao;
 
-        SessaoUsuario.FotoAlterada += () => MainThread.BeginInvokeOnMainThread(() =>
+        _aoMudarFoto = () => MainThread.BeginInvokeOnMainThread(() =>
         {
             AtualizarAvatarTopo();
             _maisView.Atualizar();
             _ajustesView.Atualizar();
         });
+        SessaoUsuario.FotoAlterada += _aoMudarFoto;
 
         // Monitoramento contínuo do Firebase + faixa de status offline/online
         MonitorFirebaseContinuo.Iniciar();
-        MonitorFirebaseContinuo.ConectividadeAlterada += online => MainThread.BeginInvokeOnMainThread(async () =>
+        _aoMudarConexao = online => MainThread.BeginInvokeOnMainThread(async () =>
         {
             AtualizarCabecalhoSync();
             if (!online)
@@ -396,12 +412,37 @@ public sealed class HubHostPage : ContentPage
                 _bannerOffline.IsVisible = false;
             }
         });
-        MonitorFirebaseContinuo.NovaNotificacao += msg => MainThread.BeginInvokeOnMainThread(() => MostrarToast(msg));
+        MonitorFirebaseContinuo.ConectividadeAlterada += _aoMudarConexao;
+        _aoNotificar = msg => MainThread.BeginInvokeOnMainThread(() => MostrarToast(msg));
+        MonitorFirebaseContinuo.NovaNotificacao += _aoNotificar;
 
         _timerSync = Dispatcher.CreateTimer();
         _timerSync.Interval = TimeSpan.FromSeconds(45);
         _timerSync.Tick += async (_, _) => await SincronizarEmSegundoPlanoAsync();
         _timerSync.Start();
+    }
+
+    private readonly Action _aoMudarDados;
+    private readonly Action _aoMudarSessao;
+    private readonly Action _aoMudarFoto;
+    private readonly Action<bool> _aoMudarConexao;
+    private readonly Action<string> _aoNotificar;
+    private (PerfilApp, PermissaoApp) _ultimoAcesso;
+    private DateTime _ultimaConferenciaAoAparecer = DateTime.MinValue;
+    private DateTime _ultimaChecagemAtualizacao = DateTime.MinValue;
+    private bool _desligada;
+
+    /// <summary>Esta tela vai sair (troca de tema recria o app): para o sincronizador e solta os avisos dos serviços.</summary>
+    public void Desligar()
+    {
+        if (_desligada) return;
+        _desligada = true;
+        _timerSync.Stop();
+        DadosLocais.DadosAlterados -= _aoMudarDados;
+        SessaoUsuario.SessaoAlterada -= _aoMudarSessao;
+        SessaoUsuario.FotoAlterada -= _aoMudarFoto;
+        MonitorFirebaseContinuo.ConectividadeAlterada -= _aoMudarConexao;
+        MonitorFirebaseContinuo.NovaNotificacao -= _aoNotificar;
     }
 
     public void BloquearAoRetomar()
@@ -462,15 +503,24 @@ public sealed class HubHostPage : ContentPage
 
         MostrarFalhaAnterior();
 
-        if (NuvemDaLoja.Entrou)
+        // Esta tela "aparece" de novo toda vez que outra tela por cima fecha (nova venda, QR, PDF...).
+        // Conferir acesso e sincronizar só na primeira vez e depois de 2 minutos; o timer de 45 s cuida do resto.
+        var agora = DateTime.UtcNow;
+        if (NuvemDaLoja.Entrou && agora - _ultimaConferenciaAoAparecer >= TimeSpan.FromMinutes(2))
         {
+            _ultimaConferenciaAoAparecer = agora;
             _ = ServicoPerfisFirebase.CarregarSessaoDoUsuarioAsync();
             _ = SincronizarEmSegundoPlanoAsync();
-            if (!AjustesApp.PerguntouBloqueioInicial)
-                _ = PerguntarBloqueioPrimeiraVezAsync();
         }
+        if (NuvemDaLoja.Entrou && !AjustesApp.PerguntouBloqueioInicial)
+            _ = PerguntarBloqueioPrimeiraVezAsync();
 
-        _ = VerificarAtualizacaoAsync(manual: false);
+        // O GitHub aceita 60 consultas por hora por internet: procura atualização no máximo a cada 3 horas (o botão manual continua).
+        if (agora - _ultimaChecagemAtualizacao >= TimeSpan.FromHours(3))
+        {
+            _ultimaChecagemAtualizacao = agora;
+            _ = VerificarAtualizacaoAsync(manual: false);
+        }
     }
 
     private async Task PerguntarBloqueioPrimeiraVezAsync()
@@ -849,7 +899,7 @@ public sealed class HubHostPage : ContentPage
         _ = AnimarSincronizacaoTopoAsync();
         try
         {
-            var (reenviadas, restantes) = await FilaVendasOffline.ReenviarPendentesAsync();
+            var (reenviadas, restantes) = await FilaVendasOffline.ReenviarPendentesAsync(incluirParadas: true);
             var res = await LeitorErpFirebase.SincronizarAgoraAsync(notificarNovas: false);
             if (reenviadas > 0)
                 MostrarToast($"{reenviadas} venda(s) offline enviada(s)!");

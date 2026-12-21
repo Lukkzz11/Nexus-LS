@@ -1,4 +1,4 @@
-namespace NexusLS.Android.Dados;
+﻿namespace NexusLS.Android.Dados;
 
 /// <summary>Preferências locais do Nexus Mobile (biometria, notificações, Pix e operador).</summary>
 public static class AjustesApp
@@ -52,7 +52,8 @@ public static class AjustesApp
     /// <summary>Chave Pix da loja (CPF só números, e-mail, celular +55 ou aleatória). Guardada em Ajustes.</summary>
     public static string ChavePix
     {
-        get => Preferences.Default.Get(ChavePixPref, "08131239411");
+        // Sem chave padrão no código: o APK é público e não pode levar o CPF do dono. Cadastra-se em Ajustes (fica só no celular).
+        get => Preferences.Default.Get(ChavePixPref, "");
         set => Preferences.Default.Set(ChavePixPref, (value ?? "").Trim());
     }
 

@@ -1,11 +1,13 @@
-using System.Globalization;
+﻿using System.Globalization;
 using System.Text;
 
 namespace NexusLS.Android.Dados;
 
-public sealed record ItemVendaMobile(string Nome, int Quantidade, decimal PrecoUnitario)
+/// <param name="SubtotalGravado">Subtotal que a venda gravou (preço editado): manda mais que quantidade × preço.</param>
+/// <param name="ProdutoId">Id do produto no Firebase (para cancelar devolvendo o estoque ao produto certo).</param>
+public sealed record ItemVendaMobile(string Nome, int Quantidade, decimal PrecoUnitario, decimal? SubtotalGravado = null, string? ProdutoId = null, string? Tamanho = null)
 {
-    public decimal Subtotal => Quantidade * PrecoUnitario;
+    public decimal Subtotal => SubtotalGravado ?? Quantidade * PrecoUnitario;
 }
 
 public sealed record VendaMobile(
@@ -20,10 +22,12 @@ public sealed record VendaMobile(
     decimal Acrescimo = 0m,
     int Parcelas = 1,
     string? TelefoneCliente = null,
-    string? DocId = null)
+    string? DocId = null,
+    decimal? TotalGravado = null)
 {
     public decimal Subtotal => Itens.Sum(i => i.Subtotal);
-    public decimal Total => Math.Max(0m, Subtotal - Desconto + Acrescimo);
+    /// <summary>O total que a venda gravou (com acréscimo do crédito); sem ele, soma itens − desconto + acréscimo.</summary>
+    public decimal Total => TotalGravado ?? Math.Max(0m, Subtotal - Desconto + Acrescimo);
 }
 
 public sealed record ClienteMobile(
@@ -47,7 +51,8 @@ public sealed record ProdutoMobile(
     Dictionary<string, int> Grade,
     string Id = "",
     decimal PrecoAtacado = 0m,
-    bool VenderSemBaixa = false)
+    bool VenderSemBaixa = false,
+    string? VersaoServidor = null) // updateTime do documento no Firestore quando foi lido (confere se o estoque mudou antes de vender)
 {
     public int EstoqueTotal => Grade.Values.Sum();
 
@@ -314,7 +319,9 @@ public static class DadosLocais
         string? docId = null,
         string origem = "Celular")
     {
-        var novoId = Vendas.Count > 0 ? Vendas.Max(v => v.Id) + 1 : 1001;
+        // Mesmo número que a venda terá quando voltar do Firebase (senão o "#" muda depois da sincronização).
+        var novoId = !string.IsNullOrWhiteSpace(docId) ? Servicos.LeitorErpFirebase.IdDaVenda(docId)
+            : Vendas.Count > 0 ? Vendas.Max(v => v.Id) + 1 : 1001;
         var venda = new VendaMobile(
             novoId,
             string.IsNullOrWhiteSpace(cliente) ? "Consumidor Final" : cliente.Trim(),

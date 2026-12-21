@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Text;
@@ -18,94 +18,124 @@ public static class ServicoPerfisFirebase
 
     public static List<FuncionarioMobile> Funcionarios { get; } = [];
     public static List<ReservaClienteMobile> Reservas { get; } = [];
-    public static List<OrdemProducaoMobile> OrdensFabrica { get; } =
-    [
-        new("ord-1", "OP-104", "Camiseta Surf Classic (Lote 60 un.)", 60, 1, "Fábrica"),
-        new("ord-2", "OP-105", "Bermuda Boardshort Maré (Lote 40 un.)", 40, 2, "Fábrica"),
-        new("ord-3", "OP-106", "Moletom Canguru Preto (Lote 25 un.)", 25, 0, "Fábrica")
-    ];
+    // Ordens de produção ainda não vêm do Firebase: a lista começa vazia (antes trazia 3 ordens de exemplo que pareciam reais).
+    public static List<OrdemProducaoMobile> OrdensFabrica { get; } = [];
 
     public static event Action? EquipeAlterada;
 
     /// <summary>
-    /// Identifica quem entrou no app lendo a coleção `funcionarios` no Firebase do ERP.
-    /// Se encontrar funcionário suspenso → bloqueia entrada ("Acesso suspenso").
-    /// Se encontrar funcionário ativo → aplica perfil e permissões exatas dele.
-    /// Se não for funcionário → procura em `clientes` (perfil Cliente).
-    /// Se ainda não há coleção `funcionarios` cadastrada → assume Administrador (dono da loja).
+    /// Identifica quem entrou no app lendo a coleção `funcionarios` no Firebase do ERP. Na dúvida, SEM acesso (nunca administrador):
+    /// - não conseguiu ler (sem internet, regras) → usa o último acesso conferido deste e-mail neste celular; sem ele, entra sem permissão;
+    /// - funcionário suspenso → sai da conta; funcionário ativo → perfil e permissões dele;
+    /// - não é funcionário → procura em `clientes`; se também não é cliente → sem acesso (só o dono já conferido neste celular continua);
+    /// - coleção `funcionarios` vazia (loja ainda sem equipe cadastrada) → Administrador (dono da loja).
+    /// <paramref name="loginNovo"/>: acabou de digitar e-mail e senha (não vale a regra de transição dos celulares que já estavam conectados).
     /// </summary>
-    public static async Task<(bool Permitido, string Mensagem)> CarregarSessaoDoUsuarioAsync(CancellationToken ct = default)
+    public static async Task<(bool Permitido, string Mensagem)> CarregarSessaoDoUsuarioAsync(bool loginNovo = false, CancellationToken ct = default)
     {
         if (!NuvemDaLoja.Entrou || NuvemDaLoja.Pareamento is not { } cfg)
             return (false, "Entre na sua conta primeiro.");
 
         var email = (NuvemDaLoja.Email ?? "").Trim();
-        await CarregarFuncionariosAsync(ct);
+        var salva = SessaoUsuario.LerSalva();
+        var salvaDesteEmail = salva is not null && salva.Email.Equals(email, StringComparison.OrdinalIgnoreCase);
 
-        if (Funcionarios.Count > 0)
+        if (!await CarregarFuncionariosAsync(ct))
         {
-            var func = Funcionarios.FirstOrDefault(f =>
-                !string.IsNullOrWhiteSpace(f.Email) &&
-                f.Email.Equals(email, StringComparison.OrdinalIgnoreCase));
-
-            if (func is not null)
-            {
-                if (func.Suspenso)
-                {
-                    NuvemDaLoja.Sair();
-                    SessaoUsuario.Limpar();
-                    return (false, "Acesso suspenso pelo administrador. Fale com a loja.");
-                }
-                SessaoUsuario.AplicarFuncionario(func);
-                return (true, $"Bem-vindo(a), {func.Nome} ({PermissoesAppHelper.NomePerfil(func.Perfil)})");
-            }
-
-            // Não é funcionário → tenta localizar nos clientes pelo e-mail/telefone
-            var cli = DadosLocais.Clientes.FirstOrDefault(c =>
-                (!string.IsNullOrWhiteSpace(c.Telefone) && c.Telefone.Equals(email, StringComparison.OrdinalIgnoreCase)) ||
-                c.Nome.Equals(email, StringComparison.OrdinalIgnoreCase));
-            if (cli is not null)
-            {
-                SessaoUsuario.AplicarCliente(cli, email);
-                return (true, $"Olá, {cli.Nome}!");
-            }
+            if (salvaDesteEmail && SessaoUsuario.RestaurarSalva(email))
+                return (true, "Sem conexão: usando o último acesso conferido.");
+            SessaoUsuario.AplicarSemAcesso(email);
+            return (false, "Não consegui conferir o seu acesso no Firebase. Confira a internet e tente de novo.");
         }
 
-        // Conta principal do dono quando ainda não há funcionários cadastrados na nuvem
-        SessaoUsuario.AplicarDonoPadrao(email);
-        return (true, "Conectado como Administrador");
+        if (Funcionarios.Count == 0)
+        {
+            // Loja ainda sem equipe cadastrada na nuvem: quem entra é o dono.
+            SessaoUsuario.AplicarDonoPadrao(email);
+            return (true, "Conectado como Administrador");
+        }
+
+        var func = Funcionarios.FirstOrDefault(f =>
+            !string.IsNullOrWhiteSpace(f.Email) &&
+            f.Email.Equals(email, StringComparison.OrdinalIgnoreCase));
+
+        if (func is not null)
+        {
+            if (func.Suspenso)
+            {
+                NuvemDaLoja.Sair();
+                SessaoUsuario.Limpar();
+                return (false, "Acesso suspenso pelo administrador. Fale com a loja.");
+            }
+            SessaoUsuario.AplicarFuncionario(func);
+            return (true, $"Bem-vindo(a), {func.Nome} ({PermissoesAppHelper.NomePerfil(func.Perfil)})");
+        }
+
+        // Não é funcionário → tenta localizar nos clientes pelo e-mail/telefone
+        var cli = DadosLocais.Clientes.FirstOrDefault(c =>
+            (!string.IsNullOrWhiteSpace(c.Telefone) && c.Telefone.Equals(email, StringComparison.OrdinalIgnoreCase)) ||
+            c.Nome.Equals(email, StringComparison.OrdinalIgnoreCase));
+        if (cli is not null)
+        {
+            SessaoUsuario.AplicarCliente(cli, email);
+            return (true, $"Olá, {cli.Nome}!");
+        }
+
+        // O dono que já foi conferido neste celular (quando a loja não tinha equipe) continua dono.
+        // Transição: celular que já estava conectado antes desta versão (sem acesso salvo) também continua, uma vez, para o dono não ficar trancado fora.
+        if ((salvaDesteEmail && salva!.Dono) || (salva is null && !loginNovo))
+        {
+            SessaoUsuario.AplicarDonoPadrao(email);
+            return (true, "Conectado como Administrador");
+        }
+
+        NuvemDaLoja.Sair();
+        SessaoUsuario.Limpar();
+        return (false, $"O e-mail {email} não está no cadastro de funcionários desta loja. Peça ao administrador para cadastrar você em Funcionários.");
     }
 
-    public static async Task CarregarFuncionariosAsync(CancellationToken ct = default)
+    /// <summary>Lê a equipe do Firebase. Falso se não conseguiu ler (aí a lista anterior fica como estava).</summary>
+    public static async Task<bool> CarregarFuncionariosAsync(CancellationToken ct = default)
     {
-        if (!NuvemDaLoja.Entrou || NuvemDaLoja.Pareamento is not { } cfg) return;
+        if (!NuvemDaLoja.Entrou || NuvemDaLoja.Pareamento is not { } cfg) return false;
         try
         {
             var token = await NuvemDaLoja.ObterIdTokenAsync(false, ct);
-            if (string.IsNullOrEmpty(token)) return;
+            if (string.IsNullOrEmpty(token)) return false;
 
+            // Lê em páginas de 200, continuando do último documento (antes parava nos 200 primeiros).
+            const int Pagina = 200;
+            var url = $"https://firestore.googleapis.com/v1/projects/{Uri.EscapeDataString(cfg.ProjectId)}/databases/(default)/documents/empresas/{Uri.EscapeDataString(cfg.LojaId)}:runQuery";
+            var lista = new List<FuncionarioMobile>();
+            string? ultimoNome = null;
+            for (var pagina = 0; pagina < 50; pagina++)
+            {
             var consulta = new JsonObject
             {
                 ["from"] = new JsonArray(new JsonObject { ["collectionId"] = "funcionarios" }),
-                ["limit"] = 200
+                ["orderBy"] = new JsonArray(new JsonObject { ["field"] = new JsonObject { ["fieldPath"] = "__name__" }, ["direction"] = "ASCENDING" }),
+                ["limit"] = Pagina
             };
-            var url = $"https://firestore.googleapis.com/v1/projects/{Uri.EscapeDataString(cfg.ProjectId)}/databases/(default)/documents/empresas/{Uri.EscapeDataString(cfg.LojaId)}:runQuery";
+            if (ultimoNome is not null)
+                consulta["startAt"] = new JsonObject { ["values"] = new JsonArray(new JsonObject { ["referenceValue"] = ultimoNome }), ["before"] = false };
             using var req = new HttpRequestMessage(HttpMethod.Post, url)
             {
                 Content = new StringContent(new JsonObject { ["structuredQuery"] = consulta }.ToJsonString(), Encoding.UTF8, "application/json")
             };
             req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
             using var resp = await Http.SendAsync(req, ct);
-            if (!resp.IsSuccessStatusCode) return;
+            if (!resp.IsSuccessStatusCode) return false;
 
             var texto = await resp.Content.ReadAsStringAsync(ct);
-            var lista = new List<FuncionarioMobile>();
+            var lidosNestaPagina = 0;
             if (JsonNode.Parse(texto) is JsonArray arr)
             {
                 foreach (var item in arr)
                 {
                     if (item?["document"] is not JsonObject doc) continue;
                     var nomeDoc = doc["name"]?.GetValue<string>() ?? "";
+                    ultimoNome = nomeDoc;
+                    lidosNestaPagina++;
                     var id = nomeDoc.Contains('/') ? nomeDoc[(nomeDoc.LastIndexOf('/') + 1)..] : nomeDoc;
                     var f = doc["fields"] as JsonObject;
                     if (f is null) continue;
@@ -122,12 +152,18 @@ public static class ServicoPerfisFirebase
                     lista.Add(new FuncionarioMobile(id, nome, cel, mail, cpf, perfil, (PermissaoApp)permInt, susp));
                 }
             }
+            if (lidosNestaPagina < Pagina) break;
+            }
 
             Funcionarios.Clear();
             Funcionarios.AddRange(lista.OrderBy(x => x.Nome));
             EquipeAlterada?.Invoke();
+            return true;
         }
-        catch { }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or System.Text.Json.JsonException or InvalidOperationException or FormatException)
+        {
+            return false;
+        }
     }
 
     public static async Task<(bool Ok, string Mensagem)> SalvarFuncionarioAsync(FuncionarioMobile func, bool novo, CancellationToken ct = default)

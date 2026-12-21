@@ -29,6 +29,8 @@ public static class LeitorErpFirebase
     private static readonly TimeSpan Folga = TimeSpan.FromMinutes(5);
     private static readonly TimeSpan RelerTudoACada = TimeSpan.FromMinutes(30);
     private static readonly SemaphoreSlim Trava = new(1, 1);
+    // Hora do servidor (cabeçalho Date) na primeira resposta deste ciclo: o cursor não depende do relógio do celular.
+    private static DateTime? _horaServidorDoCiclo;
 
     public sealed record ResultadoSync(bool Sucesso, string Mensagem, int ProdutosLidos, int VendasLidas, List<VendaMobile> NovasVendas);
 
@@ -47,6 +49,7 @@ public static class LeitorErpFirebase
                 return new(false, "Sessão expirada. Entre novamente na conta do ERP.", 0, 0, []);
 
             var inicio = DateTime.UtcNow;
+            _horaServidorDoCiclo = null;
             var completa = _cursorUtc is null || inicio - _ultimaCompleta >= RelerTudoACada;
             List<(string Id, JsonObject Campos)> docsProdutos, docsVendas, docsClientes;
             if (completa)
@@ -71,23 +74,25 @@ public static class LeitorErpFirebase
                 docsClientes = await LerTudoAsync(cfg.ProjectId, cfg.LojaId, "clientes", "atualizadoEm", d, 2000, token, ct);
             }
 
+            // Um documento com campo fora do formato é pulado (e anotado); não derruba a sincronização inteira.
+            var pulados = 0;
             foreach (var doc in docsProdutos)
             {
-                if (ConverterProduto(doc) is { } p) ProdutosPorId[doc.Id] = p; else ProdutosPorId.Remove(doc.Id);
+                if (Converter(doc.Id, "produto", () => ConverterProduto(doc), ref pulados) is { } p) ProdutosPorId[doc.Id] = p; else ProdutosPorId.Remove(doc.Id);
             }
             foreach (var doc in docsClientes)
             {
-                if (ConverterCliente(doc) is { } cl) ClientesPorId[doc.Id] = cl; else ClientesPorId.Remove(doc.Id);
+                if (Converter(doc.Id, "cliente", () => ConverterCliente(doc), ref pulados) is { } cl) ClientesPorId[doc.Id] = cl; else ClientesPorId.Remove(doc.Id);
             }
             var vendasComDocId = new List<(string DocId, VendaMobile Venda)>();
             foreach (var doc in docsVendas)
             {
-                if (ConverterVenda(doc.Id, doc.Campos) is { } v) { VendasPorId[doc.Id] = v; vendasComDocId.Add((doc.Id, v)); }
-                else VendasPorId.Remove(doc.Id); // cancelada
+                if (Converter(doc.Id, "venda", () => ConverterVenda(doc.Id, doc.Campos), ref pulados) is { } v) { VendasPorId[doc.Id] = v; vendasComDocId.Add((doc.Id, v)); }
+                else VendasPorId.Remove(doc.Id); // cancelada, sem data ou fora do formato
             }
             var limite = DateTime.Now.Date.AddDays(-40);
             foreach (var velha in VendasPorId.Where(x => x.Value.DataHora < limite).Select(x => x.Key).ToList()) VendasPorId.Remove(velha);
-            _cursorUtc = inicio - Folga;
+            _cursorUtc = (_horaServidorDoCiclo ?? inicio) - Folga;
             if (completa) _ultimaCompleta = inicio;
             var produtos = ProdutosPorId.Values.ToList();
 
@@ -101,7 +106,7 @@ public static class LeitorErpFirebase
 
             var todasVendas = VendasPorId.Values.OrderByDescending(v => v.DataHora).ToList();
             var clientes = ClientesPorId.Values.ToList();
-            var assinatura = $"{produtos.Count}|{produtos.Sum(p => p.EstoqueTotal)}|{todasVendas.Count}|{todasVendas.Sum(v => v.Total)}|{clientes.Count}|{(todasVendas.Count > 0 ? todasVendas[0].Id : 0)}";
+            var assinatura = $"{produtos.Count}|{produtos.Sum(p => p.EstoqueTotal)}|{todasVendas.Count}|{todasVendas.Sum(v => v.Total)}|{clientes.Count}|{(todasVendas.Count > 0 ? todasVendas[0].Id : 0)}|{string.Concat(produtos.Select(p => p.VersaoServidor)).GetHashCode()}|{todasVendas.Sum(v => v.Acrescimo)}";
 
             if (assinatura != _ultimaAssinatura)
             {
@@ -115,7 +120,8 @@ public static class LeitorErpFirebase
                     NotificadorVendasAndroid.NotificarNovaVenda(nova);
             }
 
-            return new(true, $"Sincronizado ({produtos.Count} produtos · {todasVendas.Count} vendas)", produtos.Count, todasVendas.Count, novas);
+            var aviso = pulados > 0 ? $" · {pulados} registro(s) fora do formato ignorado(s)" : "";
+            return new(true, $"Sincronizado ({produtos.Count} produtos · {todasVendas.Count} vendas){aviso}", produtos.Count, todasVendas.Count, novas);
         }
         catch (HttpRequestException)
         {
@@ -135,6 +141,17 @@ public static class LeitorErpFirebase
         }
     }
 
+    private static T? Converter<T>(string id, string tipo, Func<T?> converter, ref int pulados) where T : class
+    {
+        try { return converter(); }
+        catch (Exception ex) when (ex is InvalidOperationException or FormatException or OverflowException or ArgumentException)
+        {
+            pulados++;
+            RegistroDeFalhas.Gravar($"ler {tipo} {id} do Firebase (campo fora do formato)", ex);
+            return null;
+        }
+    }
+
     /// <summary>Venda que este celular acabou de enviar: não vira notificação de "nova venda" na próxima leitura.</summary>
     public static void MarcarVendaPropria(string docId) => VendasConhecidas.Add(docId);
 
@@ -145,35 +162,40 @@ public static class LeitorErpFirebase
         _ultimaAssinatura = "";
         ProdutosPorId.Clear();
         VendasPorId.Clear();
+        ClientesPorId.Clear();
         _cursorUtc = null;
         _ultimaCompleta = DateTime.MinValue;
     }
 
-    /// <summary>Lê a coleção inteira em páginas (a API do Firestore devolve poucos documentos por consulta).</summary>
+    /// <summary>
+    /// Lê a coleção inteira em páginas, continuando do último documento da página anterior (cursor).
+    /// Não usa "offset": o Firestore cobra os documentos pulados, e cada página releria todas as anteriores.
+    /// </summary>
     private static async Task<List<(string Id, JsonObject Campos)>> LerTudoAsync(
         string projeto, string empresa, string colecao, string? ordenarDescPor, DateTime? aPartirDe, int maximo, string token, CancellationToken ct)
     {
         const int Pagina = 300;
         var todos = new List<(string Id, JsonObject Campos)>();
+        JsonArray? cursor = null;
         while (todos.Count < maximo)
         {
-            var lote = await RunQueryAsync(projeto, empresa, colecao, ordenarDescPor, Pagina, token, ct, todos.Count, aPartirDe);
+            var (lote, proximo) = await RunQueryAsync(projeto, empresa, colecao, ordenarDescPor, Pagina, token, ct, cursor, aPartirDe);
             todos.AddRange(lote);
-            if (lote.Count < Pagina) break;
+            if (lote.Count < Pagina || proximo is null) break;
+            cursor = proximo;
         }
         return todos;
     }
 
-    private static async Task<List<(string Id, JsonObject Campos)>> RunQueryAsync(
+    private static async Task<(List<(string Id, JsonObject Campos)> Lote, JsonArray? Cursor)> RunQueryAsync(
         string projeto, string empresa, string colecao, string? ordenarDescPor, int limite, string token, CancellationToken ct,
-        int pular = 0, DateTime? aPartirDe = null)
+        JsonArray? depoisDe = null, DateTime? aPartirDe = null)
     {
         var consulta = new JsonObject
         {
             ["from"] = new JsonArray(new JsonObject { ["collectionId"] = colecao }),
             ["limit"] = limite
         };
-        if (pular > 0) consulta["offset"] = pular;
         if (aPartirDe is { } desde && !string.IsNullOrEmpty(ordenarDescPor))
         {
             consulta["where"] = new JsonObject
@@ -186,14 +208,18 @@ public static class LeitorErpFirebase
                 }
             };
         }
+        // Ordem estável (campo + id do documento) para o cursor continuar exatamente de onde parou.
+        var ordem = new JsonArray();
         if (!string.IsNullOrEmpty(ordenarDescPor))
+            ordem.Add(new JsonObject { ["field"] = new JsonObject { ["fieldPath"] = ordenarDescPor }, ["direction"] = "DESCENDING" });
+        ordem.Add(new JsonObject
         {
-            consulta["orderBy"] = new JsonArray(new JsonObject
-            {
-                ["field"] = new JsonObject { ["fieldPath"] = ordenarDescPor },
-                ["direction"] = "DESCENDING"
-            });
-        }
+            ["field"] = new JsonObject { ["fieldPath"] = "__name__" },
+            ["direction"] = string.IsNullOrEmpty(ordenarDescPor) ? "ASCENDING" : "DESCENDING"
+        });
+        consulta["orderBy"] = ordem;
+        if (depoisDe is not null)
+            consulta["startAt"] = new JsonObject { ["values"] = depoisDe.DeepClone(), ["before"] = false };
 
         var corpo = new JsonObject { ["structuredQuery"] = consulta }.ToJsonString();
         var url = $"https://firestore.googleapis.com/v1/projects/{Uri.EscapeDataString(projeto)}/databases/(default)/documents/empresas/{Uri.EscapeDataString(empresa)}:runQuery";
@@ -207,6 +233,7 @@ public static class LeitorErpFirebase
             req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
             using var resp = await Http.SendAsync(req, ct);
             var texto = await resp.Content.ReadAsStringAsync(ct);
+            if (_horaServidorDoCiclo is null && resp.Headers.Date is { } hora) _horaServidorDoCiclo = hora.UtcDateTime;
 
             if (resp.StatusCode == HttpStatusCode.Unauthorized && tentativa == 1)
             {
@@ -220,6 +247,7 @@ public static class LeitorErpFirebase
                 throw new InvalidOperationException($"Erro ao ler {colecao} do Firebase ({(int)resp.StatusCode}).");
 
             var lista = new List<(string, JsonObject)>();
+            JsonArray? proximo = null;
             if (JsonNode.Parse(texto) is JsonArray arr)
             {
                 foreach (var item in arr)
@@ -227,12 +255,24 @@ public static class LeitorErpFirebase
                     if (item?["document"] is not JsonObject doc) continue;
                     var nome = doc["name"]?.GetValue<string>() ?? "";
                     var id = nome.Contains('/') ? nome[(nome.LastIndexOf('/') + 1)..] : nome;
-                    lista.Add((id, DecodificarCampos(doc["fields"] as JsonObject)));
+                    var bruto = doc["fields"] as JsonObject;
+                    var campos = DecodificarCampos(bruto);
+                    if (doc["updateTime"] is JsonValue ut) campos["__updateTime"] = ut.GetValue<string>();
+                    lista.Add((id, campos));
+
+                    // Cursor = valor do campo de ordem (como veio do Firestore) + nome completo do documento.
+                    proximo = new JsonArray();
+                    if (!string.IsNullOrEmpty(ordenarDescPor))
+                    {
+                        if (bruto?[ordenarDescPor] is not JsonObject valorBruto) { proximo = null; continue; }
+                        proximo.Add(valorBruto.DeepClone());
+                    }
+                    proximo.Add(new JsonObject { ["referenceValue"] = nome });
                 }
             }
-            return lista;
+            return (lista, proximo);
         }
-        return [];
+        return ([], null);
     }
 
     private static ProdutoMobile? ConverterProduto((string Id, JsonObject Campos) doc)
@@ -263,7 +303,8 @@ public static class LeitorErpFirebase
             grade,
             doc.Id,
             (decimal)Numero(c["precoAtacado"]),
-            (Booleano(c, "venderSemBaixa") ?? Booleano(c, "semBaixaEstoque")) == true);
+            (Booleano(c, "venderSemBaixa") ?? Booleano(c, "semBaixaEstoque")) == true,
+            Texto(c, "__updateTime"));
     }
 
     private static ClienteMobile? ConverterCliente((string Id, JsonObject Campos) doc)
@@ -293,7 +334,8 @@ public static class LeitorErpFirebase
         if (string.Equals(Texto(c, "status"), "cancelada", StringComparison.OrdinalIgnoreCase))
             return null;
 
-        var data = LerData(c, "dataHoraVenda") ?? LerData(c, "criadoEm") ?? DateTime.Now;
+        // Sem data não dá para saber o dia: não entra (antes virava "venda de hoje" e inflava o dia).
+        if ((LerData(c, "dataHoraVenda") ?? LerData(c, "criadoEm")) is not { } data) return null;
         var forma = TraduzirForma(Texto(c, "formaPagamento"));
         if (c["infoPagamento"] is JsonObject info && info["partes"] is JsonArray partes && partes.Count > 1)
             forma = "Dividido: " + string.Join(" + ", partes.OfType<JsonObject>().Select(pt => TraduzirForma(Texto(pt, "forma"))).Distinct());
@@ -313,9 +355,11 @@ public static class LeitorErpFirebase
                     nomeItem = $"{nomeItem} · {tam}";
                 var qtd = Math.Max(1, (int)Math.Round(Numero(node["quantidade"])));
                 var unit = (decimal)Numero(node["precoUnitario"]);
-                if (unit <= 0 && node["subtotal"] is not null)
-                    unit = (decimal)Numero(node["subtotal"]) / qtd;
-                itens.Add(new ItemVendaMobile(nomeItem, qtd, unit));
+                // O subtotal gravado manda (preço editado no celular/PC); sem ele, quantidade × preço.
+                decimal? subGravado = node["subtotal"] is not null ? Math.Round((decimal)Numero(node["subtotal"]), 2) : null;
+                if (subGravado <= 0m) subGravado = null;
+                if (unit <= 0 && subGravado is { } sg) unit = Math.Round(sg / qtd, 2);
+                itens.Add(new ItemVendaMobile(nomeItem, qtd, unit, subGravado, Texto(node, "id") ?? Texto(node, "produtoId"), tam));
             }
         }
 
@@ -327,8 +371,13 @@ public static class LeitorErpFirebase
         }
 
         var desconto = (decimal)Numero(c["desconto"]);
+        // Total gravado (já com o acréscimo do cartão de crédito); o acréscimo é o que passa de itens − desconto.
+        decimal? totalGravado = c["total"] is not null && Numero(c["total"]) > 0 ? Math.Round((decimal)Numero(c["total"]), 2) : null;
+        var somaItens = itens.Sum(i => i.Subtotal);
+        var acrescimo = totalGravado is { } tg ? Math.Max(0m, tg - (somaItens - desconto)) : 0m;
+        var parcelas = c["infoPagamento"] is JsonObject infoP ? Math.Max(1, (int)Math.Round(Numero(infoP["parcelas"]))) : 1;
         var telCli = (c["cliente"] as JsonObject) is { } cliTel ? Texto(cliTel, "telefone") : null;
-        var idNum = c["nexusVendaId"] is JsonValue nv && (int)Numero(nv) > 0 ? (int)Numero(nv) : ExtrairIdNumerico(docId);
+        var idNum = c["nexusVendaId"] is JsonValue nv && (int)Numero(nv) > 0 ? (int)Numero(nv) : IdDaVenda(docId);
         return new VendaMobile(
             idNum,
             string.IsNullOrWhiteSpace(clienteNome) ? "Cliente balcão" : clienteNome,
@@ -338,15 +387,22 @@ public static class LeitorErpFirebase
             data,
             itens,
             Desconto: desconto,
+            Acrescimo: acrescimo,
+            Parcelas: parcelas,
             TelefoneCliente: telCli,
-            DocId: docId);
+            DocId: docId,
+            TotalGravado: totalGravado);
     }
 
-    private static int ExtrairIdNumerico(string docId)
+    /// <summary>
+    /// Número curto da venda tirado do id do documento. Sempre o mesmo para o mesmo id (em qualquer celular e a cada abertura);
+    /// 6 dígitos, para quase nunca repetir. (Antes usava GetHashCode, que muda a cada abertura do app.)
+    /// </summary>
+    public static int IdDaVenda(string docId)
     {
-        var digitos = new string(docId.Where(char.IsDigit).ToArray());
-        if (int.TryParse(digitos.Length > 6 ? digitos[^6..] : digitos, out var n) && n > 0) return n;
-        return Math.Abs(docId.GetHashCode()) % 9000 + 1000;
+        uint h = 2166136261;
+        foreach (var ch in docId) { h ^= ch; h *= 16777619; }
+        return (int)(h % 900000) + 100000;
     }
 
     private static string TraduzirForma(string? raw) => (raw ?? "").Trim().ToLowerInvariant() switch
@@ -387,7 +443,16 @@ public static class LeitorErpFirebase
         return null;
     }
 
-    private static string? Texto(JsonObject c, string campo) => c[campo]?.GetValue<string>()?.Trim();
+    /// <summary>Texto do campo; número ou verdadeiro/falso viram texto (um código de barras gravado como número não pode derrubar a leitura).</summary>
+    private static string? Texto(JsonObject c, string campo)
+    {
+        if (c[campo] is not JsonValue v) return null;
+        if (v.TryGetValue<string>(out var s)) return s.Trim();
+        if (v.TryGetValue<long>(out var l)) return l.ToString(CultureInfo.InvariantCulture);
+        if (v.TryGetValue<double>(out var d)) return d.ToString(CultureInfo.InvariantCulture);
+        if (v.TryGetValue<bool>(out var b)) return b ? "true" : "false";
+        return null;
+    }
     private static bool? Booleano(JsonObject c, string campo) => c[campo] is JsonValue v && v.TryGetValue<bool>(out var b) ? b : null;
 
     private static double Numero(JsonNode? n)
