@@ -1,4 +1,4 @@
-using Microsoft.Maui.Controls.Shapes;
+﻿using Microsoft.Maui.Controls.Shapes;
 using NexusLS.Android.Dados;
 using NexusLS.Android.Servicos;
 
@@ -187,7 +187,8 @@ public sealed class ClientePortalView : ContentView
                 ServicoPerfisFirebase.RegistrarReservaLocal(pLocal, tam);
                 btnReservar.Text = "✓ Reservada!";
                 await TemaNexus.AnimarToqueAsync(btnReservar);
-                _toast($"Reserva de \"{pLocal.Nome}\" enviada para a loja!");
+                // A reserva ainda fica só neste celular (não sobe para o Firebase): não dizer que a loja recebeu.
+                _toast($"Reserva de \"{pLocal.Nome}\" anotada neste celular. Mostre na loja ou chame no WhatsApp para confirmar.");
             };
 
             _corpo.Children.Add(new Border

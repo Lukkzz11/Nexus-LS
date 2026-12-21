@@ -1,4 +1,4 @@
-using Microsoft.Maui.Controls.Shapes;
+﻿using Microsoft.Maui.Controls.Shapes;
 using NexusLS.Android.Dados;
 using NexusLS.Android.Servicos;
 
@@ -176,6 +176,17 @@ public sealed class FabricaView : ContentView
 
     private void RenderizarOrdens()
     {
+        if (ServicoPerfisFirebase.OrdensFabrica.Count == 0)
+        {
+            _corpo.Add(new Label
+            {
+                Text = "Nenhuma ordem de produção ainda. As ordens da fábrica ainda não vêm do Firebase para o celular.",
+                TextColor = TemaNexus.Suave,
+                FontSize = 13,
+                Margin = new Thickness(4, 8)
+            });
+            return;
+        }
         for (int i = 0; i < ServicoPerfisFirebase.OrdensFabrica.Count; i++)
         {
             var idx = i;

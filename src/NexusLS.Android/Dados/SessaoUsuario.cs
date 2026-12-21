@@ -1,4 +1,4 @@
-namespace NexusLS.Android.Dados;
+﻿namespace NexusLS.Android.Dados;
 
 /// <summary>
 /// Mesmas flags de permissão do Nexus do PC (NexusLS.Core.Models.Permissao).
@@ -109,6 +109,63 @@ public static class PermissoesAppHelper
 public static class SessaoUsuario
 {
     private const string ChaveFoto = "perfil.foto_caminho";
+    private const string ChaveUltima = "sessao.ultima";
+
+    /// <summary>Último acesso conferido no Firebase (para abrir sem internet com o MESMO perfil, nunca com mais).</summary>
+    public sealed record SessaoSalva(string Email, int Perfil, int Permissoes, string Nome, string? FuncionarioId, bool Dono, string? ClienteId, string? ClienteTelefone);
+
+    public static SessaoSalva? LerSalva()
+    {
+        try
+        {
+            var json = Preferences.Default.Get(ChaveUltima, (string?)null);
+            return string.IsNullOrWhiteSpace(json) ? null : System.Text.Json.JsonSerializer.Deserialize<SessaoSalva>(json);
+        }
+        catch { return null; }
+    }
+
+    private static void Persistir(bool dono)
+    {
+        try
+        {
+            var s = new SessaoSalva(Email, (int)PerfilReal, (int)PermissoesReais, Nome, FuncionarioId, dono, ClienteLogado?.Id, ClienteLogado?.Telefone);
+            Preferences.Default.Set(ChaveUltima, System.Text.Json.JsonSerializer.Serialize(s));
+        }
+        catch { /* sem disco: só não guarda o último acesso */ }
+    }
+
+    /// <summary>Volta o último acesso conferido deste e-mail (sem internet). Devolve falso se não houver.</summary>
+    public static bool RestaurarSalva(string? email)
+    {
+        var s = LerSalva();
+        if (s is null || string.IsNullOrWhiteSpace(email) || !s.Email.Equals(email.Trim(), StringComparison.OrdinalIgnoreCase)) return false;
+        if (s.Dono) { AplicarDonoPadrao(s.Email); return true; }
+        var perfil = Enum.IsDefined(typeof(PerfilApp), s.Perfil) ? (PerfilApp)s.Perfil : PerfilApp.Personalizado;
+        if (perfil == PerfilApp.Cliente)
+        {
+            var cli = DadosLocais.Clientes.FirstOrDefault(c => c.Id == s.ClienteId)
+                ?? new ClienteMobile(s.ClienteId ?? "", s.Nome, s.ClienteTelefone ?? "", "", false, 0m, 0m);
+            AplicarCliente(cli, s.Email);
+            return true;
+        }
+        AplicarFuncionario(new FuncionarioMobile(s.FuncionarioId ?? "", s.Nome, "", s.Email, "", perfil, (PermissaoApp)s.Permissoes));
+        return true;
+    }
+
+    /// <summary>Não deu para conferir quem é (ou não está no cadastro): entra sem permissão nenhuma.</summary>
+    public static void AplicarSemAcesso(string email)
+    {
+        FuncionarioId = null;
+        ClienteLogado = null;
+        Email = email;
+        EmModoPrevia = false;
+        PerfilReal = PerfilApp.Personalizado;
+        PermissoesReais = PermissaoApp.Nenhuma;
+        Perfil = PerfilApp.Personalizado;
+        Permissoes = PermissaoApp.Nenhuma;
+        Suspenso = false;
+        SessaoAlterada?.Invoke();
+    }
 
     public static string Nome { get; private set; } = "Lucas";
     public static string Email { get; private set; } = "";
@@ -183,6 +240,7 @@ public static class SessaoUsuario
         }
         Suspenso = func.Suspenso;
         AjustesApp.Operador = Nome;
+        Persistir(dono: false);
         SessaoAlterada?.Invoke();
     }
 
@@ -198,6 +256,7 @@ public static class SessaoUsuario
         Perfil = PerfilApp.Cliente;
         Permissoes = PermissaoApp.Nenhuma;
         Suspenso = false;
+        Persistir(dono: false);
         SessaoAlterada?.Invoke();
     }
 
@@ -215,6 +274,7 @@ public static class SessaoUsuario
             Permissoes = PermissoesAppHelper.Todas;
         }
         Suspenso = false;
+        Persistir(dono: true);
         SessaoAlterada?.Invoke();
     }
 
@@ -229,6 +289,7 @@ public static class SessaoUsuario
         Perfil = PerfilApp.Administrador;
         Permissoes = PermissoesAppHelper.Todas;
         Suspenso = false;
+        Preferences.Default.Remove(ChaveUltima);
         SessaoAlterada?.Invoke();
     }
 }

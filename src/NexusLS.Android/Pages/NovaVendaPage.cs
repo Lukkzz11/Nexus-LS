@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using Microsoft.Maui.Controls.Shapes;
 using NexusLS.Android.Dados;
 using NexusLS.Android.Servicos;
@@ -20,7 +20,11 @@ public sealed class NovaVendaPage : ContentPage
     private readonly TaskCompletionSource<VendaMobile?> _tcs = new();
     public Task<VendaMobile?> Resultado => _tcs.Task;
 
-    private readonly Guid _vendaGuid = Guid.NewGuid();
+    private Guid _vendaGuid = Guid.NewGuid();
+    // Última tentativa de envio: o que foi mandado e se ficou a dúvida de ter entrado (internet caiu no meio).
+    private string? _assinaturaTentada;
+    private bool _tentativaIncerta;
+    private string? _pixConfirmadoPara;
     private readonly List<ItemCarrinho> _carrinho = [];
 
     private bool _atacado;
@@ -964,8 +968,36 @@ public sealed class NovaVendaPage : ContentPage
         _lblResumoValores.Text = string.Join("\n", linhas);
     }
 
+    /// <summary>O que identifica a venda que vai para a loja (itens, valores, forma e cliente).</summary>
+    private string AssinaturaDoPedido(ResumoCalculoVenda calc) => string.Join("|",
+        string.Join(";", _carrinho.Select(i => $"{i.Produto.Id}:{i.Tamanho}:{i.Quantidade}:{i.Subtotal}")),
+        calc.Total, calc.FormaPrincipal, calc.Parcelas,
+        string.Join(";", calc.Partes.Select(p => $"{p.Forma}:{p.ValorBase}:{p.Parcelas}")),
+        _clienteSelecionado?.Id ?? _entryCliente.Text ?? "", _atacado);
+
     private async Task FinalizarVendaAsync()
     {
+        // Usa a versão mais nova de cada produto (estoque e versão do Firebase) e confere o estoque de novo antes de enviar.
+        for (var i = 0; i < _carrinho.Count; i++)
+        {
+            var item = _carrinho[i];
+            if (DadosLocais.Produtos.FirstOrDefault(p => p.Id == item.Produto.Id) is { } atual && !ReferenceEquals(atual, item.Produto))
+                _carrinho[i] = item with { Produto = atual };
+        }
+        foreach (var grupo in _carrinho.Where(i => !i.Produto.VenderSemBaixa).GroupBy(i => (i.Produto.Id, i.Tamanho)))
+        {
+            var prod = grupo.First().Produto;
+            var tam = grupo.Key.Tamanho;
+            var noEstoque = string.IsNullOrEmpty(tam) ? prod.EstoqueTotal : prod.Grade.GetValueOrDefault(tam); // mesma conta de EstoqueDisponivelRestante
+            var noCarrinho = grupo.Sum(i => i.Quantidade);
+            if (noCarrinho > noEstoque)
+            {
+                await DisplayAlertAsync("Sem estoque suficiente",
+                    $"{prod.Nome}{(string.IsNullOrEmpty(tam) || tam == "U" ? "" : " · " + tam)}: no carrinho {noCarrinho}, no estoque agora {noEstoque}. Ajuste o carrinho.", "OK");
+                return;
+            }
+        }
+
         var calc = CalcularAtual();
         if (!string.IsNullOrEmpty(calc.ErroValidacao))
         {
@@ -973,9 +1005,25 @@ public sealed class NovaVendaPage : ContentPage
             return;
         }
 
-        // Se envolver Pix, abre a tela de QR Code do Pix antes de gravar no Firebase!
+        // Mesmo Guid só com o mesmo conteúdo: se a venda mudou depois de uma tentativa que com certeza não entrou, vira outra venda;
+        // se a tentativa anterior PODE ter entrado (internet caiu no meio), não deixa mandar outra coisa com o mesmo número.
+        var assinatura = AssinaturaDoPedido(calc);
+        if (_assinaturaTentada is not null && assinatura != _assinaturaTentada)
+        {
+            if (_tentativaIncerta)
+            {
+                await DisplayAlertAsync("Confira antes",
+                    "A tentativa anterior pode ter entrado na loja (a internet caiu no meio). Volte a venda como estava e toque em Finalizar, " +
+                    "ou feche esta tela e confira em Vendas antes de fazer de novo.", "OK");
+                return;
+            }
+            _vendaGuid = Guid.NewGuid();
+            _pixConfirmadoPara = null;
+        }
+
+        // Se envolver Pix, abre a tela de QR Code do Pix antes de gravar no Firebase (uma vez por venda: no reenvio não cobra de novo).
         var partePix = calc.Partes.FirstOrDefault(p => p.Forma == "Pix");
-        if (partePix is not null)
+        if (partePix is not null && _pixConfirmadoPara != assinatura)
         {
             var chave = AjustesApp.ChavePix;
             if (string.IsNullOrWhiteSpace(chave))
@@ -988,6 +1036,7 @@ public sealed class NovaVendaPage : ContentPage
             var recebeu = await qrPage.Confirmado;
             await Navigation.PopModalAsync();
             if (!recebeu) return; // Só grava no Firebase após confirmação manual "Recebi o Pix"!
+            _pixConfirmadoPara = assinatura;
         }
 
         _btnFinalizar.IsEnabled = false;
@@ -1001,9 +1050,21 @@ public sealed class NovaVendaPage : ContentPage
             [.. _carrinho],
             calc,
             _atacado,
-            agora);
+            agora,
+            ConferirEstoque: true);
 
+        _assinaturaTentada = assinatura;
         var envio = await EnviadorDeVenda.EnviarAsync(pedido);
+        _tentativaIncerta = !envio.Sucesso && envio.Incerto;
+        if (!envio.Sucesso && envio.EstoqueMudou)
+        {
+            // Nada foi gravado: atualiza os produtos e deixa o vendedor conferir (não oferece a fila: na fila iria sem conferir).
+            _btnFinalizar.IsEnabled = true;
+            _btnFinalizar.Text = "Finalizar venda";
+            _ = LeitorErpFirebase.SincronizarAgoraAsync(notificarNovas: false);
+            await DisplayAlertAsync("Estoque mudou", envio.Mensagem, "OK");
+            return;
+        }
         if (!envio.Sucesso)
         {
             _btnFinalizar.IsEnabled = true;
@@ -1027,12 +1088,16 @@ public sealed class NovaVendaPage : ContentPage
 
         if (!string.IsNullOrEmpty(envio.DocId))
             LeitorErpFirebase.MarcarVendaPropria(envio.DocId);
+        // Estoque e versão dos produtos mudaram com esta venda: busca já, para a próxima venda conferir com o valor novo.
+        _ = LeitorErpFirebase.SincronizarAgoraAsync(notificarNovas: false);
 
         var formaRotulo = calc.EhDividida
             ? "Dividido: " + string.Join(" + ", calc.Partes.Select(p => p.Forma))
             : calc.FormaPrincipal;
 
-        var itensVenda = _carrinho.Select(c => new ItemVendaMobile(c.NomeExibicao, c.Quantidade, c.TotalEditado.HasValue ? Math.Round(c.Subtotal / c.Quantidade, 2) : c.PrecoUnitario)).ToList();
+        var itensVenda = _carrinho.Select(c => new ItemVendaMobile(c.NomeExibicao, c.Quantidade,
+            c.TotalEditado.HasValue ? Math.Round(c.Subtotal / c.Quantidade, 2) : c.PrecoUnitario,
+            c.TotalEditado.HasValue ? c.Subtotal : null, c.Produto.Id, c.Tamanho)).ToList();
         var venda = DadosLocais.RegistrarVendaCompleta(
             _clienteSelecionado?.Nome ?? _entryCliente.Text ?? "Consumidor Final",
             itensVenda,

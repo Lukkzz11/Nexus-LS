@@ -1,4 +1,4 @@
-using Microsoft.Maui.Controls.Shapes;
+﻿using Microsoft.Maui.Controls.Shapes;
 using NexusLS.Android.Dados;
 using NexusLS.Android.Servicos;
 using NexusLS.Core.Importacao.Erp;
@@ -412,7 +412,7 @@ public sealed class ConectarErpPage : ContentPage
 
             _lblStatus.Text = "Carregando permissões e dados...";
             var res = await LeitorErpFirebase.SincronizarAgoraAsync(notificarNovas: false);
-            var (sessaoOk, msgSessao) = await ServicoPerfisFirebase.CarregarSessaoDoUsuarioAsync();
+            var (sessaoOk, msgSessao) = await ServicoPerfisFirebase.CarregarSessaoDoUsuarioAsync(loginNovo: true);
             if (!sessaoOk)
             {
                 NuvemDaLoja.Sair();

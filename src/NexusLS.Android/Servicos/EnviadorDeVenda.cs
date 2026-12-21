@@ -18,7 +18,8 @@ public static class EnviadorDeVenda
 {
     private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(25) };
 
-    public sealed record Resultado(bool Sucesso, string Mensagem, string? DocId = null, bool JaExistia = false);
+    /// <param name="Incerto">A internet caiu ou demorou no meio: a venda PODE ter entrado. Reenviar só com o mesmo conteúdo (mesmo Guid).</param>
+    public sealed record Resultado(bool Sucesso, string Mensagem, string? DocId = null, bool JaExistia = false, bool Incerto = false, bool EstoqueMudou = false);
 
     public sealed record PedidoEnvioVenda(
         Guid VendaGuid,
@@ -27,7 +28,8 @@ public static class EnviadorDeVenda
         List<ItemCarrinho> Itens,
         ResumoCalculoVenda Calculo,
         bool Atacado,
-        DateTime Agora);
+        DateTime Agora,
+        bool ConferirEstoque = false); // venda nova na tela: recusa se o produto mudou no Firebase desde a última leitura (outro aparelho vendeu)
 
     public static string CodigoForma(string forma) => forma switch
     {
@@ -169,7 +171,11 @@ public static class EnviadorDeVenda
                 },
                 ["updateMask"] = new JsonObject { ["fieldPaths"] = new JsonArray((JsonNode?)JsonValue.Create("atualizadoEm")) },
                 ["updateTransforms"] = baixas,
-                ["currentDocument"] = new JsonObject { ["exists"] = true }
+                // Venda nova: só passa se o produto está igual ao que o celular leu (senão o estoque pode ter acabado em outro aparelho).
+                // Venda da fila offline já aconteceu no balcão: registra mesmo assim.
+                ["currentDocument"] = pedido.ConferirEstoque && !string.IsNullOrWhiteSpace(prod.VersaoServidor)
+                    ? new JsonObject { ["updateTime"] = prod.VersaoServidor }
+                    : new JsonObject { ["exists"] = true }
             });
 
             var kardex = new JsonObject
@@ -261,13 +267,15 @@ public static class EnviadorDeVenda
                     return new(true, "Esta venda já tinha sido registrada na loja.", docId, JaExistia: true);
                 if (resp.StatusCode == HttpStatusCode.Forbidden || texto.Contains("PERMISSION_DENIED", StringComparison.Ordinal))
                     return new(false, "O Firebase não deixou gravar com este usuário (regras de permissão). A venda NÃO foi feita.");
+                if (texto.Contains("FAILED_PRECONDITION", StringComparison.Ordinal) && pedido.ConferirEstoque)
+                    return new(false, "O estoque de um dos produtos mudou desde a última atualização (outra venda ou ajuste). Toque em atualizar, confira o estoque e finalize de novo. A venda NÃO foi feita.", EstoqueMudou: true);
                 if (texto.Contains("NOT_FOUND", StringComparison.Ordinal))
                     return new(false, "Um dos produtos não existe mais no Firebase. Atualize os dados. A venda NÃO foi feita.");
                 return new(false, $"O Firebase recusou a venda ({(int)resp.StatusCode}). A venda NÃO foi feita.");
             }
         }
-        catch (HttpRequestException) { return new(false, "Sem internet. Você pode tocar em Finalizar de novo quando a conexão voltar (não duplica a venda)."); }
-        catch (TaskCanceledException) { return new(false, "O Firebase demorou para responder. Toque em Finalizar de novo — se já entrou, o sistema avisa sem duplicar."); }
+        catch (HttpRequestException) { return new(false, "Sem internet. Você pode tocar em Finalizar de novo quando a conexão voltar (não duplica a venda).", Incerto: true); }
+        catch (TaskCanceledException) { return new(false, "O Firebase demorou para responder. Toque em Finalizar de novo — se já entrou, o sistema avisa sem duplicar.", Incerto: true); }
     }
 
     public static async Task<(bool Ok, string Mensagem, ClienteMobile? Cliente)> CadastrarClienteRapidoAsync(
@@ -361,13 +369,17 @@ public static class EnviadorDeVenda
             int idx = 0;
             foreach (var it in venda.Itens)
             {
-                var prod = DadosLocais.Produtos.FirstOrDefault(p =>
-                    it.Nome.StartsWith(p.Nome, StringComparison.OrdinalIgnoreCase));
+                // O produto certo vem pelo id gravado na venda; só sem id procura pelo nome EXATO
+                // (antes "começa com" fazia "Camisa" pegar "Camisa Polo").
+                var partes = it.Nome.Split(" · ", StringSplitOptions.TrimEntries);
+                var nomeProduto = partes.Length > 1 ? string.Join(" · ", partes[..^1]) : it.Nome;
+                var prod = !string.IsNullOrWhiteSpace(it.ProdutoId)
+                    ? DadosLocais.Produtos.FirstOrDefault(p => p.Id == it.ProdutoId)
+                    : DadosLocais.Produtos.FirstOrDefault(p => p.Nome.Equals(nomeProduto, StringComparison.OrdinalIgnoreCase));
                 if (prod is null || string.IsNullOrWhiteSpace(prod.Id) || prod.VenderSemBaixa) continue;
 
                 var estornos = new JsonArray { Transformacao("estoqueTotal", it.Quantidade) };
-                var partes = it.Nome.Split(" · ", StringSplitOptions.TrimEntries);
-                var tam = partes.Length > 1 ? partes[^1] : "";
+                var tam = !string.IsNullOrWhiteSpace(it.Tamanho) ? it.Tamanho! : partes.Length > 1 ? partes[^1] : "";
                 if (!string.IsNullOrWhiteSpace(tam) && prod.Grade.ContainsKey(tam))
                     estornos.Add(Transformacao($"gradeTamanhos.{tam}", it.Quantidade));
 
@@ -402,7 +414,72 @@ public static class EnviadorDeVenda
             }
         }
 
+        // Venda a prazo feita pelo celular: fecha o título em aberto e tira a dívida do cliente (antes ficavam como se a venda existisse).
+        var titulo = await LerTituloPrazoAsync(@base, empresa, venda.DocId, ct);
+        if (titulo is { } t && t.ValorAberto > 0m)
+        {
+            escritas.Add(new JsonObject
+            {
+                ["update"] = new JsonObject
+                {
+                    ["name"] = $"{@base}/empresas/{empresa}/contas_receber/{t.Id}",
+                    ["fields"] = new JsonObject
+                    {
+                        ["status"] = Texto("cancelado"),
+                        ["valorAberto"] = Numero(0),
+                        ["atualizadoEm"] = new JsonObject { ["timestampValue"] = Iso(utc) }
+                    }
+                },
+                ["updateMask"] = new JsonObject { ["fieldPaths"] = new JsonArray((JsonNode?)JsonValue.Create("status"), (JsonNode?)JsonValue.Create("valorAberto"), (JsonNode?)JsonValue.Create("atualizadoEm")) },
+                ["currentDocument"] = new JsonObject { ["exists"] = true }
+            });
+            if (!string.IsNullOrWhiteSpace(t.ClienteId))
+            {
+                escritas.Add(new JsonObject
+                {
+                    ["update"] = new JsonObject
+                    {
+                        ["name"] = $"{@base}/empresas/{empresa}/clientes/{t.ClienteId}",
+                        ["fields"] = new JsonObject { ["atualizadoEm"] = new JsonObject { ["timestampValue"] = Iso(utc) } }
+                    },
+                    ["updateMask"] = new JsonObject { ["fieldPaths"] = new JsonArray((JsonNode?)JsonValue.Create("atualizadoEm")) },
+                    ["updateTransforms"] = new JsonArray { TransformacaoDecimal("saldoDevedor", -t.ValorAberto) },
+                    ["currentDocument"] = new JsonObject { ["exists"] = true }
+                });
+            }
+        }
+
         return await ExecutarCommitAsync(@base, escritas, ct);
+    }
+
+    private sealed record TituloPrazo(string Id, decimal ValorAberto, string ClienteId);
+
+    /// <summary>Título a prazo que a venda do celular criou (<c>nx-tit-{venda}</c>), se ainda estiver em aberto.</summary>
+    private static async Task<TituloPrazo?> LerTituloPrazoAsync(string @base, string empresa, string docIdVenda, CancellationToken ct)
+    {
+        var id = $"nx-tit-{docIdVenda}";
+        try
+        {
+            var token = await NuvemDaLoja.ObterIdTokenAsync(false, ct);
+            if (string.IsNullOrEmpty(token)) return null;
+            using var req = new HttpRequestMessage(HttpMethod.Get, $"https://firestore.googleapis.com/v1/{@base}/empresas/{empresa}/contas_receber/{id}");
+            req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+            using var resp = await Http.SendAsync(req, ct);
+            if (!resp.IsSuccessStatusCode) return null; // 404 = venda sem parte a prazo (ou feita no PC)
+            var doc = JsonNode.Parse(await resp.Content.ReadAsStringAsync(ct))?["fields"] as JsonObject;
+            if (doc is null) return null;
+            if (!string.Equals(doc["status"]?["stringValue"]?.GetValue<string>(), "aberto", StringComparison.OrdinalIgnoreCase)) return null;
+            var aberto = doc["valorAberto"] is JsonObject v
+                ? v["doubleValue"] is JsonValue dv ? (decimal)dv.GetValue<double>()
+                : v["integerValue"] is JsonValue iv && decimal.TryParse(iv.ToString(), NumberStyles.Any, CultureInfo.InvariantCulture, out var n) ? n : 0m
+                : 0m;
+            var cliente = doc["clienteId"]?["stringValue"]?.GetValue<string>() ?? "";
+            return new TituloPrazo(id, Math.Round(aberto, 2), cliente);
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or System.Text.Json.JsonException or InvalidOperationException)
+        {
+            return null;
+        }
     }
 
     private static async Task<Resultado> ExecutarCommitAsync(string @base, JsonArray escritas, CancellationToken ct)

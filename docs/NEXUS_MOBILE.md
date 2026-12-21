@@ -385,3 +385,33 @@ O dono quer ver tudo em reais. Google, Firebase, Mac na nuvem e Codemagic cobram
 - **Firebase:** R$ 0 a ~R$ 30 por mês (por celular aberto o dia inteiro, ~R$ 6 a 17).
 - **Mac para compilar o iPhone:** R$ 0 (Codemagic, 500 min grátis/mês; depois ~R$ 0,55/min) a ~R$ 145/mês (MacinCloud) ou ~R$ 625/mês (Mac mini no MacStadium).
 - **Total nas duas lojas:** inicial ~R$ 715 (145 + 570), mais o Mac se alugar; mensal ~R$ 50 a 230.
+
+## 23. Problemas achados no código do app (revisão e correção em 21/12/2026)
+
+Revisão de leitura do `src/NexusLS.Android` (commit `eaf83ce`), corrigida na v1.2.282. Testado: compila e abre no emulador. Não testado: venda real, fila offline e cancelamento num celular de verdade.
+
+| # | Problema | Como ficou |
+|---|---|---|
+| 1 | Quem não está no cadastro virava Administrador (e leitura falha = admin). | E-mail fora do cadastro não entra. Leitura falhou: usa a última sessão salva deste e-mail; sem ela, entra sem acesso. Suspenso sai. Celular que já estava logado como dono continua dono. |
+| 2 | Venda da fila offline podia sumir (dois reenvios ao mesmo tempo). | Fila com trava: um reenvio por vez, e a gravação junta com a lista atual. |
+| 3 | Total sem o acréscimo do crédito. | Lê o `total` gravado; o acréscimo é a diferença. Parcelas também. |
+| 4 | Preço editado aparecia errado. | Usa o `subtotal` gravado do item. |
+| 5 | Cancelar devolvia estoque ao produto errado; a prazo não era desfeito. | Acha o produto pelo id (ou nome exato). Fecha o título `nx-tit-…` em aberto e tira a dívida do cliente. |
+| 6 | Limite de crédito 0 = sem limite. | Mantido: o Nexus PC usa a mesma regra (0 = sem limite). Mudar só se o Lucas quiser. |
+| 7 | Ordens de fábrica de exemplo; reserva que "ia para a loja". | Ordens de exemplo removidas (lista vazia com aviso). Reserva diz que ficou só no celular. |
+| 8 | CPF do dono no APK como chave Pix. | Sem chave padrão; quem já salvou a sua continua com ela. |
+| 9 | Carteira guardava o número inteiro do cartão. | Corrigido nos arquivos da Carteira, que ainda são trabalho não publicado de outra sessão: guarda só os 4 últimos; sem cofre do Android não cifra nada. Sai quando a Carteira for publicada. |
+| 10 | Um campo fora do formato derrubava a sincronização. | Número vira texto; registro com erro é pulado e anotado, o resto sincroniza. |
+| 11 | Leitura paga em dobro (offset). | Páginas por cursor (continua do último documento). |
+| 12 | Venda da fila tentava para sempre; produto sumido virava "Produto". | Erro definitivo para a venda e avisa uma vez; sincronizar à mão tenta de novo. A fila guarda nome e referência do produto. |
+| 13 | Mesmo número de venda com carrinho diferente. | Carrinho mudou depois de uma tentativa: número novo; se a tentativa anterior ficou sem resposta, pede para conferir antes. |
+| 14 | Voltava para a primeira aba sozinho; GitHub consultado toda hora. | Só troca de aba se o acesso mudou; confere sessão a cada 2 min; procura atualização a cada 3 h. |
+| 15 | Trocar o tema duplicava sincronizador e avisos. | A tela antiga é desligada (timer parado, avisos soltos). |
+| 16 | Pedia a digital depois de compartilhar, escanear ou ler QR. | Só pede se o app ficou mais de 30 s fora da tela. |
+| 17 | Número da venda repetia ou mudava. | Número fixo de 6 dígitos tirado do id (igual em todo celular). |
+| 18 | Venda sem data virava venda de hoje. | Não entra. |
+| 19 | Erros engolidos sem aviso. | Fila, rascunho, contagem e cofre gravam em `falhas.log` (contagem avisa na tela). Os que sobraram são de limpeza (apagar arquivo velho). |
+| 20 | `ResetarEstado` não limpava clientes. | Limpa. |
+| 21 | Funcionários limitados a 200. | Lê em páginas, sem limite. |
+| 22 | Cursor usava o relógio do celular. | Usa a hora do servidor do Google. |
+| 23 | Dois aparelhos vendiam a última peça. | Ao finalizar, confere o estoque de novo e só grava se o produto no Firebase está igual ao que o celular leu; se mudou, avisa e atualiza (venda da fila offline grava sempre). |
