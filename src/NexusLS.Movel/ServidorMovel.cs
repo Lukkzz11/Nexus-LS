@@ -55,6 +55,10 @@ public static class ServidorMovel
         if (celular is not null)
         {
             builder.Services.AddSingleton(celular);
+            builder.Services.AddSingleton(new ClienteService(fabrica) { ExigirDocumentoNaTela = true });
+            builder.Services.AddSingleton(new ConfiguracaoService(fabrica));
+            builder.Services.AddSingleton(sp => new CupomService(fabrica, sp.GetRequiredService<ConfiguracaoService>(), new SemImpressora()));
+            builder.Services.AddSingleton<ClientesCelular.RecebimentosFeitos>();
         }
         builder.Services.AddSingleton(new ArmazemDocumentosCelular(pastaDosDados is null ? null : Path.Combine(pastaDosDados, "documentos-celular")));
 
@@ -282,4 +286,11 @@ public sealed class ServidorEmExecucao : IAsyncDisposable
 
         await _app.DisposeAsync();
     }
+}
+
+/// <summary>O celular não imprime: o CupomService só é usado aqui para montar o PDF.</summary>
+internal sealed class SemImpressora : IImpressoraCupom
+{
+    public Task ImprimirAsync(string texto, NexusLS.Core.Models.ConfiguracaoLoja loja) =>
+        throw new NotSupportedException("O celular não imprime.");
 }

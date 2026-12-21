@@ -1,4 +1,4 @@
-using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.EntityFrameworkCore;
 using NexusLS.Core.Data;
 using NexusLS.Core.Models;
 
@@ -89,6 +89,15 @@ public class CupomService
         var caminho = _gaveta.Salvar(Gaveta.CategoriaGaveta.Cupons, Pdf.DocumentosPdf.NomeComprovante(venda),
             Pdf.ComprovanteEstreito.Gerar(venda, loja, await ExtrasDoComprovanteAsync(venda)));
         return (venda.Cliente?.Telefone ?? "", Comunicacao.RegrasWhatsApp.MensagemComprovante(venda, loja.NomeLoja), caminho);
+    }
+
+    /// <summary>O comprovante estreito (o mesmo do WhatsApp do PC) em bytes, com nome do arquivo, telefone do cliente e a mensagem pronta. Não grava nada.</summary>
+    public async Task<(byte[] Pdf, string NomeArquivo, string Telefone, string Mensagem)> ComprovanteEstreitoAsync(int vendaId)
+    {
+        var (venda, loja) = await CarregarVendaAsync(vendaId);
+        var pdf = Pdf.ComprovanteEstreito.Gerar(venda, loja, await ExtrasDoComprovanteAsync(venda));
+        return (pdf, Pdf.DocumentosPdf.NomeComprovante(venda), venda.Cliente?.Telefone ?? "",
+            Comunicacao.RegrasWhatsApp.MensagemComprovante(venda, loja.NomeLoja));
     }
 
     /// <summary>

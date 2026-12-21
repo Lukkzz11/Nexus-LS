@@ -40,6 +40,15 @@ public static class AcessoCelular
             ? null
             : Results.Json(new { erro = "Seu usuário não tem permissão para isso." }, statusCode: StatusCodes.Status403Forbidden);
 
+    /// <summary>403 quando a pessoa não tem NENHUMA das permissões; null quando pode seguir.</summary>
+    public static IResult? ExigirAlguma(HttpContext contexto, Permissao permissoes) =>
+        Sessao(contexto).Pessoa.PodeAlguma(permissoes)
+            ? null
+            : Results.Json(new { erro = "Seu usuário não tem permissão para isso." }, statusCode: StatusCodes.Status403Forbidden);
+
+    /// <summary>Quem pode ver as vendas: quem vende, mexe no caixa ou vê relatórios.</summary>
+    public const Permissao VerVendas = Permissao.Vender | Permissao.Caixa | Permissao.Relatorios;
+
     public static void Mapear(WebApplication app)
     {
         app.MapPost(RotaEntrar, (PedidoEntrar pedido, HttpContext contexto, OpcoesCelular celular) =>
@@ -77,6 +86,7 @@ public static class AcessoCelular
                 // A tela usa isto só para esconder botões; quem decide é o servidor (Exigir).
                 pode = new
                 {
+                    vendas = p.PodeAlguma(VerVendas),
                     clientes = p.Pode(Permissao.Clientes),
                     financeiro = p.Pode(Permissao.Financeiro),
                     relatorios = p.Pode(Permissao.Relatorios),

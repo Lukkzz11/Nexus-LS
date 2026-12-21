@@ -1,4 +1,4 @@
-namespace NexusLS.Core.Models;
+﻿namespace NexusLS.Core.Models;
 
 /// <summary>Tipos de ação que ficam na trilha de atividades. Os números ficam gravados no banco: não mude a ordem.</summary>
 public enum TipoAtividade
@@ -35,7 +35,12 @@ public enum TipoAtividade
     LoginFalhou = 30,
     AutorizacaoGerente = 31,
     ClienteAnonimizado = 32,
-    DadosEntreguesAoTitular = 33
+    DadosEntreguesAoTitular = 33,
+    CelularConectado = 34,
+    CelularDesconectado = 35,
+    ClienteCadastradoNoCelular = 36,
+    ClienteEditadoNoCelular = 37,
+    PagamentoRecebidoNoCelular = 38
 }
 
 /// <summary>

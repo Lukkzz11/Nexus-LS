@@ -1,4 +1,4 @@
-using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.EntityFrameworkCore;
 using NexusLS.Core.Data;
 using NexusLS.Core.Models;
 
@@ -304,7 +304,7 @@ public partial class ClienteService
     }
 
     /// <summary>Muda o saldo e cria o registro do ajuste e a atividade no contexto; quem chama grava (mesma transação).</summary>
-    private static AjusteCreditoCliente RegistrarAjusteDeCredito(PdvDbContext db, Cliente cliente, long novoSaldo, string motivo, DateTime agora)
+    private static AjusteCreditoCliente RegistrarAjusteDeCredito(PdvDbContext db, Cliente cliente, long novoSaldo, string motivo, DateTime agora, string? operador = null)
     {
         var ajuste = new AjusteCreditoCliente
         {
@@ -312,13 +312,13 @@ public partial class ClienteService
             SaldoAnteriorCentavos = cliente.CreditoCentavos,
             SaldoNovoCentavos = novoSaldo,
             Motivo = motivo,
-            Operador = string.IsNullOrWhiteSpace(OperadorAtual.Nome) ? null : OperadorAtual.Nome.Trim(),
+            Operador = !string.IsNullOrWhiteSpace(operador) ? operador.Trim() : string.IsNullOrWhiteSpace(OperadorAtual.Nome) ? null : OperadorAtual.Nome.Trim(),
             CriadoEm = agora
         };
         db.AjustesCreditoCliente.Add(ajuste);
         AtividadeService.Registrar(db, TipoAtividade.CreditoClienteAjustado,
             $"Ajustou o crédito de {cliente.Nome} ({Dinheiro.Formatar(cliente.CreditoCentavos)} → {Dinheiro.Formatar(novoSaldo)}): {motivo}",
-            $"Cliente {cliente.Nome}", null, agora);
+            $"Cliente {cliente.Nome}", operador, agora);
         cliente.CreditoCentavos = novoSaldo;
         return ajuste;
     }

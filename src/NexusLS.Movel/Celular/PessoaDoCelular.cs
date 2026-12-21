@@ -15,6 +15,9 @@ public sealed record PessoaDoCelular(int? FuncionarioId, string Nome, Permissao 
         new(null, string.IsNullOrWhiteSpace(nome) ? "Dono" : nome!, Core.Models.Permissoes.Todas);
 
     public bool Pode(Permissao p) => (Permissoes & p) == p;
+
+    /// <summary>Tem pelo menos uma das permissões.</summary>
+    public bool PodeAlguma(Permissao p) => (Permissoes & p) != 0;
 }
 
 /// <summary>
