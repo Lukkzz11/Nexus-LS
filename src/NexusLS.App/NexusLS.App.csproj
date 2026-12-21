@@ -2,6 +2,12 @@
 
   <ItemGroup>
     <ProjectReference Include="..\NexusLS.Core\NexusLS.Core.csproj" />
+    <!-- "Abrir no celular" (docs/NEXUS_MOBILE.md 24): o servidor do Nexus Movel roda dentro do Nexus. -->
+    <ProjectReference Include="..\NexusLS.Movel\NexusLS.Movel.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
   </ItemGroup>
 
   <ItemGroup>

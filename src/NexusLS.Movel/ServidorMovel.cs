@@ -12,6 +12,7 @@ using NexusLS.Core.Data;
 using NexusLS.Core.Diagnostico;
 using NexusLS.Core.Documentos;
 using NexusLS.Core.Services;
+using NexusLS.Movel.Celular;
 
 namespace NexusLS.Movel;
 
@@ -30,7 +31,8 @@ public static class ServidorMovel
         string pin,
         int porta = PortaPadrao,
         string? url = null,
-        string? pastaDosDados = null)
+        string? pastaDosDados = null,
+        OpcoesCelular? celular = null)
     {
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions
         {
@@ -50,6 +52,10 @@ public static class ServidorMovel
         builder.Services.AddSingleton(new InicioService(fabrica));
         builder.Services.AddSingleton(new AutenticacaoMovel(pin));
         builder.Services.AddSingleton(new ContagemMovel(fabrica, pastaDosDados));
+        if (celular is not null)
+        {
+            builder.Services.AddSingleton(celular);
+        }
         builder.Services.AddSingleton(new ArmazemDocumentosCelular(pastaDosDados is null ? null : Path.Combine(pastaDosDados, "documentos-celular")));
 
         var app = builder.Build();
@@ -119,6 +125,22 @@ public static class ServidorMovel
                 return;
             }
 
+            // Modo "Nexus do PC no celular" (docs/NEXUS_MOBILE.md 24): só sessão aberta pelo QR, sem PIN.
+            if (celular is not null)
+            {
+                contexto.Response.Headers.CacheControl = "no-store";
+                if (contexto.Request.Path.Equals(AcessoCelular.RotaEntrar) || AcessoCelular.Autorizar(contexto, celular.Sessoes))
+                {
+                    await proximo();
+                    return;
+                }
+
+                contexto.Response.StatusCode = StatusCodes.Status401Unauthorized;
+                contexto.Response.ContentType = "application/json; charset=utf-8";
+                await contexto.Response.WriteAsync("{\"erro\":\"Conecte de novo: leia o QR no Nexus do computador.\"}");
+                return;
+            }
+
             var autenticacao = contexto.RequestServices.GetRequiredService<AutenticacaoMovel>();
             var origem = contexto.Connection.RemoteIpAddress?.ToString();
             var informado = contexto.Request.Headers["X-Pin"].FirstOrDefault()
@@ -183,6 +205,13 @@ public static class ServidorMovel
         ContagemMovel.Mapear(app);
         DocumentosMovel.Mapear(app);
 
+        if (celular is not null)
+        {
+            AcessoCelular.Mapear(app);
+            VendasCelular.Mapear(app);
+            ClientesCelular.Mapear(app);
+        }
+
         app.MapGet("/api/foto/{id:int}", async (int id, ProdutoService produtos) =>
         {
             var produto = await produtos.ObterAsync(id);
@@ -208,9 +237,10 @@ public static class ServidorMovel
         int porta = PortaPadrao,
         string? url = null,
         CancellationToken ct = default,
-        string? pastaDosDados = null)
+        string? pastaDosDados = null,
+        OpcoesCelular? celular = null)
     {
-        var app = Criar(fabrica, pin, porta, url, pastaDosDados);
+        var app = Criar(fabrica, pin, porta, url, pastaDosDados, celular);
         await app.StartAsync(ct);
 
         var servidor = app.Services.GetRequiredService<IServer>();
