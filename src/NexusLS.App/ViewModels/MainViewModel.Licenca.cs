@@ -1,4 +1,4 @@
-using NexusLS.Core.Diagnostico;
+﻿using NexusLS.Core.Diagnostico;
 using System.Diagnostics;
 using System.IO;
 using System.Net.Http;
@@ -181,6 +181,12 @@ public partial class MainViewModel
         }
         BancoTexto = ligadas.Count > 0 ? "Conectado: " + string.Join(", ", ligadas) : "Não conectado";
     }
+
+    /// <summary>A janela define como abrir "Abrir no celular" (QR para usar o Nexus no navegador do celular).</summary>
+    public Action AbrirNoCelular { get; set; } = () => { };
+
+    [RelayCommand]
+    private void AbrirNoCelularDoMenu() => AbrirNoCelular();
 
     [RelayCommand]
     private void AbrirConexaoBancoDeDados()

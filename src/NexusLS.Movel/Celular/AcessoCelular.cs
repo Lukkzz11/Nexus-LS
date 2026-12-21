@@ -49,6 +49,23 @@ public static class AcessoCelular
     /// <summary>Quem pode ver as vendas: quem vende, mexe no caixa ou vê relatórios.</summary>
     public const Permissao VerVendas = Permissao.Vender | Permissao.Caixa | Permissao.Relatorios;
 
+    /// <summary>
+    /// O que cada rota que já existia no Nexus Móvel exige no modo celular (a pessoa precisa ter pelo menos UMA destas).
+    /// Null = qualquer pessoa conectada (consulta de preço e produto). As rotas novas conferem sozinhas.
+    /// </summary>
+    public static Permissao? ExigidaPelaRota(PathString caminho)
+    {
+        if (caminho.StartsWithSegments("/api/painel"))
+            return Permissao.Relatorios | Permissao.Financeiro;
+        if (caminho.StartsWithSegments("/api/vendas/resumo") || caminho.StartsWithSegments("/api/vendas/busca"))
+            return VerVendas;
+        if (caminho.StartsWithSegments("/api/contagem"))
+            return Permissao.Estoque;
+        if (caminho.StartsWithSegments("/api/documentos"))
+            return Permissao.Estoque | Permissao.Relatorios;
+        return null;
+    }
+
     public static void Mapear(WebApplication app)
     {
         app.MapPost(RotaEntrar, (PedidoEntrar pedido, HttpContext contexto, OpcoesCelular celular) =>

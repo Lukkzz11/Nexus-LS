@@ -467,36 +467,38 @@ Testes em `tests/NexusLS.Movel.Tests` para cada rota (401 sem sessão, código v
 3. **Quem entra** (decisão deixada para o Claude): o celular entra com **a pessoa logada no PC no momento em que o QR foi gerado**, com as permissões dela. Sem login ativo no PC (nenhum funcionário cadastrado), entra como o dono, com tudo liberado, igual ao PC. Se no PC alguém sai ou troca de usuário, os celulares abertos por aquela pessoa são desconectados. Motivo: não precisa de PIN no celular, e ninguém ganha pelo celular mais do que tinha no PC.
 4. **Pagamento maior que a dívida**: não recusa; quita o que deve e **a diferença fica como crédito do cliente** (a tela mostra antes: "Quita R$ X e fica R$ Y de crédito").
 
-### 24.9 Achados ao montar o esqueleto (21/12/2026)
-- **Crédito do cliente não existe no Core.** `ClienteService.RegistrarPagamentoAsync` recusa pagamento maior que a dívida ("o pagamento não pode ser maior"). Para a decisão 4 é preciso: guardar o crédito (campo no cliente ou pagamento "sobra" no `ContaCorrente`), mostrar o crédito na ficha e usá-lo numa próxima venda a prazo. Isso muda o PC também; fazer como etapa própria (E4b) e mostrar ao Lucas antes de publicar.
-- **Operador do pagamento.** `RegistrarPagamentoAsync` grava `OperadorAtual.Nome` (quem está no PC agora). Pelo celular tem de gravar o nome da pessoa da sessão do celular: passar o operador como parâmetro.
+### 24.9 Achados ao montar o código (21/12/2026)
+- **Correção do que escrevi antes:** o crédito do cliente JÁ existe no Core (`Cliente.CreditoCentavos`, `AjustarCreditoAsync`, histórico `AjusteCreditoCliente`). Só faltava receber um valor maior que a dívida. Isso virou `ClienteService.ReceberDoClienteAsync` (arquivo `ClienteService.Recebimento.cs`): quita a dívida (título mais antigo primeiro) e a sobra entra como crédito, tudo numa transação. O recebimento no PC continua recusando valor maior que a dívida (não mexi).
+- **Operador:** `RegistrarPagamentoAsync` usa `OperadorAtual.Nome` (quem está no PC). O recebimento novo recebe o nome da pessoa da sessão do celular.
+- **Rotas antigas do Nexus Móvel** (`/api/painel`, `/api/vendas/resumo`, `/api/contagem`, `/api/documentos`) passaram a exigir permissão no modo celular (`AcessoCelular.ExigidaPelaRota`): painel = Relatórios ou Financeiro; vendas = Vender, Caixa ou Relatórios; contagem = Estoque; documentos = Estoque ou Relatórios.
+- **Dinheiro que sobra não entra no caixa.** A sobra vira crédito (ajuste de saldo), mas não gera lançamento de entrada no caixa; só o valor que quitou a dívida aparece como pagamento recebido. Se o Lucas quiser a sobra contada no caixa, é uma etapa a mais (decidir com ele).
 
-### 24.10 Esqueleto do código (feito em 21/12/2026) e roteiro para continuar
-**Pronto e testado** (`tests/NexusLS.Movel.Tests/CelularTests.cs`, 9 testes; os 43 antigos continuam passando):
-| Arquivo | O que faz |
+### 24.10 Situação (21/12/2026): E1 a E5 feitas no código, falta testar em celular real
+**Tudo compila e passa nos testes** (Movel: 66; mais 4 do "Abrir no celular" no App). A tela foi conferida no navegador do app em tamanho de celular (Hoje, Vendas e detalhe, Clientes, ficha, Receber pagamento com prévia e confirmação em 2 toques) e a janela do QR foi renderizada fora da tela. **Não foi testado em um celular de verdade, nem com firewall do Windows, nem com login de funcionário real.**
+
+| Parte | Onde |
 |---|---|
-| `src/NexusLS.Movel/Celular/PessoaDoCelular.cs` | quem está no celular (cópia de quem estava no PC) + `IOrigemDaPessoa` |
-| `src/NexusLS.Movel/Celular/CodigosDeEntrada.cs` | código do QR: 32 bytes aleatórios, uso único, 2 min |
-| `src/NexusLS.Movel/Celular/SessoesCelular.cs` | sessões: vários celulares, 15 min sem contato, derrubar por pessoa/todas, evento `Mudou` |
-| `src/NexusLS.Movel/Celular/OpcoesCelular.cs` | liga o modo celular no `ServidorMovel.Criar(..., celular:)` |
-| `src/NexusLS.Movel/Celular/AcessoCelular.cs` | `POST /api/entrar`, `POST /api/sair`, `GET /api/eu`, porteiro por cookie, `Exigir(permissão)` → 403 |
-| `src/NexusLS.Movel/ServidorMovel.cs` | com `celular` ligado: só sessão (PIN não vale), rotas novas mapeadas. Sem `celular`: NexusMovel.exe igual a antes |
-| `src/NexusLS.Movel/wwwroot/celular.html` + `celular.js` | casca: entra pelo `#t=` do QR, mostra "Olá, nome", abas vazias, Desconectar |
-| `src/NexusLS.App/Celular/ServidorCelularNoNexus.cs` | liga/desliga o servidor dentro do Nexus (porta **5124**), gera o endereço do QR, pessoa = `Sessao` do PC, derruba celulares ao trocar de usuário |
-| `src/NexusLS.App/NexusLS.App.csproj` | referência ao `NexusLS.Movel` + `Microsoft.AspNetCore.App` |
+| Código do QR, sessões (15 min), vários celulares, eventos de entrar/sair | `src/NexusLS.Movel/Celular/` |
+| Entrar/sair/eu, permissões por rota | `AcessoCelular.cs` |
+| Vendas: lista, detalhe, PDF estreito, link do WhatsApp | `VendasCelular.cs` |
+| Clientes: busca, ficha, cadastrar, editar, prévia e baixa (chave de repetição), recibo PDF | `ClientesCelular.cs` |
+| Regras de recebimento com sobra em crédito | `NexusLS.Core/Services/ClienteService.Recebimento.cs` |
+| Recibo do pagamento em PDF | `DocumentosPdf.ReciboDoPagamentoDoCliente` |
+| Servidor dentro do Nexus (porta 5124), QR, derruba celulares ao trocar de usuário, atividades | `src/NexusLS.App/Celular/ServidorCelularNoNexus.cs` |
+| Janela "Abrir no celular" (QR novo a cada 100 s, lista, Desconectar, Desligar) | `src/NexusLS.App/Views/AbrirNoCelularWindow.cs` |
+| Botão no menu lateral ("Abrir no celular") | `Views/MenuLateral.xaml` |
+| Site do celular | `wwwroot/celular.html`, `celular.js`, `celular.css` |
+| Testes | `CelularTests.cs`, `CelularApiTests.cs` (Movel); `AbrirNoCelularTests.cs` (App) |
 
-**Esqueleto (rotas existem e respondem 501 "Ainda não feito")**: `Celular/VendasCelular.cs` (E2) e `Celular/ClientesCelular.cs` (E3/E4). Cada rota tem um `TODO(Sonnet, Ex)` dizendo o que fazer e qual serviço do Core usar.
+**Como usar:** no Nexus do PC, menu lateral > **Abrir no celular**. Leia o QR com a câmera do celular (mesmo Wi-Fi). O servidor só liga quando a janela abre e desliga quando ela fecha sem celular conectado.
 
-**Roteiro (procure `TODO(Sonnet` no código):**
-1. **E1** — no PC: instância única em `Servicos.cs`, janela "Abrir no celular" com QR (renova a cada 2 min), lista de conectados, Desconectar/Desconectar todos, Desligar; registro em Atividades; aba Hoje no `celular.js` (usa `/api/vendas/resumo?periodo=hoje` e `/api/painel`). Perguntar ao Lucas onde fica o botão.
-2. **E2** — `VendasCelular`: lista, detalhe, PDF (mesmo gerador do PC); tela Vendas com "Ver PDF", "Baixar" e "Enviar no WhatsApp".
-3. **E3** — `ClientesCelular` leitura: busca e ficha com conta.
-4. **E4** — cadastrar, editar, dar baixa (chave de repetição; operador = pessoa da sessão), recibo em PDF.
-5. **E4b** — crédito do cliente (24.9): mexe no Core e no PC; mostrar ao Lucas antes.
-6. **E5** — visual (azul-marinho e amarelo, igual ao Nexus Móvel) e teste em celular real.
+**Decisões que tomei sem perguntar (mudar se o Lucas quiser):**
+- O botão fica no **menu lateral**, abaixo da nuvem (aparece para todos os usuários; o que cada um vê no celular segue as permissões dele).
+- Fechar a janela com celular ainda conectado **mantém o servidor ligado** até desconectarem (ou "Desligar e fechar").
+- Cadastro de cliente pelo celular exige CPF/CNPJ conferido, igual à tela do PC; o celular só edita nome, documento, telefone, e-mail e observação (limite, endereço e atacado ficam como estão).
+- Reenviar o comprovante: o celular abre o WhatsApp (`wa.me`) com a mensagem pronta; o PDF o usuário baixa e anexa (o navegador não anexa arquivo em HTTP).
 
-**Cuidados:**
-- Cada rota nova ganha teste em `CelularTests.cs` (401 sem sessão, 403 sem permissão, dado certo).
-- Tela: só `textContent`, nada de `innerHTML`; CSP do servidor proíbe script/estilo de fora.
-- O `NexusLS.App` agora leva o ASP.NET Core e copia o `NexusMovel.exe` para a pasta dele. **Antes da primeira release, rodar o `publicar-tudo.ps1` e conferir** o tamanho do `NexusLS.exe` e se abre em PC fraco (o servidor só liga quando pedem).
-- Não mexer no modo PIN do `NexusMovel.exe` separado: quem já usa continua usando.
+**Cuidados antes de publicar:**
+- O `NexusLS.exe` agora leva o ASP.NET Core (era 207 MB na 1.2.x): rodar o `publicar-tudo.ps1` e conferir o tamanho e se abre em PC fraco. O servidor não liga sozinho.
+- Na primeira vez o Windows pergunta se libera o Nexus na rede (Firewall): marcar **Rede privada**. O comando de liberação manual está na janela, em "O celular não abre a página?".
+- HTTPS local (câmera ao vivo, instalar como app) continua fora.

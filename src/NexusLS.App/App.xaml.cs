@@ -235,6 +235,7 @@ public partial class App : Application
     protected override void OnExit(ExitEventArgs e)
     {
         base.OnExit(e);
+        _servicos?.EncerrarCelular();
         // Fim da simulação: tudo o que foi feito nela é descartado.
         if (EmSimulacao) NexusLS.Core.Simulacao.PreparadorDeSimulacao.Limpar(_raizSimulacao);
     }

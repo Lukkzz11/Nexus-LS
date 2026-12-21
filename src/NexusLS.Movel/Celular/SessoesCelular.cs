@@ -45,11 +45,18 @@ public sealed class SessoesCelular
     /// <summary>Avisa o PC (lista de celulares) que alguém entrou ou saiu.</summary>
     public event Action? Mudou;
 
+    /// <summary>Um celular entrou (para a trilha de atividades).</summary>
+    public event Action<SessaoCelular>? Abriu;
+
+    /// <summary>Um celular saiu, por qualquer motivo (Desconectar, 15 min sem contato, troca de usuário, desligar).</summary>
+    public event Action<SessaoCelular>? Fechou;
+
     public SessaoCelular Abrir(PessoaDoCelular pessoa, string? aparelho)
     {
         var id = CodigosDeEntrada.Base64Url(RandomNumberGenerator.GetBytes(32));
         var sessao = new SessaoCelular(id, pessoa, Resumir(aparelho), _agora());
         _sessoes[id] = sessao;
+        Abriu?.Invoke(sessao);
         Mudou?.Invoke();
         return sessao;
     }
@@ -73,8 +80,9 @@ public sealed class SessoesCelular
 
     public bool Encerrar(string? id)
     {
-        if (id is null || !_sessoes.TryRemove(id, out _))
+        if (id is null || !_sessoes.TryRemove(id, out var sessao))
             return false;
+        Fechou?.Invoke(sessao);
         Mudou?.Invoke();
         return true;
     }
@@ -84,7 +92,12 @@ public sealed class SessoesCelular
     {
         var algum = false;
         foreach (var s in _sessoes.Values.Where(s => s.Pessoa.FuncionarioId == funcionarioId).ToList())
-            algum |= _sessoes.TryRemove(s.Id, out _);
+        {
+            if (!_sessoes.TryRemove(s.Id, out _))
+                continue;
+            algum = true;
+            Fechou?.Invoke(s);
+        }
         if (algum)
             Mudou?.Invoke();
     }
@@ -93,7 +106,10 @@ public sealed class SessoesCelular
     {
         if (_sessoes.IsEmpty)
             return;
+        var todas = _sessoes.Values.ToList();
         _sessoes.Clear();
+        foreach (var s in todas)
+            Fechou?.Invoke(s);
         Mudou?.Invoke();
     }
 
@@ -106,11 +122,27 @@ public sealed class SessoesCelular
         return _sessoes.Values.OrderBy(s => s.Entrou).ToList();
     }
 
-    private static string Resumir(string? userAgent)
+    /// <summary>"Android 14 · Chrome", "iPhone · Safari": o suficiente para o dono reconhecer o aparelho na lista.</summary>
+    internal static string Resumir(string? userAgent)
     {
-        // TODO(Sonnet): extrair modelo/sistema do User-Agent ("Android 14 · Chrome", "iPhone · Safari").
         if (string.IsNullOrWhiteSpace(userAgent))
             return "Celular";
-        return userAgent.Length > 80 ? userAgent[..80] : userAgent;
+
+        var ua = userAgent;
+        var sistema = "Celular";
+        var android = System.Text.RegularExpressions.Regex.Match(ua, @"Android (\d+)");
+        if (android.Success) sistema = "Android " + android.Groups[1].Value;
+        else if (ua.Contains("iPhone", StringComparison.OrdinalIgnoreCase)) sistema = "iPhone";
+        else if (ua.Contains("iPad", StringComparison.OrdinalIgnoreCase)) sistema = "iPad";
+        else if (ua.Contains("Windows", StringComparison.OrdinalIgnoreCase)) sistema = "Windows";
+        else if (ua.Contains("Macintosh", StringComparison.OrdinalIgnoreCase)) sistema = "Mac";
+
+        var navegador =
+            ua.Contains("Edg", StringComparison.Ordinal) ? "Edge" :
+            ua.Contains("SamsungBrowser", StringComparison.Ordinal) ? "Samsung Internet" :
+            ua.Contains("Firefox", StringComparison.Ordinal) || ua.Contains("FxiOS", StringComparison.Ordinal) ? "Firefox" :
+            ua.Contains("Chrome", StringComparison.Ordinal) || ua.Contains("CriOS", StringComparison.Ordinal) ? "Chrome" :
+            ua.Contains("Safari", StringComparison.Ordinal) ? "Safari" : "navegador";
+        return sistema + " · " + navegador;
     }
 }

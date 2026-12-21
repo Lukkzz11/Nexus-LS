@@ -133,8 +133,23 @@ public static class ServidorMovel
             if (celular is not null)
             {
                 contexto.Response.Headers.CacheControl = "no-store";
-                if (contexto.Request.Path.Equals(AcessoCelular.RotaEntrar) || AcessoCelular.Autorizar(contexto, celular.Sessoes))
+                if (contexto.Request.Path.Equals(AcessoCelular.RotaEntrar))
                 {
+                    await proximo();
+                    return;
+                }
+
+                if (AcessoCelular.Autorizar(contexto, celular.Sessoes))
+                {
+                    if (AcessoCelular.ExigidaPelaRota(contexto.Request.Path) is { } exigida
+                        && AcessoCelular.ExigirAlguma(contexto, exigida) is not null)
+                    {
+                        contexto.Response.StatusCode = StatusCodes.Status403Forbidden;
+                        contexto.Response.ContentType = "application/json; charset=utf-8";
+                        await contexto.Response.WriteAsync("{\"erro\":\"Seu usuário não tem permissão para isso.\"}");
+                        return;
+                    }
+
                     await proximo();
                     return;
                 }

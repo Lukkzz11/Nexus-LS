@@ -6,6 +6,8 @@ using Microsoft.EntityFrameworkCore;
 using NexusLS.App.Seguranca;
 using NexusLS.Core.Data;
 using NexusLS.Core.Diagnostico;
+using NexusLS.Core.Models;
+using NexusLS.Core.Services;
 using NexusLS.Movel;
 using NexusLS.Movel.Celular;
 
@@ -25,11 +27,18 @@ public sealed class ServidorCelularNoNexus : IOrigemDaPessoa, IAsyncDisposable
     private ServidorEmExecucao? _servidor;
     private int? _ultimoFuncionarioId;
 
-    public ServidorCelularNoNexus(IDbContextFactory<PdvDbContext> fabrica)
+    private readonly string? _urlDeEscuta;
+
+    /// <param name="urlDeEscuta">Só os testes mudam (127.0.0.1:0 para não abrir a rede nem pedir o firewall).</param>
+    public ServidorCelularNoNexus(IDbContextFactory<PdvDbContext> fabrica, string? urlDeEscuta = null)
     {
         _fabrica = fabrica;
+        _urlDeEscuta = urlDeEscuta;
         Opcoes = new OpcoesCelular(this);
+        _ultimoFuncionarioId = Sessao.LoginAtivo ? Sessao.Atual?.Id : null;
         Sessao.Mudou += AoMudarUsuarioNoPc;
+        Opcoes.Sessoes.Abriu += s => Registrar(TipoAtividade.CelularConectado, $"Celular conectado: {s.Aparelho} (entrou como {s.Pessoa.Nome})", s.Pessoa.Nome);
+        Opcoes.Sessoes.Fechou += s => Registrar(TipoAtividade.CelularDesconectado, $"Celular desconectado: {s.Aparelho} ({s.Pessoa.Nome})", s.Pessoa.Nome);
     }
 
     public OpcoesCelular Opcoes { get; }
@@ -48,9 +57,7 @@ public sealed class ServidorCelularNoNexus : IOrigemDaPessoa, IAsyncDisposable
             // O PIN não é usado no modo celular (só sessão pelo QR); vai um valor aleatório para ninguém adivinhar.
             var pinInutil = Convert.ToHexString(RandomNumberGenerator.GetBytes(16));
             // pastaDosDados null = a mesma pasta padrão que o NexusMovel.exe usa (contagem e documentos do celular).
-            _servidor = await ServidorMovel.IniciarAsync(_fabrica, pinInutil, Porta, celular: Opcoes);
-            // TODO(Sonnet, E1): na primeira vez, se o celular não abrir, mostrar o comando do firewall
-            //  (mesmo texto do NexusMovel: netsh advfirewall ... localport=5124) — não rodar sozinho, pede administrador.
+            _servidor = await ServidorMovel.IniciarAsync(_fabrica, pinInutil, Porta, _urlDeEscuta, celular: Opcoes);
         }
         catch (Exception ex)
         {
@@ -87,10 +94,9 @@ public sealed class ServidorCelularNoNexus : IOrigemDaPessoa, IAsyncDisposable
     public string? EnderecoDoQr()
     {
         var pessoa = PessoaAtual();
-        var ip = EnderecosLocais().FirstOrDefault();
+        var ip = EscolherEndereco();
         if (pessoa is null || ip is null)
             return null;
-        // TODO(Sonnet, E1): com mais de uma placa de rede, deixar escolher (ou preferir a do Wi-Fi/192.168.*).
         return $"http://{ip}:{Porta}/celular.html#t={Opcoes.Codigos.Gerar(pessoa)}";
     }
 
@@ -109,13 +115,41 @@ public sealed class ServidorCelularNoNexus : IOrigemDaPessoa, IAsyncDisposable
         var atual = Sessao.LoginAtivo ? Sessao.Atual?.Id : null;
         if (atual == _ultimoFuncionarioId)
             return;
-        if (_ultimoFuncionarioId is not null)
-            Opcoes.Sessoes.EncerrarDaPessoa(_ultimoFuncionarioId);
+        // Também vale para o "dono" (FuncionarioId null): se ligaram o login ou trocaram de usuário, os celulares dele caem.
+        Opcoes.Sessoes.EncerrarDaPessoa(_ultimoFuncionarioId);
         Opcoes.Codigos.Limpar();
         _ultimoFuncionarioId = atual;
-        // TODO(Sonnet, E1): conferir este caso no PC: login desligado (dono) -> alguém liga o login. Os celulares do "dono"
-        //  (FuncionarioId null) têm de cair também.
     }
+
+    /// <summary>Grava na trilha de atividades sem travar a tela nem derrubar o servidor se o banco falhar.</summary>
+    private void Registrar(TipoAtividade tipo, string descricao, string operador)
+    {
+        _ = Task.Run(async () =>
+        {
+            try
+            {
+                await using var db = await _fabrica.CreateDbContextAsync();
+                AtividadeService.Registrar(db, tipo, descricao, "Celular", operador);
+                await db.SaveChangesAsync();
+            }
+            catch (Exception ex)
+            {
+                RegistroDeLog.Erro("Abrir no celular: não consegui gravar a atividade.", ex);
+            }
+        });
+    }
+
+    /// <summary>Com mais de uma placa de rede, prefere a do Wi-Fi/rede da loja (192.168.* e 10.*).</summary>
+    private static string? EscolherEndereco()
+    {
+        var todos = EnderecosLocais().ToList();
+        return todos.FirstOrDefault(ip => ip.StartsWith("192.168.", StringComparison.Ordinal))
+            ?? todos.FirstOrDefault(ip => ip.StartsWith("10.", StringComparison.Ordinal))
+            ?? todos.FirstOrDefault();
+    }
+
+    /// <summary>O endereço (sem código) que a tela mostra para quem quer conferir a rede.</summary>
+    public string? EnderecoVisivel() => EscolherEndereco() is { } ip ? $"{ip}:{Porta}" : null;
 
     internal static IEnumerable<string> EnderecosLocais()
     {
@@ -141,12 +175,3 @@ public sealed class ServidorCelularNoNexus : IOrigemDaPessoa, IAsyncDisposable
         await DesligarAsync();
     }
 }
-
-// TODO(Sonnet, E1) — o que falta no PC para a E1 ficar pronta:
-//  1. Criar UMA instância em Servicos.cs (new ServidorCelularNoNexus(FabricaBanco)) e chamar DisposeAsync ao fechar o Nexus.
-//  2. Janela "Abrir no celular" (Views/AbrirNoCelularWindow.xaml): liga o servidor, mostra o QR (ZXing.Net já está no
-//     projeto, ver como DocumentosCelularViewModel/WhatsApp geram QR), gera um QR novo a cada 2 min e ao abrir,
-//     lista Conectados() (aparelho, pessoa, desde quando) com "Desconectar" e "Desconectar todos",
-//     e botão "Desligar". Atualizar a lista com Opcoes.Sessoes.Mudou (cuidar do Dispatcher).
-//  3. Botão de entrada: no topo do Nexus (perto da nuvem) ou em Configurações > Celular. Perguntar ao Lucas onde.
-//  4. Atividades: registrar "Celular conectado: <aparelho> (<pessoa>)" e "Celular desconectado".

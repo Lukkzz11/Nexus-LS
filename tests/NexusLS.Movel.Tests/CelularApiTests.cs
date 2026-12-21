@@ -271,3 +271,28 @@ public class CelularApiTests
         Assert.Equal(HttpStatusCode.OK, (await http.GetAsync("/api/vendas")).StatusCode);
     }
 }
+
+public class CelularRotasAntigasTests
+{
+    private sealed class OrigemFixa(PessoaDoCelular? pessoa) : IOrigemDaPessoa
+    {
+        public PessoaDoCelular? PessoaAtual() => pessoa;
+    }
+
+    [Theory]
+    [InlineData("/api/painel", HttpStatusCode.Forbidden)]
+    [InlineData("/api/vendas/resumo?periodo=hoje", HttpStatusCode.OK)]
+    [InlineData("/api/contagem", HttpStatusCode.Forbidden)]
+    [InlineData("/api/saude", HttpStatusCode.OK)]
+    public async Task Vendedor_so_ve_o_que_o_perfil_permite_nas_rotas_antigas(string rota, HttpStatusCode esperado)
+    {
+        using var banco = new BancoDeTeste();
+        var pessoa = new PessoaDoCelular(5, "Vendedora", Permissao.Vender | Permissao.Clientes);
+        var opcoes = new OpcoesCelular(new OrigemFixa(pessoa));
+        await using var servidor = await ServidorMovel.IniciarAsync(banco.Fabrica, "123456", porta: 0, url: "http://127.0.0.1:0", celular: opcoes);
+        using var http = new HttpClient(new HttpClientHandler { CookieContainer = new CookieContainer() }) { BaseAddress = new Uri(servidor.Endereco) };
+        await http.PostAsJsonAsync("/api/entrar", new { codigo = opcoes.Codigos.Gerar(pessoa) });
+
+        Assert.Equal(esperado, (await http.GetAsync(rota)).StatusCode);
+    }
+}
