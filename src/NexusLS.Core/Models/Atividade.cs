@@ -40,7 +40,8 @@ public enum TipoAtividade
     CelularDesconectado = 35,
     ClienteCadastradoNoCelular = 36,
     ClienteEditadoNoCelular = 37,
-    PagamentoRecebidoNoCelular = 38
+    PagamentoRecebidoNoCelular = 38,
+    VendaEditada = 39
 }
 
 /// <summary>

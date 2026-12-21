@@ -66,6 +66,7 @@ public class AtividadeService
         TipoAtividade.ClienteCadastradoNoCelular => "Cliente cadastrado (celular)",
         TipoAtividade.ClienteEditadoNoCelular => "Cliente editado (celular)",
         TipoAtividade.PagamentoRecebidoNoCelular => "Pagamento recebido (celular)",
+        TipoAtividade.VendaEditada => "Venda editada",
         _ => tipo.ToString()
     };
 

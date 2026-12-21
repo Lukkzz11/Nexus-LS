@@ -1,4 +1,4 @@
-using System.Collections.ObjectModel;
+﻿using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using NexusLS.Core.Models;
@@ -13,7 +13,7 @@ public sealed record LinhaAnotacao(string Texto, string Meta, string Venda = "")
 }
 
 /// <summary>Uma compra na aba Compras da ficha grande, com as peças escritas (aparecem ao selecionar a linha).</summary>
-public sealed record LinhaCompraGrande(string Data, string Numero, int Pecas, string Forma, string Total, string Itens, bool Cancelada);
+public sealed record LinhaCompraGrande(string Data, string Numero, int Pecas, string Forma, string Total, string Itens, bool Cancelada, int VendaId = 0);
 
 /// <summary>Uma barrinha da aba Resumo: nome, valor escrito e quanto da largura (0 a 1) ela ocupa.</summary>
 public sealed record BarraResumo(string Nome, string Valor, double Parte)
@@ -65,6 +65,25 @@ public partial class ClientesViewModel
     }
 
     [RelayCommand] private void FecharFichaGrande() => FichaGrandeAberta = false;
+
+    /// <summary>Compra escolhida na aba Compras da ficha grande.</summary>
+    [ObservableProperty] private LinhaCompraGrande? _compraGrandeSelecionada;
+    /// <summary>Abre a edição das peças da compra (a janela liga); devolve verdadeiro se mudou.</summary>
+    public Func<int, bool>? EditarCompra { get; set; }
+    [ObservableProperty] private string _avisoCompra = "";
+
+    [RelayCommand]
+    private async Task EditarCompraSelecionadaAsync()
+    {
+        if (CompraGrandeSelecionada is not { VendaId: > 0 } c) { AvisoCompra = "Clique numa compra para editar."; return; }
+        if (c.Cancelada) { AvisoCompra = "Compra cancelada não pode ser editada."; return; }
+        AvisoCompra = "";
+        if (EditarCompra?.Invoke(c.VendaId) == true && IdEditando is int id)
+        {
+            await CarregarHistoricoAsync(id);
+            AvisoCompra = $"Compra #{c.VendaId} atualizada.";
+        }
+    }
 
     [RelayCommand] private void EscolherAbaGrande(string? n) { if (int.TryParse(n, out var i)) AbaGrande = i; }
 
@@ -128,7 +147,7 @@ public partial class ClientesViewModel
         foreach (var v in h.Vendas.Take(50))
             ComprasGrande.Add(new LinhaCompraGrande(v.DataHora.ToString("dd/MM/yyyy"), "#" + v.Id, v.Itens.Sum(i => i.Quantidade),
                 v.Cancelada ? "Cancelada" : SelecaoPagamento.Resumo(v), Dinheiro.Formatar(v.TotalCentavos),
-                string.Join(" · ", v.Itens.Select(i => $"{i.Quantidade}× {i.NomeProduto}" + (i.Tamanho == Tamanhos.SemTamanho ? "" : " " + i.Tamanho))), v.Cancelada));
+                string.Join(" · ", v.Itens.Select(i => $"{i.Quantidade}× {i.NomeProduto}" + (i.Tamanho == Tamanhos.SemTamanho ? "" : " " + i.Tamanho))), v.Cancelada, v.Id));
         FichaMostrandoCompras = h.Vendas.Count > 50 ? $"Mostrando 50 de {h.Vendas.Count} compras." : "";
         OnPropertyChanged(nameof(SemComprasGrande));
 

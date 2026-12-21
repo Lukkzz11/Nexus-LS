@@ -4,7 +4,7 @@ using NexusLS.Core.Models;
 
 namespace NexusLS.Core.Services;
 
-public class VendaService
+public partial class VendaService
 {
     private readonly IDbContextFactory<PdvDbContext> _fabrica;
     private readonly Func<DateTime> _agora;
