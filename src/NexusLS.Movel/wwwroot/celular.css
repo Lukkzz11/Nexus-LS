@@ -1,0 +1,146 @@
+/* Nexus no celular (docs/NEXUS_MOBILE.md 24). Só o que o estilo.css do Nexus Móvel ainda não tem. */
+
+.barra-celular { grid-template-columns: repeat(4, 1fr); }
+
+.titulo-tela { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.titulo-tela h2 { font-size: 20px; letter-spacing: -.01em; }
+
+.voltar { justify-self: start; }
+
+.fichas { display: grid; gap: 8px; }
+
+.ficha {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 4px 12px;
+  width: 100%;
+  text-align: left;
+  background: var(--cartao);
+  border: 1px solid var(--linha);
+  border-radius: var(--raio);
+  padding: 12px 14px;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.ficha:active { transform: scale(.99); }
+.ficha .nome { font-weight: 700; overflow-wrap: anywhere; }
+.ficha small { color: var(--suave); font-size: 13px; }
+.ficha .valor { font: 800 17px var(--numero); font-variant-numeric: tabular-nums; text-align: right; }
+.ficha .valor.devendo { color: var(--erro); }
+.ficha.cancelada .nome, .ficha.cancelada .valor { text-decoration: line-through; opacity: .6; }
+
+.fichas-linha { display: flex; gap: 8px; flex-wrap: wrap; }
+
+.filtro {
+  appearance: none;
+  border: 1px solid var(--linha);
+  background: var(--cartao);
+  color: var(--suave);
+  border-radius: 999px;
+  min-height: 38px;
+  padding: 0 14px;
+  font: 600 14px inherit;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.filtro.ativo { background: var(--marca); color: var(--marca-texto); border-color: var(--marca); }
+
+.acoes { display: grid; gap: 8px; grid-template-columns: 1fr 1fr; }
+.acoes .botao { width: 100%; }
+.acoes .inteira { grid-column: 1 / -1; }
+
+.formulario { display: grid; gap: 12px; }
+.formulario label { display: grid; gap: 4px; font-size: 14px; font-weight: 600; color: var(--suave); }
+
+.formulario input, .formulario select {
+  min-height: 48px;
+  border: 1.5px solid var(--linha);
+  border-radius: 12px;
+  background: var(--cartao);
+  color: var(--texto);
+  font: inherit;
+  font-size: 17px;
+  padding: 0 12px;
+}
+
+.formulario input:focus, .formulario select:focus { outline: none; border-color: var(--marca); }
+
+.valor-grande input { font: 800 28px var(--numero); text-align: right; }
+
+.resumo-baixa {
+  background: var(--marca-suave);
+  border-radius: var(--raio);
+  padding: 12px 14px;
+  font-weight: 600;
+  min-height: 3.2em;
+}
+
+.mensagem { padding: 10px 12px; border-radius: 12px; background: var(--marca-suave); font-weight: 600; }
+.mensagem.erro-caixa { background: var(--erro-suave); color: var(--erro); }
+.mensagem.ok-caixa { background: color-mix(in srgb, var(--ok) 16%, var(--cartao)); color: var(--ok); }
+
+.vazio { text-align: center; color: var(--suave); padding: 24px 12px; }
+
+.linha-dado.toque { cursor: pointer; }
+.linha-dado a.link { display: inline; padding: 0 0 0 8px; }
+.acoes a.botao { text-decoration: none; }
+
+/* ---------- Visual do Nexus do PC (claro, azul claro e branco), sempre, mesmo com o celular no modo escuro ---------- */
+:root {
+  --fundo: #f4f6f9;
+  --cartao: #ffffff;
+  --texto: #0f172a;
+  --suave: #475569;
+  --linha: #e3e7ed;
+  --topo: #ffffff;
+  --marca: #0067b8;
+  --marca-texto: #ffffff;
+  --marca-suave: #e0edf8;
+  --acao: #0067b8;
+  --acao-texto: #ffffff;
+  --etiqueta: #e0edf8;
+  --etiqueta-texto: #005a9e;
+  --alerta: #9a5b00;
+  --ok: #15803d;
+  --erro: #dc2626;
+  --erro-suave: #fdecec;
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --fundo: #f4f6f9;
+    --cartao: #ffffff;
+    --texto: #0f172a;
+    --suave: #475569;
+    --linha: #e3e7ed;
+    --topo: #ffffff;
+    --marca: #0067b8;
+    --marca-texto: #ffffff;
+    --marca-suave: #e0edf8;
+    --acao: #0067b8;
+    --acao-texto: #ffffff;
+    --etiqueta: #e0edf8;
+    --etiqueta-texto: #005a9e;
+    --alerta: #9a5b00;
+    --ok: #15803d;
+    --erro: #dc2626;
+    --erro-suave: #fdecec;
+    color-scheme: light;
+  }
+}
+
+.topo { color: var(--texto); border-bottom: 1px solid var(--linha); }
+.topo .loja { color: var(--marca); }
+.conexao { color: var(--suave); }
+.barra-celular { box-shadow: 0 -2px 10px rgba(15, 23, 42, .06); }
+.bloco, .kpi, .ficha { border: 1px solid var(--linha); }
+.kpi.grande .valor { color: var(--marca); }
+.mensagem { background: var(--marca-suave); color: #005a9e; }
+.resumo-baixa { color: #005a9e; }
+.botao.acao { box-shadow: 0 1px 2px rgba(0, 103, 184, .25); }
+.portao { background: var(--fundo); }

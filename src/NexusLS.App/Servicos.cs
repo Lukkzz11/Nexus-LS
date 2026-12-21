@@ -112,6 +112,20 @@ public sealed class ContainerDeServicos
     public NexusLS.Core.Sincronizacao.Nuvem.CacheNuvemLoja CacheNuvem { get; }
     public NexusLS.Core.Sincronizacao.Nuvem.ServicoNuvemLoja NuvemLoja { get; }
 
+    private NexusLS.App.Celular.ServidorCelularNoNexus? _celular;
+
+    /// <summary>"Abrir no celular" (docs/NEXUS_MOBILE.md 24): criado só quando alguém abre a janela; o servidor só liga aí.</summary>
+    public NexusLS.App.Celular.ServidorCelularNoNexus Celular => _celular ??= new(FabricaBanco);
+
+    /// <summary>Ao fechar o Nexus: derruba os celulares e desliga o servidor (se chegou a ser usado).</summary>
+    public void EncerrarCelular()
+    {
+        var c = _celular;
+        if (c is null) return;
+        try { c.DisposeAsync().AsTask().Wait(TimeSpan.FromSeconds(4)); }
+        catch (Exception ex) { NexusLS.Core.Diagnostico.RegistroDeLog.Falha("encerrar o acesso pelo celular", ex); }
+    }
+
     public ContainerDeServicos(DbContextOptions<PdvDbContext> opcoesBanco)
     {
         var fabrica = new FabricaContexto(opcoesBanco);

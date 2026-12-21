@@ -160,6 +160,7 @@ public partial class MainWindow : FluentWindow
                 RegistroDeLog.Falha("consultar o caixa ao fechar", erro);
             }
         };
+        vm.AbrirNoCelular = () => new Views.AbrirNoCelularWindow(App.Servicos.Celular) { Owner = this }.ShowDialog();
         vm.AbrirConexaoBanco = () => { new Views.ConexaoBancoWindow(App.Servicos.Firebase, App.Servicos.Operacional) { Owner = this }.ShowDialog(); return true; };   // sempre confere de novo: fechar pelo X depois de salvar também vale
         vm.AtualizarBanco();
         // As bolinhas da nuvem no menu seguem o último envio/busca: confere de tempos em tempos (só lê arquivos pequenos).

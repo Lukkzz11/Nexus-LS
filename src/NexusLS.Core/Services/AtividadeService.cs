@@ -1,4 +1,4 @@
-using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.EntityFrameworkCore;
 using NexusLS.Core.Data;
 using NexusLS.Core.Models;
 
@@ -61,6 +61,11 @@ public class AtividadeService
         TipoAtividade.ClientesImportados => "Clientes importados",
         TipoAtividade.ClienteAnonimizado => "Cliente anonimizado",
         TipoAtividade.DadosEntreguesAoTitular => "Cópia dos dados entregue (LGPD)",
+        TipoAtividade.CelularConectado => "Celular conectado",
+        TipoAtividade.CelularDesconectado => "Celular desconectado",
+        TipoAtividade.ClienteCadastradoNoCelular => "Cliente cadastrado (celular)",
+        TipoAtividade.ClienteEditadoNoCelular => "Cliente editado (celular)",
+        TipoAtividade.PagamentoRecebidoNoCelular => "Pagamento recebido (celular)",
         _ => tipo.ToString()
     };
 

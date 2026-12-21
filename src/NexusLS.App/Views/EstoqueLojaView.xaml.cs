@@ -186,6 +186,7 @@ public partial class EstoqueLojaView : UserControl
             {
                 var janela = new NovoProdutoWindow(produtos, estoque, margem, minimo, sobra) { Owner = Window.GetWindow(this) };
                 janela.ShowDialog();
+                vm.ImprimirDepoisDoCadastro = janela.Criado is not null && janela.ImprimirEtiquetas;
                 return janela.Criado;
             };
             vm.EscolherArquivoParaAbrir = () =>

@@ -342,5 +342,10 @@ public partial class EstoqueLojaViewModel
     public bool PodeAbrirEtiquetas => AbrirEtiquetas is not null;
 
     [RelayCommand]
-    private void Etiquetas() => AbrirEtiquetas?.Invoke();
+    private async Task Etiquetas()
+    {
+        // Com um produto aberto na lista, as etiquetas já abrem com ele na fila; sem produto, abrem vazias como sempre.
+        if (IdEditando is int id && AbrirEtiquetasDoProduto is { } direto && await _produtos.ObterAsync(id) is { } produto) { direto(produto); return; }
+        AbrirEtiquetas?.Invoke();
+    }
 }

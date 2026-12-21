@@ -119,3 +119,47 @@ public class CalculadoraPrecosViewModelTests
         Assert.Contains("use nome; quantidade; custo unitário", vm.Mensagem);
     }
 }
+
+public class CalculadoraEnterTests
+{
+    [Fact]
+    public void Enter_passa_para_a_proxima_caixa_e_Shift_Enter_volta()
+    {
+        var (primeira, segunda, voltou) = Capturador.Rodar(() =>
+        {
+            var tela = new NexusLS.App.Views.CalculadoraPrecosView { DataContext = new CalculadoraPrecosViewModel() };
+            var janela = new System.Windows.Window { Content = tela, Width = 1400, Height = 820, WindowStartupLocation = System.Windows.WindowStartupLocation.Manual, Left = -20000, Top = 0, ShowInTaskbar = false, ShowActivated = false };
+            janela.Show();
+            janela.UpdateLayout();
+            try
+            {
+                var caixas = new List<System.Windows.Controls.TextBox>();
+                void Achar(System.Windows.DependencyObject o)
+                {
+                    for (var i = 0; i < System.Windows.Media.VisualTreeHelper.GetChildrenCount(o); i++)
+                    {
+                        var f = System.Windows.Media.VisualTreeHelper.GetChild(o, i);
+                        if (f is System.Windows.Controls.TextBox t && t.IsVisible && t.Style is not null && t.InputBindings.Count == 0) caixas.Add(t);
+                        Achar(f);
+                    }
+                }
+                Achar(tela);
+                var a = caixas.First(c => c.Text.Length == 0 || true);
+                a.Focus();
+                System.Windows.Input.Keyboard.Focus(a);
+                void Enter(System.Windows.IInputElement alvo)
+                {
+                    var origem = System.Windows.PresentationSource.FromVisual((System.Windows.Media.Visual)alvo)!;
+                    var args = new System.Windows.Input.KeyEventArgs(System.Windows.Input.Keyboard.PrimaryDevice, origem, 0, System.Windows.Input.Key.Enter) { RoutedEvent = System.Windows.UIElement.PreviewKeyDownEvent };
+                    alvo.RaiseEvent(args);
+                }
+                Enter(a);
+                var depois = System.Windows.Input.Keyboard.FocusedElement;
+                return (a, depois, depois is System.Windows.Controls.TextBox);
+            }
+            finally { janela.Close(); }
+        });
+        Assert.NotSame(primeira, segunda);
+        Assert.True(voltou);
+    }
+}

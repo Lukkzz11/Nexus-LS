@@ -186,13 +186,24 @@ public partial class MainViewModel : ObservableObject
     }, ItemMenu.ResumoEstoque);
     [RelayCommand] private void IrParaEstoque() => Abrir(new EstoqueLojaViewModel(_servicos.Produtos, _servicos.Estoque, _servicos.Fotos, _servicos.Configuracao,
         ajustesCatalogo: new NexusLS.Core.Vitrine.AjustesProdutoStore(NexusLS.Core.Vitrine.AjustesProdutoStore.CaminhoPadrao()), trocas: _servicos.Trocas, vendas: _servicos.Vendas, carregarAoAbrir: false)
-        { AbrirEtiquetas = () => IrParaEtiquetasCommand.Execute(null) }, ItemMenu.EstoqueDaLoja);
+        { AbrirEtiquetas = () => IrParaEtiquetasCommand.Execute(null), AbrirEtiquetasDoProduto = IrParaEtiquetasDoProduto }, ItemMenu.EstoqueDaLoja);
     [RelayCommand] private void IrParaFabrica() => Abrir(new FabricaViewModel(_servicos.Producao), ItemMenu.Fabrica);
     [RelayCommand] private void IrParaEtiquetas()
     {
         var etiquetas = new EtiquetasViewModel(_servicos.Produtos, _servicos.ModelosEtiqueta);
         var cfg = _servicos.Seguranca.Carregar();
         etiquetas.AplicarPadroes(cfg.EtiquetaFormatoPadrao, cfg.EtiquetaPrecoAtacadoPadrao);
+        Abrir(etiquetas, ItemMenu.Etiquetas);
+    }
+
+    /// <summary>Abre as etiquetas já com o produto na fila (uma linha por tamanho, com as cópias do estoque).</summary>
+    private async void IrParaEtiquetasDoProduto(Produto produto)
+    {
+        var etiquetas = new EtiquetasViewModel(_servicos.Produtos, _servicos.ModelosEtiqueta);
+        var cfg = _servicos.Seguranca.Carregar();
+        etiquetas.AplicarPadroes(cfg.EtiquetaFormatoPadrao, cfg.EtiquetaPrecoAtacadoPadrao);
+        try { await etiquetas.AdicionarDoEstoqueAsync(produto); }
+        catch (Exception erro) { NexusLS.Core.Diagnostico.RegistroDeLog.Falha("etiquetas do produto", erro); }
         Abrir(etiquetas, ItemMenu.Etiquetas);
     }
 
