@@ -17,7 +17,7 @@ public sealed class CurvaCss : EasingFunctionBase
         EasingMode = EasingMode.EaseIn; // a curva já é a do CSS; não espelhar
     }
 
-    public static CurvaCss Ease => new(0.25, 0.1, 0.25, 1);
+    public static new CurvaCss Ease => new(0.25, 0.1, 0.25, 1);
     public static CurvaCss Linear => new(0, 0, 1, 1);
 
     private static double B(double a, double b, double s) => 3 * a * (1 - s) * (1 - s) * s + 3 * b * (1 - s) * s * s + s * s * s;

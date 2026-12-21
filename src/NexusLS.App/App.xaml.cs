@@ -363,6 +363,8 @@ public partial class App : Application
                 NexusLS.Core.Diagnostico.RegistroDeLog.Aviso(
                     "Banco aberto após recuperação: diário inválido posto de lado em " + postosDeLado);
 
+            ConferirSaudeNaAbertura(caminhoDoBanco);
+
             using var db = new PdvDbContext(OpcoesBanco);
             var temDados = db.Database.GetAppliedMigrations().Any();
             if (temDados && db.Database.GetPendingMigrations().Any())
@@ -413,6 +415,56 @@ public partial class App : Application
     }
 
     private static bool _avisouFalhaBackup;
+    private static bool _avisouBancoComDefeito;
+
+    /// <summary>
+    /// Ao abrir: se o banco está com defeito (páginas trocadas, tabelas sumidas), oferece restaurar o último backup bom.
+    /// O banco com defeito fica guardado ao lado. Nunca impede o programa de abrir.
+    /// </summary>
+    private static void ConferirSaudeNaAbertura(string caminhoDoBanco)
+    {
+        var (ok, detalhe) = NexusLS.Core.Backup.BackupService.ConferirRapido(caminhoDoBanco);
+        if (ok) return;
+        NexusLS.Core.Diagnostico.RegistroDeLog.Aviso("Banco com defeito ao abrir: " + detalhe);
+        try
+        {
+            var pasta = Servicos.Backup.Configuracao.Pasta;
+            var bom = Servicos.Backup.Servico.UltimoBackupBom(pasta);
+            if (bom is null)
+            {
+                CaixaDeMensagem.Mostrar("O banco de dados deste computador está com defeito e não achei backup bom para restaurar." +
+                    Environment.NewLine + Environment.NewLine + "Detalhe: " + detalhe, "Nexus", MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
+            var resposta = CaixaDeMensagem.Mostrar(
+                "O banco de dados deste computador está com defeito." + Environment.NewLine + Environment.NewLine +
+                $"O último backup bom é de {bom.Data:dd/MM/yyyy 'às' HH:mm}. Restaurar agora?" + Environment.NewLine +
+                "O banco com defeito fica guardado ao lado; nada é apagado." + Environment.NewLine + Environment.NewLine +
+                "Detalhe: " + detalhe, "Nexus", MessageBoxButton.YesNo, MessageBoxImage.Warning);
+            if (resposta != MessageBoxResult.Yes) return;
+            Servicos.Backup.Servico.Restaurar(bom.Caminho, pasta);
+            CaixaDeMensagem.Mostrar($"Banco restaurado do backup de {bom.Data:dd/MM/yyyy 'às' HH:mm}." + Environment.NewLine +
+                "O que foi lançado depois disso precisa ser conferido.", "Nexus", MessageBoxButton.OK, MessageBoxImage.Information);
+        }
+        catch (Exception ex)
+        {
+            NexusLS.Core.Diagnostico.RegistroDeLog.Erro("Não deu para restaurar o banco com defeito.", ex);
+            CaixaDeMensagem.Mostrar("Não consegui restaurar o backup: " + ex.Message, "Nexus", MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+    }
+
+    /// <summary>A cada 15 minutos: se o banco estragar com o programa aberto, avisa uma vez para fechar e abrir de novo (aí ele oferece o backup).</summary>
+    private static async Task ConferirSaudeDuranteUsoAsync()
+    {
+        if (_avisouBancoComDefeito) return;
+        var (ok, detalhe) = await Task.Run(() => NexusLS.Core.Backup.BackupService.ConferirRapido(NexusLS.Core.Data.CaminhoBanco.Padrao()));
+        if (ok) return;
+        _avisouBancoComDefeito = true;
+        NexusLS.Core.Diagnostico.RegistroDeLog.Aviso("Banco com defeito durante o uso: " + detalhe);
+        CaixaDeMensagem.Mostrar("O banco de dados deste computador apresentou defeito." + Environment.NewLine + Environment.NewLine +
+            "Feche o Nexus e abra de novo: ele vai oferecer restaurar o último backup bom." + Environment.NewLine + Environment.NewLine +
+            "Detalhe: " + detalhe, "Nexus", MessageBoxButton.OK, MessageBoxImage.Warning);
+    }
     private static bool _avisouFalhaSegundaCopia;
 
     /// <summary>Faz o backup automático ao abrir (se já passou o intervalo) e confere de novo a cada 15 minutos.</summary>
@@ -461,6 +513,7 @@ public partial class App : Application
     {
         try
         {
+            await ConferirSaudeDuranteUsoAsync();
             var feito = await Servicos.Backup.FazerSeEstiverNaHoraAsync();
             await EnviarAoDriveSeConfiguradoAsync(feito);
             AvisarSegundaCopia(feito);

@@ -14,7 +14,7 @@ public static class PortaUsb
     /// <summary>Falso só quando a porta é USB e nenhum aparelho de impressão está conectado nela agora.</summary>
     public static bool Conectada(string? porta)
     {
-        if (string.IsNullOrWhiteSpace(porta) || !NomeDaPorta.IsMatch(porta.Trim())) return true;
+        if (string.IsNullOrWhiteSpace(porta) || !NomeDaPorta.IsMatch(porta.Trim()) || !OperatingSystem.IsWindows()) return true;
         try
         {
             using var busca = new ManagementObjectSearcher("SELECT PNPDeviceID FROM Win32_PnPEntity WHERE PNPDeviceID LIKE 'USBPRINT%'");

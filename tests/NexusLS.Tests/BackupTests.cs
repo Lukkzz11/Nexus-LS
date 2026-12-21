@@ -307,6 +307,46 @@ public sealed class BackupServiceTests : IDisposable
         File.WriteAllText(caminho, "{ quebrado");
         Assert.Equal(24, store.Carregar().IntervaloHoras);
     }
+    private void Estragar()
+    {
+        SqliteConnection.ClearAllPools();
+        using (var c = new SqliteConnection("Data Source=" + _banco + ";Pooling=False"))
+        {
+            c.Open();
+            using var cmd = c.CreateCommand();
+            cmd.CommandText = "PRAGMA wal_checkpoint(TRUNCATE)";
+            cmd.ExecuteNonQuery();
+        }
+        SqliteConnection.ClearAllPools();
+        var bytes = File.ReadAllBytes(_banco);
+        var pagina = BitConverter.ToUInt16(new[] { bytes[17], bytes[16] }) is var t && t == 1 ? 65536 : BitConverter.ToUInt16(new[] { bytes[17], bytes[16] });
+        for (var p = 1; p * pagina < bytes.Length; p++)
+            for (var k = 0; k < 64; k++) bytes[p * pagina + k] = 0xEE; // cabeçalho de todas as páginas (menos a 1) vira lixo
+        File.WriteAllBytes(_banco, bytes);
+    }
+
+    [Fact]
+    public void Conferencia_rapida_aceita_banco_bom_e_pega_banco_estragado()
+    {
+        Assert.Equal((true, "ok"), BackupService.ConferirRapido(_banco));
+        Estragar();
+        Assert.False(BackupService.ConferirRapido(_banco).Ok);
+    }
+
+    [Fact]
+    public void Banco_estragado_e_restaurado_do_ultimo_backup_bom_e_o_estragado_fica_guardado()
+    {
+        var servico = new BackupService(_banco);
+        var bom = servico.Fazer(_backups, MotivoBackup.Automatico);
+        Estragar();
+
+        Assert.Equal(bom.Caminho, servico.UltimoBackupBom(_backups)!.Caminho);
+        servico.Restaurar(bom.Caminho, _backups); // antes falhava: o backup de segurança recusava o banco estragado
+
+        Assert.Equal((true, "ok"), BackupService.ConferirRapido(_banco));
+        Assert.Equal(new[] { "Camiseta Original" }, Nomes());
+        Assert.Single(Directory.GetFiles(_pasta, "nexus.db.danificado-*"), f => !f.EndsWith("-wal") && !f.EndsWith("-shm"));
+    }
 }
 
 [Collection("Backup")]

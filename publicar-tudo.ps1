@@ -17,7 +17,10 @@ $ErrorActionPreference = "Stop"
 Set-Location $PSScriptRoot
 $Versao = $Versao.Trim().TrimStart("v", "V")
 if ($Versao -notmatch '^\d+\.\d+\.\d+$') { throw "Versão inválida: $Versao" }
-if (git status --porcelain) { throw "Há alterações sem commit. Commite antes (a versão precisa corresponder ao código)." }
+# O catalogo.zip é refeito a cada build do editor (muda só a data dentro do zip): não conta como alteração.
+git checkout -q -- src/NexusLS.App/Web/catalogo.zip 2>$null
+$sujos = @(git status --porcelain | Where-Object { $_ -notmatch 'src/NexusLS.App/Web/catalogo\.zip' })
+if ($sujos.Count -gt 0) { throw "Há alterações sem commit. Commite antes (a versão precisa corresponder ao código).`n$($sujos -join "`n")" }
 
 & (Join-Path $PSScriptRoot "web\construir.ps1")
 if ($LASTEXITCODE -ne 0) { throw "Falha ao gerar o editor do catálogo." }
@@ -70,6 +73,12 @@ Copy-Item (Join-Path $PSScriptRoot "catalogo\apps.json") (Join-Path $saida "cata
 foreach ($nome in $extrasCatalogo) {
     if ($nome -ne "catalogo-apps.json") {
         $origem = Join-Path $PSScriptRoot "catalogo\pacotes\$nome"
+        if (-not (Test-Path $origem)) {
+            # Os pacotes não vão para o git: numa worktree, usa os da pasta principal do repositório.
+            $principal = Split-Path -Parent (git rev-parse --path-format=absolute --git-common-dir)
+            $alternativo = Join-Path $principal "catalogo\pacotes\$nome"
+            if (Test-Path $alternativo) { $origem = $alternativo }
+        }
         if (-not (Test-Path $origem)) { throw "Pacote do catalogo nao encontrado: $origem" }
         Copy-Item $origem (Join-Path $saida $nome)
     }

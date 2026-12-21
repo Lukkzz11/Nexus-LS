@@ -7,9 +7,15 @@ $zip = Join-Path $raiz 'src\NexusLS.App\Web\catalogo.zip'
 
 Push-Location $web
 try {
-    if (-not (Test-Path 'node_modules')) { npm ci; if ($LASTEXITCODE -ne 0) { throw 'npm ci falhou' } }
-    npm run build
-    if ($LASTEXITCODE -ne 0) { throw 'npm run build falhou' }
+    # Avisos do npm/vite saem no stderr: com 'Stop' o PowerShell 5 os trata como erro e derruba a publicação.
+    # Quem decide se falhou é o código de saída.
+    $antes = $ErrorActionPreference
+    $ErrorActionPreference = 'Continue'
+    try {
+        if (-not (Test-Path 'node_modules')) { npm ci 2>&1 | Out-Host; if ($LASTEXITCODE -ne 0) { throw 'npm ci falhou' } }
+        npm run build 2>&1 | Out-Host
+        if ($LASTEXITCODE -ne 0) { throw 'npm run build falhou' }
+    } finally { $ErrorActionPreference = $antes }
 } finally { Pop-Location }
 
 New-Item -ItemType Directory -Force (Split-Path $zip) | Out-Null

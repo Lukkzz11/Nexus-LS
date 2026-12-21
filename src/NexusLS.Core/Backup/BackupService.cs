@@ -157,6 +157,39 @@ public class BackupService
         }
     }
 
+    /// <summary>
+    /// Conferência rápida do banco em uso (PRAGMA quick_check): pega páginas trocadas e tabelas sumidas
+    /// sem travar o programa. Devolve (true, "ok") ou (false, o motivo).
+    /// </summary>
+    public static (bool Ok, string Detalhe) ConferirRapido(string arquivo)
+    {
+        try
+        {
+            if (!File.Exists(arquivo)) return (false, "arquivo não encontrado");
+            var cs = new SqliteConnectionStringBuilder { DataSource = arquivo, Mode = SqliteOpenMode.ReadWrite, Pooling = false }.ToString();
+            using var con = new SqliteConnection(cs);
+            con.Open();
+            using var cmd = con.CreateCommand();
+            cmd.CommandText = "PRAGMA quick_check";
+            var resultado = cmd.ExecuteScalar()?.ToString();
+            return resultado == "ok" ? (true, "ok") : (false, "o banco está danificado (" + resultado + ")");
+        }
+        catch (SqliteException ex) { return (false, ex.Message); }
+    }
+
+    /// <summary>O backup mais novo da pasta que passa na conferência (o que dá para restaurar com segurança).</summary>
+    public InfoBackup? UltimoBackupBom(string pasta) => Listar(pasta).FirstOrDefault(b => ConferirBackup(b.Caminho).Ok);
+
+    /// <summary>Guarda uma cópia crua do banco com defeito (e dos diários -wal/-shm) ao lado dele, antes de trocar.</summary>
+    public string GuardarDanificado(DateTime? agora = null)
+    {
+        var destino = _caminhoBanco + ".danificado-" + (agora ?? DateTime.Now).ToString("yyyyMMdd-HHmmss");
+        SqliteConnection.ClearAllPools();
+        foreach (var sufixo in new[] { "", "-wal", "-shm" })
+            if (File.Exists(_caminhoBanco + sufixo)) File.Copy(_caminhoBanco + sufixo, destino + sufixo, overwrite: true);
+        return destino;
+    }
+
     /// <summary>O arquivo está protegido por senha?</summary>
     public static bool ProtegidoPorSenha(string arquivo)
     {
@@ -254,7 +287,13 @@ public class BackupService
             string? atual;
             try { atual = Senha?.Invoke(); }
             catch (RegraDeNegocioException) { atual = senhaDoArquivo; }
-            seguranca = Fazer(pastaBackups, MotivoBackup.PreRestauracao, 0, DateTime.Now, atual);
+            // Banco com defeito não passa na conferência do backup: guarda o arquivo cru ao lado (para não perder nada) e segue.
+            if (Conferir(_caminhoBanco).Ok) seguranca = Fazer(pastaBackups, MotivoBackup.PreRestauracao, 0, DateTime.Now, atual);
+            else
+            {
+                try { GuardarDanificado(); }
+                catch (IOException ex) { throw new RegraDeNegocioException("Não foi possível restaurar (seu banco atual foi mantido): " + ex.Message); }
+            }
         }
 
         var novo = _caminhoBanco + ".restaurando";
@@ -299,11 +338,11 @@ public class BackupService
             {
                 ApagarPastaSeExistir(antes);
                 var havia = Directory.Exists(_pastaAnexos);
-                if (havia) Directory.Move(_pastaAnexos, antes);
-                try { Directory.Move(anexosNovos, _pastaAnexos); }
+                if (havia) MoverPastaComPaciencia(_pastaAnexos, antes);
+                try { MoverPastaComPaciencia(anexosNovos, _pastaAnexos); }
                 catch
                 {
-                    if (havia && !Directory.Exists(_pastaAnexos)) Directory.Move(antes, _pastaAnexos);
+                    if (havia && !Directory.Exists(_pastaAnexos)) MoverPastaComPaciencia(antes, _pastaAnexos);
                     throw;
                 }
                 ApagarPastaSeExistir(antes);
@@ -315,6 +354,19 @@ public class BackupService
             }
         }
         return seguranca;
+    }
+
+    /// <summary>
+    /// Move a pasta tentando de novo por alguns segundos: antivírus e o indexador do Windows seguram por instantes
+    /// os arquivos recém-extraídos e o Move falha com "acesso negado".
+    /// </summary>
+    private static void MoverPastaComPaciencia(string origem, string destino)
+    {
+        for (var tentativa = 1; ; tentativa++)
+        {
+            try { Directory.Move(origem, destino); return; }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException && tentativa < 15) { Thread.Sleep(200); }
+        }
     }
 
     /// <summary>Zip com a pasta de anexos (caminhos relativos, com "/"). Não cria nada se a pasta não existe ou está vazia.</summary>

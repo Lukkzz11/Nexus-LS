@@ -20,7 +20,7 @@ public sealed class PerfilFuncionarioWindow : Window
     private readonly Action? _trocarUsuario;
     private readonly bool _meu;
     private byte[]? _foto;
-    private bool _fotoMudou;
+
     private readonly Border _avatar = new() { Width = 89, Height = 89, CornerRadius = new CornerRadius(45), BorderThickness = new Thickness(4) };
     private readonly Button _removerFoto = new() { Content = "Remover", Padding = new Thickness(10, 4, 10, 4), FontSize = 12 };
     private readonly TextBox _telefone = new() { MinHeight = 34 };
@@ -104,7 +104,7 @@ public sealed class PerfilFuncionarioWindow : Window
             _removerFoto.Style = TryStyle("BotaoFantasma");
             camera.Padding = new Thickness(10, 4, 10, 4); camera.FontSize = 12;
             camera.Click += (_, _) => EscolherFoto();
-            _removerFoto.Click += (_, _) => { _foto = null; _fotoMudou = true; AtualizarFoto(); };
+            _removerFoto.Click += (_, _) => { _foto = null; AtualizarFoto(); };
             var botoesFoto = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(8, 8, 8, 0), Children = { camera, _removerFoto } };
             Grid.SetRow(botoesFoto, 1);
             pilha.Children.Add(botoesFoto);
@@ -219,7 +219,7 @@ public sealed class PerfilFuncionarioWindow : Window
     {
         var d = new Microsoft.Win32.OpenFileDialog { Filter = "Imagens|*.jpg;*.jpeg;*.png", Title = "Escolha a sua foto" };
         if (d.ShowDialog(this) != true) return;
-        try { _foto = FotoFuncionario.Preparar(System.IO.File.ReadAllBytes(d.FileName)); _fotoMudou = true; AtualizarFoto(); }
+        try { _foto = FotoFuncionario.Preparar(System.IO.File.ReadAllBytes(d.FileName)); AtualizarFoto(); }
         catch (RegraDeNegocioException ex) { Aviso(ex.Message, erro: true); }
     }
 
