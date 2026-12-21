@@ -30,6 +30,8 @@ public partial class DesignerViewModel
         try
         {
             var json = System.Text.Json.JsonSerializer.Serialize(Modelo, ModeloEtiquetaDesign.JsonOpts);
+            // Clicar num item sem mudar nada não vira um passo: senão o Desfazer "não faz nada" e parece travado.
+            if (_undoStack.Count > 0 && _undoStack.Peek() == json) return;
             _undoStack.Push(json);
             if (_undoStack.Count > 60)
             {
@@ -61,6 +63,9 @@ public partial class DesignerViewModel
         try
         {
             var estadoAtual = System.Text.Json.JsonSerializer.Serialize(Modelo, ModeloEtiquetaDesign.JsonOpts);
+            // Passos iguais ao que já está na tela não contam: o Desfazer sempre muda alguma coisa.
+            while (_undoStack.Count > 0 && _undoStack.Peek() == estadoAtual) _undoStack.Pop();
+            if (_undoStack.Count == 0) return;
             _redoStack.Push(estadoAtual);
             GuardarPosicoesAtuais();
 
@@ -81,6 +86,8 @@ public partial class DesignerViewModel
         try
         {
             var estadoAtual = System.Text.Json.JsonSerializer.Serialize(Modelo, ModeloEtiquetaDesign.JsonOpts);
+            while (_redoStack.Count > 0 && _redoStack.Peek() == estadoAtual) _redoStack.Pop();
+            if (_redoStack.Count == 0) return;
             _undoStack.Push(estadoAtual);
             GuardarPosicoesAtuais();
 

@@ -1,4 +1,4 @@
-using System.Collections.ObjectModel;
+﻿using System.Collections.ObjectModel;
 using System.IO;
 using System.Windows;
 using System.Windows.Media.Imaging;
@@ -628,12 +628,36 @@ public partial class DesignerViewModel : ObservableObject
     {
         if (e.PropertyName != nameof(ElementoDesign.IsSelected))
         {
+            if (!EmOperacaoInterativa && sender is ElementoDesign el && ManterNaFolha(el, e.PropertyName)) return;
             if (!EmOperacaoInterativa)
             {
                 AtualizarPreview();
                 ElementoPropriedadeAlterada?.Invoke(sender, EventArgs.Empty);
             }
         }
+    }
+
+    /// <summary>
+    /// Medida digitada fora da etiqueta (largura 3028 mm, posição -500) faz o item sumir e parece que travou:
+    /// limita ao tamanho da folha. Devolve true quando corrigiu (a correção dispara outro aviso de mudança).
+    /// </summary>
+    private bool ManterNaFolha(ElementoDesign el, string? propriedade)
+    {
+        if (Modelo is null || _isRestoringState) return false;
+        double fl = FolhaLarguraMm, fa = FolhaAlturaMm;
+        if (fl <= 0 || fa <= 0) return false;
+        var deitado = ((int)Math.Round(el.Rotacao) % 180 + 180) % 180 == 90; // girado 90/270: a largura do item corre na altura da folha
+        double maxL = deitado ? fa : fl, maxA = deitado ? fl : fa;
+        switch (propriedade)
+        {
+            case nameof(ElementoDesign.Largura) when el.Largura > maxL: el.Largura = maxL; return true;
+            case nameof(ElementoDesign.Altura) when el.Altura > maxA: el.Altura = maxA; return true;
+            case nameof(ElementoDesign.X) when el.X > fl - 1: el.X = Math.Round(fl - 1, 2); return true;
+            case nameof(ElementoDesign.X) when el.X < -fl + 1: el.X = Math.Round(-fl + 1, 2); return true;
+            case nameof(ElementoDesign.Y) when el.Y > fa - 1: el.Y = Math.Round(fa - 1, 2); return true;
+            case nameof(ElementoDesign.Y) when el.Y < -fa + 1: el.Y = Math.Round(-fa + 1, 2); return true;
+        }
+        return false;
     }
 
     public void DefinirProduto(Produto? p, string? loja = null, bool carregarEtiquetaSalvaSeHouver = true)
