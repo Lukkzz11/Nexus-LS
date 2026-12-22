@@ -1,4 +1,4 @@
-using NexusLS.Core.Diagnostico;
+﻿using NexusLS.Core.Diagnostico;
 using System.Diagnostics;
 using System.IO;
 using System.Windows;
@@ -252,7 +252,8 @@ public partial class GestaoViewModel : ObservableObject
     {
         var clientes = new ClientesViewModel(_servicos.Clientes, _servicos.TitulosPrazo)
         {
-            ImprimirTexto = texto => _servicos.Cupons.ImprimirTextoAsync(texto)
+            ImprimirTexto = texto => _servicos.Cupons.ImprimirTextoAsync(texto),
+            EditarCompra = vendaId => NexusLS.App.Views.EditarCompraWindow.Abrir(System.Windows.Application.Current.MainWindow, _servicos, vendaId)
         };
         if (VenderParaCliente is { } vender)
             clientes.VenderPara = cliente => { FecharJanela?.Invoke(); _ = vender(cliente); };

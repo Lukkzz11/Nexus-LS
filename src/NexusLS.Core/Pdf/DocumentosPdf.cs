@@ -1,4 +1,4 @@
-using NexusLS.Core.Diagnostico;
+﻿using NexusLS.Core.Diagnostico;
 using System.Globalization;
 using NexusLS.Core.Models;
 using NexusLS.Core.Services;
@@ -382,6 +382,27 @@ public static class DocumentosPdf
             doc.Secao("Pagamentos recebidos").Tabela(
                 new[] { new ColunaPdf("Data", 1.8), new ColunaPdf("Forma", 2), new ColunaPdf("Valor", 1.6, AlinhamentoPdf.Direita) },
                 pagamentos.OrderBy(p => p.DataHora).Select(p => new[] { p.DataHora.ToString("dd/MM/yyyy HH:mm", Br), SelecaoPagamento.Nome(p.Forma), Dinheiro.Formatar(p.ValorCentavos) }));
+        return doc.Gerar();
+    }
+
+    public static string NomeReciboDoPagamento(PagamentoCliente p) => $"recibo-pagamento-{p.Id}.pdf";
+
+    /// <summary>Recibo de um pagamento recebido do cliente (sem valor fiscal), com o que ainda deve e o crédito dele.</summary>
+    public static byte[] ReciboDoPagamentoDoCliente(Cliente c, PagamentoCliente p, long dividaDepoisCentavos, long creditoCentavos,
+        ConfiguracaoLoja loja, byte[]? logoJpeg = null)
+    {
+        var doc = new PdfDocumento($"Recibo de pagamento nº {p.Id}", Empresa(loja, logoJpeg), p.DataHora, "Documento sem valor fiscal");
+        doc.Secao("Pagamento").Campos(new (string, string)[]
+        {
+            ("CLIENTE", c.Nome), ("VALOR RECEBIDO", Dinheiro.Formatar(p.ValorCentavos)),
+            ("FORMA", SelecaoPagamento.Nome(p.Forma)), ("DATA", p.DataHora.ToString("dd/MM/yyyy HH:mm", Br))
+        }, 2);
+        doc.Secao("Situação da conta hoje").Campos(new (string, string)[]
+        {
+            ("AINDA DEVE", Dinheiro.Formatar(dividaDepoisCentavos)), ("CRÉDITO DO CLIENTE", Dinheiro.Formatar(creditoCentavos))
+        }, 2);
+        if (!string.IsNullOrWhiteSpace(p.Observacao)) doc.Secao("Observação").Paragrafo(p.Observacao!);
+        doc.Paragrafo($"Recebemos de {c.Nome} a quantia de {Dinheiro.Formatar(p.ValorCentavos)}. Obrigado!");
         return doc.Gerar();
     }
 

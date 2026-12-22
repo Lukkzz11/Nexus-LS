@@ -1,4 +1,4 @@
-<UserControl
+﻿<UserControl
              xmlns:aparencia="clr-namespace:NexusLS.App.Aparencia"
              aparencia:EnterAvanca.Ativo="True" x:Class="NexusLS.App.Views.ClientesView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
@@ -932,8 +932,14 @@
                                             </DataGridTemplateColumn>
                                         </DataGrid.Columns>
                                     </DataGrid>
-                                    <TextBlock Grid.Row="1" Style="{StaticResource Leve}" Margin="0,8,0,0" Text="Clique numa compra para ver as peças."
-                                               Visibility="{Binding SemComprasGrande, Converter={StaticResource BoolInverso}}" />
+                                    <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,8,0,0"
+                                                Visibility="{Binding SemComprasGrande, Converter={StaticResource BoolInverso}}">
+                                        <Button Content="Editar compra" Style="{StaticResource BotaoSecundario}" Command="{Binding EditarCompraSelecionadaCommand}"
+                                                AutomationProperties.Name="Editar as peças da compra escolhida" />
+                                        <TextBlock Style="{StaticResource Leve}" Margin="12,0,0,0" VerticalAlignment="Center"
+                                                   Text="Clique numa compra para ver as peças; Editar compra muda peça, tamanho, quantidade e preço e acerta o estoque." />
+                                        <TextBlock Text="{Binding AvisoCompra}" Margin="12,0,0,0" VerticalAlignment="Center" FontWeight="SemiBold" />
+                                    </StackPanel>
                                     <TextBlock Text="Ainda não comprou." Style="{StaticResource Leve}" FontSize="13" Margin="0,40,0,0" HorizontalAlignment="Center" VerticalAlignment="Top"
                                                Visibility="{Binding SemComprasGrande, Converter={StaticResource BoolVis}}" />
                                 </Grid>

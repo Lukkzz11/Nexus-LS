@@ -415,3 +415,120 @@ Revisão de leitura do `src/NexusLS.Android` (commit `eaf83ce`), corrigida na v1
 | 21 | Funcionários limitados a 200. | Lê em páginas, sem limite. |
 | 22 | Cursor usava o relógio do celular. | Usa a hora do servidor do Google. |
 | 23 | Dois aparelhos vendiam a última peça. | Ao finalizar, confere o estoque de novo e só grava se o produto no Firebase está igual ao que o celular leu; se mudou, avisa e atualiza (venda da fila offline grava sempre). |
+
+## 24. Nexus do PC aberto no celular pelo QR (pedido em 21/12/2026; esqueleto do código feito, telas a fazer: ver 24.10)
+
+### 24.1 O pedido (palavras do Lucas, resumidas)
+- Usar o Nexus do PC **no celular sem baixar nada**: o PC sobe um servidor na rede da loja, o celular lê um **QR Code** e o site abre **já logado na conta** que está no PC.
+- Ao tocar em **Desconectar** no celular (ou sair da rede), aquela conta sai daquele celular.
+- **Não vende** pelo site. Serve para **acompanhar**: como está o dia, o que vendeu, abrir o **PDF do comprovante** e **reenviar** para outra pessoa.
+- **Clientes**: cadastrar cliente, ajustar o cadastro e **dar baixa** quando o cliente paga um valor na conta (crediário).
+
+### 24.2 O que já existe e vai ser aproveitado
+| Peça | Onde | Como entra |
+|---|---|---|
+| Servidor local Kestrel + site embutido (Produtos, Vendas, Painel, Contagem) | `src/NexusLS.Movel` (`NexusMovel.exe`, porta 5123) | É a base. Vira a "casca" do novo site |
+| Resumo do dia, comparação, formas, mais vendidos | `ResumoVendasService`, `InicioService` (Core) | Tela Início/Hoje, sem mudar regra |
+| PDF do comprovante | `ComprovanteEstreito.Gerar` / `DocumentosPdf.ComprovanteVenda` (Core) | Rota que devolve o PDF da venda |
+| Conta do cliente (títulos, saldo, FIFO) | `ContaCorrente.Calcular` (Core) | Tela da conta do cliente |
+| Cadastrar cliente / registrar pagamento | `ClienteService.CadastrarAsync` / `RegistrarPagamentoAsync` | As únicas gravações do site |
+| Quem está logado e o que pode | `Sessao.Atual`, `Sessao.Pode(Permissao)` (App) | O celular herda a pessoa e as permissões |
+| Fila para a nuvem | `FilaSincronizacaoInterceptor` | Cliente/pagamento feitos no celular sobem como se fossem do PC |
+
+### 24.3 Decisões de arquitetura (propostas)
+1. **Servidor dentro do Nexus do PC**, não mais um `.exe` separado (era a "fase 4" do Nexus Móvel). Motivo: para abrir "já logado" o servidor precisa saber quem está logado no PC, e as gravações (cliente, baixa) têm de passar pelo mesmo banco e pela mesma fila da nuvem do app, sem dois programas gravando o SQLite ao mesmo tempo. O `NexusLS.Movel` vira biblioteca usada pelo App; o `NexusMovel.exe` continua existindo só para quem já usa a consulta de produtos.
+2. **Liga e desliga pelo Nexus**: botão "Abrir no celular" (topo ou Configurações > Celular). Liga o servidor, mostra o QR e a lista de celulares conectados. Fechar o Nexus ou trocar de usuário no PC derruba todos os celulares.
+3. **Entrada pelo QR (sem PIN, sem senha)**:
+   - O QR leva `http://<ip-do-pc>:5123/entrar#t=<código>`. O código é **de uso único** e vale **2 minutos**; o PC gera um novo a cada abertura do QR.
+   - O código vai depois do `#`, então não aparece em log de servidor; a página lê e troca por uma **sessão** (cookie `HttpOnly`, `SameSite=Strict`).
+   - A sessão guarda: qual funcionário, qual aparelho (nome do navegador), quando entrou, último contato.
+   - O PIN antigo do Nexus Móvel fica só para o `NexusMovel.exe` separado.
+4. **Desconectar**:
+   - Botão **Desconectar** no celular: apaga a sessão no PC e o cookie no celular. Para entrar de novo, só lendo um QR novo.
+   - **Saiu da rede / sumiu**: sessão sem contato por X minutos (proposta: 15) expira sozinha depois de **15 minutos** (decidido, ver 24.8).
+   - No PC: lista "Celulares conectados" com **Desconectar** por aparelho e **Desconectar todos**.
+5. **Permissões**: o celular faz só o que a pessoa logada no PC pode fazer (`Sessao.Pode`). Ex.: funcionário sem permissão de crediário não vê a baixa. Toda gravação feita pelo celular entra em **Atividades** com "(pelo celular)".
+6. **Gravação**: o servidor deixa de ser "somente leitura", mas **só** em 3 coisas: cadastrar cliente, editar cliente, registrar pagamento do cliente. Tudo pelo `ClienteService` (mesmas regras e validações do PC). Nada de venda, estoque, caixa ou cancelamento.
+7. **Rede**: HTTP na rede local (como hoje). Consequências: o botão "Compartilhar arquivo" do celular (Web Share) só funciona em HTTPS; por isso o reenvio do PDF é feito por **baixar/abrir o PDF** e compartilhar pelo próprio leitor de PDF do celular, ou mandar o link do WhatsApp com o resumo em texto. HTTPS local fica para depois.
+
+### 24.4 Telas do site (celular)
+1. **Hoje** (abre aqui): total vendido, nº de vendas, ticket médio, comparação com ontem, total por forma de pagamento, caixa aberto/fechado. Atualiza sozinho a cada 30 s.
+2. **Vendas**: lista do dia (troca para 7 dias / mês / data escolhida), hora, nº da venda, cliente, total, forma. Busca por nº, cliente ou produto.
+   - **Detalhe da venda**: itens, tamanhos, desconto, pagamentos, cliente, vendedor.
+   - **Comprovante**: "Ver PDF" (abre no celular), "Baixar", "Enviar no WhatsApp" (pede o número, já sugere o do cliente; abre o WhatsApp com a mensagem pronta e o PDF baixado para anexar).
+3. **Clientes**: busca por nome, CPF ou telefone; ficha com saldo devedor, vencidos, limite.
+   - **Novo cliente** e **Editar** (mesmos campos obrigatórios do PC).
+   - **Conta**: títulos em aberto, pagamentos feitos.
+   - **Receber pagamento (dar baixa)**: valor, forma (dinheiro, Pix, cartão…), observação; mostra antes como fica o saldo e qual título é quitado (FIFO, igual ao PC); pede confirmação; gera o **recibo do pagamento em PDF** para reenviar.
+4. **Mais**: produtos (consulta que já existe), painel do dono, contagem, e **Desconectar**.
+
+### 24.5 Rotas novas (atrás da sessão; sem sessão = 401)
+| Rota | O que faz |
+|---|---|
+| `POST /api/entrar` `{codigo}` | troca o código do QR por sessão |
+| `POST /api/sair` | apaga a sessão |
+| `GET /api/eu` | nome da pessoa, loja, permissões (para a tela esconder o que não pode) |
+| `GET /api/vendas?de=&ate=&texto=` | lista de vendas |
+| `GET /api/vendas/{id}` | detalhe |
+| `GET /api/vendas/{id}/comprovante.pdf` | PDF do comprovante |
+| `GET /api/clientes?texto=` / `GET /api/clientes/{id}` | busca e ficha com a conta |
+| `POST /api/clientes` / `PUT /api/clientes/{id}` | cadastrar / editar |
+| `POST /api/clientes/{id}/pagamentos` | dar baixa (com chave de repetição, para não lançar 2x se o celular reenviar) |
+| `GET /api/clientes/{id}/pagamentos/{pid}/recibo.pdf` | recibo do pagamento |
+
+### 24.6 Segurança
+- Código do QR de uso único, 2 min; sessão expira por inatividade; tudo some ao fechar o Nexus.
+- Gravações só com permissão da pessoa logada; registradas em Atividades.
+- Valor da baixa validado no servidor (maior que zero, não maior que a dívida sem confirmar "ficar com crédito").
+- Mesmo cuidado de hoje: `textContent` na tela, CSP restritiva, `no-store` na API, bloqueio de tentativas por IP.
+- O servidor responde só na rede local (IP privado); nada vai para a internet.
+
+### 24.7 Ordem para fazer (cada etapa testada e publicada antes da próxima)
+1. **E1 – Servidor dentro do Nexus + QR + sessão + Desconectar** (tela no PC com QR e lista de celulares). Site só com "Hoje".
+2. **E2 – Vendas**: lista, detalhe, PDF do comprovante, enviar no WhatsApp.
+3. **E3 – Clientes (leitura)**: busca, ficha, conta.
+4. **E4 – Clientes (gravação)**: novo, editar, dar baixa + recibo em PDF; registro em Atividades.
+5. **E5 – Visual**: mesmo visual novo do Nexus Móvel (azul-marinho e amarelo), testado em celular real.
+Testes em `tests/NexusLS.Movel.Tests` para cada rota (401 sem sessão, código vencido/repetido, permissão negada, baixa duplicada).
+
+### 24.8 Decisões do Lucas (21/12/2026)
+1. **Sem contato por 15 minutos** (saiu da rede, celular parado) = sessão expira sozinha. O botão Desconectar continua saindo na hora.
+2. **Vários celulares ao mesmo tempo**: pode.
+3. **Quem entra** (decisão deixada para o Claude): o celular entra com **a pessoa logada no PC no momento em que o QR foi gerado**, com as permissões dela. Sem login ativo no PC (nenhum funcionário cadastrado), entra como o dono, com tudo liberado, igual ao PC. Se no PC alguém sai ou troca de usuário, os celulares abertos por aquela pessoa são desconectados. Motivo: não precisa de PIN no celular, e ninguém ganha pelo celular mais do que tinha no PC.
+4. **Pagamento maior que a dívida**: não recusa; quita o que deve e **a diferença fica como crédito do cliente** (a tela mostra antes: "Quita R$ X e fica R$ Y de crédito").
+
+### 24.9 Achados ao montar o código (21/12/2026)
+- **Correção do que escrevi antes:** o crédito do cliente JÁ existe no Core (`Cliente.CreditoCentavos`, `AjustarCreditoAsync`, histórico `AjusteCreditoCliente`). Só faltava receber um valor maior que a dívida. Isso virou `ClienteService.ReceberDoClienteAsync` (arquivo `ClienteService.Recebimento.cs`): quita a dívida (título mais antigo primeiro) e a sobra entra como crédito, tudo numa transação. O recebimento no PC continua recusando valor maior que a dívida (não mexi).
+- **Operador:** `RegistrarPagamentoAsync` usa `OperadorAtual.Nome` (quem está no PC). O recebimento novo recebe o nome da pessoa da sessão do celular.
+- **Rotas antigas do Nexus Móvel** (`/api/painel`, `/api/vendas/resumo`, `/api/contagem`, `/api/documentos`) passaram a exigir permissão no modo celular (`AcessoCelular.ExigidaPelaRota`): painel = Relatórios ou Financeiro; vendas = Vender, Caixa ou Relatórios; contagem = Estoque; documentos = Estoque ou Relatórios.
+- **Dinheiro que sobra não entra no caixa.** A sobra vira crédito (ajuste de saldo), mas não gera lançamento de entrada no caixa; só o valor que quitou a dívida aparece como pagamento recebido. Se o Lucas quiser a sobra contada no caixa, é uma etapa a mais (decidir com ele).
+
+### 24.10 Situação (21/12/2026): E1 a E5 feitas no código, falta testar em celular real
+**Tudo compila e passa nos testes** (Movel: 66; mais 4 do "Abrir no celular" no App). A tela foi conferida no navegador do app em tamanho de celular (Hoje, Vendas e detalhe, Clientes, ficha, Receber pagamento com prévia e confirmação em 2 toques) e a janela do QR foi renderizada fora da tela. **Não foi testado em um celular de verdade, nem com firewall do Windows, nem com login de funcionário real.**
+
+| Parte | Onde |
+|---|---|
+| Código do QR, sessões (15 min), vários celulares, eventos de entrar/sair | `src/NexusLS.Movel/Celular/` |
+| Entrar/sair/eu, permissões por rota | `AcessoCelular.cs` |
+| Vendas: lista, detalhe, PDF estreito, link do WhatsApp | `VendasCelular.cs` |
+| Clientes: busca, ficha, cadastrar, editar, prévia e baixa (chave de repetição), recibo PDF | `ClientesCelular.cs` |
+| Regras de recebimento com sobra em crédito | `NexusLS.Core/Services/ClienteService.Recebimento.cs` |
+| Recibo do pagamento em PDF | `DocumentosPdf.ReciboDoPagamentoDoCliente` |
+| Servidor dentro do Nexus (porta 5124), QR, derruba celulares ao trocar de usuário, atividades | `src/NexusLS.App/Celular/ServidorCelularNoNexus.cs` |
+| Janela "Abrir no celular" (QR novo a cada 100 s, lista, Desconectar, Desligar) | `src/NexusLS.App/Views/AbrirNoCelularWindow.cs` |
+| Botão no menu lateral ("Abrir no celular") | `Views/MenuLateral.xaml` |
+| Site do celular | `wwwroot/celular.html`, `celular.js`, `celular.css` |
+| Testes | `CelularTests.cs`, `CelularApiTests.cs` (Movel); `AbrirNoCelularTests.cs` (App) |
+
+**Como usar:** no Nexus do PC, menu lateral > **Abrir no celular**. Leia o QR com a câmera do celular (mesmo Wi-Fi). O servidor só liga quando a janela abre e desliga quando ela fecha sem celular conectado.
+
+**Decisões que tomei sem perguntar (mudar se o Lucas quiser):**
+- O botão fica no **menu lateral**, abaixo da nuvem (aparece para todos os usuários; o que cada um vê no celular segue as permissões dele).
+- Fechar a janela com celular ainda conectado **mantém o servidor ligado** até desconectarem (ou "Desligar e fechar").
+- Cadastro de cliente pelo celular exige CPF/CNPJ conferido, igual à tela do PC; o celular só edita nome, documento, telefone, e-mail e observação (limite, endereço e atacado ficam como estão).
+- Reenviar o comprovante: o celular abre o WhatsApp (`wa.me`) com a mensagem pronta; o PDF o usuário baixa e anexa (o navegador não anexa arquivo em HTTP).
+
+**Cuidados antes de publicar:**
+- O `NexusLS.exe` agora leva o ASP.NET Core (era 207 MB na 1.2.x): rodar o `publicar-tudo.ps1` e conferir o tamanho e se abre em PC fraco. O servidor não liga sozinho.
+- Na primeira vez o Windows pergunta se libera o Nexus na rede (Firewall): marcar **Rede privada**. O comando de liberação manual está na janela, em "O celular não abre a página?".
+- HTTPS local (câmera ao vivo, instalar como app) continua fora.
