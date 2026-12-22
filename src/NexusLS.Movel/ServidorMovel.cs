@@ -59,6 +59,7 @@ public static class ServidorMovel
             builder.Services.AddSingleton(new ConfiguracaoService(fabrica));
             builder.Services.AddSingleton(sp => new CupomService(fabrica, sp.GetRequiredService<ConfiguracaoService>(), new SemImpressora()));
             builder.Services.AddSingleton<ClientesCelular.RecebimentosFeitos>();
+            builder.Services.AddSingleton(new CaixaService(fabrica));
         }
         builder.Services.AddSingleton(new ArmazemDocumentosCelular(pastaDosDados is null ? null : Path.Combine(pastaDosDados, "documentos-celular")));
 
@@ -229,6 +230,7 @@ public static class ServidorMovel
             AcessoCelular.Mapear(app);
             VendasCelular.Mapear(app);
             ClientesCelular.Mapear(app);
+            RelatorioCelular.Mapear(app);
         }
 
         app.MapGet("/api/foto/{id:int}", async (int id, ProdutoService produtos) =>

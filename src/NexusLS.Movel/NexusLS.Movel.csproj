@@ -17,6 +17,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\NexusLS.Core\NexusLS.Core.csproj" />
+    <PackageReference Include="ZXing.Net" Version="0.16.11" />
   </ItemGroup>
 
   <ItemGroup>

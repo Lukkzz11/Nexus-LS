@@ -64,9 +64,11 @@ public class ImpressoraWindows : IImpressoraCupom
 
     public Task ImprimirAsync(string texto, ConfiguracaoLoja loja) => Enviar(texto, loja, null);
 
+    public Task ImprimirComQrAsync(string texto, ConfiguracaoLoja loja, string conteudoQr) => Enviar(texto, loja, null, conteudoQr);
+
     public Task ImprimirComCodigoAsync(string texto, ConfiguracaoLoja loja, string codigo) => Enviar(texto, loja, codigo);
 
-    private static Task Enviar(string texto, ConfiguracaoLoja loja, string? codigo)
+    private static Task Enviar(string texto, ConfiguracaoLoja loja, string? codigo, string? qr = null)
     {
         if (loja.NaoImprimeComprovantes) return Task.CompletedTask; // a loja escolheu não imprimir comprovantes
         var dispatcher = Application.Current?.Dispatcher
@@ -74,7 +76,7 @@ public class ImpressoraWindows : IImpressoraCupom
 
         // A impressão do WPF precisa rodar na thread da interface. Prioridade baixa: deixa a tela
         // de sucesso aparecer antes de começar a imprimir.
-        return dispatcher.InvokeAsync(() => Imprimir(texto, loja, codigo), DispatcherPriority.Background).Task;
+        return dispatcher.InvokeAsync(() => Imprimir(texto, loja, codigo, qr), DispatcherPriority.Background).Task;
     }
 
     /// <summary>A fila com este nome; vazio ou "padrão" = a impressora padrão do Windows. Nunca troca de impressora sozinho.</summary>
@@ -94,7 +96,7 @@ public class ImpressoraWindows : IImpressoraCupom
         }
     }
 
-    private static void Imprimir(string texto, ConfiguracaoLoja loja, string? codigo)
+    private static void Imprimir(string texto, ConfiguracaoLoja loja, string? codigo, string? qr = null)
     {
         // Com código de barras, as linhas em branco do corte vão para DEPOIS dele (senão ficaria um vão no meio).
         var linhasDeCorte = 0;
@@ -220,6 +222,22 @@ public class ImpressoraWindows : IImpressoraCupom
                 }
                 documento.Blocks.Add(paragrafoAviso);
             }
+        }
+
+        if (qr is not null)
+        {
+            // Quadrado de no máximo ~45 mm; a folga embaixo é para o corte do papel.
+            var lado = Math.Min(170, disponivel * 0.75);
+            var imagem = new System.Windows.Controls.Image
+            {
+                Source = Views.ParearCelularWindow.Gerar(qr, 290),
+                Width = lado,
+                Height = lado,
+                HorizontalAlignment = HorizontalAlignment.Center,
+                Margin = new Thickness(0, 8, 0, 48)
+            };
+            RenderOptions.SetBitmapScalingMode(imagem, BitmapScalingMode.NearestNeighbor);
+            documento.Blocks.Add(new BlockUIContainer(imagem));
         }
 
         dialogo.PrintDocument(((IDocumentPaginatorSource)documento).DocumentPaginator, "Cupom Nexus");

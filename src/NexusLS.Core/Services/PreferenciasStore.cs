@@ -23,6 +23,9 @@ public class Preferencias
     /// <summary>Menu lateral recolhido (só os ícones).</summary>
     public bool MenuRecolhido { get; set; }
 
+    /// <summary>Imprime o relatório do dia com QR Code sozinho quando o caixa é fechado.</summary>
+    public bool ImprimirRelatorioAoFechar { get; set; }
+
     /// <summary>Menu lateral da Gestão recolhido (só os ícones). Guardado à parte do balcão (8.13).</summary>
     public bool GestaoMenuRecolhido { get; set; }
 

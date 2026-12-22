@@ -16,4 +16,7 @@ public sealed class OpcoesCelular
     public IOrigemDaPessoa Origem { get; }
     public CodigosDeEntrada Codigos { get; }
     public SessoesCelular Sessoes { get; }
+
+    /// <summary>Impressora e desligamento do computador; null no NexusMovel.exe e em testes que não usam.</summary>
+    public IPcDaLoja? Pc { get; set; }
 }

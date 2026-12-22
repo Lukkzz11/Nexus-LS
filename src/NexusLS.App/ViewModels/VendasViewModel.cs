@@ -303,6 +303,17 @@ public partial class VendasViewModel : ViewModelBase
         MostrarSucesso($"Relatório salvo: {caminho}");
     });
 
+    /// <summary>Imprime na impressora de comprovantes o dia mostrado, só com o QR Code (os valores aparecem no celular).</summary>
+    [RelayCommand]
+    private Task ImprimirRelatorioDoDiaAsync() => ExecutarAsync(async () =>
+    {
+        if (Vendas.Count == 0)
+            throw new RegraDeNegocioException("Não há vendas neste dia para gerar o relatório.");
+
+        await _cupons.ImprimirRelatorioDoDiaAsync(Data ?? DateTime.Today);
+        MostrarSucesso("Relatório enviado para a impressora. Leia o QR no Nexus do celular.");
+    });
+
     private Task ExportarAsync(string tipo, Func<IEnumerable<Venda>, string> gerar) => ExecutarAsync(() =>
     {
         if (Vendas.Count == 0)

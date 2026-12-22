@@ -448,6 +448,8 @@
                                     <TextBlock Text="{Binding TextoDiferenca}" FontSize="12.5" FontWeight="SemiBold" TextWrapping="Wrap"
                                                Foreground="{DynamicResource CorTextoSuave}" Visibility="{Binding TextoDiferenca, Converter={StaticResource TextoVis}}" />
                                     <TextBlock Text="Ao fechar, o relatório do dia vai para a Gaveta de PDFs." FontSize="12" Foreground="{DynamicResource CorTextoSuave}" />
+                                    <CheckBox Content="Imprimir o relatório com QR Code ao fechar" FontSize="12" Margin="0,6,0,0"
+                                              IsChecked="{Binding ImprimirAoFechar}" />
                                 </StackPanel>
                                 <Button Content="Fechar caixa" Style="{StaticResource BotaoPrimario}" HorizontalAlignment="Right"
                                         Command="{Binding FecharRapidoCommand}" ToolTip="Mostra o resumo e pede a confirmação" />

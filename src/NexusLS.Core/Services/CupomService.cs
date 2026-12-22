@@ -14,6 +14,9 @@ public interface IImpressoraCupom
 
     /// <summary>O texto com um código de barras embaixo. Quem não sabe desenhar o código imprime só o texto.</summary>
     Task ImprimirComCodigoAsync(string texto, ConfiguracaoLoja loja, string codigo) => ImprimirAsync(texto, loja);
+
+    /// <summary>O texto com um QR Code embaixo (relatório do dia). Quem não desenha QR imprime o texto e o código.</summary>
+    Task ImprimirComQrAsync(string texto, ConfiguracaoLoja loja, string conteudoQr) => ImprimirAsync(texto + "\n" + conteudoQr, loja);
 }
 
 /// <summary>Gera e imprime o cupom de uma venda com os dados da loja salvos em Configurações.</summary>
@@ -186,6 +189,16 @@ public class CupomService
     {
         var loja = await _configuracao.ObterAsync();
         await _impressora.ImprimirAsync(texto, loja);
+    }
+
+    /// <summary>"Imprimir relatório": na impressora de comprovantes, só o dia e o QR (os valores não vão no papel).</summary>
+    public async Task ImprimirRelatorioDoDiaAsync(DateTime dia)
+    {
+        var loja = await _configuracao.ObterAsync();
+        if (loja.NaoImprimeComprovantes)
+            throw new RegraDeNegocioException("A loja está configurada para não imprimir comprovantes.");
+        var texto = RelatorioDiaQr.TextoDoPapel(dia, loja.NomeLoja, loja.LarguraCupom, DateTime.Now);
+        await _impressora.ImprimirComQrAsync(texto, loja, RelatorioDiaQr.Codigo(dia));
     }
 
     public Task ImprimirTesteAsync(ConfiguracaoLoja loja)

@@ -115,7 +115,18 @@ public sealed class ContainerDeServicos
     private NexusLS.App.Celular.ServidorCelularNoNexus? _celular;
 
     /// <summary>"Abrir no celular" (docs/NEXUS_MOBILE.md 24): criado só quando alguém abre a janela; o servidor só liga aí.</summary>
-    public NexusLS.App.Celular.ServidorCelularNoNexus Celular => _celular ??= new(FabricaBanco);
+    public NexusLS.App.Celular.ServidorCelularNoNexus Celular
+    {
+        get
+        {
+            if (_celular is null)
+            {
+                _celular = new(FabricaBanco);
+                _celular.Opcoes.Pc = new NexusLS.App.Celular.PcDaLoja(this);
+            }
+            return _celular;
+        }
+    }
 
     /// <summary>Ao fechar o Nexus: derruba os celulares e desliga o servidor (se chegou a ser usado).</summary>
     public void EncerrarCelular()

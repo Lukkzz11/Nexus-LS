@@ -437,6 +437,7 @@ public partial class FechamentoViewModel : ViewModelBase
         TurnoEmConferencia = null;
         await AtualizarAsync();
         await GuardarRelatorioNaGavetaAsync();
+        await ImprimirAoFecharAsync();
         var fechado = f.DiferencaTotalCentavos == 0
             ? $"Caixa nº {id} fechado, sem diferença."
             : $"Caixa nº {id} fechado com diferença de {Dinheiro.Formatar(f.DiferencaTotalCentavos)}.";
@@ -445,6 +446,32 @@ public partial class FechamentoViewModel : ViewModelBase
         Views.SincronizarNuvem.EnviarAgora(); // o PC costuma ser desligado logo depois: manda já para a nuvem
         CaixaFechado?.Invoke();
     });
+
+    /// <summary>Quem cria a tela liga com a impressora. Nulo = não imprime.</summary>
+    public Func<Task>? ImprimirRelatorioDoDia { get; set; }
+
+    /// <summary>Guarda neste computador a opção "imprimir ao fechar".</summary>
+    public PreferenciasStore? Preferencias { get; set; }
+
+    public bool ImprimirAoFechar
+    {
+        get => Preferencias?.Carregar().ImprimirRelatorioAoFechar ?? false;
+        set
+        {
+            if (Preferencias is null) return;
+            var p = Preferencias.Carregar();
+            p.ImprimirRelatorioAoFechar = value;
+            Preferencias.Salvar(p);
+            OnPropertyChanged();
+        }
+    }
+
+    private async Task ImprimirAoFecharAsync()
+    {
+        if (!ImprimirAoFechar || ImprimirRelatorioDoDia is null) return;
+        try { await ImprimirRelatorioDoDia(); }
+        catch (Exception ex) { NexusLS.Core.Diagnostico.RegistroDeLog.Falha("imprimir o relatório no fechamento", ex); }
+    }
 
     /// <summary>O caixa acabou de ser fechado (a tela mostra o Resumo do dia, 8.4).</summary>
     public event Action? CaixaFechado;

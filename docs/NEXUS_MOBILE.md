@@ -532,3 +532,17 @@ Testes em `tests/NexusLS.Movel.Tests` para cada rota (401 sem sessão, código v
 - O `NexusLS.exe` agora leva o ASP.NET Core (era 207 MB na 1.2.x): rodar o `publicar-tudo.ps1` e conferir o tamanho e se abre em PC fraco. O servidor não liga sozinho.
 - Na primeira vez o Windows pergunta se libera o Nexus na rede (Firewall): marcar **Rede privada**. O comando de liberação manual está na janela, em "O celular não abre a página?".
 - HTTPS local (câmera ao vivo, instalar como app) continua fora.
+
+## Relatório do dia por QR, fechar o caixa e desligar o PC (22/12/2026)
+
+Pedido do arquivo "Nexus - Relatorio QR Code.md".
+
+- **Caixa (PC):** botão "Imprimir relatório" sai na impressora de comprovantes com a data e um QR Code
+  (`NEXUS-DIA:aaaa-mm-dd`). O papel não leva valores. Opção "Imprimir o relatório com QR Code ao fechar".
+- **Celular, aba Mais:** "Ler QR do relatório" (tira foto, o PC lê o QR), "Relatório de hoje",
+  "Fechar o caixa" e "Desligar o computador da loja".
+- **Relatório completo:** total, vendas, peças, cada forma de pagamento, descontos, acréscimo do crédito,
+  canceladas e venda por venda (quem, quando, cliente). Sem custo nem lucro.
+- **Permissões:** relatório = Caixa ou Relatórios; fechar = Caixa; desligar = Configurações.
+- **Desligar:** pede confirmação, avisa venda em andamento ou caixa aberto, espera 1 minuto e dá para cancelar.
+- **Ficou de fora:** impostos e taxa cobrada pela maquininha da loja (o Nexus não guarda esses valores).

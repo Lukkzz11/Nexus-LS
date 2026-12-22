@@ -132,6 +132,8 @@ public partial class MainViewModel : ObservableObject
         new FechamentoViewModel(_servicos.Caixa, _servicos.Configuracao, _servicos.RelatorioCaixa)
         {
             EnviarParaNuvem = () => _servicos.NuvemLoja.EnviarNoFechamentoAsync(),
+            ImprimirRelatorioDoDia = () => _servicos.Cupons.ImprimirRelatorioDoDiaAsync(DateTime.Today),
+            Preferencias = _servicos.Preferencias,
             MontarResumoDoDia = MontarResumoDeHojeAsync
         }, _servicos.Clientes, _servicos.Configuracao, _servicos.Pedidos), ItemMenu.Caixa);
     /// <summary>O Resumo do dia (8.4): as vendas de hoje, o campeão, a hora de pico, a semana passada e a meta.</summary>

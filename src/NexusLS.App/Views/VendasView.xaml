@@ -145,6 +145,11 @@
                                     ToolTip="Totais, formas de pagamento e a lista das vendas do dia, prontos para imprimir ou guardar" AutomationProperties.Name="Relatório do dia (PDF)">
                                     <StackPanel Orientation="Horizontal"><ui:SymbolIcon Symbol="DocumentPdf24" FontSize="15" Margin="0,0,6,0" /><TextBlock Text="Relatório do dia (PDF)" VerticalAlignment="Center" /></StackPanel>
                                 </Button>
+                            <Button Style="{StaticResource BotaoSecundario}" Margin="8,0,0,0" FontSize="12.5"
+                                    Command="{Binding ImprimirRelatorioDoDiaCommand}"
+                                    ToolTip="Imprime na impressora de comprovantes um QR Code do dia; o celular lê e mostra o relatório completo" AutomationProperties.Name="Imprimir relatório">
+                                <StackPanel Orientation="Horizontal"><ui:SymbolIcon Symbol="Print24" FontSize="15" Margin="0,0,6,0" /><TextBlock Text="Imprimir relatório" VerticalAlignment="Center" /></StackPanel>
+                            </Button>
                         </StackPanel>
                     </Grid>
 

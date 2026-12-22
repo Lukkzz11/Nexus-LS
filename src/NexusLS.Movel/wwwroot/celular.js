@@ -45,7 +45,11 @@
       throw new Error('sem sessão');
     }
     const dados = await resposta.json().catch(() => ({}));
-    if (!resposta.ok) throw new Error(dados.erro || 'Falha ao falar com o computador da loja.');
+    if (!resposta.ok) {
+      const erro = new Error(dados.erro || 'Falha ao falar com o computador da loja.');
+      erro.status = resposta.status;
+      throw erro;
+    }
     return dados;
   }
 
@@ -575,6 +579,12 @@
     limpar();
     const t = tela();
     t.appendChild(titulo('Mais'));
+    if (eu.pode.relatorio) {
+      t.appendChild(botao('Ler QR do relatório', 'primario largo', lerQr));
+      t.appendChild(botao('Relatório de hoje', 'secundario largo', () => abrirRelatorio(hojeIso(0))));
+    }
+    if (eu.pode.caixa) t.appendChild(botao('Fechar o caixa', 'secundario largo', abrirCaixa));
+    if (eu.pode.desligar) t.appendChild(botao('Desligar o computador da loja', 'secundario largo', abrirDesligar));
     t.appendChild(bloco('Quem está conectado', [linhaDado(eu.nome, 'Este celular', '')]));
     t.appendChild(mensagem('A conexão termina sozinha depois de 15 minutos sem uso. Para entrar de novo, leia outro QR no Nexus do computador.'));
     const sair = botao('Desconectar este celular', 'primario largo', async () => {
@@ -583,6 +593,178 @@
       mostrarFora('Desconectado. Para entrar de novo, leia o QR no Nexus do computador.');
     });
     t.appendChild(sair);
+  }
+
+  // ---------- relatório do dia pelo QR ----------
+
+  // O celular não deixa abrir a câmera ao vivo numa página da rede local: tira a foto e o computador lê o QR.
+  function lerQr() {
+    const entrada = no('input');
+    entrada.type = 'file';
+    entrada.accept = 'image/*';
+    entrada.capture = 'environment';
+    entrada.addEventListener('change', async () => {
+      const foto = entrada.files && entrada.files[0];
+      if (!foto) return;
+      const n = limpar();
+      tela().appendChild(mensagem('Lendo o QR...'));
+      try {
+        const img = await createImageBitmap(foto);
+        const escala = Math.min(1, 1200 / Math.max(img.width, img.height));
+        const c = document.createElement('canvas');
+        c.width = Math.round(img.width * escala);
+        c.height = Math.round(img.height * escala);
+        const desenho = c.getContext('2d', { willReadFrequently: true });
+        desenho.drawImage(img, 0, 0, c.width, c.height);
+        const rgba = desenho.getImageData(0, 0, c.width, c.height).data;
+        const cinza = new Uint8Array(c.width * c.height);
+        for (let i = 0; i < cinza.length; i++) cinza[i] = (rgba[i * 4] * 299 + rgba[i * 4 + 1] * 587 + rgba[i * 4 + 2] * 114) / 1000;
+        const r = await api('/api/relatorio/ler?largura=' + c.width + '&altura=' + c.height,
+          { method: 'POST', headers: { 'Content-Type': 'application/octet-stream' }, body: cinza });
+        if (n === sequencia) abrirRelatorio(r.data);
+      } catch (e) {
+        if (n !== sequencia) return;
+        tela().replaceChildren(voltar('Mais', abrirMais), mensagem(e.message, 'erro'), botao('Fotografar de novo', 'primario largo', lerQr));
+      }
+    });
+    entrada.click();
+  }
+
+  async function abrirRelatorio(dia) {
+    const n = limpar();
+    const t = tela();
+    t.appendChild(voltar('Mais', abrirMais));
+    t.appendChild(titulo('Relatório de ' + dia.split('-').reverse().join('/')));
+    const corpo = no('div', 'pilha');
+    t.appendChild(corpo);
+    try {
+      const r = await api('/api/relatorio/dia?data=' + encodeURIComponent(dia));
+      if (n !== sequencia) return;
+      const k = no('div', 'kpis dois');
+      k.appendChild(kpi('Total vendido', dinheiro(r.totalCentavos), '', 'grande'));
+      k.appendChild(kpi('Vendas', String(r.vendas)));
+      k.appendChild(kpi('Peças', String(r.pecas)));
+      corpo.appendChild(k);
+      corpo.appendChild(bloco('Por forma de pagamento', r.porForma.length
+        ? r.porForma.map((f) => linhaDado(f.forma, f.vendas + (f.vendas === 1 ? ' venda' : ' vendas'), dinheiro(f.valorCentavos)))
+        : [no('p', 'vazio-texto', 'Nenhuma venda neste dia.')]));
+      corpo.appendChild(bloco('Ajustes', [
+        linhaDado('Descontos dados', '', dinheiro(r.descontoCentavos)),
+        linhaDado('Acréscimo do crédito', 'cobrado do cliente', dinheiro(r.acrescimoCentavos)),
+        linhaDado('Vendas canceladas', 'não entram no total', String(r.canceladas))
+      ]));
+      if (r.lista.length) {
+        corpo.appendChild(bloco('Venda por venda', r.lista.map((v) => linhaDado(
+          '#' + v.id + ' ' + v.pagamento + (v.cancelada ? ' (cancelada)' : ''),
+          [dataHora(v.dataHora), v.vendedor, v.cliente].filter(Boolean).join(' · '),
+          dinheiro(v.totalCentavos), v.cancelada))));
+      }
+      const imprimir = botao('Imprimir no computador', 'secundario largo', async () => {
+        imprimir.disabled = true;
+        try {
+          await enviar('POST', '/api/relatorio/imprimir', { data: dia });
+          corpo.appendChild(mensagem('Enviado para a impressora.', 'ok'));
+        } catch (e) { corpo.appendChild(mensagem(e.message, 'erro')); }
+        imprimir.disabled = false;
+      });
+      corpo.appendChild(imprimir);
+    } catch (e) {
+      if (n === sequencia) corpo.replaceChildren(mensagem(e.message, 'erro'));
+    }
+  }
+
+  // ---------- fechar o caixa e desligar o computador ----------
+
+  async function abrirCaixa() {
+    const n = limpar();
+    const t = tela();
+    t.appendChild(voltar('Mais', abrirMais));
+    t.appendChild(titulo('Fechar o caixa'));
+    try {
+      const c = await api('/api/caixa');
+      if (n !== sequencia) return;
+      if (!c.aberto) {
+        t.appendChild(mensagem('O caixa está fechado.'));
+        if (eu.pode.desligar) t.appendChild(botao('Desligar o computador da loja', 'secundario largo', abrirDesligar));
+        return;
+      }
+      t.appendChild(bloco('Esperado no caixa nº ' + c.numero, [
+        linhaDado('Dinheiro', '', dinheiro(c.dinheiroCentavos)),
+        linhaDado('Cartão', '', dinheiro(c.cartaoCentavos)),
+        linhaDado('Pix', '', dinheiro(c.pixCentavos))
+      ]));
+      t.appendChild(no('p', 'dica', 'Conte e escreva. Campo vazio vale como "confere".'));
+      const din = campoTexto('Dinheiro contado', '', 'text');
+      const car = campoTexto('Cartão conferido', '', 'text');
+      const pix = campoTexto('Pix conferido', '', 'text');
+      const obs = campoTexto('Observação (obrigatória se houver diferença)', '', 'text');
+      const imp = no('label', 'opcao');
+      const marca = no('input');
+      marca.type = 'checkbox';
+      marca.checked = true;
+      imp.append(marca, document.createTextNode(' Imprimir o relatório com QR'));
+      const aviso = no('div', 'pilha');
+      const fechar = botao('Fechar o caixa', 'primario largo', async () => {
+        aviso.replaceChildren();
+        const valores = {};
+        for (const [chave, campo] of [['dinheiroCentavos', din], ['cartaoCentavos', car], ['pixCentavos', pix]]) {
+          const texto = campo.entrada.value.trim();
+          if (!texto) continue;
+          const centavos = /^[R$\s]*0+([.,]0+)?$/.test(texto) ? 0 : paraCentavos(texto);
+          if (centavos === null) { aviso.appendChild(mensagem('Valor inválido: ' + texto, 'erro')); return; }
+          valores[chave] = centavos;
+        }
+        if (!window.confirm('Fechar o caixa agora?')) return;
+        fechar.disabled = true;
+        try {
+          const r = await enviar('POST', '/api/caixa/fechar',
+            Object.assign(valores, { observacao: obs.entrada.value, imprimir: marca.checked }));
+          if (n !== sequencia) return;
+          t.replaceChildren(voltar('Mais', abrirMais),
+            mensagem('Caixa nº ' + r.numero + ' fechado' + (r.diferencaCentavos ? ', diferença de ' + dinheiro(r.diferencaCentavos) : ', sem diferença') + '.', 'ok'));
+          if (r.aviso) t.appendChild(mensagem(r.aviso, 'erro'));
+          if (eu.pode.relatorio) t.appendChild(botao('Ver o relatório de hoje', 'secundario largo', () => abrirRelatorio(hojeIso(0))));
+          if (eu.pode.desligar) t.appendChild(botao('Desligar o computador da loja', 'secundario largo', abrirDesligar));
+        } catch (e) {
+          aviso.appendChild(mensagem(e.message, 'erro'));
+          fechar.disabled = false;
+        }
+      });
+      [din, car, pix].forEach((c) => { c.entrada.inputMode = 'decimal'; c.entrada.placeholder = '0,00'; });
+      const form = no('div', 'formulario');
+      form.append(din.rotulo, car.rotulo, pix.rotulo, obs.rotulo);
+      t.append(form, imp, aviso, fechar);
+    } catch (e) {
+      if (n === sequencia) t.appendChild(mensagem(e.message, 'erro'));
+    }
+  }
+
+  async function abrirDesligar() {
+    const n = limpar();
+    const t = tela();
+    t.appendChild(voltar('Mais', abrirMais));
+    t.appendChild(titulo('Desligar o computador'));
+    t.appendChild(mensagem('O computador da loja desliga em 1 minuto. O celular perde a conexão.'));
+    const area = no('div', 'pilha');
+    t.appendChild(area);
+
+    async function pedir(mesmoAssim) {
+      try {
+        await enviar('POST', '/api/pc/desligar', { mesmoAssim: mesmoAssim });
+        if (n !== sequencia) return;
+        area.replaceChildren(mensagem('Desligando em 1 minuto.', 'ok'),
+          botao('Cancelar o desligamento', 'secundario largo', async () => {
+            await enviar('POST', '/api/pc/cancelar-desligamento', {});
+            area.replaceChildren(mensagem('Desligamento cancelado.', 'ok'));
+          }));
+      } catch (e) {
+        if (n !== sequencia) return;
+        area.replaceChildren(mensagem(e.message, 'erro'));
+        if (e.status === 409) area.appendChild(botao('Desligar mesmo assim', 'primario largo', () => pedir(true)));
+      }
+    }
+
+    t.appendChild(botao('Desligar', 'primario largo', () => { if (window.confirm('Tem certeza que quer desligar o computador da loja?')) pedir(false); }));
   }
 
   // ---------- navegação e início ----------

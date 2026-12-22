@@ -107,7 +107,10 @@ public static class AcessoCelular
                     clientes = p.Pode(Permissao.Clientes),
                     financeiro = p.Pode(Permissao.Financeiro),
                     relatorios = p.Pode(Permissao.Relatorios),
-                    estoque = p.Pode(Permissao.Estoque)
+                    estoque = p.Pode(Permissao.Estoque),
+                    caixa = p.Pode(Permissao.Caixa),
+                    relatorio = p.PodeAlguma(RelatorioCelular.VerRelatorio),
+                    desligar = p.Pode(Permissao.Configuracoes)
                 }
             });
         });
