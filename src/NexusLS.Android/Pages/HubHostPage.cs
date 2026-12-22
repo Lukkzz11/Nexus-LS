@@ -982,14 +982,41 @@ public sealed class HubHostPage : ContentPage
     private async Task TrocarFotoPerfilAsync()
     {
         var temFoto = !string.IsNullOrWhiteSpace(SessaoUsuario.FotoCaminho) && File.Exists(SessaoUsuario.FotoCaminho);
-        var opcoes = temFoto
-            ? new[] { "Escolher da galeria", "Tirar foto agora", "Remover foto" }
-            : new[] { "Escolher da galeria", "Tirar foto agora" };
+        var opcoes = new List<OpcaoDaFolha>
+        {
+            new("galeria", "Escolher da galeria", "Usar uma foto que já está no celular", FolhaDeOpcoesPage.IconeGaleria),
+            new("camera", "Tirar foto agora", "Abrir a câmera do celular", FolhaDeOpcoesPage.IconeCamera)
+        };
+        if (temFoto)
+            opcoes.Add(new("remover", "Remover foto", "Voltar a mostrar a inicial do nome", FolhaDeOpcoesPage.IconeLixeira, Perigo: true));
 
-        var escolha = await DisplayActionSheetAsync("Foto do perfil", "Cancelar", null, opcoes);
-        if (string.IsNullOrWhiteSpace(escolha) || escolha == "Cancelar") return;
+        // Foto atual (ou a inicial) no alto da folha, para ver o que vai mudar.
+        var nome = string.IsNullOrWhiteSpace(SessaoUsuario.Nome) ? "?" : SessaoUsuario.Nome.Trim();
+        var atual = new Border
+        {
+            WidthRequest = 48,
+            HeightRequest = 48,
+            StrokeThickness = 2,
+            Stroke = TemaNexus.Prim,
+            BackgroundColor = TemaNexus.Navy,
+            StrokeShape = new Ellipse(),
+            Content = temFoto
+                ? new Image { Source = ImageSource.FromFile(SessaoUsuario.FotoCaminho), Aspect = Aspect.AspectFill }
+                : new Label
+                {
+                    Text = nome[..1].ToUpperInvariant(),
+                    FontSize = 20,
+                    FontAttributes = FontAttributes.Bold,
+                    TextColor = Colors.White,
+                    HorizontalTextAlignment = TextAlignment.Center,
+                    VerticalTextAlignment = TextAlignment.Center
+                }
+        };
 
-        if (escolha == "Remover foto")
+        var escolha = await FolhaDeOpcoesPage.MostrarAsync(Navigation, "Foto do perfil", "Aparece no topo do app e para a equipe", opcoes, atual);
+        if (escolha is null) return;
+
+        if (escolha == "remover")
         {
             try
             {
@@ -1005,7 +1032,7 @@ public sealed class HubHostPage : ContentPage
         try
         {
             FileResult? foto = null;
-            if (escolha == "Tirar foto agora" && MediaPicker.Default.IsCaptureSupported)
+            if (escolha == "camera" && MediaPicker.Default.IsCaptureSupported)
                 foto = await MediaPicker.Default.CapturePhotoAsync(new MediaPickerOptions { Title = "Foto do perfil" });
             else
                 foto = await MediaPicker.Default.PickPhotoAsync(new MediaPickerOptions { Title = "Escolher foto do perfil" });
