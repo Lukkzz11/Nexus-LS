@@ -153,7 +153,7 @@ public static class MontadorCupom
         if (venda.DescontoCentavos > 0)
             linhas.Add(DuasPontas(lay.Rotulo("desconto", "Desconto:"), "- " + Reais(venda.DescontoCentavos), largura));
         if (venda.AcrescimoCentavos > 0)
-            linhas.Add(DuasPontas("Acréscimo crédito:", "+" + Reais(venda.AcrescimoCentavos), largura));
+            linhas.Add(DuasPontas(venda.FormaPagamento == FormaPagamento.CartaoCredito || venda.Dividida ? "Acréscimo crédito:" : "Acréscimo:", "+" + Reais(venda.AcrescimoCentavos), largura));
         if (venda.ValeTrocaCentavos > 0)
         {
             linhas.Add(DuasPontas("Total:", Reais(venda.TotalCentavos), largura));

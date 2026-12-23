@@ -26,10 +26,14 @@ public sealed class EditarCompraWindow : Window
     private readonly int _vendaId;
     private readonly List<Linha> _linhas = new();
     private readonly StackPanel _painel = new();
-    private readonly TextBlock _total = new() { FontWeight = FontWeights.SemiBold, FontSize = 16 };
+    private readonly TextBox _total = new() { Width = 130, FontSize = 18, FontWeight = FontWeights.SemiBold };
+    private readonly TextBlock _antes = new() { Margin = new Thickness(10, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center, TextWrapping = TextWrapping.Wrap };
+    /// <summary>O operador digitou o valor total: ele vale no lugar da soma das peças.</summary>
+    private bool _totalDigitado;
+    private bool _escrevendoTotal;
     private readonly TextBlock _aviso = new() { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 8, 0, 0) };
-    private readonly TextBox _busca = new() { Width = 200 };
-    private readonly ComboBox _achados = new() { Width = 260, Margin = new Thickness(8, 0, 0, 0), DisplayMemberPath = "Nome" };
+    private readonly TextBox _busca = new() { Width = 180 };
+    private readonly ComboBox _achados = new() { Width = 220, Margin = new Thickness(8, 0, 0, 0), DisplayMemberPath = "Nome" };
     private Venda? _venda;
 
     private static object R(string chave) => Application.Current.FindResource(chave);
@@ -72,7 +76,7 @@ public sealed class EditarCompraWindow : Window
 
         var meio = new StackPanel();
         meio.Children.Add(new Border { Style = Estilo("Painel"), Child = _painel, Margin = new Thickness(0, 0, 0, 10) });
-        var linhaIncluir = new StackPanel { Orientation = Orientation.Horizontal };
+        var linhaIncluir = new WrapPanel { Orientation = Orientation.Horizontal };
         linhaIncluir.Children.Add(new TextBlock { Text = "Incluir peça:", VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 8, 0) });
         linhaIncluir.Children.Add(_busca); linhaIncluir.Children.Add(buscar); linhaIncluir.Children.Add(_achados); linhaIncluir.Children.Add(incluir);
         meio.Children.Add(linhaIncluir);
@@ -86,7 +90,13 @@ public sealed class EditarCompraWindow : Window
         botoes.Children.Add(salvar); botoes.Children.Add(cancelar);
         DockPanel.SetDock(botoes, Dock.Right);
         rodape.Children.Add(botoes);
+        var rotuloTotal = new TextBlock { Text = "Valor total da compra: R$", FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 8, 0) };
+        System.Windows.Automation.AutomationProperties.SetName(_total, "Valor total da compra");
+        _total.TextChanged += (_, _) => { if (!_escrevendoTotal) _totalDigitado = true; };
+        _antes.Foreground = (Brush)R("CorTextoSuave");
+        rodape.Children.Add(rotuloTotal);
         rodape.Children.Add(_total);
+        rodape.Children.Add(_antes);
         Grid.SetRow(rodape, 2);
         raiz.Children.Add(rodape);
         Content = raiz;
@@ -105,6 +115,11 @@ public sealed class EditarCompraWindow : Window
         foreach (var i in _venda.Itens)
             await AdicionarLinhaAsync(i.ProdutoId, i.NomeProduto, i.Tamanho, i.Quantidade, i.PrecoUnitarioCentavos);
         Redesenhar();
+        // Valor já acertado à mão antes (diferente da soma das peças): mantém.
+        _antes.Text = $"antes: {Dinheiro.Formatar(_venda.TotalCentavos)}";
+        _escrevendoTotal = true;
+        _total.Text = Dinheiro.FormatarParaEdicao(_venda.TotalCentavos);
+        _escrevendoTotal = false;
     }
 
     private async Task AdicionarLinhaAsync(int produtoId, string nome, string tamanho, int quantidade, long preco)
@@ -112,7 +127,7 @@ public sealed class EditarCompraWindow : Window
         var l = new Linha { ProdutoId = produtoId, Nome = nome };
         var tamanhos = (await _servicos.Produtos.ListarTamanhosAsync(produtoId)).Select(t => t.Tamanho).ToList();
         if (!tamanhos.Contains(tamanho)) tamanhos.Add(tamanho);
-        l.Tamanho.ItemsSource = tamanhos; l.Tamanho.SelectedItem = tamanho; l.Tamanho.Width = 90;
+        l.Tamanho.ItemsSource = tamanhos; l.Tamanho.SelectedItem = tamanho; l.Tamanho.Width = 130;
         l.Quantidade.Text = quantidade.ToString(); l.Quantidade.Width = 60;
         l.Preco.Text = Dinheiro.FormatarParaEdicao(preco); l.Preco.Width = 90;
         l.Quantidade.TextChanged += (_, _) => AtualizarTotal();
@@ -171,16 +186,26 @@ public sealed class EditarCompraWindow : Window
         foreach (var l in _linhas)
             if (int.TryParse(l.Quantidade.Text.Trim(), out var q) && Dinheiro.TentarConverter(l.Preco.Text, out var p)) sub += q * p;
         var total = sub - Math.Min(_venda.DescontoCentavos, sub) + _venda.AcrescimoCentavos;
-        _total.Text = $"Total: {Dinheiro.Formatar(total)} (antes: {Dinheiro.Formatar(_venda.TotalCentavos)})";
+        // Mexeu numa peça: o total volta a acompanhar a soma.
+        _escrevendoTotal = true;
+        _total.Text = Dinheiro.FormatarParaEdicao(total);
+        _escrevendoTotal = false;
+        _totalDigitado = false;
     }
 
     private async Task SalvarAsync()
     {
         var itens = Montar();
         if (itens is null) return;
+        long? final = null;
+        if (_totalDigitado)
+        {
+            if (!Dinheiro.TentarConverter(_total.Text, out var v) || v < 0) { _aviso.Text = "Valor total inválido."; return; }
+            final = v;
+        }
         try
         {
-            await _servicos.Vendas.EditarItensAsync(_vendaId, itens);
+            await _servicos.Vendas.EditarItensAsync(_vendaId, itens, final);
             DialogResult = true;
         }
         catch (RegraDeNegocioException ex) { _aviso.Foreground = (Brush)R("CorPerigo"); _aviso.Text = ex.Message; }

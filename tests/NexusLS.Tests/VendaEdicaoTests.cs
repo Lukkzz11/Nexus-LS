@@ -1,4 +1,4 @@
-using NexusLS.Core.Models;
+﻿using NexusLS.Core.Models;
 using NexusLS.Core.Services;
 using NexusLS.Tests.Infra;
 
@@ -67,5 +67,21 @@ public class VendaEdicaoTests
         await vendas.CancelarAsync(pix.Id, "teste");
         await Assert.ThrowsAsync<RegraDeNegocioException>(() =>
             vendas.EditarItensAsync(pix.Id, new[] { new ItemEditado(cafe, Tamanhos.SemTamanho, 1, 1000) }));
+    }
+
+    [Fact]
+    public async Task Editar_so_o_valor_total_vira_acrescimo_ou_desconto()
+    {
+        var (banco, vendas, cafe, _) = await MontarAsync();
+        using var _b = banco;
+        var venda = await vendas.FinalizarAsync(new PedidoVenda(new[] { new ItemCarrinho(cafe, 2) }, 0, FormaPagamento.Pix));
+        var itens = new[] { new ItemEditado(cafe, Tamanhos.SemTamanho, 2, 1000) };
+
+        var maior = await vendas.EditarItensAsync(venda.Id, itens, 4650);
+        Assert.Equal((4650L, 2650L, 0L), (maior.TotalCentavos, maior.AcrescimoCentavos, maior.DescontoCentavos));
+
+        var menor = await vendas.EditarItensAsync(venda.Id, itens, 1400);
+        Assert.Equal((1400L, 0L, 600L), (menor.TotalCentavos, menor.AcrescimoCentavos, menor.DescontoCentavos));
+        Assert.Equal(3, Estoque(banco, cafe));
     }
 }

@@ -12,11 +12,12 @@ public partial class VendaService
     /// <summary>
     /// Corrige as peças de uma venda já feita (quantidade, tamanho, preço, tirar ou incluir peça). O estoque acompanha: o que
     /// sobrou de peça volta, o que passou sai, cada mudança vira uma movimentação "Correção" ligada à venda. O total, a conta
-    /// a prazo do cliente e o pedido da venda a prazo são refeitos. O desconto e o acréscimo da venda ficam como estavam.
+    /// a prazo do cliente e o pedido da venda a prazo são refeitos. O desconto e o acréscimo da venda ficam como estavam,
+    /// a não ser que <paramref name="totalCentavos"/> diga o valor final: aí a diferença para a soma das peças vira desconto ou acréscimo.
     /// Só vale para venda em Dinheiro, Pix ou a prazo (sem pagamento já recebido), sem troca e sem vale-troca; nas demais
     /// (cartão, cheque, pagamento dividido) a correção mexeria em taxa e liquidação, então cancele e refaça a venda.
     /// </summary>
-    public async Task<Venda> EditarItensAsync(int vendaId, IReadOnlyList<ItemEditado> novos)
+    public async Task<Venda> EditarItensAsync(int vendaId, IReadOnlyList<ItemEditado> novos, long? totalCentavos = null)
     {
         if (novos is null || novos.Count == 0)
             throw new RegraDeNegocioException("A compra precisa ter pelo menos uma peça. Para desfazê-la, cancele a venda.");
@@ -25,6 +26,8 @@ public partial class VendaService
             if (n.Quantidade <= 0) throw new RegraDeNegocioException("A quantidade de cada peça precisa ser maior que zero.");
             if (n.PrecoUnitarioCentavos < 0) throw new RegraDeNegocioException("O preço não pode ser negativo.");
         }
+
+        if (totalCentavos < 0) throw new RegraDeNegocioException("O valor total não pode ser negativo.");
 
         await using var db = await _fabrica.CreateDbContextAsync();
         await using var transacao = await db.Database.BeginTransactionAsync();
@@ -123,6 +126,11 @@ public partial class VendaService
         venda.SubtotalCentavos = itens.Sum(i => i.TotalCentavos);
         var desconto = Math.Min(venda.DescontoCentavos, venda.SubtotalCentavos);
         venda.DescontoCentavos = desconto;
+        if (totalCentavos is long final)
+        {
+            venda.DescontoCentavos = desconto = Math.Max(0, venda.SubtotalCentavos - final);
+            venda.AcrescimoCentavos = Math.Max(0, final - venda.SubtotalCentavos);
+        }
         venda.TotalCentavos = venda.SubtotalCentavos - desconto + venda.AcrescimoCentavos;
         if (venda.ValorRecebidoCentavos is long recebido)
         {
